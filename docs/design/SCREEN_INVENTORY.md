@@ -9,6 +9,7 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Lead management — A / B / C | B | 1 | Interactive prototype ready (concept) |
 | Live AI qualification — A / B / C | B | 1 | Interactive prototype ready (concept) |
 | Live AI qualification — mobile (A) | B | 1 | Interactive prototype ready (concept) |
+| Home dashboard, Leads, Live AI qualification — D (simplified redesign) | B | 1 | Interactive prototype ready (concept) |
 | Component showcase | — | 2 | Not started |
 | Authentication (login, forgot/reset, recovery, MFA) | A | 3 | Not started |
 | Super Admin dashboard | A | 3 | Not started |

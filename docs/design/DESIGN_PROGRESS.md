@@ -9,6 +9,7 @@
 - [x] Comparison gallery with direction switcher
 - [x] Rendered in the real viewer, screenshots saved, one review-and-fix pass
 - [x] Recommendation made
+- [x] Review round 1: client asked for a redesign, new font and simpler dashboard → Direction D built (dashboard, leads, live call) and rendered
 - [ ] **Direction approved by client** ← next step
 
 ## Skills and tools record

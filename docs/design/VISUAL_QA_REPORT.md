@@ -44,3 +44,6 @@ Each board was rendered in the actual canvas viewer in a headless browser (1200 
 | Performance (5) | 5 | 4 | 5 |
 | **Total** | **87** | **81** | **83** |
 None reaches the 90 target yet; responsive verification and accessibility testing are the main gaps.
+
+## Review round 2 — Direction D
+Rendered all three D boards and the updated gallery in the real viewer (1200 px). No clipping or overlap in the captured states; all page errors absent except the same transient icon-placeholder warning on the dashboard. Contrast pairs chosen for 4.5:1 (status tints: green, blue, red text on their pale tints; badge text darkened to #0A5C4C). Not yet checked: other widths, automated accessibility scan, in-board interactions (verified by reading code). Concept score D: 89 (identity 12, hierarchy 15, type 9, task efficiency 15, consistency 9, interaction 8, responsive 7, accessibility 9, performance 5).
