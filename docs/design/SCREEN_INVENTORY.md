@@ -1,0 +1,27 @@
+# Screen inventory
+
+Statuses: Not started · Wireframe ready · High-fidelity design ready · Interactive prototype ready · Responsive verified · Accessibility reviewed · Approved
+
+| Screen | Env | Sprint | Status |
+|---|---|---|---|
+| Direction comparison gallery | — | 1 | Interactive prototype ready |
+| Business Admin dashboard — A / B / C | B | 1 | Interactive prototype ready (concept) |
+| Lead management — A / B / C | B | 1 | Interactive prototype ready (concept) |
+| Live AI qualification — A / B / C | B | 1 | Interactive prototype ready (concept) |
+| Live AI qualification — mobile (A) | B | 1 | Interactive prototype ready (concept) |
+| Component showcase | — | 2 | Not started |
+| Authentication (login, forgot/reset, recovery, MFA) | A | 3 | Not started |
+| Super Admin dashboard | A | 3 | Not started |
+| Business management | A | 3 | Not started |
+| Platform administration screens | A | 3 | Not started |
+| Projects gallery/table, project workspace, create wizard | B | 3 | Not started |
+| Customer 360° | B | 4 | Not started |
+| Live funnel workspace | B | 4 | Not started |
+| Lead sources & integrations | B | 4/7 | Not started |
+| AI calling dashboard, agent configuration | B | 5 | Not started |
+| Sales automation studio | B | 5 | Not started |
+| Unified inbox | B | 5 | Not started |
+| AI website generation studio | B | 6 | Not started |
+| Public property website + 3D + AI assistant | C | 6 | Not started |
+| Site visits & conversion | B | 6 | Not started |
+| Analytics, team, system health, settings | B | 7 | Not started |
