@@ -1,0 +1,187 @@
+/*
+ * FMS design tokens — Direction D (approved).
+ * Semantic CSS custom properties; components never use raw hex values.
+ * Light is the default; dark applies with [data-theme="dark"] on <html>.
+ * Shared by apps/admin and (later) the public property site.
+ */
+:root {
+  /* ---- Surfaces ---- */
+  --fms-bg-page: #f6f7f9;
+  --fms-bg-surface: #ffffff;
+  --fms-bg-raised: #ffffff;
+  --fms-bg-sunken: #eef0f3;
+  --fms-bg-hover: #f2f4f7;
+  --fms-bg-selected: #e7f4f1;
+  --fms-bg-overlay: rgb(16 24 40 / 0.48);
+  --fms-bg-disabled: #f2f4f7;
+
+  /* ---- Borders ---- */
+  --fms-border: #e4e7ec;
+  --fms-border-strong: #d0d5dd;
+  --fms-border-subtle: #f0f2f5;
+
+  /* ---- Text ---- */
+  --fms-text: #101828;
+  --fms-text-secondary: #475467;
+  --fms-text-muted: #667085; /* 4.8:1 on white */
+  --fms-text-disabled: #98a2b3; /* non-essential text only */
+  --fms-text-on-accent: #ffffff;
+
+  /* ---- Brand / accent ---- */
+  --fms-accent: #0e7c66; /* 4.9:1 on white */
+  --fms-accent-hover: #0a5c4c;
+  --fms-accent-subtle: #e7f4f1;
+  --fms-accent-subtle-text: #0a5c4c;
+  --fms-secondary: #344054;
+
+  /* ---- AI interactions ---- */
+  --fms-ai: #175cd3;
+  --fms-ai-subtle: #eff8ff;
+  --fms-ai-border: #d1e9ff;
+
+  /* ---- Status (always paired with icon or text) ---- */
+  --fms-success: #067647;
+  --fms-success-subtle: #ecfdf3;
+  --fms-warning: #b54708;
+  --fms-warning-subtle: #fffaeb;
+  --fms-warning-border: #fedf89;
+  --fms-error: #b42318;
+  --fms-error-subtle: #fef3f2;
+  --fms-info: #175cd3;
+  --fms-info-subtle: #eff8ff;
+
+  /* ---- Focus ---- */
+  --fms-focus: #0e7c66;
+
+  /* ---- Funnel stages: one sequential ramp, light → dark ---- */
+  --fms-stage-1: #c6e7df;
+  --fms-stage-2: #a6d9cd;
+  --fms-stage-3: #7fc7b6;
+  --fms-stage-4: #55b19c;
+  --fms-stage-5: #2e9883;
+  --fms-stage-6: #12806b;
+  --fms-stage-7: #0a5c4c;
+
+  /* ---- Typography ---- */
+  --fms-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fms-text-xs: 0.75rem;   /* 12 captions, labels */
+  --fms-text-sm: 0.8125rem; /* 13 table meta, helper */
+  --fms-text-base: 0.875rem;/* 14 body, table */
+  --fms-text-md: 1rem;      /* 16 section headings */
+  --fms-text-lg: 1.25rem;   /* 20 drawer titles */
+  --fms-text-xl: 1.5rem;    /* 24 page titles */
+  --fms-text-2xl: 1.875rem; /* 30 metrics */
+  --fms-leading-tight: 1.25;
+  --fms-leading-normal: 1.5;
+
+  /* ---- Spacing (4 px base) ---- */
+  --fms-space-1: 4px;
+  --fms-space-2: 8px;
+  --fms-space-3: 12px;
+  --fms-space-4: 16px;
+  --fms-space-5: 20px;
+  --fms-space-6: 24px;
+  --fms-space-8: 32px;
+  --fms-space-10: 40px;
+
+  /* ---- Radius ---- */
+  --fms-radius-sm: 6px;
+  --fms-radius-md: 8px;
+  --fms-radius-lg: 12px;
+  --fms-radius-xl: 16px;
+  --fms-radius-full: 999px;
+
+  /* ---- Elevation ---- */
+  --fms-shadow-xs: 0 1px 2px rgb(16 24 40 / 0.06);
+  --fms-shadow-md: 0 4px 12px -2px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.06);
+  --fms-shadow-lg: 0 16px 32px -8px rgb(16 24 40 / 0.18);
+
+  /* ---- Layout ---- */
+  --fms-sidebar-width: 248px;
+  --fms-rail-width: 72px;
+  --fms-topbar-height: 60px;
+  --fms-content-max: 1280px;
+  --fms-drawer-width: 440px;
+  --fms-modal-sm: 400px;
+  --fms-modal-md: 560px;
+  --fms-modal-lg: 720px;
+  --fms-touch-target: 44px;
+
+  /* ---- Motion ---- */
+  --fms-duration-hover: 120ms;
+  --fms-duration-state: 180ms;
+  --fms-duration-panel: 220ms;
+  --fms-duration-modal: 260ms;
+  --fms-duration-page: 300ms;
+  --fms-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fms-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --fms-bg-page: #0c111d;
+  --fms-bg-surface: #161b26;
+  --fms-bg-raised: #1f242f;
+  --fms-bg-sunken: #0f141f;
+  --fms-bg-hover: #1f242f;
+  --fms-bg-selected: #0f2e29;
+  --fms-bg-overlay: rgb(0 0 0 / 0.6);
+  --fms-bg-disabled: #1f242f;
+
+  --fms-border: #2a303c;
+  --fms-border-strong: #3b4250;
+  --fms-border-subtle: #1f242f;
+
+  --fms-text: #f5f5f6;
+  --fms-text-secondary: #cecfd2;
+  --fms-text-muted: #94969c;
+  --fms-text-disabled: #61646c;
+  --fms-text-on-accent: #04241e;
+
+  --fms-accent: #3ccba9;
+  --fms-accent-hover: #6ad8bd;
+  --fms-accent-subtle: #0f2e29;
+  --fms-accent-subtle-text: #6ad8bd;
+  --fms-secondary: #cecfd2;
+
+  --fms-ai: #53b1fd;
+  --fms-ai-subtle: #102a43;
+  --fms-ai-border: #1d4a73;
+
+  --fms-success: #47cd89;
+  --fms-success-subtle: #0d2b1d;
+  --fms-warning: #fdb022;
+  --fms-warning-subtle: #2b1f0a;
+  --fms-warning-border: #5a4214;
+  --fms-error: #f97066;
+  --fms-error-subtle: #2f1412;
+  --fms-info: #53b1fd;
+  --fms-info-subtle: #102a43;
+
+  --fms-focus: #3ccba9;
+
+  --fms-stage-1: #17403a;
+  --fms-stage-2: #1b5148;
+  --fms-stage-3: #1f6457;
+  --fms-stage-4: #247a69;
+  --fms-stage-5: #2b927d;
+  --fms-stage-6: #34ad93;
+  --fms-stage-7: #3ccba9;
+
+  --fms-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --fms-shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5);
+  --fms-shadow-lg: 0 16px 32px -8px rgb(0 0 0 / 0.6);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fms-duration-hover: 0ms;
+    --fms-duration-state: 0ms;
+    --fms-duration-panel: 0ms;
+    --fms-duration-modal: 0ms;
+    --fms-duration-page: 0ms;
+  }
+}

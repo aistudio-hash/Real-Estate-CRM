@@ -1,0 +1,22 @@
+# Component library
+
+Every component is shown in its states on `/design-system`, in both themes.
+
+| Component | File | Variants / states | Accessibility notes |
+|---|---|---|---|
+| Button | `ui/button.tsx` | primary, secondary, ghost, ai, destructive, link · sm/md/lg/icon/icon-sm · hover, focus-visible, disabled, loading | `aria-busy` while loading; icon buttons require `aria-label` |
+| Badge | `ui/badge.tsx` | neutral, accent, ai, success, warning, error, info, outline | Pair with a glyph when it conveys status |
+| Card, CardHeader, CardBody | `ui/card.tsx` | Padding tightens below 640 px | Header renders a real `h2`/`h3` |
+| Input, SearchField, Select, Field | `ui/input.tsx` | default, hover, focus, invalid, disabled; search with shortcut hint | `Field` wires the label, hint and error through `aria-describedby` / `aria-invalid` |
+| Switch, Checkbox | `ui/controls.tsx` | on/off, indeterminate, disabled | Radix: keyboard and ARIA built in |
+| Tabs | `ui/controls.tsx` | Segmented-style tab list with panels | Use only when there are panels |
+| Segmented | `ui/controls.tsx` | In-place filter | `radiogroup` with roving tabindex and arrow keys |
+| Tooltip | `ui/controls.tsx` | top/right/bottom/left | Supplementary only; rail items also carry `aria-label` |
+| Dialog, Sheet, DropdownMenu | `ui/overlay.tsx` | Dialog sm/md/lg; Sheet left/right | Focus trap, Escape, focus return (Radix) |
+| Avatar, Skeleton, EmptyState, ErrorState, Pagination, Toast | `ui/feedback.tsx` | Toast success/info/error, auto-dismiss after 5 s, max 3 | Toasts in a polite live region; ErrorState `role="alert"` |
+| MetricCard | `ui/metric-card.tsx` | With delta (up/down) and hint | Delta has an arrow and colour |
+| DataTable | `ui/data-table.tsx` | Sort, row select, pagination, loading, empty; **card list below 768 px** | `<caption>`, `aria-sort`, and a real button in each row |
+| QualificationPill, AutomationPill, SimulatedBadge | `domain/StatusPill.tsx` | All statuses | Glyph + text |
+| Pipeline | `domain/Pipeline.tsx` | Selectable stage | Buttons with `aria-pressed`; conversion % shown from tablet up |
+| Waveform, ConversationBubble, ExtractionField | `domain/LiveCall.tsx` | Waveform active/idle; field pending, provisional (heard) or confirmed | Waveform is `aria-hidden`; certainty is text, not just colour |
+| AppShell, Sidebar, Topbar, CommandPalette | `shell/` | See RESPONSIVE_GUIDELINES.md | Skip link, labelled landmarks, `aria-expanded` on the hamburger |

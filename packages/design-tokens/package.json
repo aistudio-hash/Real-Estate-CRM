@@ -1,0 +1,8 @@
+{
+  "name": "@fms/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FMS Direction D design tokens shared by the admin app and the public property site.",
+  "exports": { "./tokens.css": "./tokens.css", ".": "./tokens.ts" },
+  "files": ["tokens.css", "tokens.ts"]
+}

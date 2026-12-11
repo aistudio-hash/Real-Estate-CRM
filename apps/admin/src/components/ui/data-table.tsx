@@ -1,0 +1,129 @@
+/**
+ * DataTable — TanStack Table v8 with sorting, row selection and pagination.
+ * ≥ md: a real <table>. < md: the same rows rendered as stacked cards (renderCard),
+ * so phones never scroll a wide table sideways.
+ */
+import { useState, type ReactNode } from 'react';
+import {
+  flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
+  type ColumnDef, type Row, type RowSelectionState, type SortingState,
+} from '@tanstack/react-table';
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { Checkbox } from './controls';
+import { EmptyState, Pagination, Skeleton } from './feedback';
+
+export interface DataTableProps<T> {
+  data: T[];
+  columns: ColumnDef<T, unknown>[];
+  caption: string;
+  getRowId: (row: T) => string;
+  renderCard: (row: T) => ReactNode;
+  onRowClick?: (row: T) => void;
+  selectedId?: string;
+  selectable?: boolean;
+  loading?: boolean;
+  pageSize?: number;
+  empty?: ReactNode;
+  onSelectionChange?: (ids: string[]) => void;
+}
+
+export function DataTable<T>({ data, columns, caption, getRowId, renderCard, onRowClick, selectedId, selectable, loading, pageSize = 8, empty, onSelectionChange }: DataTableProps<T>) {
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const selectCol: ColumnDef<T, unknown> = {
+    id: '_select', enableSorting: false, size: 44,
+    header: ({ table }) => (
+      <Checkbox aria-label="Select all rows on this page"
+        checked={table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? 'indeterminate' : false}
+        onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)} />
+    ),
+    cell: ({ row }) => (
+      <Checkbox aria-label="Select row" checked={row.getIsSelected()} onClick={(e) => e.stopPropagation()}
+        onCheckedChange={(v) => row.toggleSelected(!!v)} />
+    ),
+  };
+  const table = useReactTable({
+    data, columns: selectable ? [selectCol, ...columns] : columns, getRowId: (r) => getRowId(r),
+    state: { sorting, rowSelection },
+    onSortingChange: setSorting,
+    onRowSelectionChange: (u) => setRowSelection((prev) => {
+      const next = typeof u === 'function' ? u(prev) : u;
+      onSelectionChange?.(Object.keys(next).filter((k) => next[k]));
+      return next;
+    }),
+    getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getPaginationRowModel: getPaginationRowModel(),
+    initialState: { pagination: { pageSize } },
+  });
+  const rows = table.getRowModel().rows;
+  const activate = (row: Row<T>) => onRowClick?.(row.original);
+
+  if (loading) {
+    return <div className="space-y-2 p-4" aria-busy="true" aria-label="Loading">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>;
+  }
+  if (!data.length) return <>{empty ?? <EmptyState title="Nothing here yet" />}</>;
+
+  return (
+    <div>
+      {/* Table: tablet and up */}
+      <div className="overflow-x-auto max-md:hidden">
+        <table className="w-full border-collapse text-sm">
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            {table.getHeaderGroups().map((hg) => (
+              <tr key={hg.id} className="border-b border-default">
+                {hg.headers.map((h) => {
+                  const sort = h.column.getIsSorted();
+                  return (
+                    <th key={h.id} scope="col" style={{ width: h.column.columnDef.size !== 150 ? h.column.columnDef.size : undefined }}
+                      aria-sort={sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : undefined}
+                      className="h-10 whitespace-nowrap px-4 text-left text-xs font-semibold text-fg-muted first:pl-5 last:pr-5">
+                      {h.isPlaceholder ? null : h.column.getCanSort() ? (
+                        <button onClick={h.column.getToggleSortingHandler()} className="-mx-1 inline-flex items-center gap-1 rounded-sm px-1 hover:text-fg">
+                          {flexRender(h.column.columnDef.header, h.getContext())}
+                          {sort === 'asc' ? <ArrowUp className="size-3.5" /> : sort === 'desc' ? <ArrowDown className="size-3.5" /> : <ChevronsUpDown className="size-3.5 opacity-50" />}
+                        </button>
+                      ) : flexRender(h.column.columnDef.header, h.getContext())}
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} onClick={() => activate(row)} aria-selected={row.id === selectedId || row.getIsSelected() || undefined}
+                className={cn('border-b border-subtle transition-colors transition-fms last:border-0', onRowClick && 'cursor-pointer hover:bg-hover', (row.id === selectedId || row.getIsSelected()) && 'bg-selected')}>
+                {row.getVisibleCells().map((c, i) => (
+                  <td key={c.id} className="h-14 px-4 align-middle first:pl-5 last:pr-5">
+                    {/* First data cell carries a real button so rows are keyboard-reachable without making <tr> focusable. */}
+                    {i === (selectable ? 1 : 0) && onRowClick ? (
+                      <button className="text-left outline-offset-4" onClick={(e) => { e.stopPropagation(); activate(row); }}>
+                        {flexRender(c.column.columnDef.cell, c.getContext())}
+                      </button>
+                    ) : flexRender(c.column.columnDef.cell, c.getContext())}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {/* Cards: phones */}
+      <ul className="divide-y divide-subtle md:hidden" aria-label={caption}>
+        {rows.map((row) => (
+          <li key={row.id}>
+            <button onClick={() => activate(row)} className={cn('block w-full px-4 py-3.5 text-left hover:bg-hover', row.id === selectedId && 'bg-selected')}>
+              {renderCard(row.original)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {table.getPageCount() > 1 && (
+        <div className="border-t border-subtle px-5 py-3 max-sm:px-4">
+          <Pagination page={table.getState().pagination.pageIndex} pageCount={table.getPageCount()} onPage={table.setPageIndex} total={data.length} label="leads" />
+        </div>
+      )}
+    </div>
+  );
+}

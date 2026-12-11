@@ -1,34 +1,57 @@
-# Design tokens — candidate set (pending direction approval)
+# Design tokens: Direction D (approved)
 
-Final tokens are produced in Sprint 2 from the approved direction. Below is the candidate semantic set for Direction A (light) with Direction B values as the dark-theme starting point. All text pairs listed were chosen to meet 4.5:1 on their intended surface; formal measurement happens in Sprint 2.
+**Source of truth:** `packages/design-tokens/tokens.css` (CSS variables) and `tokens.ts` (JS values for logic).
+Tailwind utilities are mapped to these variables in `apps/admin/src/styles/index.css` (`@theme inline`). Components use semantic utilities such as `bg-surface`, `text-fg-muted` and `border-default`, never raw hex. Dark mode works by setting `data-theme="dark"` on `<html>`.
 
-| Token | A light | Dark (from B) |
+## Colour
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--fms-bg-page` | #F6F7F9 | #0C111D | App background |
+| `--fms-bg-surface` | #FFFFFF | #161B26 | Cards, sidebar, top bar |
+| `--fms-bg-raised` | #FFFFFF | #1F242F | Dialogs, menus, drawers |
+| `--fms-bg-sunken` | #EEF0F3 | #0F141F | Tracks, segmented controls, skeletons |
+| `--fms-bg-hover` / `-selected` | #F2F4F7 / #E7F4F1 | #1F242F / #0F2E29 | Row and option states |
+| `--fms-border` / `-strong` / `-subtle` | #E4E7EC / #D0D5DD / #F0F2F5 | #2A303C / #3B4250 / #1F242F | Dividers, inputs |
+| `--fms-text` | #101828 | #F5F5F6 | Primary text |
+| `--fms-text-secondary` | #475467 | #CECFD2 | Supporting text |
+| `--fms-text-muted` | #667085 (4.8:1 on white) | #94969C | Captions, hints |
+| `--fms-text-disabled` | #98A2B3 | #61646C | Disabled controls only; never informational text |
+| `--fms-accent` | #0E7C66 | #3CCBA9 | Primary actions, active navigation, focus ring |
+| `--fms-ai` | #175CD3 | (dark set) | Anything the AI did or is doing |
+| `--fms-success` / `warning` / `error` | #067647 / #B54708 / #B42318 | (dark set) | Status, always paired with a glyph |
+| `--fms-stage-1 … 7` | #C6E7DF → #0A5C4C | darker ramp | Funnel: a single-hue sequential ramp |
+
+Contrast was verified by axe-core in both themes on Home, Leads and Design system (see VISUAL_QA_REPORT.md, Sprint 2).
+
+## Typography
+One family: **Plus Jakarta Sans Variable** (self-hosted via `@fontsource`). Tabular numerals are on globally.
+Fallbacks are **Noto Sans Devanagari** (Hindi, Marathi) and **Noto Sans Gujarati**, loaded at 400 and 600.
+
+| Token | Size | Use |
 |---|---|---|
-| color.bg.page | #F5F3EE | #0B111C |
-| color.bg.surface | #FFFFFF | #111A28 |
-| color.bg.subtle | #FBFAF7 | #0E1622 |
-| color.bg.selected | #EEF2F8 | #16263D |
-| color.border.default | #DDD8CD | #24324A |
-| color.border.subtle | #E6E2D9 | #1E2A3F |
-| color.text.primary | #1B1C1E | #E7ECF3 |
-| color.text.secondary | #3A3C40 | #B4BFCE |
-| color.text.muted | #63666B | #8F9BAE |
-| color.accent | #1F4E8C | #6EA8FF |
-| color.ai | #3B3F8F | #3CC6B5 |
-| color.success | #2F6B3F | #5BD49A |
-| color.warning | #8A5A00 | #E8B04B |
-| color.error | #A3352B | #F2797C |
-| color.focus | #1F4E8C (2px ring, 2px offset) | #6EA8FF |
+| `text-2xl` | 30 / Bold | Greeting, metric values |
+| `text-xl` | 24 / Bold | Page titles |
+| `text-lg` | 20 / Semibold | Dialog and drawer titles |
+| `text-md` | 16 / Semibold | Card titles, top-bar title |
+| `text-base` | 14 / Regular | Body, tables, forms |
+| `text-sm` | 13 | Secondary lines, buttons |
+| `text-xs` | 12 | Captions, badges, timestamps |
 
-Funnel stages use a single sequential blue ramp (light → dark toward Booking) rather than seven hues; stage identity always comes from its label.
+## Space, radius, elevation
+- **Spacing:** 4-pt scale (4, 8, 12, 16, 20, 24, 32, 40). Card padding is 20 (16 below 640 px). Page padding is 24 / 20 / 12.
+- **Radius:** sm 6 (badges, menu items), md 8 (controls), lg 12 (cards), xl 16 (dialogs).
+- **Shadows:** xs on cards, md on popovers, lg on dialogs, drawers and toasts.
 
-| Type role | A |
+## Layout
+| Token | Value |
 |---|---|
-| Display / page title | Newsreader 400, 28–30 px |
-| Section heading | IBM Plex Sans 600, 15 px |
-| Body | IBM Plex Sans 400, 14–15 px / 1.55 |
-| Table | IBM Plex Sans 400, 13 px, 44 px rows (38 px compact) |
-| Label / overline | IBM Plex Sans 600, 11 px, +0.08em |
-| Figures | IBM Plex Mono 500, tabular |
+| Sidebar / rail | 248 / 72 px |
+| Top bar | 60 px |
+| Content max width | 1280 px |
+| Drawer | 440 px (capped at 100vw − 48 px) |
+| Modals | 400 / 560 / 720 px |
+| Minimum touch target | 44 px |
+| Breakpoints (`tokens.ts`) | sm 640 · md 768 · lg 1024 · xl 1280 · 2xl 1536 |
 
-Radius: 0 for structure, 2 px maximum for controls (architectural square corners). Motion: 120 ms hover, 200 ms drawers, 300 ms value reveal, 1.6 s field highlight fade; all disabled under `prefers-reduced-motion`.
+## Motion
+hover 120 ms · state 180 ms · panel 220 ms · modal 260 ms · page 300 ms. Easing is `cubic-bezier(.2,.8,.2,1)`. All motion collapses under `prefers-reduced-motion`. See MOTION_GUIDELINES.md.

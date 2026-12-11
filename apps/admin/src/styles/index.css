@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@import "@fms/design-tokens/tokens.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Map semantic tokens to Tailwind utilities: bg-surface, text-muted, border-default, … */
+@theme inline {
+  --font-sans: var(--fms-font-sans);
+
+  --color-page: var(--fms-bg-page);
+  --color-surface: var(--fms-bg-surface);
+  --color-raised: var(--fms-bg-raised);
+  --color-sunken: var(--fms-bg-sunken);
+  --color-hover: var(--fms-bg-hover);
+  --color-selected: var(--fms-bg-selected);
+  --color-overlay: var(--fms-bg-overlay);
+  --color-disabled: var(--fms-bg-disabled);
+
+  --color-default: var(--fms-border);
+  --color-strong: var(--fms-border-strong);
+  --color-subtle: var(--fms-border-subtle);
+
+  --color-fg: var(--fms-text);
+  --color-fg-secondary: var(--fms-text-secondary);
+  --color-fg-muted: var(--fms-text-muted);
+  --color-fg-disabled: var(--fms-text-disabled);
+  --color-on-accent: var(--fms-text-on-accent);
+
+  --color-accent: var(--fms-accent);
+  --color-accent-hover: var(--fms-accent-hover);
+  --color-accent-subtle: var(--fms-accent-subtle);
+  --color-accent-subtle-fg: var(--fms-accent-subtle-text);
+
+  --color-ai: var(--fms-ai);
+  --color-ai-subtle: var(--fms-ai-subtle);
+  --color-ai-border: var(--fms-ai-border);
+
+  --color-success: var(--fms-success);
+  --color-success-subtle: var(--fms-success-subtle);
+  --color-warning: var(--fms-warning);
+  --color-warning-subtle: var(--fms-warning-subtle);
+  --color-warning-border: var(--fms-warning-border);
+  --color-error: var(--fms-error);
+  --color-error-subtle: var(--fms-error-subtle);
+  --color-info: var(--fms-info);
+  --color-info-subtle: var(--fms-info-subtle);
+  --color-focus: var(--fms-focus);
+
+  --radius-sm: var(--fms-radius-sm);
+  --radius-md: var(--fms-radius-md);
+  --radius-lg: var(--fms-radius-lg);
+  --radius-xl: var(--fms-radius-xl);
+
+  --shadow-xs: var(--fms-shadow-xs);
+  --shadow-md: var(--fms-shadow-md);
+  --shadow-lg: var(--fms-shadow-lg);
+
+  --text-xs: var(--fms-text-xs);
+  --text-sm: var(--fms-text-sm);
+  --text-base: var(--fms-text-base);
+  --text-md: var(--fms-text-md);
+  --text-lg: var(--fms-text-lg);
+  --text-xl: var(--fms-text-xl);
+  --text-2xl: var(--fms-text-2xl);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--fms-bg-page);
+    color: var(--fms-text);
+    font-family: var(--fms-font-sans);
+    font-size: var(--fms-text-base);
+    line-height: var(--fms-leading-normal);
+    font-feature-settings: "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--fms-focus);
+    outline-offset: 2px;
+  }
+  ::selection { background: var(--fms-accent-subtle); }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .transition-fms { transition-duration: var(--fms-duration-hover); transition-timing-function: var(--fms-ease-out); }
+}
+
+/* Motion keyframes (durations come from tokens; all collapse to 0 under prefers-reduced-motion). */
+@keyframes fms-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fms-pop { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+@keyframes fms-in-left { from { transform: translateX(-100%); } }
+@keyframes fms-in-right { from { transform: translateX(100%); } }
+@keyframes fms-wave { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

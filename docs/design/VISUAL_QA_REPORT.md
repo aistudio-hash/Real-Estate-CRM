@@ -47,3 +47,38 @@ None reaches the 90 target yet; responsive verification and accessibility testin
 
 ## Review round 2 — Direction D
 Rendered all three D boards and the updated gallery in the real viewer (1200 px). No clipping or overlap in the captured states; all page errors absent except the same transient icon-placeholder warning on the dashboard. Contrast pairs chosen for 4.5:1 (status tints: green, blue, red text on their pale tints; badge text darkened to #0A5C4C). Not yet checked: other widths, automated accessibility scan, in-board interactions (verified by reading code). Concept score D: 89 (identity 12, hierarchy 15, type 9, task efficiency 15, consistency 9, interaction 8, responsive 7, accessibility 9, performance 5).
+
+## Sprint 2 — Design system in code (Direction D)
+**Tool:** `npm run test:visual` (Playwright + Chromium + axe-core) on the production build (`vite preview`). Results: `docs/design/design-preview/sprint-2/report.json`.
+
+| Check | Result |
+|---|---|
+| Screenshots | 32: Home and Leads at 1920, 1440, 1280, 1024, 768, 390 and 360 in light and dark; Design system at 1440 and 390; plus shell states (`shell-1440-rail`, `shell-{1024,768,390,360}-drawer`) |
+| Horizontal overflow | 0 at every width and theme |
+| Hamburger / shell | 5/5. Desktop: full → rail → full, and the rail persists across reload. Tablet (1024, 768): in-flow rail; the drawer opens, takes focus, closes on Escape and on navigation. Mobile (390, 360): no in-flow sidebar; tab bar visible; same drawer behaviour |
+| axe (WCAG 2.0/2.1/2.2 A + AA) | 12 runs (3 routes × 2 themes × 1440/390), 0 violations |
+| Console errors | 0 |
+| Typecheck · lint · build | Pass · pass · pass (main chunk 465 kB / 148 kB gzip; Leads and Design system split out) |
+
+**Found and fixed in this round (first run failed):**
+1. Leads overflowed by 76–106 px at 390/360. The filter row grew past the viewport; it now scrolls inside its own container.
+2. Filter "tabs" pointed `aria-controls` at panels that don't exist. Replaced with a segmented radio group.
+3. Muted text on selected backgrounds (pipeline %, sidebar count) was below 4.5:1. Switched to secondary or accent-subtle text.
+4. The account button's accessible name didn't include its visible initials. Fixed.
+5. Destructive button text failed contrast in dark mode (white on light red). It now uses the surface colour.
+6. A disabled-checkbox caption used the disabled colour. Switched to muted.
+7. Test bug: the init script cleared the stored sidebar preference on reload. Fixed so persistence is genuinely tested.
+
+**Reviewed by eye:** Home at 1440 light, 768 dark and 390 light; Leads at 390 dark; tablet drawer; desktop rail; Design system at 1440; the Hindi, Marathi and Gujarati samples (Noto fonts confirmed loaded).
+Polish applied after review:
+- On tablet and phone, attention now comes before the pipeline.
+- The AI-calling button goes full width on phones.
+- The sidebar background now extends the full page height.
+- The type-scale labels now match the tokens.
+
+**Known limitations:**
+- Full-page captures show fixed elements (the mobile tab bar) mid-page. This is a capture artifact; in the browser they stay pinned.
+- No screen-reader or zoom testing yet.
+- axe checks only part of WCAG.
+
+**Score (Sprint 2 app, same rubric):** identity 12, hierarchy 15, type 9, task efficiency 15, consistency 10, interaction 9, responsive 9, accessibility 9, performance 5 = **93**.

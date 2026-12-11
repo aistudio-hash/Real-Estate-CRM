@@ -1,0 +1,167 @@
+{
+  "screenshots": [
+    "home-1920-light.png",
+    "home-1920-dark.png",
+    "home-1440-light.png",
+    "home-1440-dark.png",
+    "home-1280-light.png",
+    "home-1280-dark.png",
+    "home-1024-light.png",
+    "home-1024-dark.png",
+    "home-768-light.png",
+    "home-768-dark.png",
+    "home-390-light.png",
+    "home-390-dark.png",
+    "home-360-light.png",
+    "home-360-dark.png",
+    "leads-1920-light.png",
+    "leads-1920-dark.png",
+    "leads-1440-light.png",
+    "leads-1440-dark.png",
+    "leads-1280-light.png",
+    "leads-1280-dark.png",
+    "leads-1024-light.png",
+    "leads-1024-dark.png",
+    "leads-768-light.png",
+    "leads-768-dark.png",
+    "leads-390-light.png",
+    "leads-390-dark.png",
+    "leads-360-light.png",
+    "leads-360-dark.png",
+    "design-system-1440-light.png",
+    "design-system-1440-dark.png",
+    "design-system-390-light.png",
+    "design-system-390-dark.png"
+  ],
+  "overflow": [],
+  "shell": [
+    {
+      "width": 1440,
+      "ok": true,
+      "notes": [
+        "sidebar full → rail → full",
+        "after reload: rail"
+      ]
+    },
+    {
+      "width": 1024,
+      "ok": true,
+      "notes": [
+        "in-flow sidebar: rail",
+        "drawer open: true",
+        "focus inside drawer: true",
+        "Escape closes: true",
+        "navigating closes drawer: true"
+      ]
+    },
+    {
+      "width": 768,
+      "ok": true,
+      "notes": [
+        "in-flow sidebar: rail",
+        "drawer open: true",
+        "focus inside drawer: true",
+        "Escape closes: true",
+        "navigating closes drawer: true"
+      ]
+    },
+    {
+      "width": 390,
+      "ok": true,
+      "notes": [
+        "in-flow sidebar count: 0",
+        "drawer open: true",
+        "focus inside drawer: true",
+        "Escape closes: true",
+        "navigating closes drawer: true"
+      ]
+    },
+    {
+      "width": 360,
+      "ok": true,
+      "notes": [
+        "in-flow sidebar count: 0",
+        "drawer open: true",
+        "focus inside drawer: true",
+        "Escape closes: true",
+        "navigating closes drawer: true"
+      ]
+    }
+  ],
+  "axe": [
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "route": "/leads",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "route": "/leads",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "route": "/leads",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "route": "/leads",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "route": "/design-system",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "route": "/design-system",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "route": "/design-system",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "route": "/design-system",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    }
+  ],
+  "consoleErrors": [],
+  "failures": []
+}

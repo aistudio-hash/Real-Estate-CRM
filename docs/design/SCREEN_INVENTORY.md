@@ -9,8 +9,11 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Lead management — A / B / C | B | 1 | Interactive prototype ready (concept) |
 | Live AI qualification — A / B / C | B | 1 | Interactive prototype ready (concept) |
 | Live AI qualification — mobile (A) | B | 1 | Interactive prototype ready (concept) |
-| Home dashboard, Leads, Live AI qualification — D (simplified redesign) | B | 1 | Interactive prototype ready (concept) |
-| Component showcase | — | 2 | Not started |
+| Home dashboard, Leads, Live AI qualification — D (simplified redesign) | B | 1 | **Approved** (concept; code version is now the source of truth) |
+| Component showcase (`/design-system`) | B | 2 | Responsive verified · Accessibility reviewed (automated) |
+| App shell: sidebar + hamburger (rail / overlay / drawer), top bar, ⌘K, mobile tab bar | B | 2 | Responsive verified · Accessibility reviewed (automated) |
+| Home dashboard — D (code) | B | 2 | Responsive verified · Accessibility reviewed (automated) |
+| Leads list + record drawer — D (code) | B | 2 | Responsive verified · Accessibility reviewed (automated) |
 | Authentication (login, forgot/reset, recovery, MFA) | A | 3 | Not started |
 | Super Admin dashboard | A | 3 | Not started |
 | Business management | A | 3 | Not started |
