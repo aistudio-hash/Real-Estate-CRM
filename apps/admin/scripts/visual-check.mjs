@@ -1,98 +1,184 @@
 /**
- * Sprint 2 visual QA. Requires `npm run build` first; serves dist with `vite preview`.
- *  1. Screenshots: Home + Leads at 7 widths × light/dark; Design system at 1440 + 390.
- *  2. Layout: no horizontal page overflow at any width.
- *  3. Shell: hamburger behaviour per viewport (desktop rail toggle, tablet/mobile drawer, Escape closes).
- *  4. Accessibility: axe-core (WCAG 2.0/2.1/2.2 A+AA tags) on each route, light + dark.
- * Writes PNGs + report.json to docs/design/design-preview/sprint-2/. Exits non-zero on failures.
+ * Visual + accessibility + flow QA on the production build (served by `vite preview`).
+ *  1. Overflow: every route × 7 widths — the page must never scroll sideways.
+ *  2. Screenshots: key routes × 7 widths × light/dark; secondary routes at 1440/768/390 (+390 dark).
+ *  3. Shell: hamburger per viewport (desktop rail toggle + persistence, tablet/mobile drawer).
+ *  4. Flows: real sign-in with MFA, role guards, project wizard end to end.
+ *  5. axe-core (WCAG 2.0/2.1/2.2 A + AA) on every route at 1440 and 390, light + dark.
+ * Output: docs/design/design-preview/sprint-3/ (PNGs + report.json). Exit code 1 on any failure.
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { AxeBuilder } from '@axe-core/playwright';
-// Playwright is pre-installed globally in CI images; resolve it through require so NODE_PATH works.
-const { chromium } = createRequire(import.meta.url)('playwright');
 
-const OUT = resolve(import.meta.dirname, '../../../docs/design/design-preview/sprint-2');
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright'); // pre-installed globally; resolved via NODE_PATH
+const SPRINT = process.env.QA_SPRINT ?? 'sprint-3';
+const OUT = resolve(import.meta.dirname, `../../../docs/design/design-preview/${SPRINT}`);
 const PORT = 4173, BASE = `http://127.0.0.1:${PORT}`;
 const WIDTHS = [1920, 1440, 1280, 1024, 768, 390, 360];
 const HEIGHT = { 1920: 1080, 1440: 900, 1280: 800, 1024: 768, 768: 1024, 390: 844, 360: 780 };
-mkdirSync(OUT, { recursive: true });
+rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 
-const viteBin = resolve(createRequire(import.meta.url).resolve('vite'), '../../../bin/vite.js');
+const PERSONAS = {
+  none: null,
+  super: { userId: 'u0', name: 'Platform Owner', email: 'owner@fms.demo', role: 'super_admin', businessId: null },
+  admin: { userId: 'u1', name: 'Kavya Rao', email: 'kavya@sahyadri.demo', role: 'business_admin', businessId: 'b1' },
+};
+// [path, persona, file name, tier]  tier "key" = all widths × both themes
+const ROUTES = [
+  ['/login', 'none', 'login', 'key'],
+  ['/login/verify', 'none', 'verify', 'minor'],
+  ['/forgot-password', 'none', 'forgot', 'minor'],
+  ['/reset-password?token=demo', 'none', 'reset', 'minor'],
+  ['/admin', 'super', 'admin-overview', 'key'],
+  ['/admin/businesses', 'super', 'admin-businesses', 'minor'],
+  ['/admin/businesses/b2', 'super', 'admin-business-detail', 'minor'],
+  ['/admin/users', 'super', 'admin-users', 'minor'],
+  ['/admin/integrations', 'super', 'admin-integrations', 'minor'],
+  ['/admin/audit', 'super', 'admin-audit', 'minor'],
+  ['/admin/settings', 'super', 'admin-settings', 'minor'],
+  ['/', 'admin', 'home', 'key'],
+  ['/leads', 'admin', 'leads', 'minor'],
+  ['/projects', 'admin', 'projects', 'key'],
+  ['/projects/p1', 'admin', 'project-detail', 'minor'],
+  ['/projects/new', 'admin', 'project-new', 'minor'],
+  ['/design-system', 'admin', 'design-system', 'minor'],
+];
+
+const viteBin = resolve(require.resolve('vite'), '../../../bin/vite.js');
 const server = spawn(process.execPath, [viteBin, 'preview', '--bypass-lock', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: resolve(import.meta.dirname, '..'), stdio: 'pipe' });
 await new Promise((r, j) => { server.stdout.on('data', (d) => String(d).includes(String(PORT)) && r()); setTimeout(() => j(new Error('preview did not start')), 15000); });
 
 const browser = await chromium.launch();
-const report = { screenshots: [], overflow: [], shell: [], axe: [], consoleErrors: [] };
+const report = { screenshots: [], overflow: [], shell: [], flows: [], axe: [], consoleErrors: [] };
 const fail = [];
 
-async function open(width, theme, path) {
+async function open(width, theme, path, persona = 'none', { challenge } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: HEIGHT[width] }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
-  await ctx.addInitScript((t) => { localStorage.setItem('fms-theme', t); if (!sessionStorage.getItem('qa-init')) { localStorage.removeItem('fms-ui'); sessionStorage.setItem('qa-init', '1'); } }, theme);
+  const s = PERSONAS[persona];
+  await ctx.addInitScript(({ t, s, challenge }) => {
+    localStorage.setItem('fms-theme', t);
+    if (!sessionStorage.getItem('qa-init')) {
+      localStorage.removeItem('fms-ui');
+      const state = { session: s ? { ...s, issuedAt: '2026-12-11T09:00:00Z', simulated: true } : null, activeBusinessId: s?.businessId ?? null, challenge: challenge ?? null };
+      sessionStorage.setItem('fms-session', JSON.stringify({ state, version: 0 }));
+      sessionStorage.setItem('qa-init', '1');
+    }
+  }, { t: theme, s, challenge });
   const page = await ctx.newPage();
   page.on('console', (m) => m.type() === 'error' && report.consoleErrors.push(`${path}@${width}: ${m.text()}`));
   page.on('pageerror', (e) => report.consoleErrors.push(`${path}@${width}: ${e.message}`));
   await page.goto(BASE + path, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(350); // mock repository latency
+  await page.waitForTimeout(350); // simulated repository latency
   return { ctx, page };
 }
+const verifyOpts = (path) => (path === '/login/verify' ? { challenge: { id: 'qa', maskedEmail: 'o•••@fms.demo' } } : {});
 
-// 1 + 2. Screenshots and overflow
-for (const [route, name, widths] of [['/', 'home', WIDTHS], ['/leads', 'leads', WIDTHS], ['/design-system', 'design-system', [1440, 390]]]) {
-  for (const width of widths) for (const theme of ['light', 'dark']) {
-    const { ctx, page } = await open(width, theme, route);
-    const file = `${name}-${width}-${theme}.png`;
-    await page.screenshot({ path: resolve(OUT, file), fullPage: name !== 'design-system' || width === 390 ? true : false });
-    report.screenshots.push(file);
+// 1 + 2. Overflow on every route/width; screenshots per tier
+for (const [path, persona, name, tier] of ROUTES) {
+  for (const width of WIDTHS) for (const theme of ['light', 'dark']) {
+    const shoot = tier === 'key' || (theme === 'light' && [1440, 768, 390].includes(width)) || (theme === 'dark' && width === 390);
+    if (!shoot && theme === 'dark') continue;
+    const { ctx, page } = await open(width, theme, path, persona, verifyOpts(path));
     const o = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    if (o > 0) { report.overflow.push({ route, width, theme, px: o }); fail.push(`overflow ${route}@${width} ${o}px`); }
+    if (o > 0) { report.overflow.push({ path, width, theme, px: o }); fail.push(`overflow ${path}@${width} ${theme} ${o}px`); }
+    if (shoot) { const f = `${name}-${width}-${theme}.png`; await page.screenshot({ path: resolve(OUT, f), fullPage: true }); report.screenshots.push(f); }
     await ctx.close();
   }
 }
 
-// 3. Shell behaviour
+// 3. Shell behaviour (business admin)
 async function shell(width, expect) {
-  const { ctx, page } = await open(width, 'light', '/');
+  const { ctx, page } = await open(width, 'light', '/', 'admin');
   const r = { width, ok: true, notes: [] };
   const mode = () => page.locator('[data-testid=sidebar]').getAttribute('data-mode').catch(() => null);
   const drawerVisible = () => page.locator('[data-testid=nav-drawer]').isVisible().catch(() => false);
-  const sidebarCount = await page.locator('[data-testid=sidebar]').count();
   if (expect === 'desktop') {
-    const before = await mode(); await page.click('[data-testid=hamburger]'); const after = await mode();
-    await page.click('[data-testid=hamburger]'); const back = await mode();
-    r.notes.push(`sidebar ${before} → ${after} → ${back}`);
-    r.ok = before === 'full' && after === 'rail' && back === 'full';
-    await page.click('[data-testid=hamburger]'); await page.reload({ waitUntil: 'networkidle' });
-    const persisted = await mode(); r.notes.push(`after reload: ${persisted}`); r.ok &&= persisted === 'rail';
+    const a = await mode(); await page.click('[data-testid=hamburger]'); const b = await mode(); await page.click('[data-testid=hamburger]'); const c = await mode();
+    await page.click('[data-testid=hamburger]'); await page.reload({ waitUntil: 'networkidle' }); const d = await mode();
+    r.notes.push(`sidebar ${a} → ${b} → ${c}; after reload ${d}`); r.ok = a === 'full' && b === 'rail' && c === 'full' && d === 'rail';
     await page.screenshot({ path: resolve(OUT, `shell-${width}-rail.png`) });
   } else {
-    if (expect === 'tablet') { const m = await mode(); r.notes.push(`in-flow sidebar: ${m}`); r.ok &&= m === 'rail'; }
-    else { r.notes.push(`in-flow sidebar count: ${sidebarCount}`); r.ok &&= sidebarCount === 0 && (await page.locator('[data-testid=tabbar]').isVisible()); }
+    if (expect === 'tablet') { const m = await mode(); r.notes.push(`in-flow: ${m}`); r.ok &&= m === 'rail'; }
+    else { const n = await page.locator('[data-testid=sidebar]').count(); r.notes.push(`in-flow sidebars: ${n}`); r.ok &&= n === 0 && (await page.locator('[data-testid=tabbar]').isVisible()); }
     await page.click('[data-testid=hamburger]'); await page.waitForTimeout(100);
-    const open1 = await drawerVisible(); r.notes.push(`drawer open: ${open1}`);
+    const opened = await drawerVisible(); const focus = await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'));
     await page.screenshot({ path: resolve(OUT, `shell-${width}-drawer.png`) });
-    const focusInDrawer = await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'));
-    r.notes.push(`focus inside drawer: ${focusInDrawer}`);
-    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
-    const closed = !(await drawerVisible()); r.notes.push(`Escape closes: ${closed}`);
-    await page.click('[data-testid=hamburger]'); await page.getByRole('dialog').getByRole('link', { name: /Leads/ }).click(); await page.waitForTimeout(150);
-    const navClosed = !(await drawerVisible()) && page.url().endsWith('/leads'); r.notes.push(`navigating closes drawer: ${navClosed}`);
-    r.ok &&= open1 && focusInDrawer && closed && navClosed;
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100); const esc = !(await drawerVisible());
+    await page.click('[data-testid=hamburger]'); await page.getByRole('dialog').getByRole('link', { name: /Projects/ }).click(); await page.waitForTimeout(300);
+    const nav = !(await drawerVisible()) && page.url().endsWith('/projects');
+    r.notes.push(`drawer ${opened}, focus in ${focus}, Escape closes ${esc}, nav closes ${nav}`); r.ok &&= opened && focus && esc && nav;
   }
   if (!r.ok) fail.push(`shell @${width}: ${r.notes.join('; ')}`);
   report.shell.push(r); await ctx.close();
 }
 await shell(1440, 'desktop'); await shell(1024, 'tablet'); await shell(768, 'tablet'); await shell(390, 'mobile'); await shell(360, 'mobile');
 
-// 4. Axe
-for (const route of ['/', '/leads', '/design-system']) for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
-  const { ctx, page } = await open(width, theme, route);
+// 4. Flows
+async function flow(name, fn) {
+  try { await fn(); report.flows.push({ name, ok: true }); }
+  catch (e) { report.flows.push({ name, ok: false, error: String(e.message).split('\n')[0] }); fail.push(`flow "${name}": ${String(e.message).split('\n')[0]}`); }
+}
+const must = (cond, msg) => { if (!cond) throw new Error(msg); };
+await flow('Super Admin signs in with MFA and lands on the platform overview', async () => {
+  const { ctx, page } = await open(1440, 'light', '/login');
+  await page.getByRole('button', { name: /Super Admin/ }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByLabel('Verification code').fill('246810');
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await page.waitForURL('**/admin'); await page.getByRole('heading', { name: 'Platform overview' }).waitFor({ timeout: 8000 });
+  await page.getByTestId('account-menu').click(); await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await page.waitForURL('**/login'); await ctx.close();
+});
+await flow('Signed-out visitor is sent to login, then back to where they were going', async () => {
+  const { ctx, page } = await open(1440, 'light', '/projects');
+  must(page.url().endsWith('/login'), 'not redirected to login');
+  await page.getByLabel('Work email').fill('siddharth@sahyadri.demo'); await page.getByLabel('Password', { exact: true }).fill('demo1234');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.waitForURL('**/projects'); await ctx.close();
+});
+await flow('Business admin cannot open Super Admin pages', async () => {
+  const { ctx, page } = await open(1440, 'light', '/admin/businesses', 'admin');
+  must(new URL(page.url()).pathname === '/', `expected redirect to /, got ${page.url()}`); await ctx.close();
+});
+await flow('Super Admin enters a business workspace from the switcher', async () => {
+  const { ctx, page } = await open(1440, 'light', '/admin', 'super');
+  await page.getByTestId('workspace-switcher').click(); await page.getByRole('menuitem', { name: 'Sahyadri Developers' }).click();
+  await page.waitForURL(`${BASE}/`); must(await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Leads/ }).isVisible(), 'business nav not shown'); await ctx.close();
+});
+await flow('Project wizard validates each step and creates the project', async () => {
+  const { ctx, page } = await open(390, 'light', '/projects/new', 'admin');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  must(await page.getByText('Project name is too short').isVisible(), 'step 1 validation not shown');
+  await page.getByLabel('Project name').fill('QA Heights'); await page.getByLabel('Possession').fill('Mar 2029'); await page.getByLabel('RERA registration').fill('Applied');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Locality').fill('Sector 12, Ulwe'); await page.getByLabel('PIN code').fill('410206');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  must(await page.getByText('QA Heights').first().isVisible(), 'review step missing name');
+  await page.screenshot({ path: resolve(OUT, 'flow-project-review-390.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await page.waitForURL(/\/projects\/p\d+$/); await page.getByRole('heading', { name: /QA Heights/ }).waitFor({ timeout: 8000 }); await ctx.close();
+});
+await flow('Suspending a business needs a reason and updates its status', async () => {
+  const { ctx, page } = await open(1440, 'light', '/admin/businesses/b4', 'super');
+  await page.getByRole('button', { name: 'Suspend' }).click();
+  const confirm = page.getByRole('button', { name: 'Suspend business' });
+  must(await confirm.isDisabled(), 'confirm should be disabled without a reason');
+  await page.getByLabel('Reason').fill('QA test suspension'); await confirm.click();
+  await page.getByRole('button', { name: 'Reactivate' }).waitFor(); await ctx.close();
+});
+
+// 5. axe
+for (const [path, persona] of ROUTES) for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
+  const { ctx, page } = await open(width, theme, path, persona, verifyOpts(path));
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   const v = res.violations.map((x) => ({ id: x.id, impact: x.impact, nodes: x.nodes.length, sample: x.nodes.slice(0, 3).map((n) => n.target.join(' ')) }));
-  report.axe.push({ route, theme, width, violations: v });
-  if (v.length) fail.push(`axe ${route} ${theme} @${width}: ${v.map((x) => `${x.id}(${x.nodes})`).join(', ')}`);
+  report.axe.push({ path, theme, width, violations: v });
+  if (v.length) fail.push(`axe ${path} ${theme} @${width}: ${v.map((x) => `${x.id}(${x.nodes}) ${x.sample[0]}`).join(', ')}`);
   await ctx.close();
 }
 
@@ -100,7 +186,8 @@ if (report.consoleErrors.length) fail.push(`${report.consoleErrors.length} conso
 report.failures = fail;
 writeFileSync(resolve(OUT, 'report.json'), JSON.stringify(report, null, 2));
 await browser.close(); server.kill();
-console.log(`screenshots: ${report.screenshots.length}  overflow issues: ${report.overflow.length}  shell checks: ${report.shell.filter((s) => s.ok).length}/${report.shell.length}  axe runs: ${report.axe.length}`);
+console.log(`routes: ${ROUTES.length}  screenshots: ${report.screenshots.length}  overflow issues: ${report.overflow.length}  shell: ${report.shell.filter((s) => s.ok).length}/${report.shell.length}  flows: ${report.flows.filter((f) => f.ok).length}/${report.flows.length}  axe runs: ${report.axe.length} (${report.axe.filter((a) => !a.violations.length).length} clean)`);
 for (const s of report.shell) console.log(`  shell @${s.width}: ${s.ok ? 'PASS' : 'FAIL'} — ${s.notes.join('; ')}`);
-if (fail.length) { console.log('FAILURES:\n  ' + fail.join('\n  ')); console.log(report.consoleErrors.slice(0, 5).join('\n')); process.exit(1); }
+for (const f of report.flows) console.log(`  flow: ${f.ok ? 'PASS' : 'FAIL'} — ${f.name}${f.error ? ' — ' + f.error : ''}`);
+if (fail.length) { console.log('FAILURES:\n  ' + [...new Set(fail)].slice(0, 40).join('\n  ')); console.log(report.consoleErrors.slice(0, 8).join('\n')); process.exit(1); }
 console.log('ALL CHECKS PASSED');

@@ -36,5 +36,14 @@
 - [x] Docs: DESIGN_SYSTEM, COMPONENT_LIBRARY, DESIGN_TOKENS (D), RESPONSIVE / MOTION / ACCESSIBILITY guidelines
 - [ ] Client review of the running app ← next step
 
-## Next: Sprint 3 — Platform & projects (per SCREEN_INVENTORY)
-Authentication flows, Super Admin dashboard, business management, platform administration, and projects (gallery/table, workspace, create wizard). All are built on the Sprint 2 shell and components.
+## Sprint 3 — Platform, auth & projects · complete, awaiting review
+- [x] Stack upgraded to production patterns: TanStack Query (server state), react-hook-form + zod (forms and validation shared with the data layer), Recharts (charts), Vitest + Testing Library (unit and component tests)
+- [x] Simulated authentication: sign in, two-step verification, recovery codes, forgot and reset password; role guards; Super Admin ↔ business workspace switcher; sign-out
+- [x] Super Admin: platform overview, businesses (list, create, detail, suspend/reactivate with reason), users & roles, integrations (all simulated), audit log, platform settings
+- [x] Projects: gallery/table, project workspace (units & pricing, overview, website), 4-step create wizard
+- [x] QA: 20/20 unit tests; Playwright 17 routes × 7 widths, 0 overflow, 5/5 shell, 6/6 end-to-end flows, 68/68 axe runs clean, 0 console errors
+- [x] Live preview published (private link, demo data)
+- [ ] Client review ← next step
+
+## Next: Sprint 4 — Customer 360° and live funnel workspace
+Lead detail (Customer 360°), pipeline board, add/edit lead, assignment, and lead source setup.

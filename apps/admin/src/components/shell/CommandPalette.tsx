@@ -5,7 +5,8 @@ import { CornerDownLeft, User } from 'lucide-react';
 import { SearchField } from '@/components/ui/input';
 import { leads } from '@/data/mock/dataset';
 import { cn } from '@/lib/cn';
-import { NAV, SECONDARY_NAV } from './nav';
+import { SECONDARY_NAV } from './nav';
+import { useWorkspace } from './useWorkspace';
 
 type Result = { id: string; label: string; hint: string; to: string; icon: typeof User };
 
@@ -13,12 +14,13 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const nav = useNavigate();
+  const { nav: items, mode } = useWorkspace();
   const results = useMemo<Result[]>(() => {
     const s = q.trim().toLowerCase();
-    const pages = [...NAV, ...SECONDARY_NAV].map((n) => ({ id: n.to, label: n.label, hint: 'Page', to: n.to, icon: n.icon }));
-    const people = leads.map((l) => ({ id: l.id, label: l.customerName, hint: 'Lead · ' + l.requirements.propertyType, to: '/leads?lead=' + l.id, icon: User }));
+    const pages = [...items, ...SECONDARY_NAV].map((n) => ({ id: n.to, label: n.label, hint: 'Page', to: n.to, icon: n.icon }));
+    const people = mode === 'platform' ? [] : leads.map((l) => ({ id: l.id, label: l.customerName, hint: 'Lead · ' + l.requirements.propertyType, to: '/leads?lead=' + l.id, icon: User }));
     return [...pages, ...people].filter((r) => !s || r.label.toLowerCase().includes(s)).slice(0, 8);
-  }, [q]);
+  }, [q, items, mode]);
   const go = (r?: Result) => { if (!r) return; onOpenChange(false); setQ(''); nav(r.to); };
 
   return (

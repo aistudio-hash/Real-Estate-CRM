@@ -1,0 +1,106 @@
+import { Link } from 'react-router-dom';
+import { Activity, ArrowUpRight, Plug } from 'lucide-react';
+import { useAudit, useBusinesses, useIntegrations, usePlatformStats } from '@/data/queries';
+import { formatCount } from '@/lib/format';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { MetricCard } from '@/components/ui/metric-card';
+import { buttonVariants } from '@/components/ui/button';
+import { ErrorState, Skeleton } from '@/components/ui/feedback';
+import { PageHeader } from '@/components/ui/page-header';
+import { SimulatedBadge } from '@/components/domain/StatusPill';
+import { HealthPill, SeverityPill } from '@/components/domain/PlatformPills';
+import { TrendChart } from '@/components/domain/TrendChart';
+import { useSession } from '@/store/session';
+
+export function AdminOverview() {
+  const stats = usePlatformStats();
+  const businesses = useBusinesses();
+  const audit = useAudit();
+  const integrations = useIntegrations();
+  const name = useSession((s) => s.session?.name);
+  if (stats.isError) return <ErrorState body={stats.error.message} onRetry={() => stats.refetch()} />;
+  const s = stats.data;
+  const attention = (businesses.data ?? []).filter((b) => b.health !== 'healthy');
+  const quotaPct = s ? Math.round((s.aiMinutes / s.aiMinutesQuota) * 100) : 0;
+
+  return (
+    <div className="flex flex-col gap-6 max-sm:gap-4">
+      <PageHeader title="Platform overview" description={`Signed in as ${name ?? ''} · Super Admin. You own this platform and every business on it.`} actions={<SimulatedBadge label="Demo data" />} />
+
+      <section aria-label="Platform numbers" className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3">
+        {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
+          <MetricCard label="Active businesses" value={s.activeBusinesses} hint={`${s.suspendedBusinesses} suspended`} />
+          <MetricCard label="Users" value={formatCount(s.users)} hint="across all businesses" />
+          <MetricCard label="Leads this month" value={formatCount(s.leadsThisMonth)} delta={{ text: `${s.leadsDeltaPct}%` }} hint="vs November" />
+          <MetricCard label="AI call minutes" value={formatCount(s.aiMinutes)} hint={
+            <span className="flex w-full items-center gap-2">
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken" role="meter" aria-valuenow={quotaPct} aria-valuemin={0} aria-valuemax={100} aria-label="AI minutes quota used">
+                <span className="block h-full rounded-full bg-ai" style={{ width: `${quotaPct}%` }} />
+              </span>{quotaPct}% of {formatCount(s.aiMinutesQuota)}
+            </span>} />
+        </>}
+      </section>
+
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(300px,380px)] items-start gap-6 max-lg:grid-cols-1 max-sm:gap-4">
+        <Card>
+          <CardHeader title="Leads across all businesses" description="Last 6 months · qualified = passed AI or human qualification" />
+          <CardBody>{s ? <TrendChart label="Leads per month across all businesses" data={s.leadsTrend} xKey="month" series={[{ key: 'leads', label: 'Leads', color: 'var(--fms-chart-1)' }, { key: 'qualified', label: 'Qualified', color: 'var(--fms-chart-2)' }]} /> : <Skeleton className="h-72" />}</CardBody>
+        </Card>
+        <Card className="max-lg:order-first">
+          <CardHeader title="Businesses needing attention" description={businesses.data ? `${attention.length} of ${businesses.data.length}` : 'Loading…'}
+            action={<Link to="/admin/businesses" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>All<ArrowUpRight /></Link>} />
+          <CardBody className="pt-3">
+            {!businesses.data ? <Skeleton className="h-48" /> : (
+              <ul className="flex flex-col gap-2">
+                {attention.map((b) => (
+                  <li key={b.id}>
+                    <Link to={`/admin/businesses/${b.id}`} className="flex items-start gap-3 rounded-md border border-subtle p-3 hover:bg-hover">
+                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-fg">{b.name}</span><span className="block text-xs text-fg-muted">{b.healthNote}</span></span>
+                      <HealthPill health={b.health} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1 max-sm:gap-4">
+        <Card>
+          <CardHeader title="Recent activity" action={<Link to="/admin/audit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Audit log<ArrowUpRight /></Link>} />
+          <CardBody className="pt-3">
+            {!audit.data ? <Skeleton className="h-48" /> : (
+              <ul className="divide-y divide-subtle">
+                {audit.data.slice(0, 5).map((e) => (
+                  <li key={e.id} className="flex items-start gap-3 py-2.5">
+                    <Activity className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
+                    <span className="min-w-0 flex-1 text-sm"><span className="font-semibold text-fg">{e.actor}</span> <span className="text-fg-secondary">— {e.action}</span><span className="block truncate text-fg-secondary">{e.target}</span><span className="block text-xs text-fg-muted">{e.at}</span></span>
+                    {e.severity !== 'info' && <SeverityPill severity={e.severity} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="System status" description={s ? `${s.uptimePct}% uptime this month` : undefined} action={<Link to="/admin/integrations" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Integrations<ArrowUpRight /></Link>} />
+          <CardBody className="pt-3">
+            {!integrations.data ? <Skeleton className="h-48" /> : (
+              <ul className="divide-y divide-subtle">
+                {integrations.data.map((i) => (
+                  <li key={i.id} className="flex items-center gap-3 py-2.5 text-sm">
+                    <Plug className="size-4 shrink-0 text-fg-muted" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate font-medium text-fg">{i.name}</span>
+                    <span className="text-xs text-fg-muted max-sm:hidden">{i.lastSync ?? '—'}</span>
+                    {i.status === 'simulated' ? <SimulatedBadge /> : <span className="text-xs font-semibold text-fg-secondary">Not configured</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
+      </div>
+    </div>
+  );
+}

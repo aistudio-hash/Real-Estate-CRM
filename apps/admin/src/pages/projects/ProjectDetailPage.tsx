@@ -1,0 +1,74 @@
+import { Link, useParams } from 'react-router-dom';
+import { Globe, Sparkles } from 'lucide-react';
+import { useProject } from '@/data/queries';
+import { formatCount, formatINR } from '@/lib/format';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/controls';
+import { EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
+import { MetricCard } from '@/components/ui/metric-card';
+import { PageHeader } from '@/components/ui/page-header';
+import { ProjectStatusPill } from '@/components/domain/PlatformPills';
+import { ProjectCover } from './ProjectCover';
+
+export function ProjectDetailPage() {
+  const { id = '' } = useParams();
+  const q = useProject(id);
+  if (q.isPending) return <Skeleton className="h-96" />;
+  if (q.isError) return <ErrorState body={q.error.message} onRetry={() => q.refetch()} />;
+  const p = q.data;
+  if (!p) return <Card><EmptyState title="Project not found" action={<Link to="/projects" className="text-sm font-semibold text-accent-subtle-fg">Back to projects</Link>} /></Card>;
+  const total = p.unitTypes.reduce((a, u) => a + u.total, 0);
+  const available = p.unitTypes.reduce((a, u) => a + u.available, 0);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} title={<span className="flex flex-wrap items-center gap-3">{p.name}<ProjectStatusPill status={p.status} /></span>}
+        description={`${p.locality}, ${p.city} · RERA ${p.reraId} · possession ${p.possession}`} />
+      <div className="overflow-hidden rounded-lg border border-default"><ProjectCover hue={p.hue} name={p.configurations.join(' · ')} className="h-40 max-sm:h-28" /></div>
+      <section className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3" aria-label="Project numbers">
+        <MetricCard label="Leads" value={formatCount(p.leads)} />
+        <MetricCard label="Site visits" value={formatCount(p.siteVisits)} />
+        <MetricCard label="Bookings" value={formatCount(p.bookings)} />
+        <MetricCard label="Units available" value={`${formatCount(available)} / ${formatCount(total)}`} />
+      </section>
+      <Tabs defaultValue="inventory">
+        <TabsList aria-label="Project sections"><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
+        <TabsContent value="inventory" className="mt-4 flex flex-col gap-4">
+          <Card>
+            <CardHeader title="Unit types" description="Prices are starting prices (all-inclusive estimates for the demo)." />
+            <CardBody className="overflow-x-auto pt-3" tabIndex={0} role="region" aria-label="Unit types table, scrolls horizontally">
+              <table className="w-full min-w-[520px] text-sm">
+                <caption className="sr-only">Unit types</caption>
+                <thead><tr className="border-b border-default text-left text-xs text-fg-muted">{['Type', 'Carpet area', 'From', 'Units', 'Available'].map((h) => <th key={h} scope="col" className="py-2 pr-4 font-semibold">{h}</th>)}</tr></thead>
+                <tbody>{p.unitTypes.map((u) => (
+                  <tr key={u.id} className="border-b border-subtle last:border-0">
+                    <th scope="row" className="py-3 pr-4 text-left font-semibold text-fg">{u.configuration}</th>
+                    <td className="tabular py-3 pr-4 text-fg-secondary">{formatCount(u.carpetSqft)} sq ft</td>
+                    <td className="tabular py-3 pr-4 text-fg-secondary">{formatINR(u.price)}</td>
+                    <td className="tabular py-3 pr-4 text-fg-secondary">{u.total}</td>
+                    <td className="py-3 pr-4"><span className="flex items-center gap-2"><span className="h-1.5 w-20 overflow-hidden rounded-full bg-sunken"><span className="block h-full rounded-full bg-accent" style={{ width: `${(u.available / u.total) * 100}%` }} /></span><span className="tabular text-fg-secondary">{u.available}</span></span></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </CardBody>
+          </Card>
+          {p.towers.length > 0 && <Card><CardHeader title="Towers" /><CardBody className="pt-3"><ul className="grid grid-cols-3 gap-3 max-md:grid-cols-2 max-sm:grid-cols-1">{p.towers.map((t) => <li key={t.id} className="rounded-md border border-subtle p-3"><p className="font-semibold text-fg">{t.name}</p><p className="text-xs text-fg-muted">{t.floors} floors · {t.unitsPerFloor} homes per floor</p></li>)}</ul></CardBody></Card>}
+        </TabsContent>
+        <TabsContent value="overview" className="mt-4">
+          <Card><CardBody className="flex flex-col gap-4">
+            <p className="text-sm text-fg-secondary">{p.developerNote || 'No description yet.'}</p>
+            <div><p className="text-xs font-semibold text-fg-muted">Amenities</p><div className="mt-2 flex flex-wrap gap-2">{p.amenities.length ? p.amenities.map((a) => <Badge key={a} tone="outline">{a}</Badge>) : <span className="text-sm text-fg-muted">None added</span>}</div></div>
+            <p className="text-sm text-fg-secondary">Carpet {formatCount(p.carpetSqft[0])}–{formatCount(p.carpetSqft[1])} sq ft · from {formatINR(p.startingPrice)}</p>
+          </CardBody></Card>
+        </TabsContent>
+        <TabsContent value="website" className="mt-4">
+          <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}
+            body="The AI website studio, with 3D walkthroughs and the AI assistant, is designed in Sprint 6."
+            action={<Button variant="ai" onClick={() => toast({ tone: 'info', title: 'Website generation (simulated)', body: 'Arrives in Sprint 6.' })}><Sparkles />Generate website</Button>} /></Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

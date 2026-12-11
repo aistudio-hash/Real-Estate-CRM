@@ -12,19 +12,18 @@ import { cn } from '@/lib/cn';
 import { useViewport } from '@/lib/useMediaQuery';
 import { useUI } from '@/store/ui';
 import { SheetContent } from '@/components/ui/overlay';
-import { Toaster } from '@/components/ui/feedback';
-import { TooltipProvider } from '@/components/ui/controls';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
-import { NAV, SECONDARY_NAV } from './nav';
+import { titleFor } from './nav';
+import { useWorkspace } from './useWorkspace';
 
 export function AppShell() {
   const viewport = useViewport();
   const { sidebarCollapsed, navOpen, setNavOpen } = useUI();
   const [searchOpen, setSearchOpen] = useState(false);
   const { pathname } = useLocation();
-  const title = [...NAV, ...SECONDARY_NAV].find((n) => (n.to === '/' ? pathname === '/' : pathname.startsWith(n.to)))?.label ?? 'Home';
+  const title = titleFor(pathname);
 
   // Drawer never survives a resize into desktop, or a navigation.
   useEffect(() => { if (viewport === 'desktop') setNavOpen(false); }, [viewport, setNavOpen]);
@@ -39,7 +38,7 @@ export function AppShell() {
   const showAside = viewport !== 'mobile';
 
   return (
-    <TooltipProvider delayDuration={300}>
+    <>
       <a href="#main" className="sr-only-focusable fixed left-3 top-3 z-[70] rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent">Skip to content</a>
       <div className="flex min-h-dvh">
         {showAside && (
@@ -66,18 +65,17 @@ export function AppShell() {
 
       {viewport === 'mobile' && <MobileTabBar onMore={() => setNavOpen(true)} />}
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
-      <Toaster />
-    </TooltipProvider>
+    </>
   );
 }
 
 function MobileTabBar({ onMore }: { onMore: () => void }) {
-  const tabs = NAV.filter((n) => n.mobileTab);
+  const tabs = useWorkspace().nav.filter((n) => n.mobileTab);
   const cls = 'flex min-h-[var(--fms-touch-target)] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold';
   return (
     <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-default bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur" data-testid="tabbar">
       {tabs.map((t) => (
-        <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => cn(cls, isActive ? 'text-accent-subtle-fg' : 'text-fg-muted')}>
+        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cn(cls, isActive ? 'text-accent-subtle-fg' : 'text-fg-muted')}>
           <t.icon className="size-5" aria-hidden />{t.label}
         </NavLink>
       ))}

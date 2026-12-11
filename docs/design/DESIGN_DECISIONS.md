@@ -19,3 +19,10 @@
 | D15 | Components hand-built in the shadcn pattern (Radix + cva) instead of via the shadcn CLI | CLI registry unreachable from the build environment; outcome is the same owned code | Done |
 | D16 | Code app is now the design source of truth; canvas boards are frozen as Sprint 1 history | Avoids two diverging sources | Done |
 | D17 | Lead filters use a segmented radio group, not tabs | Tabs without panels are invalid ARIA (found by axe) | Done |
+| D18 | Server state through TanStack Query hooks (`data/queries.ts`) over the repository layer | Caching, loading/error states and invalidation behave as they will against a real API; swapping in the API changes only the repositories | Done |
+| D19 | Forms use react-hook-form with zod schemas (`data/schemas.ts`); repositories re-validate with the same schemas | One definition of valid input for the UI and the data boundary | Done |
+| D20 | Authentication is simulated: fictional demo accounts, fixed demo MFA code, session in sessionStorage, guards in the UI only | The brief excludes real auth in this phase; a real backend must enforce every role rule server-side | Done |
+| D21 | Super Admin works in a "Platform" workspace and can step into any active business through the top-bar switcher | The client owns the platform and needs to see each business as its admin does | Done |
+| D22 | Chart series use dedicated tokens `--fms-chart-1/2`, validated for colour-blind separation, chroma and contrast in both themes; the brand accent failed the chroma check for chart use | Brand colours are not automatically good series colours | Done |
+| D23 | Live preview is a hash-routed build with relative asset URLs; normal builds keep history routing and absolute URLs | Static preview hosting has no URL rewrites; the QA suite caught relative URLs breaking deep links | Done |
+| D24 | Vitest + Testing Library for unit and component tests; the Playwright script stays for visual, accessibility and end-to-end checks | Fast logic tests plus real-browser checks | Done |

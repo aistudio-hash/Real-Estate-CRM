@@ -1,0 +1,47 @@
+/**
+ * react-hook-form bindings for the design-system controls.
+ * Every field gets a label, an id, aria-invalid and aria-describedby wired to its hint/error.
+ */
+import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { CircleAlert, Eye, EyeOff } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { Input } from './input';
+
+export function FormField({ label, hint, error, children, optional, className }: {
+  label: string; hint?: ReactNode; error?: string; optional?: boolean; className?: string;
+  children: (p: { id: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) => ReactNode;
+}) {
+  const id = useId();
+  const descId = error || hint ? id + '-d' : undefined;
+  return (
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      <label htmlFor={id} className="text-sm font-semibold text-fg">{label}{optional && <span className="ml-1 font-normal text-fg-muted">(optional)</span>}</label>
+      {children({ id, 'aria-describedby': descId, 'aria-invalid': error ? true : undefined })}
+      {error ? (
+        <p id={descId} className="flex items-center gap-1 text-xs font-medium text-error"><CircleAlert className="size-3.5 shrink-0" aria-hidden />{error}</p>
+      ) : hint ? <p id={descId} className="text-xs text-fg-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+export const PasswordInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>((props, ref) => {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Input ref={ref} type={show ? 'text' : 'password'} className="pr-11" {...props} />
+      <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
+        className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-sm text-fg-muted hover:bg-hover hover:text-fg">
+        {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </div>
+  );
+});
+PasswordInput.displayName = 'PasswordInput';
+
+/** Form-level error banner (server / repository errors), announced to screen readers. */
+export const FormError = ({ message }: { message?: string | null }) =>
+  message ? (
+    <div role="alert" className="flex items-start gap-2 rounded-md border border-error/30 bg-error-subtle px-3 py-2.5 text-sm text-error">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{message}</span>
+    </div>
+  ) : null;

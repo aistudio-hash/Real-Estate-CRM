@@ -61,6 +61,10 @@
   --fms-stage-5: #2e9883;
   --fms-stage-6: #12806b;
   --fms-stage-7: #0a5c4c;
+  /* Categorical chart series — validated (dataviz validate_palette.js) for CVD, chroma, contrast */
+  --fms-chart-1: #0a8f6f;
+  --fms-chart-2: #175cd3;
+  --fms-chart-grid: #eef0f3;
 
   /* ---- Typography ---- */
   --fms-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -174,6 +178,9 @@
   --fms-shadow-lg: 0 16px 32px -8px rgb(0 0 0 / 0.6);
 
   color-scheme: dark;
+  --fms-chart-1: #2bb593;
+  --fms-chart-2: #3e9bf0;
+  --fms-chart-grid: #2a303c;
 }
 
 @media (prefers-reduced-motion: reduce) {

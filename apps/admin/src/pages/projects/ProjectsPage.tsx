@@ -1,0 +1,90 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import type { ColumnDef } from '@tanstack/react-table';
+import { Building2, LayoutGrid, List, Plus } from 'lucide-react';
+import { useProjects } from '@/data/queries';
+import type { ProjectDetail, ProjectStatus } from '@/data/types';
+import { formatCount, formatINR } from '@/lib/format';
+import { Card } from '@/components/ui/card';
+import { buttonVariants } from '@/components/ui/button';
+import { SearchField } from '@/components/ui/input';
+import { Segmented } from '@/components/ui/controls';
+import { DataTable } from '@/components/ui/data-table';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
+import { PageHeader } from '@/components/ui/page-header';
+import { ProjectStatusPill } from '@/components/domain/PlatformPills';
+import { useWorkspace } from '@/components/shell/useWorkspace';
+import { ProjectCover } from './ProjectCover';
+
+const units = (p: ProjectDetail) => p.unitTypes.reduce((a, u) => ({ total: a.total + u.total, available: a.available + u.available }), { total: 0, available: 0 });
+
+function Availability({ p }: { p: ProjectDetail }) {
+  const u = units(p);
+  const soldPct = u.total ? Math.round(((u.total - u.available) / u.total) * 100) : 0;
+  return (
+    <div>
+      <div className="flex justify-between text-xs text-fg-muted"><span>{formatCount(u.available)} of {formatCount(u.total)} available</span><span>{soldPct}% sold</span></div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken"><div className="h-full rounded-full bg-accent" style={{ width: `${soldPct}%` }} /></div>
+    </div>
+  );
+}
+
+const columns: ColumnDef<ProjectDetail, unknown>[] = [
+  { id: 'name', header: 'Project', accessorKey: 'name', cell: ({ row: { original: p } }) => <span><span className="block font-semibold text-fg">{p.name}</span><span className="block text-xs text-fg-muted">{p.locality}, {p.city}</span></span> },
+  { id: 'config', header: 'Homes', accessorFn: (p) => p.configurations.join(', '), cell: ({ getValue }) => <span className="text-fg-secondary">{getValue() as string}</span> },
+  { id: 'price', header: 'From', accessorKey: 'startingPrice', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{formatINR(getValue() as number)}</span> },
+  { id: 'avail', header: 'Availability', accessorFn: (p) => units(p).available, cell: ({ row: { original: p } }) => <div className="w-44"><Availability p={p} /></div> },
+  { id: 'leads', header: 'Leads', accessorKey: 'leads', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{formatCount(getValue() as number)}</span> },
+  { id: 'status', header: 'Status', accessorKey: 'status', cell: ({ row: { original: p } }) => <ProjectStatusPill status={p.status} /> },
+];
+
+export function ProjectsPage() {
+  const { business } = useWorkspace();
+  const q = useProjects(business?.id);
+  const navigate = useNavigate();
+  const [view, setView] = useState<'grid' | 'table'>('grid');
+  const [status, setStatus] = useState<ProjectStatus | 'all'>('all');
+  const [search, setSearch] = useState('');
+  const rows = useMemo(() => (q.data ?? []).filter((p) => (status === 'all' || p.status === status) && `${p.name} ${p.locality}`.toLowerCase().includes(search.trim().toLowerCase())), [q.data, status, search]);
+  const empty = <EmptyState icon={<Building2 />} title={q.data?.length ? 'No projects match' : 'No projects yet'} body={q.data?.length ? 'Clear the search or status filter.' : 'Add your first project to start capturing leads for it.'}
+    action={!q.data?.length && <Link to="/projects/new" className={buttonVariants()}><Plus />New project</Link>} />;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Projects" description={`${business?.name ?? ''} · ${q.data?.length ?? 0} projects`} actions={<Link to="/projects/new" className={buttonVariants()}><Plus />New project</Link>} />
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchField aria-label="Search projects" placeholder="Search name or locality" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />
+        <div className="min-w-0 max-w-full"><Segmented label="Filter by status" value={status} onChange={setStatus} options={[{ value: 'all', label: 'All' }, { value: 'selling', label: 'Selling' }, { value: 'pre_launch', label: 'Pre-launch' }, { value: 'paused', label: 'Paused' }]} /></div>
+        <Segmented className="ml-auto max-md:hidden" label="View" value={view} onChange={setView} options={[{ value: 'grid', label: <><LayoutGrid className="size-4" aria-hidden />Gallery</> }, { value: 'table', label: <><List className="size-4" aria-hidden />Table</> }]} />
+      </div>
+      {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : q.isPending ? (
+        <div className="grid grid-cols-3 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-72 rounded-lg" />)}</div>
+      ) : view === 'table' ? (
+        <Card><DataTable data={rows} columns={columns} caption="Projects" getRowId={(p) => p.id} onRowClick={(p) => navigate(`/projects/${p.id}`)} empty={empty}
+          renderCard={(p) => <span className="block"><span className="flex justify-between gap-2"><span className="font-semibold text-fg">{p.name}</span><ProjectStatusPill status={p.status} /></span><span className="block text-xs text-fg-muted">{p.locality} · from {formatINR(p.startingPrice)}</span></span>} /></Card>
+      ) : rows.length === 0 ? <Card>{empty}</Card> : (
+        <ul className="grid grid-cols-3 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1" aria-label="Projects">
+          {rows.map((p) => (
+            <li key={p.id}>
+              <Link to={`/projects/${p.id}`} className="group block overflow-hidden rounded-lg border border-default bg-surface shadow-xs transition-shadow transition-fms hover:shadow-md">
+                <ProjectCover hue={p.hue} name={p.configurations.join(' · ')} />
+                <div className="flex flex-col gap-3 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0"><h3 className="truncate text-md font-semibold text-fg group-hover:underline">{p.name}</h3><p className="truncate text-xs text-fg-muted">{p.locality}, {p.city}</p></div>
+                    <ProjectStatusPill status={p.status} />
+                  </div>
+                  <dl className="grid grid-cols-3 gap-2 text-xs">
+                    <div><dt className="text-fg-muted">From</dt><dd className="font-semibold text-fg tabular">{formatINR(p.startingPrice)}</dd></div>
+                    <div><dt className="text-fg-muted">Leads</dt><dd className="font-semibold text-fg tabular">{formatCount(p.leads)}</dd></div>
+                    <div><dt className="text-fg-muted">Possession</dt><dd className="font-semibold text-fg">{p.possession}</dd></div>
+                  </dl>
+                  <Availability p={p} />
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

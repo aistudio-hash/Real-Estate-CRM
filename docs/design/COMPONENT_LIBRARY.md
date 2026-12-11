@@ -20,3 +20,14 @@ Every component is shown in its states on `/design-system`, in both themes.
 | Pipeline | `domain/Pipeline.tsx` | Selectable stage | Buttons with `aria-pressed`; conversion % shown from tablet up |
 | Waveform, ConversationBubble, ExtractionField | `domain/LiveCall.tsx` | Waveform active/idle; field pending, provisional (heard) or confirmed | Waveform is `aria-hidden`; certainty is text, not just colour |
 | AppShell, Sidebar, Topbar, CommandPalette | `shell/` | See RESPONSIVE_GUIDELINES.md | Skip link, labelled landmarks, `aria-expanded` on the hamburger |
+
+## Added in Sprint 3
+| Component | File | Notes |
+|---|---|---|
+| FormField, PasswordInput, FormError | `ui/form.tsx` | react-hook-form bindings: label, id, `aria-invalid`, `aria-describedby`, error icon + text; show/hide password with `aria-pressed`; form-level error is `role="alert"` |
+| PageHeader | `ui/page-header.tsx` | Title, description, actions, breadcrumb `nav` |
+| TrendChart | `domain/TrendChart.tsx` | Recharts line chart: validated tokens, legend + direct end labels, crosshair tooltip, chart/table toggle, `role="img"` summary |
+| HealthPill, BusinessStatusPill, RoleBadge, UserStatusPill, MfaPill, SeverityPill, ProjectStatusPill | `domain/PlatformPills.tsx` | Glyph + text for every status |
+| ProjectCover | `pages/projects/ProjectCover.tsx` | Generated skyline art per project hue (no stock photography) |
+| AuthLayout | `pages/auth/AuthLayout.tsx` | Brand panel from 1024 px; single column on tablet and phone |
+| RequireAuth, RequireRole, RequireBusiness | `shell/guards.tsx` | Route guards (UI only — the backend must enforce the same rules) |

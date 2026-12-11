@@ -14,11 +14,11 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | App shell: sidebar + hamburger (rail / overlay / drawer), top bar, ⌘K, mobile tab bar | B | 2 | Responsive verified · Accessibility reviewed (automated) |
 | Home dashboard — D (code) | B | 2 | Responsive verified · Accessibility reviewed (automated) |
 | Leads list + record drawer — D (code) | B | 2 | Responsive verified · Accessibility reviewed (automated) |
-| Authentication (login, forgot/reset, recovery, MFA) | A | 3 | Not started |
-| Super Admin dashboard | A | 3 | Not started |
-| Business management | A | 3 | Not started |
-| Platform administration screens | A | 3 | Not started |
-| Projects gallery/table, project workspace, create wizard | B | 3 | Not started |
+| Authentication (login, forgot/reset, recovery, MFA) | A | 3 | Responsive verified · Accessibility reviewed (automated) · simulated |
+| Super Admin dashboard | A | 3 | Responsive verified · Accessibility reviewed (automated) |
+| Business management (list, create, detail, suspend) | A | 3 | Responsive verified · Accessibility reviewed (automated) |
+| Platform administration (users & roles, integrations, audit log, settings) | A | 3 | Responsive verified · Accessibility reviewed (automated) |
+| Projects gallery/table, project workspace, create wizard | B | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Customer 360° | B | 4 | Not started |
 | Live funnel workspace | B | 4 | Not started |
 | Lead sources & integrations | B | 4/7 | Not started |

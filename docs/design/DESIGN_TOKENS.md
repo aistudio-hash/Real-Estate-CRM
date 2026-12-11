@@ -20,6 +20,8 @@ Tailwind utilities are mapped to these variables in `apps/admin/src/styles/index
 | `--fms-ai` | #175CD3 | (dark set) | Anything the AI did or is doing |
 | `--fms-success` / `warning` / `error` | #067647 / #B54708 / #B42318 | (dark set) | Status, always paired with a glyph |
 | `--fms-stage-1 … 7` | #C6E7DF → #0A5C4C | darker ramp | Funnel: a single-hue sequential ramp |
+| `--fms-chart-1` / `-2` | #0A8F6F / #175CD3 | #2BB593 / #3E9BF0 | Categorical chart series (validated: CVD ΔE ≥ 20 light, ≥ 14 dark; chroma; ≥ 3:1) |
+| `--fms-chart-grid` | #EEF0F3 | #2A303C | Recessive chart gridlines |
 
 Contrast was verified by axe-core in both themes on Home, Leads and Design system (see VISUAL_QA_REPORT.md, Sprint 2).
 

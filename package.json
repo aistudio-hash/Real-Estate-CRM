@@ -1,12 +1,16 @@
 {
   "name": "real-estate-fms",
   "private": true,
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @fms/admin",
     "build": "npm run build -w @fms/admin",
     "typecheck": "npm run typecheck -w @fms/admin",
     "lint": "npm run lint -w @fms/admin",
-    "test:visual": "npm run test:visual -w @fms/admin"
+    "test:visual": "npm run test:visual -w @fms/admin",
+    "test": "npm run test -w @fms/admin"
   }
 }

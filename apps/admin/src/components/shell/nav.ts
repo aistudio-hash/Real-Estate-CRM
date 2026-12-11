@@ -1,17 +1,36 @@
-import { Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, Palette, SquareKanban, Users, type LucideIcon } from 'lucide-react';
+import { Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, Palette, Plug, ScrollText, Settings, SquareKanban, Store, UserCog, Users, type LucideIcon } from 'lucide-react';
 
-export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean }
+export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean }
 
-/** Eight destinations (direction D: simplified). Order is the order of daily use. */
-export const NAV: NavItem[] = [
-  { to: '/', label: 'Home', icon: House, mobileTab: true },
+/** Business workspace — eight destinations (direction D: simplified), in order of daily use. */
+export const BUSINESS_NAV: NavItem[] = [
+  { to: '/', label: 'Home', icon: House, mobileTab: true, end: true },
   { to: '/leads', label: 'Leads', icon: Users, badge: '2,480', mobileTab: true },
   { to: '/pipeline', label: 'Pipeline', icon: SquareKanban },
   { to: '/inbox', label: 'Inbox', icon: Inbox, badge: '12', mobileTab: true },
-  { to: '/ai-calling', label: 'AI calling', icon: Bot, badge: '3 live', badgeTone: 'ai', mobileTab: true },
-  { to: '/projects', label: 'Projects', icon: Building2 },
+  { to: '/ai-calling', label: 'AI calling', icon: Bot, badge: '3 live', badgeTone: 'ai' },
+  { to: '/projects', label: 'Projects', icon: Building2, mobileTab: true },
   { to: '/site-visits', label: 'Site visits', icon: CalendarCheck },
   { to: '/reports', label: 'Reports', icon: ChartColumn },
 ];
 
+/** Platform (Super Admin — the client who owns the platform). */
+export const PLATFORM_NAV: NavItem[] = [
+  { to: '/admin', label: 'Overview', icon: LayoutDashboard, mobileTab: true, end: true },
+  { to: '/admin/businesses', label: 'Businesses', icon: Store, mobileTab: true },
+  { to: '/admin/users', label: 'Users & roles', icon: UserCog, mobileTab: true },
+  { to: '/admin/integrations', label: 'Integrations', icon: Plug },
+  { to: '/admin/audit', label: 'Audit log', icon: ScrollText, mobileTab: true },
+  { to: '/admin/settings', label: 'Settings', icon: Settings },
+];
+
 export const SECONDARY_NAV: NavItem[] = [{ to: '/design-system', label: 'Design system', icon: Palette }];
+
+export const ALL_NAV = [...PLATFORM_NAV, ...BUSINESS_NAV, ...SECONDARY_NAV];
+/** Longest matching nav entry names the current page. */
+export function titleFor(pathname: string) {
+  if (pathname.startsWith('/projects/new')) return 'New project';
+  const match = ALL_NAV.filter((n) => (n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + '/')))
+    .sort((a, b) => b.to.length - a.to.length)[0];
+  return match?.label ?? 'Home';
+}

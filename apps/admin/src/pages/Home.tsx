@@ -2,11 +2,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Bot, Check, Phone, Plus } from 'lucide-react';
-import { repositories } from '@/data/repositories';
 import { leads as allLeads } from '@/data/mock/dataset';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage } from '@/data/types';
-import { useAsync } from '@/lib/useAsync';
+import { useDashboard } from '@/data/queries';
 import { formatCount, formatINR, formatINRRange } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -19,13 +18,13 @@ import { QualificationPill, SimulatedBadge } from '@/components/domain/StatusPil
 import { Waveform } from '@/components/domain/LiveCall';
 
 export function HomePage() {
-  const { state, reload } = useAsync(() => Promise.all([repositories.dashboard.summary(), repositories.dashboard.attention()]), []);
+  const { data, isError, error, refetch } = useDashboard();
   const [stage, setStage] = useState<FunnelStage>('site_visit');
   const [done, setDone] = useState<Set<string>>(new Set());
 
-  if (state.status === 'error') return <ErrorState body={state.error.message} onRetry={reload} />;
-  const ready = state.status === 'ready';
-  const [s, attention] = ready ? state.data : [null, []];
+  if (isError) return <ErrorState body={error.message} onRetry={() => refetch()} />;
+  const ready = !!data;
+  const [s, attention] = data ?? [null, []];
   const stageLeads = allLeads.filter((l) => l.stage === stage);
   const stageLabel = STAGES.find((x) => x.id === stage)!.label;
   const open = attention.filter((a) => !done.has(a.id)).length;

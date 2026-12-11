@@ -3,11 +3,10 @@ import { useSearchParams } from 'react-router-dom';
 import type { ColumnDef } from '@tanstack/react-table';
 import * as D from '@radix-ui/react-dialog';
 import { Phone, MessageCircle, Plus, Users } from 'lucide-react';
-import { repositories } from '@/data/repositories';
 import { executives, projects } from '@/data/mock/dataset';
 import { STAGES } from '@/data/stages';
 import type { Lead, QualificationStatus } from '@/data/types';
-import { useAsync } from '@/lib/useAsync';
+import { useLeads } from '@/data/queries';
 import { formatINRRange } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui/card';
@@ -39,14 +38,15 @@ export function LeadsPage() {
   const [filter, setFilter] = useState<QualificationStatus | 'all'>('all');
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('lead') ?? undefined;
-  const { state, reload } = useAsync(() => repositories.leads.list({ search, qualification: filter }), [search, filter]);
-  const { state: allState } = useAsync(() => repositories.leads.list(), []);
+  const filtered = useLeads({ search, qualification: filter });
+  const allQuery = useLeads();
+  const all = allQuery.data;
   const counts = useMemo(() => {
-    const all = allState.status === 'ready' ? allState.data : [];
-    const c = (q: QualificationStatus) => all.filter((l) => l.qualification === q).length;
-    return { all: all.length, new: c('new'), in_progress: c('in_progress'), qualified: c('qualified'), not_qualified: c('not_qualified') };
-  }, [allState]);
-  const selected = allState.status === 'ready' ? allState.data.find((l) => l.id === selectedId) : undefined;
+    const list = all ?? [];
+    const c = (q: QualificationStatus) => list.filter((l) => l.qualification === q).length;
+    return { all: list.length, new: c('new'), in_progress: c('in_progress'), qualified: c('qualified'), not_qualified: c('not_qualified') };
+  }, [all]);
+  const selected = all?.find((l) => l.id === selectedId);
   const select = (id?: string) => setParams(id ? { lead: id } : {}, { replace: true });
 
   return (
@@ -63,8 +63,8 @@ export function LeadsPage() {
               options={(['all', 'new', 'in_progress', 'qualified', 'not_qualified'] as const).map((k) => ({ value: k, label: <>{{ all: 'All', new: 'New', in_progress: 'In progress', qualified: 'Qualified', not_qualified: 'Not a fit' }[k]}<span className="tabular text-xs text-fg-secondary">{counts[k]}</span></> }))} />
           </div>
         </div>
-        {state.status === 'error' ? <div className="p-4"><ErrorState body={state.error.message} onRetry={reload} /></div> : (
-          <DataTable data={state.status === 'ready' ? state.data : []} loading={state.status === 'loading' && allState.status !== 'ready'} columns={columns} caption="Leads" selectable
+        {filtered.isError ? <div className="p-4"><ErrorState body={filtered.error.message} onRetry={() => filtered.refetch()} /></div> : (
+          <DataTable data={filtered.data ?? []} loading={filtered.isPending} columns={columns} caption="Leads" selectable
             getRowId={(l) => l.id} selectedId={selectedId} onRowClick={(l) => select(l.id)}
             empty={<EmptyState icon={<Users />} title="No leads match" body="Try a different name or clear the status filter." action={<Button variant="secondary" onClick={() => { setSearch(''); setFilter('all'); }}>Clear filters</Button>} />}
             renderCard={(l) => (

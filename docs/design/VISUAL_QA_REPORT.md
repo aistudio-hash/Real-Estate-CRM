@@ -82,3 +82,29 @@ Polish applied after review:
 - axe checks only part of WCAG.
 
 **Score (Sprint 2 app, same rubric):** identity 12, hierarchy 15, type 9, task efficiency 15, consistency 10, interaction 9, responsive 9, accessibility 9, performance 5 = **93**.
+
+
+## Sprint 3 — Platform, auth & projects
+**Tools:** `npm run test` (Vitest) and `npm run test:visual` (Playwright + axe on the production build). Results: `docs/design/design-preview/sprint-3/report.json`.
+
+| Check | Result |
+|---|---|
+| Unit and component tests | 20/20: zod schemas, Indian formatting, repository rules (MFA, single-use recovery codes, suspension blocks sign-in, duplicate names), and the sign-in form through MFA |
+| Overflow | 0 across 17 routes × 7 widths |
+| Screenshots | 108 + shell and flow captures |
+| Shell / hamburger | 5/5 |
+| End-to-end flows | 6/6: Super Admin MFA sign-in and sign-out; redirect to login and back; business admin blocked from Super Admin pages; workspace switcher; project wizard step validation and create; suspend needs a reason |
+| axe (WCAG 2.0/2.1/2.2 A + AA) | 68/68 runs clean (17 routes × light/dark × 1440/390) |
+| Console errors | 0 |
+| Live preview | Checked once in the real viewer: loads, signs in to the verification step, no errors |
+
+**Found and fixed in this round:**
+1. Relative asset URLs broke every deep link (`/login/verify` loaded scripts from `/login/assets/`, giving blank pages and 888 console errors). Relative URLs are now used only for the hash-routed preview build.
+2. On phones the unit-type table scrolled but couldn't be focused by keyboard (axe `scrollable-region-focusable`). It's now a focusable, labelled region; the chart's table view got the same fix.
+3. The brand accent green failed the chroma check as a chart colour. Dedicated validated chart tokens were added.
+4. Activity feed lowercased action names ("signed in (mfa)"). Now shown as written.
+5. Test fixes: an ambiguous password-field selector, and waits for lazy-loaded pages.
+
+**Reviewed by eye:** login at 1440 and 390; platform overview at 1440; projects at 1440 dark; the project wizard review step at 390; business detail at 390 dark.
+
+**Not yet done:** screen-reader and zoom passes; real authentication (out of scope by brief).

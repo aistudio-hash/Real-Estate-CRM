@@ -1,14 +1,15 @@
 import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { Tooltip } from '@/components/ui/controls';
-import { NAV, SECONDARY_NAV, type NavItem } from './nav';
+import { SECONDARY_NAV, type NavItem } from './nav';
+import { useWorkspace } from './useWorkspace';
 
 function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavigate?: () => void }) {
   const Icon = item.icon;
   return (
     <li>
       <Tooltip content={item.badge ? `${item.label} · ${item.badge}` : item.label} disabled={!rail}>
-        <NavLink to={item.to} end={item.to === '/'} onClick={onNavigate} aria-label={rail ? item.label : undefined}
+        <NavLink to={item.to} end={item.end} onClick={onNavigate} aria-label={rail ? item.label : undefined}
           className={({ isActive }) => cn(
             'group relative flex h-10 items-center gap-3 rounded-md text-sm font-medium transition-colors transition-fms',
             rail ? 'mx-auto w-11 justify-center' : 'px-3',
@@ -28,19 +29,22 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
 
 /** One sidebar, two densities: full (248 px, labels) and rail (72 px, icons + tooltips). */
 export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolean; onNavigate?: () => void; className?: string }) {
+  const { mode, business, nav } = useWorkspace();
+  const title = mode === 'platform' ? 'FMS Platform' : business?.name ?? 'Workspace';
+  const subtitle = mode === 'platform' ? 'Super Admin' : 'Funnel workspace';
   return (
     <div className={cn('flex h-full flex-col bg-surface', className)}>
       <div className={cn('flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2.5', rail ? 'justify-center' : 'px-5')}>
-        <span className="grid size-8 place-items-center rounded-md bg-accent text-sm font-bold text-on-accent" aria-hidden>S</span>
+        <span className={cn('grid size-8 place-items-center rounded-md text-sm font-bold', mode === 'platform' ? 'bg-fg text-surface' : 'bg-accent text-on-accent')} aria-hidden>{title[0]}</span>
         {!rail && (
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-bold text-fg">Sahyadri Developers</span>
-            <span className="block text-xs text-fg-muted">Funnel workspace</span>
+            <span className="block truncate text-sm font-bold text-fg">{title}</span>
+            <span className="block text-xs text-fg-muted">{subtitle}</span>
           </span>
         )}
       </div>
       <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-2">
-        <ul className="flex flex-col gap-0.5">{NAV.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
+        <ul className="flex flex-col gap-0.5">{nav.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
       </nav>
       <div className="border-t border-subtle px-3 py-3">
         <ul className="flex flex-col gap-0.5">{SECONDARY_NAV.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>

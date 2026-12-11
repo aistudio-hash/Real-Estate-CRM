@@ -1,0 +1,112 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowRightLeft, Lock, LockOpen } from 'lucide-react';
+import { useBusiness, useProjects, useSetBusinessStatus, useUsers } from '@/data/queries';
+import { formatCount, formatINR } from '@/lib/format';
+import { useSession } from '@/store/session';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/controls';
+import { Dialog, DialogClose, DialogContent } from '@/components/ui/overlay';
+import { Avatar, EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
+import { FormField } from '@/components/ui/form';
+import { MetricCard } from '@/components/ui/metric-card';
+import { PageHeader } from '@/components/ui/page-header';
+import { BusinessStatusPill, HealthPill, MfaPill, ProjectStatusPill, RoleBadge, UserStatusPill } from '@/components/domain/PlatformPills';
+
+export function BusinessDetailPage() {
+  const { id = '' } = useParams();
+  const q = useBusiness(id);
+  const users = useUsers(id);
+  const projects = useProjects(id);
+  const setStatus = useSetBusinessStatus();
+  const enterBusiness = useSession((s) => s.enterBusiness);
+  const navigate = useNavigate();
+  const [confirm, setConfirm] = useState(false);
+  const [reason, setReason] = useState('');
+
+  if (q.isPending) return <Skeleton className="h-96" />;
+  if (q.isError) return <ErrorState body={q.error.message} onRetry={() => q.refetch()} />;
+  const b = q.data;
+  if (!b) return <Card><EmptyState title="Business not found" body="It may have been removed." action={<Link to="/admin/businesses" className="text-sm font-semibold text-accent-subtle-fg">Back to businesses</Link>} /></Card>;
+  const suspending = b.status === 'active';
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader crumbs={[{ label: 'Businesses', to: '/admin/businesses' }]}
+        title={<span className="flex flex-wrap items-center gap-3">{b.name}<BusinessStatusPill status={b.status} /></span>}
+        description={`${b.legalName} · ${b.city} · ${b.plan} plan`}
+        actions={<>
+          <Button variant="secondary" disabled={!suspending} onClick={() => { enterBusiness(b.id); navigate('/'); }}><ArrowRightLeft />Open workspace</Button>
+          <Button variant={suspending ? 'destructive' : 'primary'} onClick={() => setConfirm(true)}>{suspending ? <><Lock />Suspend</> : <><LockOpen />Reactivate</>}</Button>
+        </>} />
+
+      {b.health !== 'healthy' && <div className="flex flex-wrap items-center gap-3 rounded-md border border-default bg-surface p-3 text-sm"><HealthPill health={b.health} /><span className="text-fg-secondary">{b.healthNote}</span></div>}
+
+      <section className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3" aria-label="Business numbers">
+        <MetricCard label="Users" value={b.users} />
+        <MetricCard label="Projects" value={b.projects} />
+        <MetricCard label="Leads this month" value={formatCount(b.leadsThisMonth)} />
+        <MetricCard label="AI minutes" value={formatCount(b.aiMinutesThisMonth)} />
+      </section>
+
+      <Tabs defaultValue="overview">
+        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger></TabsList>
+        <TabsContent value="overview" className="mt-4">
+          <Card><CardHeader title="Details" /><CardBody>
+            <dl className="grid grid-cols-3 gap-x-6 gap-y-4 text-sm max-md:grid-cols-2 max-sm:grid-cols-1">
+              {([['Owner', b.ownerName], ['Owner email', b.ownerEmail], ['Created', b.createdAt], ['Plan', b.plan], ['City', b.city], ['Languages', b.languages.join(', ')]] as const).map(([k, v]) => (
+                <div key={k}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 break-words font-medium text-fg">{v}</dd></div>
+              ))}
+            </dl>
+          </CardBody></Card>
+        </TabsContent>
+        <TabsContent value="users" className="mt-4">
+          <Card>
+            {!users.data ? <Skeleton className="m-4 h-40" /> : users.data.length === 0 ? <EmptyState title="No users yet" /> : (
+              <ul className="divide-y divide-subtle">
+                {users.data.map((u) => (
+                  <li key={u.id} className="flex flex-wrap items-center gap-3 px-5 py-3 max-sm:px-4">
+                    <Avatar name={u.name} size="sm" />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-fg">{u.name}</span><span className="block truncate text-xs text-fg-muted">{u.email}</span></span>
+                    <span className="flex flex-wrap gap-1.5"><RoleBadge role={u.role} /><MfaPill on={u.mfaEnabled} /><UserStatusPill status={u.status} /></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </TabsContent>
+        <TabsContent value="projects" className="mt-4">
+          <Card>
+            {!projects.data ? <Skeleton className="m-4 h-40" /> : projects.data.length === 0 ? <EmptyState title="No projects in the demo data" body="Projects created inside this workspace will appear here." /> : (
+              <ul className="divide-y divide-subtle">
+                {projects.data.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center gap-3 px-5 py-3 max-sm:px-4">
+                    <span className="size-9 shrink-0 rounded-md" style={{ background: `linear-gradient(135deg, hsl(${p.hue} 45% 55%), hsl(${p.hue + 30} 50% 35%))` }} aria-hidden />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-fg">{p.name}</span><span className="block text-xs text-fg-muted">{p.locality} · from {formatINR(p.startingPrice)}</span></span>
+                    <ProjectStatusPill status={p.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={confirm} onOpenChange={(o) => { setConfirm(o); if (!o) setReason(''); }}>
+        <DialogContent size="sm" title={suspending ? `Suspend ${b.name}?` : `Reactivate ${b.name}?`}
+          description={suspending ? 'All its users are signed out and can’t sign in. AI calls and automations stop. Data is kept.' : 'Users can sign in again. Automations stay paused until the business resumes them.'}
+          footer={<>
+            <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+            <Button variant={suspending ? 'destructive' : 'primary'} loading={setStatus.isPending} disabled={suspending && reason.trim().length < 5}
+              onClick={() => setStatus.mutate({ id: b.id, status: suspending ? 'suspended' : 'active', reason }, {
+                onSuccess: () => { setConfirm(false); setReason(''); toast({ tone: suspending ? 'info' : 'success', title: suspending ? `${b.name} suspended` : `${b.name} reactivated`, body: 'Recorded in the audit log.' }); },
+              })}>{suspending ? 'Suspend business' : 'Reactivate'}</Button>
+          </>}>
+          {suspending && <FormField label="Reason" hint="Required · at least 5 characters · shown in the audit log">{(p) => <Input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Unpaid invoice for November" {...p} />}</FormField>}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

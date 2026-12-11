@@ -23,12 +23,16 @@ Direction D, "Simplified", is approved. It now exists as working code, and **the
 6. **Mobile is a first-class layout, not a squeeze.** Tables become cards, tasks move above the overview, and a bottom tab bar holds the four daily destinations.
 7. **Data access is behind repositories.** Pages call `repositories.*` (async, with simulated latency). API adapters replace the mock implementation later without UI changes.
 
+## Stack
+React 19 · TypeScript 5.9 (strict) · Vite 8 · Tailwind CSS v4 · Radix UI primitives (shadcn pattern) · TanStack Query (server state) · TanStack Table · react-hook-form + zod (forms and validation) · Zustand (UI and session state) · React Router 7 · Recharts · Lucide icons · Vitest + Testing Library · Playwright + axe-core.
+
 ## Running it
 ```bash
 npm install
-npm run dev          # http://127.0.0.1:5173
-npm run typecheck && npm run lint && npm run build
-npm run test:visual  # builds, then screenshots + shell behaviour + axe
+npm run dev            # http://127.0.0.1:5173 — sign in with a demo account shown on the login screen
+npm run typecheck && npm run lint && npm run test && npm run build
+npm run test:visual    # builds, then screenshots, shell behaviour, end-to-end flows and axe
+npm run build:preview -w @fms/admin   # hash-routed build for static preview hosting
 ```
 
 ## Notes

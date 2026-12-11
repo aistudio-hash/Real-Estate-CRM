@@ -1,0 +1,69 @@
+import { useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
+import { KeyRound } from 'lucide-react';
+import { repositories } from '@/data/repositories';
+import { signInSchema, type SignInInput } from '@/data/schemas';
+import { DEMO_PASSWORD } from '@/data/mock/platform';
+import { homeFor, useSession } from '@/store/session';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/controls';
+import { FormError, FormField, PasswordInput } from '@/components/ui/form';
+import { AuthLayout } from './AuthLayout';
+
+const DEMO_ACCOUNTS = [
+  { email: 'owner@fms.demo', label: 'Super Admin', note: 'Platform owner · MFA' },
+  { email: 'kavya@sahyadri.demo', label: 'Business admin', note: 'Sahyadri Developers · MFA' },
+  { email: 'siddharth@sahyadri.demo', label: 'Sales executive', note: 'No MFA' },
+];
+
+export function LoginPage() {
+  const { session, signIn, setChallenge } = useSession();
+  const navigate = useNavigate();
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  const [remember, setRemember] = useState(true);
+  const { register, handleSubmit, setValue, formState: { errors } } = useForm<SignInInput>({ resolver: zodResolver(signInSchema), defaultValues: { email: '', password: '' } });
+  const m = useMutation({
+    mutationFn: repositories.auth.signIn,
+    onSuccess: (r) => {
+      if (r.kind === 'mfa_required') { setChallenge({ id: r.challengeId, maskedEmail: r.maskedEmail }); navigate('/login/verify', { state: { from } }); }
+      else { signIn(r.session); navigate(from ?? homeFor(r.session.role), { replace: true }); }
+    },
+  });
+  if (session) return <Navigate to={homeFor(session.role)} replace />;
+
+  return (
+    <AuthLayout title="Sign in" subtitle="Welcome back. Sign in to your workspace."
+      footer={<>Trouble signing in? <Link to="/forgot-password" className="font-semibold text-accent-subtle-fg hover:underline">Reset your password</Link></>}>
+      <form noValidate onSubmit={handleSubmit((v) => m.mutate({ ...v, remember }))} className="flex flex-col gap-4">
+        <FormError message={m.error?.message} />
+        <FormField label="Work email" error={errors.email?.message}>{(p) => <Input type="email" autoComplete="username" placeholder="name@company.com" {...p} {...register('email')} />}</FormField>
+        <FormField label="Password" error={errors.password?.message}>{(p) => <PasswordInput autoComplete="current-password" {...p} {...register('password')} />}</FormField>
+        <div className="flex items-center justify-between">
+          <label className="flex items-center gap-2 text-sm text-fg-secondary"><Checkbox checked={remember} onCheckedChange={(v) => setRemember(!!v)} />Keep me signed in</label>
+          <Link to="/forgot-password" className="text-sm font-semibold text-accent-subtle-fg hover:underline">Forgot password?</Link>
+        </div>
+        <Button type="submit" size="lg" loading={m.isPending} className="mt-1 w-full">{m.isPending ? 'Signing in…' : 'Sign in'}</Button>
+      </form>
+
+      <section aria-labelledby="demo-h" className="mt-8 rounded-lg border border-dashed border-warning-border bg-warning-subtle/60 p-4">
+        <h2 id="demo-h" className="flex items-center gap-2 text-sm font-semibold text-fg"><KeyRound className="size-4 text-warning" aria-hidden />Demo accounts</h2>
+        <p className="mt-1 text-xs text-fg-secondary">Fictional users. Password <code className="font-semibold">{DEMO_PASSWORD}</code> · MFA code <code className="font-semibold">246810</code></p>
+        <ul className="mt-3 flex flex-col gap-1.5">
+          {DEMO_ACCOUNTS.map((a) => (
+            <li key={a.email}>
+              <button type="button" onClick={() => { setValue('email', a.email, { shouldValidate: true }); setValue('password', DEMO_PASSWORD, { shouldValidate: true }); }}
+                className="flex w-full items-center justify-between gap-3 rounded-md bg-surface px-3 py-2 text-left text-sm shadow-xs hover:bg-hover">
+                <span className="min-w-0"><span className="block font-semibold text-fg">{a.label}</span><span className="block truncate text-xs text-fg-muted">{a.email}</span></span>
+                <span className="shrink-0 text-xs text-fg-secondary">{a.note}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </AuthLayout>
+  );
+}

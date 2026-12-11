@@ -1,17 +1,24 @@
-import { Bell, ChevronsUpDown, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, Check, ChevronsUpDown, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/controls';
 import { Avatar } from '@/components/ui/feedback';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/overlay';
-import { projects } from '@/data/mock/dataset';
 import { useUI } from '@/store/ui';
+import { ROLE_LABEL, useSession } from '@/store/session';
+import { initials } from '@/lib/format';
 import type { Viewport } from '@/lib/useMediaQuery';
+import { useWorkspace } from './useWorkspace';
 
 export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; title: string; onOpenSearch: () => void }) {
   const { sidebarCollapsed, toggleSidebar, navOpen, setNavOpen, theme, setTheme } = useUI();
+  const { signOut, enterBusiness } = useSession();
+  const { mode, isSuper, business, businesses, session } = useWorkspace();
+  const navigate = useNavigate();
   const desktop = viewport === 'desktop';
   const hamburgerLabel = desktop ? (sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar') : 'Open navigation';
   const HamburgerIcon = desktop ? (sidebarCollapsed ? PanelLeftOpen : PanelLeftClose) : Menu;
+  const name = session?.name ?? '';
 
   return (
     <header className="sticky top-0 z-30 flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2 border-b border-default bg-surface/95 px-4 backdrop-blur max-sm:px-2 sm:gap-3">
@@ -25,23 +32,35 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
 
       <h1 className="min-w-0 flex-1 truncate text-md font-semibold text-fg lg:flex-none">{title}</h1>
 
-      {/* Search: full field on ≥ lg, icon on smaller screens. Both open the command palette. */}
       <button onClick={onOpenSearch}
         className="mx-auto hidden h-10 w-full max-w-md items-center gap-2 rounded-md border border-default bg-page px-3 text-sm text-fg-muted transition-colors transition-fms hover:border-strong lg:flex">
-        <Search className="size-4" aria-hidden /><span className="flex-1 text-left">Search leads, projects, pages…</span>
+        <Search className="size-4" aria-hidden /><span className="flex-1 text-left">Search…</span>
         <kbd className="rounded-sm border border-default px-1.5 text-xs">⌘K</kbd>
       </button>
       <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Search" onClick={onOpenSearch}><Search className="!size-5" /></Button>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="secondary" className="max-md:hidden"><span className="max-w-40 truncate">{projects[0].name}</span><ChevronsUpDown className="text-fg-muted" /></Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuLabel>Projects</DropdownMenuLabel>
-          {projects.map((p) => <DropdownMenuItem key={p.id}>{p.name}<span className="ml-auto text-xs text-fg-muted">{p.locality.split(',').pop()?.trim()}</span></DropdownMenuItem>)}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {/* Workspace switcher — Super Admin moves between the platform and any business. */}
+      {isSuper && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="secondary" className="max-md:hidden" data-testid="workspace-switcher">
+              <span className="max-w-44 truncate">{mode === 'platform' ? 'Platform' : business?.name}</span><ChevronsUpDown className="text-fg-muted" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-64">
+            <DropdownMenuItem onSelect={() => { enterBusiness(null); navigate('/admin'); }}>
+              <LayoutDashboard />Platform overview{mode === 'platform' && <Check className="ml-auto !text-accent" />}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Open a business workspace</DropdownMenuLabel>
+            {businesses.filter((b) => b.status === 'active').map((b) => (
+              <DropdownMenuItem key={b.id} onSelect={() => { enterBusiness(b.id); navigate('/'); }}>
+                <span className="truncate">{b.name}</span>{business?.id === b.id && <Check className="ml-auto !text-accent" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
       <Tooltip content={theme === 'dark' ? 'Light theme' : 'Dark theme'} side="bottom">
         <Button variant="ghost" size="icon" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
@@ -53,13 +72,18 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="rounded-full" aria-label="KR — Kavya Rao, account menu"><Avatar name="Kavya Rao" tone="accent" /></button>
+          <button className="rounded-full" aria-label={`${initials(name)} — ${name}, account menu`} data-testid="account-menu">
+            <Avatar name={name || '?'} tone={isSuper ? 'neutral' : 'accent'} />
+          </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuLabel>Kavya Rao · Business admin</DropdownMenuLabel>
-          <DropdownMenuItem><Settings />Settings</DropdownMenuItem>
+        <DropdownMenuContent className="w-60">
+          <div className="px-2.5 py-2">
+            <p className="truncate text-sm font-semibold text-fg">{name}</p>
+            <p className="truncate text-xs text-fg-muted">{session?.email}</p>
+            <p className="mt-1 text-xs font-semibold text-accent-subtle-fg">{session ? ROLE_LABEL[session.role] : ''} · simulated session</p>
+          </div>
           <DropdownMenuSeparator />
-          <DropdownMenuItem><LogOut />Sign out (demo)</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { signOut(); navigate('/login', { replace: true }); }}><LogOut />Sign out</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>
