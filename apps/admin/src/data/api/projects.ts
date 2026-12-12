@@ -1,5 +1,5 @@
 import { RepositoryError, type ProjectRepository, type WorkspaceRepository } from '../repositories';
-import type { ID, ProjectDetail, TeamOverview, TeamSettings, User } from '../types';
+import type { BusinessSettings, ID, ProjectDetail, TeamOverview, TeamSettings, User } from '../types';
 import { formatWhen } from '@/lib/format';
 import type { ApiFetch } from './client';
 import { notConnected } from './notConnected';
@@ -17,7 +17,7 @@ export function createApiProjects(api: ApiFetch): ProjectRepository {
   };
 }
 
-/** The team page (plan 4). Invites, business settings and system health are not connected yet. */
+/** The team page (plan 4) and business settings (plan 5). Invites and system health are not connected yet. */
 export function createApiWorkspace(api: ApiFetch): WorkspaceRepository {
   return notConnected<WorkspaceRepository>('invites', {
     team: async () => {
@@ -25,5 +25,7 @@ export function createApiWorkspace(api: ApiFetch): WorkspaceRepository {
       return { ...t, members: t.members.map((m) => ({ ...m, lastActive: m.lastActive ? formatWhen(m.lastActive) : 'never' })) };
     },
     saveTeamSettings: (input) => api<TeamSettings>('/workspace/team/settings', { method: 'PUT', body: input }),
+    settings: () => api<BusinessSettings>('/workspace/settings'),
+    saveSettings: (input) => api<BusinessSettings>('/workspace/settings', { method: 'PUT', body: input }),
   });
 }

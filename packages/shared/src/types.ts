@@ -44,13 +44,21 @@ export interface Lead {
   flow?: LeadFlow;
 }
 
-export interface AttentionItem { id: ID; leadId: ID; urgency: 'overdue' | 'today' | 'new'; reason: string; action: string; due?: string; }
+export interface AttentionItem {
+  id: ID; leadId: ID; urgency: 'overdue' | 'today' | 'new'; reason: string; action: string; due?: string;
+  customerName?: string;
+  /** Real data: a task (ticking it marks the task done) or a new lead with no owner. */
+  kind?: 'task' | 'lead';
+}
 
 export interface DashboardSummary {
-  newLeads: number; newLeadsDeltaPct: number; qualified: number; siteVisits: number; siteVisitsThisSaturday: number;
-  bookings: number; bookingValue: number; conversionPct: number;
+  /** null: nothing last month to compare with. */
+  newLeadsDeltaPct: number | null;
+  newLeads: number; qualified: number; bookings: number; conversionPct: number;
   stageCounts: Record<FunnelStage, number>;
-  aiCalls: { placed: number; qualifiedPct: number; qualifiedDeltaPts: number; liveNow: number };
+  /** null in real-data mode until site visits, booking prices and AI calling are connected. */
+  siteVisits: number | null; siteVisitsThisSaturday: number | null; bookingValue: number | null;
+  aiCalls: { placed: number; qualifiedPct: number; qualifiedDeltaPts: number; liveNow: number } | null;
 }
 
 /* ---------- Sprint 3: platform, auth, projects ---------- */
