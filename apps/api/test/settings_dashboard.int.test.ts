@@ -31,7 +31,7 @@ const settings = { displayName: 'Aaranya Developers', legalName: 'Aaranya Develo
 afterAll(async () => {
   const { data: factors } = await admin.auth.admin.mfa.listFactors({ userId: IDS.adminA });
   for (const f of factors?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ userId: IDS.adminA, id: f.id });
-  await admin.from('businesses').update({ name: 'Aaranya Developers', gstin: '', support_phone: '', office_start: '10:00', office_end: '19:00', languages: ['English', 'Hindi'],
+  await admin.from('businesses').update({ name: 'Aaranya Developers', legal_name: null, gstin: '', support_phone: '', office_start: '10:00', office_end: '19:00', quiet_start: '21:00', quiet_end: '09:00', languages: ['English', 'Hindi'],
     notify_new_lead: true, notify_visit_booked: true, daily_summary: false }).eq('id', IDS.businessA);
   await admin.from('leads').delete().like('customer_name', 'Dash API%');
 });

@@ -66,8 +66,8 @@ export function HomePage() {
           <CardBody className="pt-3">
             {s ? <Pipeline counts={s.stageCounts} selected={stage} onSelect={setStage} /> : <Skeleton className="h-64" />}
             <div className="mt-4 rounded-md border border-subtle bg-page">
-              <p className="border-b border-subtle px-4 py-2.5 text-xs text-fg-muted">{stageLabel} · {real ? `${stageLeads.length === 6 ? 'first 6' : stageLeads.length} in this stage` : `sample of ${stageLeads.length} from demo data`}</p>
-              {stageLeads.length === 0 ? <EmptyState title={real ? `No leads in ${stageLabel}` : `No sample leads in ${stageLabel}`} className="py-6" /> : (
+              <p className="border-b border-subtle px-4 py-2.5 text-xs text-fg-muted">{stageLabel} · {real ? `${(sample.data?.length ?? 0) > 6 ? 'first 6' : stageLeads.length} in this stage` : `sample of ${stageLeads.length} from demo data`}</p>
+              {sample.isPending || sample.isPlaceholderData ? <Skeleton className="h-32" /> : stageLeads.length === 0 ? <EmptyState title={real ? `No leads in ${stageLabel}` : `No sample leads in ${stageLabel}`} className="py-6" /> : (
                 <ul className="divide-y divide-subtle">
                   {stageLeads.map((l) => (
                     <li key={l.id}>
@@ -98,9 +98,10 @@ export function HomePage() {
                   const name = a.customerName ?? 'Lead';
                   const isDone = done.has(a.id);
                   // Real data: ticking a task marks it done (or not) on the server; a new lead is assigned from its page.
+                  const flip = () => setDone((d) => { const n = new Set(d); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); return n; });
                   const tick = () => {
-                    if (real && a.kind === 'task') toggleTask.mutate({ taskId: a.id, leadId: a.leadId }, { onError: (e) => toast({ tone: 'error', title: 'Couldn’t update the task', body: e.message }) });
-                    setDone((d) => { const n = new Set(d); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); return n; });
+                    flip();
+                    if (real && a.kind === 'task') toggleTask.mutate({ taskId: a.id, leadId: a.leadId }, { onError: (e) => { flip(); toast({ tone: 'error', title: 'Couldn’t update the task', body: e.message }); } });
                   };
                   return (
                     <li key={a.id} className={cn('flex items-center gap-3 py-3 transition-opacity transition-fms', isDone && 'opacity-55')}>

@@ -60,7 +60,8 @@ begin
   select (count(*) filter (where l.created_at >= m))::int,
          (count(*) filter (where l.created_at >= m - interval '1 month' and l.created_at < m))::int,
          (count(*) filter (where l.created_at >= m and l.qualification = 'qualified'))::int,
-         (count(*) filter (where l.stage = 'booking' and l.updated_at >= m))::int,
+         -- Bookings among this month's new leads, so conversion (bookings / new leads) compares like with like.
+         (count(*) filter (where l.created_at >= m and l.stage = 'booking'))::int,
          (select coalesce(jsonb_object_agg(s.stage, s.n), '{}'::jsonb) from (select stage, count(*)::int n from public.leads where business_id = b group by stage) s)
   from public.leads l where l.business_id = b;
 end $$;
@@ -81,6 +82,7 @@ begin
            case when t.due < today then 'overdue' else 'today' end as x_urgency, t.title as x_reason, t.due as x_due
     from public.lead_tasks t join public.leads l on l.id = t.lead_id
     where t.business_id = b and not t.done and t.due <= today and (lead_role or t.owner_id = auth.uid())
+      and private.can_see_lead(l.business_id, l.owner_id)  -- never a lead the caller can't open (e.g. reassigned since)
     union all
     select l.id, 'lead'::text, l.id, l.customer_name, 'new', 'New lead, no owner yet', null::date
     from public.leads l

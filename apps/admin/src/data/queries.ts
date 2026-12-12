@@ -129,7 +129,7 @@ export function useAddTask() {
 }
 export function useToggleTask() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (v: { taskId: ID; leadId: ID }) => repo.leads.toggleTask(v.taskId), onSuccess: (_t, v) => qc.invalidateQueries({ queryKey: ['leads', 'tasks', v.leadId] }) });
+  return useMutation({ mutationFn: (v: { taskId: ID; leadId: ID }) => repo.leads.toggleTask(v.taskId), onSuccess: (_t, v) => Promise.all([qc.invalidateQueries({ queryKey: ['leads', 'tasks', v.leadId] }), qc.invalidateQueries({ queryKey: qk.dashboard })]) });
 }
 
 /* ---------- Sprint 5: inbox, AI calling, automation ---------- */
