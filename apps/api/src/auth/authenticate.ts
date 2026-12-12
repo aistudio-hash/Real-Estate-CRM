@@ -4,9 +4,22 @@ import { userDb } from '../db';
 import type { Env } from '../env';
 import { ApiError } from '../http/errors';
 
-export type Caller = { userId: string; businessId: string | null; role: Role; name: string; token: string };
+export type Caller = {
+  userId: string; businessId: string | null; role: Role; name: string; email: string; token: string;
+  /** Supabase assurance level of this token: aal2 means password + authenticator. */
+  aal: 'aal1' | 'aal2';
+  mfaRequired: boolean; hasFactor: boolean;
+  /** The database's verdict: may this session touch business data? */
+  mfaSatisfied: boolean;
+};
 
-type SessionRow = { user_id: string; business_id: string | null; role: Role; full_name: string; user_status: string; business_status: string | null };
+type SessionRow = {
+  user_id: string; business_id: string | null; role: Role; full_name: string; email: string | null; user_status: string; business_status: string | null;
+  aal: 'aal1' | 'aal2'; mfa_required: boolean; has_factor: boolean; mfa_satisfied: boolean;
+};
+
+/** Routes a person needs while still finishing two-step verification (who am I, set up or use the authenticator, recovery). */
+const beforeSecondStep = (path: string) => path === '/api/v1/me' || path.startsWith('/api/v1/auth/');
 
 export const authenticate: MiddlewareHandler<{ Bindings: Env; Variables: { caller: Caller } }> = async (c, next) => {
   const token = c.req.header('Authorization')?.match(/^Bearer (.+)$/)?.[1];
@@ -21,7 +34,12 @@ export const authenticate: MiddlewareHandler<{ Bindings: Env; Variables: { calle
   if (!data) throw new ApiError(403, 'NO_PROFILE', 'This account has not been set up yet. Ask your admin.');
   if (data.user_status !== 'active') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account is suspended. Ask your admin.');
   if (data.business_id && data.business_status !== 'active') throw new ApiError(403, 'BUSINESS_SUSPENDED', 'This business is suspended. Contact support.');
+  // The database refuses the data anyway (row level security); this gives the screens a clear reason instead of empty lists.
+  if (!data.mfa_satisfied && !beforeSecondStep(c.req.path)) throw new ApiError(403, 'MFA_REQUIRED', 'Finish two-step verification to continue.');
 
-  c.set('caller', { userId: data.user_id, businessId: data.business_id, role: data.role, name: data.full_name, token });
+  c.set('caller', {
+    userId: data.user_id, businessId: data.business_id, role: data.role, name: data.full_name, email: data.email ?? '', token,
+    aal: data.aal, mfaRequired: data.mfa_required, hasFactor: data.has_factor, mfaSatisfied: data.mfa_satisfied,
+  });
   await next();
 };

@@ -1,9 +1,17 @@
 import type { Hono } from 'hono';
 import type { AppEnv } from './app';
 import { leadsController as leads } from './leads/controller';
+import { authController as auth } from './auth/controller';
+import { lookupsController as lookups } from './lookups/controller';
 
 /** Every signed-in endpoint, in one table. */
 export function registerRoutes(app: Hono<AppEnv>) {
+  app.get('/api/v1/me', auth.me);
+  app.post('/api/v1/auth/recovery-codes', auth.createRecoveryCodes);
+  app.post('/api/v1/auth/recovery-codes/redeem', auth.redeemRecoveryCode);
+  app.get('/api/v1/projects', lookups.projects);
+  app.get('/api/v1/team', lookups.team);
+
   app.get('/api/v1/leads', leads.list);
   app.post('/api/v1/leads/assign', leads.assign);
   app.post('/api/v1/leads', leads.create);

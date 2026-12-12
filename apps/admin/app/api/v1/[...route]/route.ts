@@ -1,6 +1,12 @@
-/** The FMS API (Hono, apps/api) served by this Next.js app under /api/v1, so screens and API share one deployment and domain. */
+/**
+ * The FMS API (Hono, apps/api) served by this Next.js app under /api/v1, so screens and API share one deployment and domain.
+ * Requests from the screens carry the session cookie (httpOnly); it is refreshed here and passed on to the API as a
+ * Bearer token, so the API itself is unchanged and still accepts Bearer tokens from anything else (tests, the Worker).
+ */
 import { createApp } from '@fms/api/app';
 import type { Env } from '@fms/api/env';
+import { isSameOrigin } from '@/server/csrf';
+import { serverEnv, serverSupabase } from '@/server/supabase';
 
 export const runtime = 'nodejs';
 export const preferredRegion = 'bom1';
@@ -8,11 +14,25 @@ export const dynamic = 'force-dynamic';
 
 const app = createApp();
 const env = (): Env => ({
-  SUPABASE_URL: process.env.SUPABASE_URL ?? '',
-  SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY ?? '',
+  SUPABASE_URL: serverEnv().url,
+  SUPABASE_ANON_KEY: serverEnv().anonKey,
   API_ALLOWED_ORIGINS: process.env.API_ALLOWED_ORIGINS ?? '',
 });
 
-const handle = (request: Request) => app.fetch(request, env());
+const refuse = () => Response.json({ success: false, error: { code: 'FORBIDDEN_ORIGIN', message: 'This request did not come from the app.' } }, { status: 403 });
+
+async function handle(request: Request) {
+  if (request.headers.has('Authorization')) return app.fetch(request, env());
+  if (!isSameOrigin(request, serverEnv().allowedOrigins)) return refuse();
+  // getUser() checks the token with Supabase and refreshes it if needed; the session then carries the current token.
+  const supabase = await serverSupabase();
+  await supabase.auth.getUser();
+  const token = (await supabase.auth.getSession()).data.session?.access_token;
+  if (!token) return app.fetch(request, env());
+  const headers = new Headers(request.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+  const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.arrayBuffer();
+  return app.fetch(new Request(request.url, { method: request.method, headers, body }), env());
+}
 
 export { handle as GET, handle as POST, handle as PATCH, handle as PUT, handle as DELETE, handle as OPTIONS };
