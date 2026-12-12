@@ -5,6 +5,7 @@ import { screen } from '@/lib/screen';
 // Sign-in (no shell)
 export const Login = screen(() => import('@/views/auth/LoginPage').then((m) => m.LoginPage));
 export const Verify = screen(() => import('@/views/auth/VerifyPage').then((m) => m.VerifyPage));
+export const Enroll = screen(() => import('@/views/auth/EnrollPage').then((m) => m.EnrollPage));
 export const Recovery = screen(() => import('@/views/auth/VerifyPage').then((m) => m.VerifyPage), 'none', { mode: 'recovery' as const });
 export const ForgotPassword = screen(() => import('@/views/auth/PasswordPages').then((m) => m.ForgotPasswordPage));
 export const ResetPassword = screen(() => import('@/views/auth/PasswordPages').then((m) => m.ResetPasswordPage));

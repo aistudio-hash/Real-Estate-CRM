@@ -1,3 +1,4 @@
+import { repositories } from '@/data/repositories';
 import { useNavigate } from '@/lib/router';
 import { Bell, Check, ChevronsUpDown, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -80,10 +81,14 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
           <div className="px-2.5 py-2">
             <p className="truncate text-sm font-medium text-fg">{name}</p>
             <p className="truncate text-xs text-fg-muted">{session?.email}</p>
-            <p className="mt-1 text-xs text-fg-muted">{session ? ROLE_LABEL[session.role] : ''} · simulated session</p>
+            <p className="mt-1 text-xs text-fg-muted">{session ? ROLE_LABEL[session.role] : ''} · {session?.simulated === false ? 'signed in' : 'simulated session'}</p>
           </div>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => { signOut(); navigate('/login', { replace: true }); }}><LogOut />Sign out</DropdownMenuItem>
+          <DropdownMenuItem onSelect={async () => {
+            // Real-data mode ends the session on the server first; the screen forgets it either way.
+            await repositories.auth.signOut().catch(() => {});
+            signOut(); navigate('/login', { replace: true });
+          }}><LogOut />Sign out</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>

@@ -81,15 +81,3 @@ describe('lookups for the lead form', () => {
     expect(team.json.data[0]).toEqual(expect.objectContaining({ id: expect.any(String), name: expect.any(String), role: expect.any(String) }));
   });
 });
-
-describe('password reset request', () => {
-  it('answers the same for an unknown address, so it never reveals who has an account', async () => {
-    const res = await app.request('/api/v1/auth/password-reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'nobody@demo.local', redirectTo: 'http://localhost:5173/auth/callback' }) }, env);
-    expect(res.status).toBe(200);
-  });
-
-  it('refuses to send a link that returns to another site', async () => {
-    const res = await app.request('/api/v1/auth/password-reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin.a@demo.local', redirectTo: 'https://evil.example/steal' }) }, env);
-    expect(res.status).toBe(400);
-  });
-});

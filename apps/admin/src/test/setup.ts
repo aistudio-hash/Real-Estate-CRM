@@ -3,6 +3,8 @@ import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 
+// Server-only modules can't load in jsdom; tests that need server actions mock them.
+vi.mock('server-only', () => ({}));
 vi.mock('next/navigation', async () => (await import('./router')).navigation);
 // next/link needs the App Router context; a plain anchor that navigates the memory router is enough here.
 vi.mock('next/link', async () => {

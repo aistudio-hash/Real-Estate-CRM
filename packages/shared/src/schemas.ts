@@ -15,6 +15,8 @@ export type SignInInput = z.infer<typeof signInSchema>;
 
 export const mfaSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') });
 export const recoverySchema = z.object({ code: z.string().trim().toUpperCase().regex(/^FMS-[A-Z0-9]{4}-[A-Z0-9]{4}$/, 'Codes look like FMS-XXXX-XXXX') });
+/** Real recovery codes: 20 hex digits in four groups (dashes and spaces optional). */
+export const realRecoverySchema = z.object({ code: z.string().trim().toLowerCase().regex(/^[0-9a-f]{5}([- ]?[0-9a-f]{5}){3}$/, 'Codes look like 3f9a2-07c1d-b5e48-9a0f3') });
 export const forgotSchema = z.object({ email });
 
 export const passwordRules = [

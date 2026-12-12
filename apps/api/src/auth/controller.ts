@@ -1,5 +1,4 @@
 import type { Context } from 'hono';
-import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
@@ -13,7 +12,6 @@ const redeemTries = new Map<string, { count: number; resetAt: number }>();
 const REDEEM_LIMIT = 5, REDEEM_WINDOW_MS = 15 * 60_000;
 
 const codeBody = z.object({ code: z.string().trim().min(1, 'Enter a recovery code').max(64) });
-const resetBody = z.object({ email: z.email('Enter a valid email'), redirectTo: z.url() });
 
 export const authController = {
   /** Who is calling, including where they stand on two-step verification. Never the token. */
@@ -44,21 +42,5 @@ export const authController = {
     if (data !== true) throw new ApiError(400, 'INVALID_CODE', 'That code didn’t work. Check it and try again.', 'code');
     redeemTries.delete(caller.userId);
     return ok(c, { ok: true });
-  },
-
-  /** Sends a reset link if the address has an account. Always the same answer, so it never reveals who has an account. */
-  requestPasswordReset: async (c: C) => {
-    const parsed = resetBody.safeParse(await c.req.json().catch(() => ({})));
-    if (!parsed.success) throw new ApiError(400, 'VALIDATION', parsed.error.issues[0].message, 'email');
-    const allowed = c.env.API_ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean);
-    // Links may only point back at our own screens.
-    if (!allowed.includes(new URL(parsed.data.redirectTo).origin)) throw new ApiError(400, 'VALIDATION', 'Unknown return address', 'redirectTo');
-    const anon = createClient(c.env.SUPABASE_URL, c.env.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error } = await anon.auth.resetPasswordForEmail(parsed.data.email, { redirectTo: parsed.data.redirectTo });
-    if (error && error.status !== 400 && error.status !== 404 && error.status !== 422) {
-      if (error.status === 429) throw new ApiError(429, 'RATE_LIMITED', 'Too many requests. Please wait a moment and try again.');
-      console.error(JSON.stringify({ level: 'error', message: `resetPasswordForEmail: ${error.status} ${error.message}` }));
-    }
-    return ok(c, { sent: true });
   },
 };
