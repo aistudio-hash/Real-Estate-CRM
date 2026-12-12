@@ -1,4 +1,5 @@
-import type { Lead } from '@fms/shared/types';
+import type { Lead, LeadTask, TimelineEvent } from '@fms/shared/types';
+import type { TaskRow, TimelineRow } from './repository';
 import { maskPhone } from '@fms/shared/phone';
 
 export type LeadRow = {
@@ -19,3 +20,9 @@ export function toLead(r: LeadRow): Lead {
     requirements: r.requirements, lastActivity: r.last_activity_at, nextStep: r.next_step, createdAt: r.created_at.slice(0, 10),
   };
 }
+
+export const toEvent = (r: TimelineRow): TimelineEvent => ({
+  id: r.id, leadId: r.lead_id, at: r.at, kind: r.kind as TimelineEvent['kind'], actor: r.actor_name, title: r.title,
+  ...(r.body ? { body: r.body } : {}), ...(r.meta ? { meta: r.meta as TimelineEvent['meta'] } : {}),
+});
+export const toTask = (r: TaskRow): LeadTask => ({ id: r.id, leadId: r.lead_id, title: r.title, due: r.due, done: r.done, ownerId: r.owner_id });

@@ -1,12 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
-import type { Lead } from '@fms/shared/types';
-import { leadEditSchema, leadSchema } from '@fms/shared/schemas';
+import type { Lead, LeadTask, TimelineEvent } from '@fms/shared/types';
+import { assignSchema, leadEditSchema, leadSchema, noteSchema, stageMoveSchema, taskSchema } from '@fms/shared/schemas';
 import { toE164 } from '@fms/shared/phone';
 import { toRequirements } from '@fms/shared/leads';
 import type { Caller } from '../auth/authenticate';
 import { ApiError } from '../http/errors';
-import { toLead } from './mappers';
+import { toEvent, toLead, toTask, type LeadRow } from './mappers';
+import type { TaskRow, TimelineRow } from './repository';
 import * as repo from './repository';
 
 export function parse<S extends z.ZodType>(schema: S, body: unknown): z.output<S> {
@@ -76,4 +77,74 @@ export async function updateLead(db: SupabaseClient, caller: Caller, id: string,
   // Visible but not editable (an executive and someone else's or an unassigned lead): hide it like a missing one.
   if (!changed) throw notFound();
   return getLead(db, id);
+}
+
+/** Turns the database's refusals (hints set by the lead functions and triggers) into API errors. */
+function fromDb(e: unknown): never {
+  if (e instanceof repo.DbError) {
+    if (e.hint === 'NOT_FOUND') throw notFound();
+    if (e.hint === 'ALREADY_TAKEN') throw new ApiError(409, 'ALREADY_TAKEN', e.message);
+    if (e.hint === 'NOT_A_FIT') throw new ApiError(409, 'NOT_A_FIT', e.message);
+  }
+  throw e;
+}
+
+export async function moveStage(db: SupabaseClient, caller: Caller, id: string, body: unknown): Promise<Lead> {
+  businessOf(caller);
+  const { to } = parse(stageMoveSchema, body);
+  let changed = false;
+  try { changed = await repo.updateLead(db, id, { stage: to }); } catch (e) { fromDb(e); }
+  if (!changed) throw notFound();
+  return getLead(db, id);
+}
+
+export async function assign(db: SupabaseClient, caller: Caller, body: unknown): Promise<Lead[]> {
+  businessOf(caller);
+  if (caller.role !== 'business_admin' && caller.role !== 'sales_manager') throw new ApiError(403, 'FORBIDDEN', 'Only managers can reassign leads');
+  const { ids, ownerId } = parse(assignSchema, body);
+  let changed: string[] = [];
+  try { changed = await repo.updateLeads(db, ids, { owner_id: ownerId }); } catch (e) {
+    if (e instanceof repo.DbError && (e.code === '42501' || e.code === '23503')) throw new ApiError(422, 'INVALID', 'That team member doesn’t exist', 'ownerId');
+    throw e;
+  }
+  if (!changed.length) throw notFound();
+  return (await repo.listLeadsByIds(db, changed)).map((r: LeadRow) => toLead(r));
+}
+
+export async function claim(db: SupabaseClient, caller: Caller, id: string): Promise<Lead> {
+  businessOf(caller);
+  try { await repo.rpc<string>(db, 'claim_lead', { p_lead: id }); } catch (e) { fromDb(e); }
+  return getLead(db, id);
+}
+
+export async function revealPhone(db: SupabaseClient, caller: Caller, id: string): Promise<{ phone: string }> {
+  businessOf(caller);
+  try { return { phone: await repo.rpc<string>(db, 'reveal_lead_phone', { p_lead: id }) }; } catch (e) { return fromDb(e); }
+}
+
+export async function timeline(db: SupabaseClient, id: string): Promise<TimelineEvent[]> {
+  await getLead(db, id); // 404 for a lead the caller can't see, rather than an empty list
+  return (await repo.timeline(db, id)).map(toEvent);
+}
+
+export async function addNote(db: SupabaseClient, caller: Caller, id: string, body: unknown): Promise<TimelineEvent> {
+  businessOf(caller);
+  const { body: text } = parse(noteSchema, body);
+  try { return toEvent(await repo.rpc<TimelineRow>(db, 'add_lead_note', { p_lead: id, p_body: text })); } catch (e) { return fromDb(e); }
+}
+
+export async function tasks(db: SupabaseClient, id: string): Promise<LeadTask[]> {
+  await getLead(db, id);
+  return (await repo.tasks(db, id)).map(toTask);
+}
+
+export async function addTask(db: SupabaseClient, caller: Caller, id: string, body: unknown): Promise<LeadTask> {
+  businessOf(caller);
+  const t = parse(taskSchema, body);
+  try { return toTask(await repo.rpc<TaskRow>(db, 'add_lead_task', { p_lead: id, p_title: t.title, p_due: t.due })); } catch (e) { return fromDb(e); }
+}
+
+export async function toggleTask(db: SupabaseClient, caller: Caller, taskId: string): Promise<LeadTask> {
+  businessOf(caller);
+  try { return toTask(await repo.rpc<TaskRow>(db, 'toggle_lead_task', { p_task: taskId })); } catch (e) { return fromDb(e); }
 }

@@ -26,4 +26,13 @@ export const leadsController = {
   create: async (c: Context<AppEnv>) =>
     ok(c, await service.createLead(dbOf(c), c.get('caller'), await body(c), c.req.query('allowDuplicate') === '1'), 201),
   update: async (c: Context<AppEnv>) => ok(c, await service.updateLead(dbOf(c), c.get('caller'), idParam(c), await body(c))),
+  moveStage: async (c: Context<AppEnv>) => ok(c, await service.moveStage(dbOf(c), c.get('caller'), idParam(c), await body(c))),
+  assign: async (c: Context<AppEnv>) => ok(c, await service.assign(dbOf(c), c.get('caller'), await body(c))),
+  claim: async (c: Context<AppEnv>) => ok(c, await service.claim(dbOf(c), c.get('caller'), idParam(c))),
+  revealPhone: async (c: Context<AppEnv>) => ok(c, await service.revealPhone(dbOf(c), c.get('caller'), idParam(c))),
+  timeline: async (c: Context<AppEnv>) => ok(c, await service.timeline(dbOf(c), idParam(c))),
+  addNote: async (c: Context<AppEnv>) => ok(c, await service.addNote(dbOf(c), c.get('caller'), idParam(c), await body(c)), 201),
+  tasks: async (c: Context<AppEnv>) => ok(c, await service.tasks(dbOf(c), idParam(c))),
+  addTask: async (c: Context<AppEnv>) => ok(c, await service.addTask(dbOf(c), c.get('caller'), idParam(c), await body(c)), 201),
+  toggleTask: async (c: Context<AppEnv>) => ok(c, await service.toggleTask(dbOf(c), c.get('caller'), idParam(c))),
 };

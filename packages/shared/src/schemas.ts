@@ -234,3 +234,11 @@ export const businessSettingsSchema = z.object({
   // India's telemarketing rules: no promotional calls before 09:00 or after 21:00, so quiet hours must cover that.
   .refine((d) => d.quietStart <= '21:00' && d.quietEnd >= '09:00' && d.quietStart > d.quietEnd, { path: ['quietStart'], message: 'Quiet hours must cover at least 21:00 to 09:00' });
 export type BusinessSettingsInput = z.input<typeof businessSettingsSchema>;
+
+/* ---------- Backend phase 1 ---------- */
+const STAGE_IDS = ['acquisition', 'awareness', 'qualification', 'sales_conversation', 'site_visit', 'negotiation', 'booking'] as const;
+export const stageMoveSchema = z.object({ to: z.enum(STAGE_IDS, 'Pick a stage') });
+export const assignSchema = z.object({
+  ids: z.array(z.guid()).min(1, 'Pick at least one lead'),
+  ownerId: z.guid('Pick a team member').nullable(),
+});

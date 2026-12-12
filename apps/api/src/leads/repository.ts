@@ -7,9 +7,9 @@ export type LeadListQuery = { search?: string; qualification?: string; stage?: F
 
 /** Database errors keep their Postgres code so the service can tell "not allowed" from a real failure. */
 export class DbError extends Error {
-  constructor(readonly code: string, message: string) { super(message); this.name = 'DbError'; }
+  constructor(readonly code: string, message: string, readonly hint?: string) { super(message); this.name = 'DbError'; }
 }
-const raise = (e: PostgrestError): never => { throw new DbError(e.code, e.message); };
+const raise = (e: PostgrestError): never => { throw new DbError(e.code, e.message, e.hint ?? undefined); };
 
 export async function listLeads(db: SupabaseClient, q: LeadListQuery): Promise<LeadRow[]> {
   let req = db.from('lead_list').select(LEAD_COLUMNS);
@@ -47,4 +47,38 @@ export async function updateLead(db: SupabaseClient, id: string, patch: Record<s
   const { data, error } = await db.from('leads').update(patch).eq('id', id).select('id');
   if (error) raise(error);
   return (data ?? []).length > 0;
+}
+
+export async function updateLeads(db: SupabaseClient, ids: string[], patch: Record<string, unknown>): Promise<string[]> {
+  const { data, error } = await db.from('leads').update(patch).in('id', ids).select('id');
+  if (error) raise(error);
+  return (data ?? []).map((r: { id: string }) => r.id);
+}
+
+export async function listLeadsByIds(db: SupabaseClient, ids: string[]): Promise<LeadRow[]> {
+  const { data, error } = await db.from('lead_list').select(LEAD_COLUMNS).in('id', ids);
+  if (error) raise(error);
+  return (data ?? []) as unknown as LeadRow[];
+}
+
+/** Calls one of the lead action functions; their refusals carry a hint the service turns into an API error. */
+export async function rpc<T>(db: SupabaseClient, fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) raise(error);
+  return data as T;
+}
+
+export type TimelineRow = { id: string; lead_id: string; at: string; kind: string; actor_name: string; title: string; body: string | null; meta: Record<string, unknown> | null };
+export type TaskRow = { id: string; lead_id: string; title: string; due: string; done: boolean; owner_id: string | null };
+
+export async function timeline(db: SupabaseClient, leadId: string): Promise<TimelineRow[]> {
+  const { data, error } = await db.from('timeline_events').select('id, lead_id, at, kind, actor_name, title, body, meta').eq('lead_id', leadId).order('at', { ascending: false });
+  if (error) raise(error);
+  return (data ?? []) as TimelineRow[];
+}
+
+export async function tasks(db: SupabaseClient, leadId: string): Promise<TaskRow[]> {
+  const { data, error } = await db.from('lead_tasks').select('id, lead_id, title, due, done, owner_id').eq('lead_id', leadId).order('due');
+  if (error) raise(error);
+  return (data ?? []) as TaskRow[];
 }

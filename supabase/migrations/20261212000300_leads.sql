@@ -175,3 +175,93 @@ language sql stable security definer set search_path = '' as $$
   order by l.created_at limit 1 $$;
 revoke execute on function public.find_duplicate_lead(text) from public, anon;
 grant execute on function public.find_duplicate_lead(text) to authenticated;
+
+-- ── Lead actions ──
+-- A lead marked "Not a fit" cannot move past Qualifying until it is requalified (same rule as the prototype).
+create function private.lead_stage_rule() returns trigger language plpgsql set search_path = '' as $$
+declare rank jsonb := '{"acquisition":0,"awareness":1,"qualification":2,"sales_conversation":3,"site_visit":4,"negotiation":5,"booking":6}';
+begin
+  if new.stage is distinct from old.stage and new.qualification = 'not_qualified' and (rank ->> new.stage)::int > 2 then
+    raise exception '% is marked “Not a fit”. Requalify before moving past Qualifying.', new.customer_name using hint = 'NOT_A_FIT';
+  end if;
+  return new;
+end $$;
+create trigger leads_stage_rule before update on public.leads for each row execute function private.lead_stage_rule();
+
+-- Taking an unassigned lead. Security definer because an executive may see but not update the unassigned pool;
+-- the "owner_id is null" condition makes two simultaneous claims leave exactly one owner.
+create function public.claim_lead(p_lead uuid) returns uuid language plpgsql security definer set search_path = '' as $$
+declare claimed uuid;
+begin
+  if not (select private.is_active()) or (select private.my_role()) not in ('business_admin', 'sales_manager', 'sales_executive') then
+    raise exception 'Not allowed' using errcode = '42501';
+  end if;
+  update public.leads set owner_id = auth.uid()
+  where id = p_lead and owner_id is null and business_id = (select private.my_business_id())
+  returning id into claimed;
+  if claimed is null then
+    if exists (select 1 from public.leads where id = p_lead and business_id = (select private.my_business_id())) then
+      raise exception 'This lead was just taken by someone else' using hint = 'ALREADY_TAKEN';
+    end if;
+    raise exception 'Lead not found' using hint = 'NOT_FOUND';
+  end if;
+  return claimed;
+end $$;
+
+-- The full number for the owner, managers and business admins; every reveal by a non-owner is audited.
+create function public.reveal_lead_phone(p_lead uuid) returns text language plpgsql security definer set search_path = '' as $$
+declare l public.leads;
+begin
+  select * into l from public.leads where id = p_lead and business_id = (select private.my_business_id());
+  if l.id is null or not (select private.is_active())
+     or not (l.owner_id is not distinct from auth.uid() and l.owner_id is not null
+             or (select private.my_role()) in ('business_admin', 'sales_manager')) then
+    raise exception 'Lead not found' using hint = 'NOT_FOUND';
+  end if;
+  if l.owner_id is distinct from auth.uid() then
+    insert into public.audit_events (business_id, actor_id, action, target) values (l.business_id, auth.uid(), 'Viewed phone number', l.customer_name);
+  end if;
+  return l.phone_e164;
+end $$;
+
+create function private.visible_lead(p_lead uuid) returns public.leads language plpgsql stable security definer set search_path = '' as $$
+declare l public.leads;
+begin
+  select * into l from public.leads where id = p_lead;
+  if l.id is null or not private.can_see_lead(l.business_id, l.owner_id) or l.business_id is distinct from (select private.my_business_id()) then
+    raise exception 'Lead not found' using hint = 'NOT_FOUND';
+  end if;
+  return l;
+end $$;
+
+create function public.add_lead_note(p_lead uuid, p_body text) returns public.timeline_events language plpgsql security definer set search_path = '' as $$
+declare l public.leads := private.visible_lead(p_lead); ev public.timeline_events;
+begin
+  insert into public.timeline_events (business_id, lead_id, kind, actor_id, actor_name, title, body)
+  values (l.business_id, l.id, 'note', auth.uid(), (select full_name from public.profiles where id = auth.uid()), 'Note', p_body)
+  returning * into ev;
+  update public.leads set last_activity_at = now() where id = l.id;
+  return ev;
+end $$;
+
+create function public.add_lead_task(p_lead uuid, p_title text, p_due date) returns public.lead_tasks language plpgsql security definer set search_path = '' as $$
+declare l public.leads := private.visible_lead(p_lead); t public.lead_tasks;
+begin
+  insert into public.lead_tasks (business_id, lead_id, title, due, owner_id) values (l.business_id, l.id, p_title, p_due, auth.uid()) returning * into t;
+  return t;
+end $$;
+
+create function public.toggle_lead_task(p_task uuid) returns public.lead_tasks language plpgsql security definer set search_path = '' as $$
+declare t public.lead_tasks;
+begin
+  select * into t from public.lead_tasks where id = p_task;
+  if t.id is null then raise exception 'Task not found' using hint = 'NOT_FOUND'; end if;
+  perform private.visible_lead(t.lead_id);
+  update public.lead_tasks set done = not done where id = p_task returning * into t;
+  return t;
+end $$;
+
+revoke execute on function public.claim_lead(uuid), public.reveal_lead_phone(uuid), public.add_lead_note(uuid, text),
+  public.add_lead_task(uuid, text, date), public.toggle_lead_task(uuid) from public, anon;
+grant execute on function public.claim_lead(uuid), public.reveal_lead_phone(uuid), public.add_lead_note(uuid, text),
+  public.add_lead_task(uuid, text, date), public.toggle_lead_task(uuid) to authenticated;
