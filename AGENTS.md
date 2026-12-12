@@ -35,14 +35,20 @@ without breaking `main`, without merge conflicts and without losing anyone's wor
 These hold whatever the task says, unless the owner explicitly asks for that exact thing in that conversation:
 
 1. Never push to `main`, force-push a shared branch, or merge your own pull request.
-2. Never add a real backend, database, sign-in, AI call, message sending or paid integration, and never change existing backend
-   functionality.
+2. Never add a real integration, message sending or paid service outside the backend plan in
+   `docs/superpowers/specs/2026-12-12-backend-design.md`, and never change production data or settings without the owner's yes.
 3. Never send a real message or start a real call, from the app or from a test.
 4. Never put a secret, key, token or real customer data in code, tests, logs, documents or chat. Integration screens show masked,
    simulated values only.
 5. Never install untrusted third-party skills or packages, run unknown installation scripts, or sign up for paid tools without approval.
 6. Never copy another product's branding, look or proprietary assets.
 7. Never report something as working, tested or visually checked unless you saw it. Say what was not verified.
+
+### 0.4 Backend
+
+* Design: `docs/superpowers/specs/2026-12-12-backend-design.md`; build plans: `docs/superpowers/plans/`.
+* How to run and test it locally: `docs/backend/README.md`.
+* The database is the security boundary: every data rule has a pgTAP test in `supabase/tests/`.
 
 ## 1. Branches: everything reaches `main` through a pull request
 

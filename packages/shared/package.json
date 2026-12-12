@@ -1,0 +1,16 @@
+{
+  "name": "@fms/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Types, zod schemas and pure business rules shared by the admin app and the API.",
+  "exports": {
+    "./types": "./src/types.ts",
+    "./schemas": "./src/schemas.ts",
+    "./stages": "./src/stages.ts",
+    "./flow": "./src/flow.ts",
+    "./phone": "./src/phone.ts"
+  },
+  "scripts": { "test": "vitest run", "typecheck": "tsc --noEmit" },
+  "dependencies": { "zod": "^4.6.7" }
+}

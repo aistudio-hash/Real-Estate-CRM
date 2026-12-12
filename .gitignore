@@ -5,3 +5,4 @@ dist
 apps/admin/test-results
 apps/admin/playwright-report
 dist-preview
+.superpowers/

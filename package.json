@@ -8,9 +8,9 @@
   "scripts": {
     "dev": "npm run dev -w @fms/admin",
     "build": "npm run build -w @fms/admin",
-    "typecheck": "npm run typecheck -w @fms/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint -w @fms/admin",
     "test:visual": "npm run test:visual -w @fms/admin",
-    "test": "npm run test -w @fms/admin"
+    "test": "npm run test --workspaces --if-present"
   }
 }
