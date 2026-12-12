@@ -12,9 +12,10 @@ without breaking `main`, without merge conflicts and without losing anyone's wor
   development partner. Repository: `aistudio-hash/Real-Estate-CRM`.
 * **Phase:** Phase 0, product design and an interactive prototype, built in design sprints. Progress and the next sprint are in
   `docs/design/DESIGN_PROGRESS.md`; every screen is listed in `docs/design/SCREEN_INVENTORY.md`.
-* **Admin app:** `apps/admin` (`@fms/admin`): React + Vite + TypeScript, Tailwind v4 with the `--fms-*` tokens from
+* **Admin app:** `apps/admin` (`@fms/admin`): Next.js 16 (App Router) + React + TypeScript, Tailwind v4 with the `--fms-*` tokens from
   `packages/design-tokens`, Radix-based components in `src/components/ui`, TanStack Table and Query, react-hook-form + zod, Recharts,
-  Zustand, react-router.
+  Zustand. Each route is a small file in `app/` that picks a screen from `src/screens.tsx`; screens live in `src/views/` and use the
+  routing helpers in `src/lib/router.tsx`. The Hono API (`apps/api`) is served by the same app under `/api/v1`.
 * **Data:** one mock dataset (`src/data/mock/`), INR lakh/crore, BHK, Indian locations. Screens never read it directly:
   screen → query hook (`src/data/queries.ts`) → repository (`src/data/repositories.ts`, validates with the zod schemas in
   `src/data/schemas.ts`) → in-memory mock. A real backend later replaces only the repository.
@@ -82,7 +83,7 @@ These files are edited by almost every task. Add to them; do not reorder, reform
 | File | How to add to it |
 | --- | --- |
 | `apps/admin/src/data/types.ts`, `schemas.ts`, `repositories.ts`, `queries.ts` | One block for your feature, with a heading comment. |
-| `apps/admin/src/App.tsx`, `components/shell/nav.ts` | Add your routes / nav items next to related ones. |
+| `apps/admin/src/screens.tsx`, `apps/admin/app/**/page.tsx`, `components/shell/nav.ts` | Add your screen, its route file and nav item next to related ones. |
 | `apps/admin/src/data/mock/*` | Add new records or a new file for your feature; do not rewrite existing records other screens rely on. |
 | `docs/design/*.md` | Add a new section or rows for your feature; do not rewrite other sections. |
 

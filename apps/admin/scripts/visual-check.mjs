@@ -1,5 +1,5 @@
 /**
- * Visual + accessibility + flow QA on the production build (served by `vite preview`).
+ * Visual + accessibility + flow QA on the production build (served by `next start`).
  *  1. Overflow: every route × 7 widths — the page must never scroll sideways.
  *  2. Screenshots: key routes × 7 widths × light/dark; secondary routes at 1440/768/390 (+390 dark).
  *  3. Shell: hamburger per viewport (desktop rail toggle + persistence, tablet/mobile drawer).
@@ -59,9 +59,9 @@ const ROUTES = [
   ['/design-system', 'admin', 'design-system', 'minor'],
 ];
 
-const viteBin = resolve(require.resolve('vite'), '../../../bin/vite.js');
-const server = spawn(process.execPath, [viteBin, 'preview', '--bypass-lock', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: resolve(import.meta.dirname, '..'), stdio: 'pipe' });
-await new Promise((r, j) => { server.stdout.on('data', (d) => String(d).includes(String(PORT)) && r()); setTimeout(() => j(new Error('preview did not start')), 15000); });
+const nextBin = resolve(require.resolve('next/package.json'), '../dist/bin/next');
+const server = spawn(process.execPath, [nextBin, 'start', '-p', String(PORT), '-H', '127.0.0.1'], { cwd: resolve(import.meta.dirname, '..'), stdio: 'pipe' });
+await new Promise((r, j) => { server.stdout.on('data', (d) => /Ready|started server/i.test(String(d)) && r()); setTimeout(() => j(new Error('next start did not start')), 30000); });
 
 const browser = await chromium.launch();
 const report = { screenshots: [], overflow: [], shell: [], flows: [], axe: [], consoleErrors: [] };

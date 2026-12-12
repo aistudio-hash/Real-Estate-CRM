@@ -18,7 +18,7 @@ jobs:
       - run: npm test
       - name: No secrets in the browser build or the repository
         run: |
-          if grep -rlE 'service_role|SERVICE_ROLE_KEY=|eyJhbGciOi[A-Za-z0-9_-]{10,}' apps/admin/dist; then echo "Secret-looking text in the browser build"; exit 1; fi
+          if grep -rlE 'service_role|SERVICE_ROLE_KEY=|eyJhbGciOi[A-Za-z0-9_-]{10,}' apps/admin/.next/static; then echo "Secret-looking text in the browser build"; exit 1; fi
           if git grep -nE 'eyJhbGciOi[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]{10,}' -- . ':!package-lock.json'; then echo "Secret-looking text in tracked files"; exit 1; fi
 
   database:

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router';
 import * as D from '@radix-ui/react-dialog';
 import { CornerDownLeft, User } from 'lucide-react';
 import { SearchField } from '@/components/ui/input';

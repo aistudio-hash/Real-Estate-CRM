@@ -1,6 +1,20 @@
 import '@testing-library/jest-dom/vitest';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
+
+vi.mock('next/navigation', async () => (await import('./router')).navigation);
+// next/link needs the App Router context; a plain anchor that navigates the memory router is enough here.
+vi.mock('next/link', async () => {
+  const { memoryRouter } = await import('./router');
+  const { forwardRef } = await import('react');
+  return {
+    default: forwardRef<HTMLAnchorElement, { href: string; replace?: boolean; children?: ReactNode }>(function Link({ href, replace, ...rest }, ref) {
+      void replace; // the memory router has one entry, so replace and push are the same
+      return createElement('a', { ref, href, onClick: (e: MouseEvent) => { e.preventDefault(); memoryRouter.go(href); }, ...rest });
+    }),
+  };
+});
 
 afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.clear(); });
 // jsdom lacks matchMedia and ResizeObserver, which the shell and Radix use.

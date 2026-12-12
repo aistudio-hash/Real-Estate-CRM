@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { memoryRouter } from '@/test/router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@radix-ui/react-tooltip';
 import { createQueryClient } from '@/data/queries';
@@ -10,10 +10,11 @@ import { Sidebar } from './Sidebar';
 describe('Sidebar rail', () => {
   it('marks only the current page as active when collapsed to icons', () => {
     useSession.setState({ session: { userId: 'u0', name: 'Platform Owner', email: 'owner@fms.demo', role: 'super_admin', businessId: null, issuedAt: '', simulated: true }, activeBusinessId: null });
+    memoryRouter.reset('/admin');
     render(
       <QueryClientProvider client={createQueryClient()}>
         <TooltipProvider>
-          <MemoryRouter initialEntries={['/admin']}><Sidebar rail /></MemoryRouter>
+          <Sidebar rail />
         </TooltipProvider>
       </QueryClientProvider>,
     );

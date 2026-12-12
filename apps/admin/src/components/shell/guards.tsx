@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from '@/lib/router';
 import { homeFor, useSession } from '@/store/session';
 import type { Role } from '@/data/types';
 
