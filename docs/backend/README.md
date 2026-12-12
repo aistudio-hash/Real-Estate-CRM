@@ -68,3 +68,19 @@ CI (`.github/workflows/ci.yml`) runs all three on every push and pull request.
 4. `npm run db:reset && npm run test:db`.
 
 Never edit a migration that has been applied to staging or production; add a new one.
+
+## Live app on Vercel (MVP)
+
+The live app is a separate Vercel project from the MD demo (`real-estate-fms-demo`, which keeps the demo data).
+`scripts/build-vercel.mjs` builds it in Vercel's Build Output format: the admin screens in real-data mode, and the API
+(`apps/api/src/vercel.ts`) as one Node.js function in Mumbai (`bom1`) under `/api/v1`.
+
+```bash
+VITE_SUPABASE_URL=https://<project>.supabase.co VITE_SUPABASE_ANON_KEY=<anon or publishable key> node scripts/build-vercel.mjs
+vercel deploy --prebuilt --prod
+```
+
+The function reads `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `API_ALLOWED_ORIGINS` from the Vercel project's
+environment variables. Never add the service_role key or the database password there.
+The first database setup was pasted into the Supabase SQL editor from the three migrations, and it records them in
+`supabase_migrations.schema_migrations`, so later changes can go through `supabase db push` as usual.

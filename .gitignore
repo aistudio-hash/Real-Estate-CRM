@@ -10,3 +10,4 @@ supabase/.temp/
 supabase/.branches/
 apps/api/.dev.vars
 apps/api/.wrangler/
+.vercel/
