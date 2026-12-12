@@ -124,7 +124,12 @@ alter table public.timeline_events enable row level security;
 alter table public.lead_tasks enable row level security;
 alter table public.audit_events enable row level security;
 revoke all on public.leads, public.timeline_events, public.lead_tasks, public.audit_events from anon, authenticated;
-grant select, insert, update on public.leads to authenticated;
+-- Column-level: nobody reads the raw number (it comes through lead_list or the audited reveal), and system fields
+-- (score, qualification, automation status, times) are never written directly.
+grant select (id, business_id, project_id, customer_name, email, language, source, stage, qualification, automation, communication,
+              owner_id, score, requirements, next_step, last_activity_at, created_at, updated_at) on public.leads to authenticated;
+grant insert (business_id, project_id, customer_name, phone_e164, email, language, source, owner_id, requirements) on public.leads to authenticated;
+grant update (customer_name, email, language, project_id, source, owner_id, requirements, stage) on public.leads to authenticated;
 grant select on public.timeline_events, public.lead_tasks, public.audit_events to authenticated;
 
 -- Can the caller see this lead? (Used by leads and by everything hanging off a lead.)
@@ -159,11 +164,14 @@ create policy audit_read on public.audit_events for select to authenticated usin
     or ((select private.my_role()) = 'business_admin' and business_id = (select private.my_business_id()))));
 
 -- The read model the API lists from: the full number only for the lead's owner (others reveal it, audited).
-create view public.lead_list with (security_invoker = on) as
+-- Runs as its owner (callers can't read phone_e164), so it filters with the same rule as the leads_read policy.
+create view public.lead_list with (security_barrier = on) as
   select l.id, l.business_id, l.project_id, l.customer_name, l.email, l.language, l.source, l.stage, l.qualification,
          l.automation, l.communication, l.owner_id, l.score, l.requirements, l.next_step, l.last_activity_at, l.created_at,
          case when l.owner_id = auth.uid() then l.phone_e164 else private.mask_phone(l.phone_e164) end as phone
-  from public.leads l;
+  from public.leads l
+  where private.can_see_lead(l.business_id, l.owner_id);
+revoke all on public.lead_list from anon, authenticated;
 grant select on public.lead_list to authenticated;
 grant execute on function private.mask_phone(text) to authenticated;
 

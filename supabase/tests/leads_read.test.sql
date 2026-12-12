@@ -21,7 +21,7 @@ select is((select phone from public.lead_list where customer_name = 'Owned by ex
 select is((select phone from public.lead_list where customer_name = 'Unassigned'), '+91 98•• ••0003', 'an unassigned lead shows a masked number');
 select results_eq($$select customer_name from public.find_duplicate_lead('+919800000002')$$, $$values ('Owned by exec2')$$,
   'the duplicate check searches the whole business');
-select is((select count(*)::int from public.leads where phone_e164 is not null and owner_id <> auth.uid()), 0,
+select is((select count(*)::int from public.leads where owner_id = '00000000-0000-0000-0000-0000000000a6'), 0,
   'the base table hides colleagues'' leads from an executive');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
