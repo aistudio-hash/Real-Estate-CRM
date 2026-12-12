@@ -1,0 +1,13 @@
+import type { ConnectedSource, SourceRepository } from '../repositories';
+import type { LeadSourceStat } from '../types';
+import { formatWhen } from '@/lib/format';
+import type { ApiFetch } from './client';
+
+/** Lead sources (phase 2): real counts per source, and private capture addresses the business admin creates. */
+export function createApiSources(api: ApiFetch): SourceRepository {
+  return {
+    list: async () => (await api<(Omit<LeadSourceStat, 'lastLead'> & { lastLead: string | null })[]>('/sources'))
+      .map((s) => ({ ...s, lastLead: s.lastLead ? formatWhen(s.lastLead) : 'No leads yet' })),
+    connect: (input) => api<ConnectedSource>('/sources', { method: 'POST', body: input }),
+  };
+}

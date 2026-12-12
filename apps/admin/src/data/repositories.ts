@@ -59,7 +59,12 @@ export interface LeadRepository {
   /** Real-data mode only: the full number, for people allowed to see it (the server checks and records each look). */
   revealPhone?(id: ID): Promise<string>;
 }
-export interface SourceRepository { list(): Promise<LeadSourceStat[]> }
+export interface ConnectedSource { id: ID; name: string; secret: string; address: string }
+export interface SourceRepository {
+  list(): Promise<LeadSourceStat[]>;
+  /** Real data only: creates a source's private address; the secret is returned this once and never again. */
+  connect?(input: { name: string; projectId?: ID }): Promise<ConnectedSource>;
+}
 
 /** Stage-by-stage follow-up cycle. Simulated: moving and closing are real in the demo, nothing is sent. */
 export interface FlowRepository {

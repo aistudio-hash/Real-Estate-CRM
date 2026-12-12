@@ -14,7 +14,7 @@ export const AREAS = {
   settings: { name: 'Business settings', arrives: '' },
   platform: { name: 'Platform administration', arrives: '' },
   platformSettings: { name: 'Integrations and platform settings', arrives: 'backend phase 6 (system health) and the settings plan' },
-  sources: { name: 'Lead sources', arrives: 'backend phase 2 (lead capture)' },
+  sources: { name: 'Lead sources', arrives: '' },
   inbox: { name: 'Inbox', arrives: 'backend phase 3 (WhatsApp, SMS and e-mail)' },
   automations: { name: 'Automations and follow-ups', arrives: 'backend phase 4 (follow-ups and automations)' },
   calling: { name: 'AI calling', arrives: 'backend phase 5 (AI calling)' },
