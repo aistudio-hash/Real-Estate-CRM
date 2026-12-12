@@ -3,7 +3,7 @@ import type { FunnelStage } from '@fms/shared/types';
 import { LEAD_COLUMNS, type LeadRow } from './mappers';
 
 /** The admin app's LeadQuery, as query-string values. */
-export type LeadListQuery = { search?: string; qualification?: string; stage?: FunnelStage; projectId?: string; ownerId?: string; pageSize: number };
+export type LeadListQuery = { search?: string; qualification?: string; stage?: FunnelStage; projectId?: string; ownerId?: string; businessId?: string | null; pageSize: number };
 
 /** Database errors keep their Postgres code so the service can tell "not allowed" from a real failure. */
 export class DbError extends Error {
@@ -13,6 +13,7 @@ const raise = (e: PostgrestError): never => { throw new DbError(e.code, e.messag
 
 export async function listLeads(db: SupabaseClient, q: LeadListQuery): Promise<LeadRow[]> {
   let req = db.from('lead_list').select(LEAD_COLUMNS);
+  if (q.businessId) req = req.eq('business_id', q.businessId);
   if (q.search) req = req.ilike('customer_name', `%${q.search.replace(/[%_\\]/g, (m: string) => `\\${m}`)}%`);
   if (q.qualification && q.qualification !== 'all') req = req.eq('qualification', q.qualification);
   if (q.stage) req = req.eq('stage', q.stage);
