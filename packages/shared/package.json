@@ -9,8 +9,14 @@
     "./schemas": "./src/schemas.ts",
     "./stages": "./src/stages.ts",
     "./flow": "./src/flow.ts",
-    "./phone": "./src/phone.ts"
+    "./phone": "./src/phone.ts",
+    "./leads": "./src/leads.ts"
   },
-  "scripts": { "test": "vitest run", "typecheck": "tsc --noEmit" },
-  "dependencies": { "zod": "^4.6.7" }
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
 }

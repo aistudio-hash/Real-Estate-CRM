@@ -1,0 +1,61 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { call, cleanLeads, IDS, leadInput } from './support/local';
+
+afterAll(cleanLeads);
+
+describe('leads: list, read, create, edit', () => {
+  it('creates a lead with a Devanagari name and reads it back unchanged', async () => {
+    const r = await call('exec1.a', 'POST', '/leads', leadInput({ customerName: 'रोहन शर्मा', phone: '98765 43210', ownerId: IDS.exec1A }));
+    expect(r.status).toBe(201);
+    expect(r.json.data).toMatchObject({ customerName: 'रोहन शर्मा', stage: 'acquisition', qualification: 'new', phoneMasked: '+91 98•• ••3210', phone: '+919876543210' });
+    expect(r.json.data.requirements).toMatchObject({ propertyType: '3 BHK', budgetMin: 9000000, budgetMax: 12000000 });
+    const back = await call('exec1.a', 'GET', `/leads/${r.json.data.id}`);
+    expect(back.json.data.customerName).toBe('रोहन शर्मा');
+  });
+
+  it('warns about the same number typed differently, and saves it when asked to', async () => {
+    const r = await call('exec2.a', 'POST', '/leads', leadInput({ phone: '+91-98765-43210' }));
+    expect(r.status).toBe(409);
+    expect(r.json.error).toMatchObject({ code: 'DUPLICATE', field: 'phone' });
+    expect(r.json.error?.message).toMatch(/^This number may belong to रोहन शर्मा \(/);
+    const anyway = await call('exec2.a', 'POST', '/leads?allowDuplicate=1', leadInput({ phone: '+91-98765-43210' }));
+    expect(anyway.status).toBe(201);
+  });
+
+  it('rejects an invalid phone with the form message on the phone field', async () => {
+    const r = await call('exec1.a', 'POST', '/leads', leadInput({ phone: '12345' }));
+    expect(r.status).toBe(422);
+    expect(r.json.error).toMatchObject({ field: 'phone', message: 'Enter a 10-digit Indian mobile number' });
+  });
+
+  it('does not let an executive add a lead for a colleague', async () => {
+    const r = await call('exec1.a', 'POST', '/leads', leadInput({ ownerId: IDS.exec2A }));
+    expect(r.status).toBe(422);
+    expect(r.json.error?.field).toBe('ownerId');
+  });
+
+  it('answers 404 for another business’s lead, for reads and edits', async () => {
+    const created = await call('exec1.a', 'POST', '/leads', leadInput({ ownerId: IDS.exec1A }));
+    const id = created.json.data.id;
+    expect((await call('exec.b', 'GET', `/leads/${id}`)).status).toBe(404);
+    expect((await call('exec.b', 'PATCH', `/leads/${id}`, leadInput())).status).toBe(404);
+  });
+
+  it('lets a manager but not another executive edit an executive’s lead', async () => {
+    const created = await call('exec2.a', 'POST', '/leads', leadInput({ ownerId: IDS.exec2A }));
+    const id = created.json.data.id;
+    const { phone: _p, ...edit } = leadInput({ customerName: 'Test Renamed', ownerId: IDS.exec2A });
+    expect((await call('exec1.a', 'PATCH', `/leads/${id}`, edit)).status).toBe(404);
+    const byManager = await call('manager.a', 'PATCH', `/leads/${id}`, edit);
+    expect(byManager.status).toBe(200);
+    expect(byManager.json.data.customerName).toBe('Test Renamed');
+  });
+
+  it('filters the list by stage and by name', async () => {
+    await call('exec1.a', 'POST', '/leads', leadInput({ customerName: 'Test Findable Kumar', ownerId: IDS.exec1A }));
+    const byName = await call('exec1.a', 'GET', '/leads?search=findable');
+    expect(byName.json.data.map((l: { customerName: string }) => l.customerName)).toEqual(['Test Findable Kumar']);
+    const byStage = await call('manager.a', 'GET', '/leads?stage=booking');
+    expect(byStage.json.data.every((l: { stage: string }) => l.stage === 'booking')).toBe(true);
+  });
+});

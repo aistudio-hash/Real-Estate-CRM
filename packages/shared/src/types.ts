@@ -31,6 +31,8 @@ export interface Requirements {
 
 export interface Lead {
   id: ID; customerName: string; phoneMasked: string; language: Language | null;
+  /** Full number, only when the signed-in person owns the lead (real API only). */
+  phone?: string;
   projectId: ID; source: LeadSource; stage: FunnelStage; qualification: QualificationStatus;
   automation: AutomationStatus; communication: CommunicationStatus;
   ownerId: ID | null; score: number; requirements: Requirements;

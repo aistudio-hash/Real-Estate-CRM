@@ -8,6 +8,7 @@ import { fail, ok } from './http/envelope';
 import { ApiError } from './http/errors';
 import { accessLog, ipRateLimit } from './http/middleware';
 import { authenticate, type Caller } from './auth/authenticate';
+import { registerRoutes } from './routes';
 
 export type AppEnv = { Bindings: Env; Variables: { requestId: string; caller: Caller } };
 
@@ -29,6 +30,7 @@ export function createApp() {
 
   app.use('/api/v1/*', authenticate);
   app.get('/api/v1/me', (c) => { const { token: _token, ...me } = c.get('caller'); return ok(c, me); });
+  registerRoutes(app);
 
   app.notFound((c) => fail(c, new ApiError(404, 'NOT_FOUND', 'Not found')));
   app.onError((err, c) => {

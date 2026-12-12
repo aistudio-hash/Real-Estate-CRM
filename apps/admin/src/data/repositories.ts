@@ -26,6 +26,7 @@ import * as web from './mock/website';
 import { draftCopy, ALL_SECTIONS } from './website';
 import { enquirySchema, visitOutcomeSchema, visitSchema, websiteSchema, type EnquiryInput, type VisitInput, type VisitOutcomeInput, type WebsiteInput } from './schemas';
 import { formatINR, todayIST } from '@/lib/format';
+import { toRequirements } from '@fms/shared/leads';
 import * as ws from './mock/workspace';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
@@ -590,11 +591,6 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
     },
   };
   return r;
-}
-
-function toRequirements(i: { propertyType?: string; budgetMinLakh?: number | '' | undefined; budgetMaxLakh?: number | '' | undefined; notes?: string }) {
-  const lakh = (v: number | '' | undefined) => (typeof v === 'number' ? Math.round(v * 1e5) : undefined);
-  return { propertyType: i.propertyType || undefined, budgetMin: lakh(i.budgetMinLakh), budgetMax: lakh(i.budgetMaxLakh), notes: i.notes || undefined };
 }
 
 export const repositories: Repositories = createMockRepositories();

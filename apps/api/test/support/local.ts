@@ -35,3 +35,17 @@ export async function call(as: string | null, method: string, path: string, body
   const res = await app.request(`/api/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, env);
   return { status: res.status, json: (await res.json()) as { success: boolean; data?: any; error?: { code: string; message: string; field?: string } } };
 }
+
+/** A fresh, valid Indian mobile so tests never collide with each other's duplicate checks. */
+export const freshMobile = () => `9${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
+
+export const leadInput = (over: Record<string, unknown> = {}) => ({
+  customerName: 'Test Lead', phone: freshMobile(), email: '', language: 'Hindi', projectId: IDS.projectA,
+  source: 'Walk-in', ownerId: '', propertyType: '3 BHK', budgetMinLakh: 90, budgetMaxLakh: 120, notes: '', ...over,
+});
+
+/** Removes every lead the tests created (fixture leads in seed.sql are untouched: tests only create in projects A and B). */
+export async function cleanLeads() {
+  await admin.from('leads').delete().like('customer_name', 'Test%');
+  await admin.from('leads').delete().like('customer_name', 'रोहन%');
+}
