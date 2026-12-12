@@ -103,13 +103,21 @@ Supabase (Mumbai)  PostgreSQL + Auth + Realtime        Cloudflare R2: files (bro
 ### 5.2 Security model (copied from the AI CRM, ADR-0001)
 
 - The database is the security boundary. Every business table has `business_id` and RLS policies: a user reads and writes only rows of
-  their own business, within their role's scope; the Super Admin reads all businesses.
+  their own business, within their role's scope (table below).
 - The API calls the database **with the user's own token**, so even an API bug cannot widen access. The service key (bypasses RLS) is
   used only by webhooks and jobs, which set `business_id` explicitly from a verified source, and by account creation.
 - The UI hides what a role cannot do (cosmetic); the API gives early friendly errors; the database decides.
-- Role scopes, as the prototype shows them: Super Admin (platform, all businesses), Business admin (everything in their business),
-  Sales manager (all leads and team in their business, not business settings), Sales executive (their own leads and the unassigned
-  pool, their visits, their conversations). *Builder: confirm against the prototype's `RequireRole` uses; section 11.*
+- Role scopes (owner, 12 Dec):
+
+  | Role | Sees | Can do |
+  | --- | --- | --- |
+  | Super Admin | the platform and every business, read-only by default | govern businesses, users, platform settings; changes inside a business only after switching on **"act on behalf"**, and each such change is audited under the Super Admin's own name |
+  | Business admin | everything in their business | everything in their business: invite people, team and lead-sharing settings, business settings, projects |
+  | Sales manager | every lead, visit and conversation in their business | reassign leads, move stages, everything on leads; **not** invites, business settings or projects |
+  | Sales executive | their own leads and the unassigned pool, their visits and conversations | take an unassigned lead, move stages and work their own leads |
+
+- Full phone numbers (owner): shown in full to the lead's owner and to roles that manage it (sales manager, business admin, and the
+  Super Admin when acting on behalf); masked for everyone else. Each "show number" by anyone who does not own the lead is audited.
 - Suspended business or user: refused on the next request (status read on every request, no permission cache, AI CRM ADR-0002).
 
 ### 5.3 Sign-in
@@ -132,7 +140,7 @@ Supabase (Mumbai)  PostgreSQL + Auth + Realtime        Cloudflare R2: files (bro
 ## 6. Data model (phase 1 tables; later phases add theirs)
 
 `businesses`, `business_settings`, `profiles` (one per Auth user: name, role, business_id, status), `recovery_codes`, `projects`,
-`towers`, `unit_types`, `leads` (with `phone_e164` stored in full, shown masked to roles that should not see it), `lead_requirements`,
+`towers`, `unit_types`, `leads` (with `phone_e164` stored in full, shown masked to roles that should not see it, section 5.2), `lead_requirements`,
 `timeline_events`, `lead_tasks`, `team_settings`, `audit_events`, `platform_settings`, `jobs` (the outbox, section 7).
 
 Rules: UUID ids; `created_at`/`updated_at` everywhere; money as integer rupees; phone numbers normalised to E.164 with a unique index per
@@ -177,7 +185,7 @@ team's own numbers and addresses), `live`. Staging can never be `live`.
 - **Backups:** Supabase daily backups (paid plan), plus a weekly encrypted `pg_dump` to R2 so a move to self-hosting or a restore
   elsewhere is always possible; a restore is tested before go-live and then monthly.
 - **Data protection:** consent recorded per lead and channel; opt-out ("STOP") honoured across channels within one send cycle;
-  export and delete a customer's data on request; audit log of every access to full phone numbers by admins.
+  export and delete a customer's data on request; audit log of every "show number" by someone who does not own the lead.
 
 ## 9. Phases
 
@@ -185,7 +193,7 @@ Each phase ends live on production for the pilot business, with the "Simulated" 
 
 | # | Phase | Delivers | Needs from the owner |
 | --- | --- | --- | --- |
-| 1 | **Core** | Repo setup (`apps/api`, `packages/shared`, `supabase/`), AGENTS.md update, Supabase projects, sign-in with MFA, businesses, users and roles, invites, projects, towers and units, leads, pipeline, tasks, notes, timeline, audit, platform and business settings, dashboard, team, CI, staging and production | Supabase and Cloudflare accounts (paid Supabase plan), a domain, an e-mail provider for invites |
+| 1 | **Core** | Repo setup (`apps/api`, `packages/shared`, `supabase/`), AGENTS.md update, Supabase projects, sign-in with MFA, businesses, users and roles, invites, projects, towers and units, leads, pipeline, tasks, notes, timeline, audit, platform and business settings, dashboard, team, **lead import** (spreadsheet or another CRM's export: phone clean-up to E.164, duplicate check, preview before saving, undo of a whole import), CI, staging and production | Supabase and Cloudflare accounts (paid Supabase plan), a domain, an e-mail provider for invites, the pilot business's existing leads file |
 | 2 | **Lead capture** | Website enquiry forms, Meta Lead Ads, Google Ads lead forms, portal leads (99acres, MagicBricks, Housing.com: API or e-mail parsing, whichever each offers the business), automatic assignment (take turns, by project), lead sources numbers | Ad and portal accounts of the pilot business |
 | 3 | **Messaging** | WhatsApp Business (templates, 24-hour window, receipts), SMS (DLT templates), e-mail; unified inbox live; opt-out | WhatsApp provider choice, verified business number, DLT registration |
 | 4 | **Follow-ups and automations** | The follow-up cycle and the automation studio sending through phase 3 channels via the outbox | — |
@@ -200,12 +208,12 @@ Phases 2 and 3 can overlap once phase 1 is live. The order of 5 and 6 can swap i
 - Stack: Hono on Cloudflare Workers, Supabase (PostgreSQL, Auth, Realtime), Cloudflare R2, Sentry, as in the AI CRM (owner agreed to
   match the AI CRM).
 - Database on Supabase cloud in Mumbai now, self-host later if cost demands it (owner).
+- Role scopes, full phone numbers, Super Admin "act on behalf", and lead import in phase 1 (owner, section 5.2 and 9).
 
 ## 11. Left to the builder (Claude's calls, owner can overrule)
 
 - Repository layout and `VITE_DATA` switch (5.1); migrations through the pipeline instead of by hand (8); outbox design and sending
   modes (7); integer rupees, E.164 phones, UUIDs (6).
-- Exact role scopes: confirm against the prototype's guards before writing RLS.
 - Authenticator-app MFA instead of the prototype's e-mail code; recovery codes in the API.
 - **The contract may change where the real system needs it** (builder check): lead lists gain paging and totals; leads carry the
   full phone number for roles allowed to see it and the duplicate check compares full numbers on the server; `AuthRepository` is
