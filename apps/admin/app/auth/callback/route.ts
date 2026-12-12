@@ -5,10 +5,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { serverSupabase } from '@/server/supabase';
+import { safeNext } from '@/lib/safeNext';
 
 export const dynamic = 'force-dynamic';
-
-const safeNext = (next: string | null) => (next && next.startsWith('/') && !next.startsWith('//') ? next : null);
 
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;

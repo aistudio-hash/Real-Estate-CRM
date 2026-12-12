@@ -4,7 +4,7 @@ import { env } from '@/lib/env';
 import { Bell, Check, ChevronsUpDown, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/controls';
-import { Avatar } from '@/components/ui/feedback';
+import { Avatar, toast } from '@/components/ui/feedback';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/overlay';
 import { useUI } from '@/store/ui';
 import { ROLE_LABEL, useSession } from '@/store/session';
@@ -87,7 +87,7 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={async () => {
             // Real-data mode ends the session on the server first; the screen forgets it either way.
-            await repositories.auth.signOut().catch(() => {});
+            await repositories.auth.signOut().catch((e: Error) => toast({ tone: 'info', title: 'Signed out on this device', body: e.message }));
             signOut(); navigate('/login', { replace: true });
           }}><LogOut />Sign out</DropdownMenuItem>
         </DropdownMenuContent>

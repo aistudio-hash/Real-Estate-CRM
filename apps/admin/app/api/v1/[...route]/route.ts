@@ -24,10 +24,11 @@ const refuse = () => Response.json({ success: false, error: { code: 'FORBIDDEN_O
 async function handle(request: Request) {
   if (request.headers.has('Authorization')) return app.fetch(request, env());
   if (!isSameOrigin(request, serverEnv().allowedOrigins)) return refuse();
-  // getUser() checks the token with Supabase and refreshes it if needed; the session then carries the current token.
+  // getUser() asks Supabase whether the session is still alive (refreshing it if needed). An ended session (signed out
+  // elsewhere, password reset) is passed on with no token, so the API answers 401 instead of honouring a stale token.
   const supabase = await serverSupabase();
-  await supabase.auth.getUser();
-  const token = (await supabase.auth.getSession()).data.session?.access_token;
+  const { data: { user } } = await supabase.auth.getUser();
+  const token = user ? (await supabase.auth.getSession()).data.session?.access_token : undefined;
   if (!token) return app.fetch(request, env());
   const headers = new Headers(request.headers);
   headers.set('Authorization', `Bearer ${token}`);

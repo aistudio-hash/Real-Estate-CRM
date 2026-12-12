@@ -46,6 +46,14 @@ describe('two-step verification on the API', () => {
     expect(r.status).toBe(200);
   });
 
+  it('a password alone can’t add a second authenticator once one is set up', async () => {
+    const thief = createClient(sb.url, sb.anon, { auth: { persistSession: false } });
+    await thief.auth.signInWithPassword({ email: 'admin.a@demo.local', password: 'demo-pass-2026' });
+    const { data, error } = await thief.auth.mfa.enroll({ factorType: 'totp', friendlyName: `thief-${Date.now()}` });
+    expect(data).toBeNull();
+    expect(error?.code).toBe('insufficient_aal');
+  });
+
   it('creates ten recovery codes only after the authenticator code', async () => {
     expect((await callWith(s.aal1, 'POST', '/auth/recovery-codes')).status).toBe(403);
     const r = await callWith(s.aal2, 'POST', '/auth/recovery-codes');

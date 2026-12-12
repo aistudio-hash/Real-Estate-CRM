@@ -21,15 +21,19 @@ export function bindCacheToSession(queryClient: QueryClient) {
   });
 }
 
+/**
+ * The server no longer accepts this session: forget it here too (or sign-in would send the person straight back) and start
+ * again at sign-in, with the reason. Two-step verification needed: sign-in leads to it.
+ */
+export function onAuthFailure(code: AuthFailure) {
+  useSession.getState().signOut();
+  window.location.assign(REASON[code] ? `/login?${REASON[code]}=1` : '/login');
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);
   useEffect(() => bindCacheToSession(queryClient), [queryClient]);
-  useEffect(() => setAuthFailureHandler((code) => {
-    // The server no longer accepts this session: forget it here too and start again at sign-in, with the reason.
-    if (code === 'MFA_REQUIRED') { window.location.assign('/login'); return; }
-    useSession.getState().signOut();
-    window.location.assign(`/login?${REASON[code]}=1`);
-  }), []);
+  useEffect(() => setAuthFailureHandler(onAuthFailure), []);
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={300}>

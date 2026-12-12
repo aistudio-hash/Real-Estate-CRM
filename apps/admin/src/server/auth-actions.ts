@@ -3,7 +3,7 @@
  * Every sign-in step runs on the server, so the session only ever lives in httpOnly cookies (see server/supabase.ts).
  * Each action answers in plain words; it never reveals whether an email address has an account.
  */
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { serverSupabase } from './supabase';
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; message: string; field?: string };
@@ -26,8 +26,12 @@ export async function signInAction(email: string, password: string): Promise<Act
 /** Ends this session on Supabase's side too (its refresh token stops working), then clears the cookies. */
 export async function signOutAction(): Promise<ActionResult> {
   const supabase = await serverSupabase();
-  await supabase.auth.signOut({ scope: 'local' });
-  return done(undefined);
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  if (!error) return done(undefined);
+  // The server didn't confirm (e.g. it couldn't be reached): forget the session on this device anyway, and say so.
+  const jar = await cookies();
+  for (const c of jar.getAll()) if (c.name.startsWith('sb-')) jar.delete(c.name);
+  return failed('You’re signed out on this device, but the server didn’t confirm it. On a shared computer, change your password to be safe.');
 }
 
 /** The second step with an authenticator app: raises this session to aal2. */

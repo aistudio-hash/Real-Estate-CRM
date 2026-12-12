@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { createQueryClient } from './queries';
-import { bindCacheToSession } from '../../app/providers';
+import { bindCacheToSession, onAuthFailure } from '../../app/providers';
 import { useSession } from '@/store/session';
 import { RequireAuth } from '@/components/shell/guards';
 import { memoryRouter } from '@/test/router';
@@ -38,5 +38,17 @@ describe('signed-in pages', () => {
     render(<RequireAuth><p>Leads</p></RequireAuth>);
     expect(screen.queryByText('Leads')).toBeNull();
     expect(memoryRouter.path).toBe('/login');
+  });
+});
+
+describe('when the server stops accepting the session', () => {
+  it.each(['MFA_REQUIRED', 'UNAUTHENTICATED'] as const)('%s forgets it here too, so sign-in doesn’t bounce straight back', (code) => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    useSession.getState().signIn(person('u1'));
+    onAuthFailure(code);
+    expect(useSession.getState().session).toBeNull();
+    expect(assign).toHaveBeenCalledWith(expect.stringMatching(/^\/login/));
+    vi.unstubAllGlobals();
   });
 });

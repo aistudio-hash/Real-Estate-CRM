@@ -4,6 +4,7 @@
  * "Where was I going?" travels as ?next=… instead of history state, so it survives a full page load.
  */
 import NextLink from 'next/link';
+import { safeNext } from './safeNext';
 import { useParams as useNextParams, usePathname, useRouter, useSearchParams as useNextSearchParams } from 'next/navigation';
 import { forwardRef, useEffect, type AnchorHTMLAttributes, type ReactNode } from 'react';
 
@@ -58,7 +59,7 @@ export function useLocation() {
   const search = params?.toString() ? `?${params.toString()}` : '';
   const next = params?.get('next');
   // Only same-site paths: never send someone to another site after sign-in.
-  const from = next && next.startsWith('/') && !next.startsWith('//') ? next : null;
+  const from = safeNext(next);
   return { pathname, search, state: from ? { from } : null };
 }
 
