@@ -50,7 +50,7 @@ function Profile({ lead }: { lead: Lead }) {
         description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <QualificationPill status={lead.qualification} /><AutomationPill status={lead.automation} />
           {lead.flow && <Link to="/follow-ups" className="rounded-full"><span className="sr-only">Follow-up cycle: </span><FlowBadge flow={lead.flow} /></Link>}
-          {env.data !== 'api' && lead.flow?.closedAt && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
+          {lead.flow?.closedAt && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: env.data === 'api' ? 'Day 1 is due at 09:00 · messages are not sent yet' : 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
           <span>{project?.name ?? '—'} · {lead.source} · {lead.language ?? 'Language not detected'}</span>
         </span>}
         actions={<>

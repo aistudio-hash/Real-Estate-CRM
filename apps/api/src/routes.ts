@@ -50,4 +50,6 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.get('/api/v1/leads/:id/tasks', leads.tasks);
   app.post('/api/v1/leads/:id/tasks', leads.addTask);
   app.post('/api/v1/tasks/:id/toggle', leads.toggleTask);
+  app.post('/api/v1/flow/run', leads.runFlow);
+  app.post('/api/v1/leads/:id/flow/reopen', leads.reopenFlow);
 }

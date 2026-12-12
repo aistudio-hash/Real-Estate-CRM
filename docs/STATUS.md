@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 12 December 2026, at the end of backend phase 2 (lead capture). Update this file in every pull request that changes
+Last updated: 12 December 2026, after the follow-up cycle on real data (tracking only). Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -27,6 +27,10 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   a repeat enquiry is added to the existing lead's history instead of creating a second lead. With "take turns", each captured
   lead goes to the sales executive with the fewest open leads under the limit.
 - Lead sources: leads in the last 30 days, the share qualified and the last lead for every source, connected or entered by hand.
+- Follow-up cycle (tracking only): every lead knows its cycle stage (Awareness, Conversation, Conversion) and which of its
+  Day 1/3/7/15/21 messages are due. "Check replies and bookings now" (admins and managers) moves leads whose stage moved on and
+  closes leads marked "Not a fit" or silent three days after Day 21; anyone who may edit a lead can reopen it. Each change is one
+  line in the lead's history. **No message is sent**: sending starts with messaging (phase 3).
 - Business settings: name, legal name, GSTIN, support number, office and quiet hours, languages, notification switches. The
   business admin saves them; everyone else can read them.
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
@@ -52,13 +56,16 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   can be read by anyone, so the 3D website and website chat must post through their own server, not from the browser.
 - The request limit per address trusts the forwarding header the host sets; on Vercel and Cloudflare that is the platform's
   own, but a stricter shared limit (per source, across servers) is needed before heavy traffic.
+- Follow-up cycle: the check runs when someone presses the button; a timed daily run waits for the owner's choice of where
+  background jobs run. "Last reply" is only known once inbound WhatsApp messages exist (phase 3); until then a reply shows as the
+  lead's stage moving on.
 - Notification switches are saved, but nothing is sent until messaging is connected (phase 3).
 - Platform overview: AI minutes, the monthly trend and system status say "not connected yet".
 
 ## Simulated (demo mode only; "not connected yet" in real-data mode)
 
 Project websites, platform settings, platform
-integrations, invites, lead sources, inbox (WhatsApp, SMS, e-mail), follow-up cycle and automations, AI calling, site visits, reports,
+integrations, invites, inbox (WhatsApp, SMS, e-mail), automations, AI calling, site visits, reports,
 system health, notifications.
 
 ## Known issues
@@ -70,7 +77,7 @@ system health, notifications.
 
 ## Pending from the owner
 
-- Apply plans 2 to 5 and phase 2 on the live project (`docs/deploy/plan2-switch-over.md`, then the later migrations in order) and switch the Vercel projects to the Next.js build
+- Apply plans 2 to 5, phase 2 and the follow-up cycle on the live project (`docs/deploy/plan2-switch-over.md`, then the later migrations in order) and switch the Vercel projects to the Next.js build
   (`docs/deploy/nextjs-switch-over.md`).
 - An e-mail (SMTP) provider for password resets and invites.
 - The pilot business's ad and portal accounts, to point them at their capture addresses.
@@ -90,7 +97,8 @@ Backend phase 1 (core), in plans:
 | 3 | Super Admin: businesses, people, acting for a business (invites pending a decision) | Pull request open (#9) |
 | 4 | Projects (unit types) and the team page (invites pending a decision) | Pull request open (#10) |
 | 5 | Business settings and real Home numbers (lead import waits for a screen design) | Pull request open (#11) |
-| Phase 2 | Lead capture: private addresses per source, automatic assignment, real source numbers | Pull request open |
+| Phase 2 | Lead capture: private addresses per source, automatic assignment, real source numbers | Pull request open (#12) |
+| Phase 4 (part) | Follow-up cycle on real data, tracking only (nothing sent) | Pull request open |
 
-**Next milestone:** the follow-up engine (outbox and daily cycle) in simulated mode, then messaging once the owner picks a
-WhatsApp provider; invites as soon as the owner picks how invite e-mails are sent.
+**Next milestone:** messaging (phase 3) once the owner picks a WhatsApp provider, which also turns on sending for the follow-up
+cycle; a timed daily check once the owner picks where background jobs run; invites as soon as the owner picks how invite e-mails are sent.

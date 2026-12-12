@@ -95,3 +95,12 @@ The answer is `202` (the same for a new or an already known number) and the lead
 If a secret leaks, use "Turn off" on the source and connect it again for a new secret. Delete the test lead afterwards. Raw enquiries older than
 30 days are removed by `private.purge_capture_events()`; until background jobs exist, run it monthly from the SQL editor.
 
+
+## Follow-up cycle, tracking only (after phase 2 is live)
+
+Apply `supabase/migrations/20261212000900_followups.sql` the same way, **before** deploying. It adds each lead's place in the
+follow-up cycle (existing leads start at the stage matching their funnel step, counted from the day they were added), the
+check and the reopen action. Nothing is sent and nothing changes in Vercel.
+
+Check: sign in as a business admin or sales manager, open Follow-up cycle and press "Check replies and bookings now". Old silent
+leads may close (each gets one history line saying why); reopen one from its lead page to see it start again at Day 1.

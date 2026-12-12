@@ -34,5 +34,7 @@ export const leadsController = {
   addNote: async (c: Context<AppEnv>) => ok(c, await service.addNote(dbOf(c), c.get('caller'), idParam(c), await body(c)), 201),
   tasks: async (c: Context<AppEnv>) => ok(c, await service.tasks(dbOf(c), idParam(c))),
   addTask: async (c: Context<AppEnv>) => ok(c, await service.addTask(dbOf(c), c.get('caller'), idParam(c), await body(c)), 201),
+  runFlow: async (c: Context<AppEnv>) => ok(c, await service.runFlow(dbOf(c), c.get('caller'))),
+  reopenFlow: async (c: Context<AppEnv>) => ok(c, await service.reopenFlow(dbOf(c), c.get('caller'), idParam(c))),
   toggleTask: async (c: Context<AppEnv>) => ok(c, await service.toggleTask(dbOf(c), c.get('caller'), idParam(c))),
 };

@@ -36,7 +36,7 @@ export const CallDetail = screen(() => import('@/views/calling/CallDetailPage').
 export const AgentSettings = screen(() => import('@/views/calling/AgentSettingsPage').then((m) => m.AgentSettingsPage), 'business', undefined, 'calling');
 export const Automations = screen(() => import('@/views/automations/AutomationsPage').then((m) => m.AutomationsPage), 'business', undefined, 'automations');
 export const AutomationStudio = screen(() => import('@/views/automations/AutomationStudioPage').then((m) => m.AutomationStudioPage), 'business', undefined, 'automations');
-export const FollowUps = screen(() => import('@/views/automations/FollowUpCyclePage').then((m) => m.FollowUpCyclePage), 'business', undefined, 'automations');
+export const FollowUps = screen(() => import('@/views/automations/FollowUpCyclePage').then((m) => m.FollowUpCyclePage), 'business', undefined, 'followUps');
 export const SiteVisits = screen(() => import('@/views/visits/SiteVisitsPage').then((m) => m.SiteVisitsPage), 'business', undefined, 'siteVisits');
 export const Reports = screen(() => import('@/views/reports/ReportsPage').then((m) => m.ReportsPage), 'business', undefined, 'reports');
 export const Team = screen(() => import('@/views/workspace/TeamPage').then((m) => m.TeamPage), 'business', undefined, 'team');

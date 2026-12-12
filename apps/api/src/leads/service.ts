@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
-import type { Lead, LeadTask, TimelineEvent } from '@fms/shared/types';
+import type { FlowRunResult, Lead, LeadTask, TimelineEvent } from '@fms/shared/types';
 import { assignSchema, leadEditSchema, leadSchema, noteSchema, stageMoveSchema, taskSchema } from '@fms/shared/schemas';
 import { toE164 } from '@fms/shared/phone';
 import { toRequirements } from '@fms/shared/leads';
@@ -86,6 +86,7 @@ function fromDb(e: unknown): never {
     if (e.hint === 'NOT_FOUND') throw notFound();
     if (e.hint === 'ALREADY_TAKEN') throw new ApiError(409, 'ALREADY_TAKEN', e.message);
     if (e.hint === 'NOT_A_FIT') throw new ApiError(409, 'NOT_A_FIT', e.message);
+    if (e.hint === 'FLOW_RUNNING') throw new ApiError(409, 'FLOW_RUNNING', e.message);
   }
   throw e;
 }
@@ -148,4 +149,25 @@ export async function addTask(db: SupabaseClient, caller: Caller, id: string, bo
 export async function toggleTask(db: SupabaseClient, caller: Caller, taskId: string): Promise<LeadTask> {
   businessOf(caller);
   try { return toTask(await repo.rpc<TaskRow>(db, 'toggle_lead_task', { p_task: taskId })); } catch (e) { return fromDb(e); }
+}
+
+type FlowRow = { lead_id: string; customer_name: string; kind: 'move' | 'close'; to_stage: FlowRunResult['moved'][number]['to'] | null; reason: string };
+/** "Check replies and bookings now": the rules run in the database (run_follow_up_cycle). Nothing is sent. */
+export async function runFlow(db: SupabaseClient, caller: Caller): Promise<FlowRunResult> {
+  businessOf(caller);
+  let rows: FlowRow[] = [];
+  try { rows = await repo.rpc<FlowRow[]>(db, 'run_follow_up_cycle', {}); } catch (e) {
+    if (e instanceof repo.DbError && e.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only an admin or a sales manager can run the follow-up check');
+    throw e;
+  }
+  return {
+    moved: rows.filter((r) => r.kind === 'move').map((r) => ({ id: r.lead_id, name: r.customer_name, to: r.to_stage!, reason: r.reason })),
+    closed: rows.filter((r) => r.kind === 'close').map((r) => ({ id: r.lead_id, name: r.customer_name, reason: r.reason })),
+  };
+}
+
+export async function reopenFlow(db: SupabaseClient, caller: Caller, id: string): Promise<Lead> {
+  businessOf(caller);
+  try { await repo.rpc<null>(db, 'reopen_follow_ups', { p_lead: id }); } catch (e) { fromDb(e); }
+  return getLead(db, id);
 }
