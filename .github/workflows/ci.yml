@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - name: No secrets in the browser build or the repository
+        run: |
+          if grep -rlE 'service_role|SERVICE_ROLE_KEY=|eyJhbGciOi[A-Za-z0-9_-]{10,}' apps/admin/dist; then echo "Secret-looking text in the browser build"; exit 1; fi
+          if git grep -nE 'eyJhbGciOi[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]{10,}' -- . ':!package-lock.json'; then echo "Secret-looking text in tracked files"; exit 1; fi
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run db:start
+      - run: npm run db:reset
+      - run: npm run test:db
+      - run: npm run test:int -w @fms/api

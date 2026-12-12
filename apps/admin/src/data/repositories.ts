@@ -26,6 +26,11 @@ import * as web from './mock/website';
 import { draftCopy, ALL_SECTIONS } from './website';
 import { enquirySchema, visitOutcomeSchema, visitSchema, websiteSchema, type EnquiryInput, type VisitInput, type VisitOutcomeInput, type WebsiteInput } from './schemas';
 import { formatINR, todayIST } from '@/lib/format';
+import { toRequirements } from '@fms/shared/leads';
+import { createApiClient } from './api/client';
+import { createApiLeadRepository } from './api/leads';
+import { createApiAuthRepository } from './api/auth';
+import { accessToken } from './api/supabase';
 import * as ws from './mock/workspace';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
@@ -592,9 +597,12 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   return r;
 }
 
-function toRequirements(i: { propertyType?: string; budgetMinLakh?: number | '' | undefined; budgetMaxLakh?: number | '' | undefined; notes?: string }) {
-  const lakh = (v: number | '' | undefined) => (typeof v === 'number' ? Math.round(v * 1e5) : undefined);
-  return { propertyType: i.propertyType || undefined, budgetMin: lakh(i.budgetMinLakh), budgetMax: lakh(i.budgetMaxLakh), notes: i.notes || undefined };
-}
-
 export const repositories: Repositories = createMockRepositories();
+
+// ── Backend phase 1: the real API for sign-in and leads (VITE_DATA=api) ──
+// shortcut: every other area stays demo data until its plan connects it
+if (import.meta.env.VITE_DATA === 'api') {
+  const api = createApiClient(import.meta.env.VITE_API_URL, accessToken);
+  repositories.leads = createApiLeadRepository(api);
+  repositories.auth = createApiAuthRepository(api);
+}

@@ -51,3 +51,7 @@
 | D47 | Funnel report shows each step against the step before, not only against all leads | Shows exactly where leads are lost; the bar still shows the share of all leads | Done |
 | D48 | Business quiet hours must cover 21:00 to 09:00 | Indian telemarketing rules; the AI agent and follow-ups must never call late at night whatever a business sets | Done |
 | D49 | Team, System health and Settings live in the business secondary nav | Occasional set-up pages; the eight daily destinations stay unchanged | Done |
+| D50 | Backend stack: Hono on Cloudflare Workers, Supabase (PostgreSQL, Auth) in Mumbai, Cloudflare R2 | Same stack and lessons as the AI CRM; Supabase cloud now, self-host later (owner) | Done |
+| D51 | The database is the security boundary: row level security per business and role; the API queries with the caller's own token | Even an API bug cannot show one business another's data | Done |
+| D52 | Full phone number only for the lead's owner; managers and admins use an audited "show number" | Owner decision; salespeople need the number to call, everyone else sees it masked | Done |
+| D53 | Timeline and audit rows written by database triggers in the same statement as the change | No path can change a lead without its history | Done |

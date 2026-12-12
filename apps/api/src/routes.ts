@@ -1,0 +1,20 @@
+import type { Hono } from 'hono';
+import type { AppEnv } from './app';
+import { leadsController as leads } from './leads/controller';
+
+/** Every signed-in endpoint, in one table. */
+export function registerRoutes(app: Hono<AppEnv>) {
+  app.get('/api/v1/leads', leads.list);
+  app.post('/api/v1/leads/assign', leads.assign);
+  app.post('/api/v1/leads', leads.create);
+  app.get('/api/v1/leads/:id', leads.get);
+  app.patch('/api/v1/leads/:id', leads.update);
+  app.post('/api/v1/leads/:id/stage', leads.moveStage);
+  app.post('/api/v1/leads/:id/claim', leads.claim);
+  app.post('/api/v1/leads/:id/phone', leads.revealPhone);
+  app.get('/api/v1/leads/:id/timeline', leads.timeline);
+  app.post('/api/v1/leads/:id/notes', leads.addNote);
+  app.get('/api/v1/leads/:id/tasks', leads.tasks);
+  app.post('/api/v1/leads/:id/tasks', leads.addTask);
+  app.post('/api/v1/tasks/:id/toggle', leads.toggleTask);
+}
