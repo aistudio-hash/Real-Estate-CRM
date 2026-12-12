@@ -5,7 +5,9 @@
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { repositories as repo } from './repositories';
 import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, SettingsInput } from './schemas';
+import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
 import type { FunnelStage, ID, Lead, Thread } from './types';
+import type { WebsiteTone } from './types';
 import type { LeadQuery, ThreadQuery } from './repositories';
 
 export const createQueryClient = () => new QueryClient({
@@ -178,4 +180,33 @@ export function useRunFlow() {
 export function useReopenFlow() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: ID) => repo.flow.reopen(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }) });
+}
+
+// ── Sprint 7: website studio, public site, site visits ──
+export const useWebsite = (projectId: ID) => useQuery({ queryKey: ['websites', projectId], queryFn: () => repo.websites.get(projectId) });
+function useWebsiteMutation<V>(fn: (v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => { qc.invalidateQueries({ queryKey: ['websites'] }); qc.invalidateQueries({ queryKey: ['projects'] }); } });
+}
+export const useGenerateWebsite = () => useWebsiteMutation((v: { projectId: ID; tone: WebsiteTone }) => repo.websites.generate(v.projectId, v.tone));
+export const useSaveWebsite = () => useWebsiteMutation((v: { projectId: ID; input: WebsiteInput }) => repo.websites.save(v.projectId, v.input));
+export const usePublishWebsite = () => useWebsiteMutation((projectId: ID) => repo.websites.publish(projectId));
+
+export const useSiteVisits = () => useQuery({ queryKey: ['siteVisits'], queryFn: repo.siteVisits.list });
+const invalidateVisits = (qc: QueryClient) => { qc.invalidateQueries({ queryKey: ['siteVisits'] }); invalidateLeads(qc); };
+export function useScheduleVisit() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (input: VisitInput) => repo.siteVisits.schedule(input), onSuccess: () => invalidateVisits(qc) });
+}
+export function useVisitStatus() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { id: ID; status: 'confirmed' | 'no_show' | 'cancelled' }) => repo.siteVisits.setStatus(v.id, v.status), onSuccess: () => invalidateVisits(qc) });
+}
+export function useVisitOutcome() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { id: ID; input: VisitOutcomeInput }) => repo.siteVisits.recordOutcome(v.id, v.input), onSuccess: () => invalidateVisits(qc) });
+}
+export function useEnquire() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { projectId: ID; input: EnquiryInput }) => repo.publicSite.enquire(v.projectId, v.input), onSuccess: () => { invalidateVisits(qc); qc.invalidateQueries({ queryKey: ['websites'] }); } });
 }

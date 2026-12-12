@@ -166,3 +166,19 @@ export interface LeadFlow {
   closedReason?: string;
 }
 export interface FlowRunResult { moved: { id: ID; name: string; to: LeadFlow['stage']; reason: string }[]; closed: { id: ID; name: string; reason: string }[] }
+
+// ── Sprint 7: AI website studio, public property site, site visits (all simulated) ──
+export type WebsiteSection = 'hero' | 'configurations' | 'tour3d' | 'amenities' | 'location' | 'assistant' | 'enquiry';
+export type WebsiteTone = 'Premium' | 'Family' | 'Investor';
+export interface ProjectWebsite {
+  projectId: ID; status: Project['websiteStatus']; tone: WebsiteTone; headline: string; tagline: string;
+  sections: WebsiteSection[]; languages: Language[]; updatedAt: string; visits30d: number; enquiries30d: number;
+}
+export type VisitStatus = 'scheduled' | 'confirmed' | 'completed' | 'no_show' | 'cancelled';
+export type VisitInterest = 'hot' | 'warm' | 'cold';
+export interface SiteVisit {
+  id: ID; leadId: ID; projectId: ID; at: string; ownerId: ID | null; status: VisitStatus;
+  bookedVia: 'Executive' | 'AI call' | '3D website';
+  outcome?: { interest: VisitInterest; note: string; nextStep: string };
+}
+export interface AssistantReply { text: string; suggestVisit?: boolean }

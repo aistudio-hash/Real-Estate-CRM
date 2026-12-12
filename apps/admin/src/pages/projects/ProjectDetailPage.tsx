@@ -4,9 +4,9 @@ import { useProject } from '@/data/queries';
 import { formatCount, formatINR } from '@/lib/format';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/controls';
-import { EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
@@ -65,8 +65,11 @@ export function ProjectDetailPage() {
         </TabsContent>
         <TabsContent value="website" className="mt-4">
           <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}
-            body="The AI website studio, with 3D walkthroughs and the AI assistant, is designed in Sprint 6."
-            action={<Button variant="ai" onClick={() => toast({ tone: 'info', title: 'Website generation (simulated)', body: 'Arrives in Sprint 6.' })}><Sparkles />Generate website</Button>} /></Card>
+            body="Generate, edit and publish the property website, with the 3D building view and the AI assistant."
+            action={<div className="flex flex-wrap justify-center gap-2">
+              <Link to={`/projects/${p.id}/website`} className={buttonVariants({ variant: 'ai' })}><Sparkles />Open website studio</Link>
+              {p.websiteStatus === 'published' && <Link to={`/site/${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: 'secondary' })}>View public page<span className="sr-only"> (opens in a new tab)</span></Link>}
+            </div>} /></Card>
         </TabsContent>
       </Tabs>
     </div>

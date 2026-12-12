@@ -38,6 +38,9 @@ const SettingsPage = page(() => import('@/pages/admin/SettingsPage'), 'SettingsP
 const ProjectsPage = page(() => import('@/pages/projects/ProjectsPage'), 'ProjectsPage');
 const ProjectDetailPage = page(() => import('@/pages/projects/ProjectDetailPage'), 'ProjectDetailPage');
 const ProjectWizardPage = page(() => import('@/pages/projects/ProjectWizardPage'), 'ProjectWizardPage');
+const WebsiteStudioPage = page(() => import('@/pages/website/WebsiteStudioPage'), 'WebsiteStudioPage');
+const PublicSitePage = page(() => import('@/pages/website/PublicSitePage'), 'PublicSitePage');
+const SiteVisitsPage = page(() => import('@/pages/visits/SiteVisitsPage'), 'SiteVisitsPage');
 
 const S = ({ children }: { children: ReactNode }) => <Suspense fallback={<Skeleton className="h-96" />}>{children}</Suspense>;
 const Biz = ({ children }: { children: ReactNode }) => <RequireBusiness><S>{children}</S></RequireBusiness>;
@@ -58,6 +61,8 @@ export function App() {
             <Route path="login/recovery" element={<S><VerifyPage mode="recovery" /></S>} />
             <Route path="forgot-password" element={<S><ForgotPasswordPage /></S>} />
             <Route path="reset-password" element={<S><ResetPasswordPage /></S>} />
+            {/* Public property website: home buyers, no sign-in. */}
+            <Route path="site/:projectId" element={<S><PublicSitePage /></S>} />
 
             <Route element={<RequireAuth><AppShell /></RequireAuth>}>
               <Route path="admin" element={<Admin><AdminOverview /></Admin>} />
@@ -75,6 +80,7 @@ export function App() {
               <Route path="projects" element={<Biz><ProjectsPage /></Biz>} />
               <Route path="projects/new" element={<Biz><ProjectWizardPage /></Biz>} />
               <Route path="projects/:id" element={<Biz><ProjectDetailPage /></Biz>} />
+              <Route path="projects/:id/website" element={<Biz><WebsiteStudioPage /></Biz>} />
               <Route path="pipeline" element={<Biz><PipelinePage /></Biz>} />
               <Route path="inbox" element={<Biz><InboxPage /></Biz>} />
               <Route path="inbox/:threadId" element={<Biz><InboxPage /></Biz>} />
@@ -84,8 +90,8 @@ export function App() {
               <Route path="automations" element={<Biz><AutomationsPage /></Biz>} />
               <Route path="automations/:id" element={<Biz><AutomationStudioPage /></Biz>} />
               <Route path="follow-ups" element={<Biz><FollowUpCyclePage /></Biz>} />
-              <Route path="site-visits" element={<PlaceholderPage title="Site visits" sprint="Sprint 6" />} />
-              <Route path="reports" element={<PlaceholderPage title="Reports" sprint="Sprint 7" />} />
+              <Route path="site-visits" element={<Biz><SiteVisitsPage /></Biz>} />
+              <Route path="reports" element={<PlaceholderPage title="Reports" sprint="Sprint 8" />} />
               <Route path="design-system" element={<S><DesignSystemPage /></S>} />
               <Route path="*" element={<PlaceholderPage title="This page" sprint="a later sprint" />} />
             </Route>
