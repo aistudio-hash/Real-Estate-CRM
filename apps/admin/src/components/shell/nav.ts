@@ -1,4 +1,4 @@
-import { Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, Palette, Plug, Repeat, ScrollText, Settings, SquareKanban, Store, UserCog, Users, Waypoints, Workflow, type LucideIcon } from 'lucide-react';
+import { Activity, Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, Palette, Plug, Repeat, ScrollText, Settings, SquareKanban, Store, UserCog, Users, Waypoints, Workflow, type LucideIcon } from 'lucide-react';
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean }
 
@@ -30,6 +30,9 @@ export const BUSINESS_SECONDARY_NAV: NavItem[] = [
   { to: '/follow-ups', label: 'Follow-up cycle', icon: Repeat },
   { to: '/automations', label: 'Automations', icon: Workflow },
   { to: '/sources', label: 'Lead sources', icon: Waypoints },
+  { to: '/team', label: 'Team', icon: UserCog },
+  { to: '/system-health', label: 'System health', icon: Activity },
+  { to: '/settings', label: 'Settings', icon: Settings },
   ...SECONDARY_NAV,
 ];
 

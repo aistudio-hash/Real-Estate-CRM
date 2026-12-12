@@ -204,3 +204,33 @@ export const enquirySchema = z.object({
   consent: z.literal(true, { error: 'Please agree so the team can contact you' }),
 }).refine((d) => !d.wantsVisit || (!!d.visitDate && !!d.visitTime), { path: ['visitDate'], message: 'Pick a date and time for your visit' });
 export type EnquiryInput = z.input<typeof enquirySchema>;
+
+// ── Sprint 8: team, business settings ──
+export const inviteSchema = z.object({
+  name: z.string().trim().min(2, 'Enter their name').max(60),
+  email,
+  role: z.enum(['business_admin', 'sales_manager', 'sales_executive']),
+});
+export type InviteInput = z.input<typeof inviteSchema>;
+
+export const teamSettingsSchema = z.object({
+  rule: z.enum(['round_robin', 'by_project', 'manual']),
+  maxOpenLeads: z.number({ message: 'Enter a number' }).int().min(10, 'At least 10').max(500, 'At most 500'),
+});
+export type TeamSettingsInput = z.input<typeof teamSettingsSchema>;
+
+export const businessSettingsSchema = z.object({
+  displayName: z.string().trim().min(2, 'Enter the business name').max(80),
+  legalName: z.string().trim().min(2, 'Enter the registered legal name'),
+  // GSTIN: 2-digit state code, PAN, entity number, Z, check character.
+  gstin: z.string().trim().toUpperCase().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'GSTIN has 15 characters, like 27ABCDE1234F1Z5'),
+  supportPhone: indianMobile,
+  officeStart: hhmm, officeEnd: hhmm,
+  quietStart: hhmm, quietEnd: hhmm,
+  languages: z.array(z.enum(LANGS)).min(1, 'Pick at least one language'),
+  notifyNewLead: z.boolean(), notifyVisitBooked: z.boolean(), dailySummary: z.boolean(),
+})
+  .refine((d) => d.officeEnd > d.officeStart, { path: ['officeEnd'], message: 'Closing time must be after opening time' })
+  // India's telemarketing rules: no promotional calls before 09:00 or after 21:00, so quiet hours must cover that.
+  .refine((d) => d.quietStart <= '21:00' && d.quietEnd >= '09:00' && d.quietStart > d.quietEnd, { path: ['quietStart'], message: 'Quiet hours must cover at least 21:00 to 09:00' });
+export type BusinessSettingsInput = z.input<typeof businessSettingsSchema>;

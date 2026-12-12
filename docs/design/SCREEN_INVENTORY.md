@@ -30,4 +30,4 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | AI website generation studio | B | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
 | Public property website + 3D + AI assistant | C | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
 | Site visits & conversion | B | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated reminders |
-| Analytics, team, system health, settings | B | 8 | Not started |
+| Analytics, team, system health, settings | B | 8 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |

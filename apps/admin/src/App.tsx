@@ -41,6 +41,10 @@ const ProjectWizardPage = page(() => import('@/pages/projects/ProjectWizardPage'
 const WebsiteStudioPage = page(() => import('@/pages/website/WebsiteStudioPage'), 'WebsiteStudioPage');
 const PublicSitePage = page(() => import('@/pages/website/PublicSitePage'), 'PublicSitePage');
 const SiteVisitsPage = page(() => import('@/pages/visits/SiteVisitsPage'), 'SiteVisitsPage');
+const ReportsPage = page(() => import('@/pages/reports/ReportsPage'), 'ReportsPage');
+const TeamPage = page(() => import('@/pages/workspace/TeamPage'), 'TeamPage');
+const SystemHealthPage = page(() => import('@/pages/workspace/SystemHealthPage'), 'SystemHealthPage');
+const BusinessSettingsPage = page(() => import('@/pages/workspace/BusinessSettingsPage'), 'BusinessSettingsPage');
 
 const S = ({ children }: { children: ReactNode }) => <Suspense fallback={<Skeleton className="h-96" />}>{children}</Suspense>;
 const Biz = ({ children }: { children: ReactNode }) => <RequireBusiness><S>{children}</S></RequireBusiness>;
@@ -91,7 +95,10 @@ export function App() {
               <Route path="automations/:id" element={<Biz><AutomationStudioPage /></Biz>} />
               <Route path="follow-ups" element={<Biz><FollowUpCyclePage /></Biz>} />
               <Route path="site-visits" element={<Biz><SiteVisitsPage /></Biz>} />
-              <Route path="reports" element={<PlaceholderPage title="Reports" sprint="Sprint 8" />} />
+              <Route path="reports" element={<Biz><ReportsPage /></Biz>} />
+              <Route path="team" element={<Biz><TeamPage /></Biz>} />
+              <Route path="system-health" element={<Biz><SystemHealthPage /></Biz>} />
+              <Route path="settings" element={<Biz><BusinessSettingsPage /></Biz>} />
               <Route path="design-system" element={<S><DesignSystemPage /></S>} />
               <Route path="*" element={<PlaceholderPage title="This page" sprint="a later sprint" />} />
             </Route>

@@ -8,6 +8,7 @@ import type {
   LeadSourceStat, LeadTask, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult,
   TimelineEvent, User, Thread, Message, MessageTemplate, AICall, AICallStats, AgentConfig, Automation, Channel, FlowRunResult,
   ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
+  BusinessSettings, ReportData, ReportRange, SystemHealth, TeamOverview, TeamSettings,
 } from './types';
 import {
   agentSchema, automationSchema, replySchema, type AgentInput, type AutomationInput, type ReplyInput,
@@ -25,6 +26,8 @@ import * as web from './mock/website';
 import { draftCopy, ALL_SECTIONS } from './website';
 import { enquirySchema, visitOutcomeSchema, visitSchema, websiteSchema, type EnquiryInput, type VisitInput, type VisitOutcomeInput, type WebsiteInput } from './schemas';
 import { formatINR, todayIST } from '@/lib/format';
+import * as ws from './mock/workspace';
+import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
 const stageLabel = (s: FunnelStage) => STAGES.find((x) => x.id === s)!.label;
@@ -132,7 +135,20 @@ export interface SiteVisitRepository {
 /** The public property site: an enquiry becomes a lead (source "3D website") and, if asked, a site visit. */
 export interface PublicSiteRepository { enquire(projectId: ID, input: EnquiryInput): Promise<{ lead: Lead; visit?: SiteVisit }> }
 
+// ── Sprint 8: analytics, team, system health, business settings ──
+export interface ReportRepository { get(range: ReportRange): Promise<ReportData> }
+/** The signed-in business's own workspace. Simulated: invites send no e-mail, health checks reach no service. */
+export interface WorkspaceRepository {
+  team(): Promise<TeamOverview>;
+  saveTeamSettings(input: TeamSettingsInput): Promise<TeamSettings>;
+  invite(input: InviteInput): Promise<User>;
+  health(): Promise<SystemHealth>;
+  settings(): Promise<BusinessSettings>;
+  saveSettings(input: BusinessSettingsInput): Promise<BusinessSettings>;
+}
+
 export interface Repositories {
+  reports: ReportRepository; workspace: WorkspaceRepository;
   websites: WebsiteRepository; siteVisits: SiteVisitRepository; publicSite: PublicSiteRepository;
   leads: LeadRepository; projects: ProjectRepository; team: TeamRepository; dashboard: DashboardRepository; sources: SourceRepository;
   inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
@@ -166,9 +182,45 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
     audit.unshift({ id: 'ev' + ++seq, at: 'Just now', actor, action, target, severity });
   const websites = structuredClone(web.websites);
   const visits = web.seedVisits(loadedAt);
+  const members = pf.users.filter((u) => u.businessId === 'b1').map((u) => ({ ...u }));
+  let teamSettings = { ...ws.teamSettings };
+  let bizSettings = { ...ws.businessSettings };
   const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true });
 
   const r: Repositories = {
+    reports: { get: (range) => delay(ws.report(range)) },
+
+    workspace: {
+      team: () => {
+        const openLeads: Record<ID, number> = {};
+        for (const l of leads) if (l.ownerId && l.stage !== 'booking' && !l.flow?.closedAt) openLeads[l.ownerId] = (openLeads[l.ownerId] ?? 0) + 1;
+        return delay({ members, settings: teamSettings, openLeads });
+      },
+      saveTeamSettings: (raw) => {
+        const parsed = teamSettingsSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        teamSettings = parsed.data; log('Kavya Rao', 'Changed lead assignment', parsed.data.rule.replace('_', ' '));
+        return delay(teamSettings);
+      },
+      invite: (raw) => {
+        const parsed = inviteSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        const i = parsed.data;
+        if (members.some((m) => m.email.toLowerCase() === i.email.toLowerCase())) return fail('This person is already on the team', 'email');
+        const u: User = { id: 'u' + ++seq, name: i.name, email: i.email, role: i.role, businessId: 'b1', status: 'invited', mfaEnabled: false, lastActive: '—' };
+        members.push(u); log('Kavya Rao', 'Invited team member', i.email);
+        return delay(u);
+      },
+      health: () => delay(ws.systemHealth),
+      settings: () => delay(bizSettings),
+      saveSettings: (raw) => {
+        const parsed = businessSettingsSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        bizSettings = parsed.data; log('Kavya Rao', 'Updated business settings', bizSettings.displayName);
+        return delay(bizSettings);
+      },
+    },
+
     websites: {
       get: (projectId) => delay(websites.find((w) => w.projectId === projectId) ?? null),
       generate: (projectId, tone) => {
