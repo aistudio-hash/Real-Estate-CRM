@@ -6,6 +6,7 @@ import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode }
 import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Input } from './input';
+import { Switch } from './controls';
 
 export function FormField({ label, hint, error, children, optional, className }: {
   label: string; hint?: ReactNode; error?: string; optional?: boolean; className?: string;
@@ -45,3 +46,13 @@ export const FormError = ({ message }: { message?: string | null }) =>
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{message}</span>
     </div>
   ) : null;
+
+/** Label + hint + switch on one row; the hint is the switch's description. */
+export function ToggleRow({ label, hint, checked, onChange, id }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void; id: string }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-3">
+      <div><label htmlFor={id} className="text-sm font-semibold text-fg">{label}</label><p id={id + '-h'} className="text-xs text-fg-muted">{hint}</p></div>
+      <Switch id={id} aria-describedby={id + '-h'} checked={checked} onCheckedChange={onChange} />
+    </div>
+  );
+}

@@ -4,9 +4,9 @@
  */
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { repositories as repo } from './repositories';
-import type { BusinessInput, LeadEditInput, LeadInput, ProjectInput, SettingsInput } from './schemas';
-import type { FunnelStage, ID, Lead } from './types';
-import type { LeadQuery } from './repositories';
+import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, SettingsInput } from './schemas';
+import type { FunnelStage, ID, Lead, Thread } from './types';
+import type { LeadQuery, ThreadQuery } from './repositories';
 
 export const createQueryClient = () => new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
@@ -127,4 +127,45 @@ export function useAddTask() {
 export function useToggleTask() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { taskId: ID; leadId: ID }) => repo.leads.toggleTask(v.taskId), onSuccess: (_t, v) => qc.invalidateQueries({ queryKey: ['leads', 'tasks', v.leadId] }) });
+}
+
+/* ---------- Sprint 5: inbox, AI calling, automation ---------- */
+export const useThreads = (q: ThreadQuery = {}) => useQuery({ queryKey: ['inbox', 'threads', q], queryFn: () => repo.inbox.threads(q), placeholderData: keepPreviousData });
+export const useMessages = (threadId?: ID) => useQuery({ queryKey: ['inbox', 'messages', threadId], queryFn: () => repo.inbox.messages(threadId!), enabled: !!threadId });
+export const useTemplates = () => useQuery({ queryKey: ['inbox', 'templates'], queryFn: repo.inbox.templates, staleTime: Infinity });
+export function useSendReply() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { threadId: ID; input: ReplyInput }) => repo.inbox.send(v.threadId, v.input), onSuccess: () => qc.invalidateQueries({ queryKey: ['inbox'] }) });
+}
+export function useThreadAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { threadId: ID } & ({ action: 'read' } | { action: 'assign'; ownerId: ID | null } | { action: 'status'; status: Thread['status'] })) =>
+      v.action === 'read' ? repo.inbox.markRead(v.threadId) : v.action === 'assign' ? repo.inbox.assign(v.threadId, v.ownerId) : repo.inbox.setStatus(v.threadId, v.status),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['inbox', 'threads'] }),
+  });
+}
+
+export const useCalls = () => useQuery({ queryKey: ['calls'], queryFn: repo.calls.list });
+export const useCall = (id?: ID) => useQuery({ queryKey: ['calls', id], queryFn: () => repo.calls.get(id!), enabled: !!id });
+export const useCallStats = () => useQuery({ queryKey: ['calls', 'stats'], queryFn: repo.calls.stats });
+export const useAgent = () => useQuery({ queryKey: ['agent'], queryFn: repo.agent.get });
+export function useSaveAgent() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (input: AgentInput) => repo.agent.save(input), onSuccess: (a) => qc.setQueryData(['agent'], a) });
+}
+
+export const useAutomations = () => useQuery({ queryKey: ['automations'], queryFn: repo.automations.list });
+export const useAutomation = (id: ID) => useQuery({ queryKey: ['automations', id], queryFn: () => repo.automations.get(id) });
+export function useCreateAutomation() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: () => repo.automations.create(), onSuccess: () => qc.invalidateQueries({ queryKey: ['automations'] }) });
+}
+export function useSaveAutomation() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { id: ID; input: AutomationInput }) => repo.automations.save(v.id, v.input), onSuccess: () => qc.invalidateQueries({ queryKey: ['automations'] }) });
+}
+export function useToggleAutomation() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { id: ID; enabled: boolean }) => repo.automations.setEnabled(v.id, v.enabled), onSuccess: () => qc.invalidateQueries({ queryKey: ['automations'] }) });
 }

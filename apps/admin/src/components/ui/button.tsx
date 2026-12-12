@@ -11,7 +11,7 @@ export const buttonVariants = cva(
       variant: {
         primary: 'bg-accent text-on-accent hover:bg-accent-hover',
         secondary: 'border border-default bg-surface text-fg hover:bg-hover',
-        ghost: 'text-fg-secondary hover:bg-hover hover:text-fg',
+        ghost: 'text-fg-secondary hover:bg-hover hover:text-fg disabled:bg-transparent',
         ai: 'border border-ai-border bg-ai-subtle text-ai hover:brightness-95',
         destructive: 'bg-error text-surface hover:brightness-90',
         link: 'h-auto px-0 text-accent-subtle-fg underline-offset-4 hover:underline',

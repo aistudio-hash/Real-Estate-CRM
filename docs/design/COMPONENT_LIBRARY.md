@@ -42,3 +42,15 @@ Every component is shown in its states on `/design-system`, in both themes.
 | LeadTimeline | `domain/LeadTimeline.tsx` | Filters, note composer (Ctrl + Enter), simulated badges, AI-captured chips |
 | MoveStageMenu + `useMoveWithFeedback` | `domain/MoveStageMenu.tsx` | Accessible alternative to dragging; optimistic move with rollback toast |
 | ExtractionField (updated) | `domain/LiveCall.tsx` | `emptyText` prop ("Not captured yet" on the profile, "Listening…" on live calls) |
+
+## Added in Sprint 5
+| Component | File | Notes |
+|---|---|---|
+| ToggleRow (moved) | `ui/form.tsx` | Shared label + hint + switch row |
+| ChannelBadge, CHANNEL | `domain/ChannelBadge.tsx` | Icon + text per channel; icon-only variant keeps a screen-reader label |
+| ConversationBubble (updated) | `domain/LiveCall.tsx` | `lang` prop; translation tagged `lang="en"` |
+| `langOf` | `lib/lang.ts` | Picks `hi`/`mr`/`gu` from the script and the lead's language |
+| Inbox panes, Bubble, Composer, LeadContext | `pages/inbox/InboxPage.tsx` | Template picker (unapproved disabled), suggested reply, window warning, simulated status |
+| LiveCard, CallView | `pages/calling/` | Replay clock with Pause; captured details pending → heard → confirmed |
+| StepCard, AddStepMenu, step helpers | `pages/automations/` | In-place step fields, up/down/remove, plain-language `describe()` |
+| Button (updated) | `ui/button.tsx` | Disabled ghost buttons stay transparent |

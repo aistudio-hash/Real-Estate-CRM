@@ -15,7 +15,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright'); // pre-installed globally; resolved via NODE_PATH
-const SPRINT = process.env.QA_SPRINT ?? 'sprint-4';
+const SPRINT = process.env.QA_SPRINT ?? 'sprint-5';
 const OUT = resolve(import.meta.dirname, `../../../docs/design/design-preview/${SPRINT}`);
 const PORT = 4173, BASE = `http://127.0.0.1:${PORT}`;
 const WIDTHS = [1920, 1440, 1280, 1024, 768, 390, 360];
@@ -45,6 +45,14 @@ const ROUTES = [
   ['/leads/L1', 'admin', 'customer-360', 'key'],
   ['/pipeline', 'admin', 'pipeline', 'key'],
   ['/sources', 'admin', 'lead-sources', 'minor'],
+  ['/inbox', 'admin', 'inbox', 'minor'],
+  ['/inbox/th1', 'admin', 'inbox-thread', 'key'],
+  ['/ai-calling', 'admin', 'ai-calling', 'key'],
+  ['/ai-calling/calls/c1', 'admin', 'ai-call-live', 'key'],
+  ['/ai-calling/calls/c4', 'admin', 'ai-call-done', 'minor'],
+  ['/ai-calling/agent', 'admin', 'ai-agent', 'minor'],
+  ['/automations', 'admin', 'automations', 'minor'],
+  ['/automations/a1', 'admin', 'automation-studio', 'key'],
   ['/projects', 'admin', 'projects', 'key'],
   ['/projects/p1', 'admin', 'project-detail', 'minor'],
   ['/projects/new', 'admin', 'project-new', 'minor'],
@@ -248,6 +256,70 @@ await flow('Connect-a-source dialog shows only a placeholder address', async () 
   await page.getByRole('button', { name: 'Connect a source' }).click();
   must((await page.getByTestId('webhook-url').innerText()).includes('example.com'), 'webhook is not a placeholder');
   await page.screenshot({ path: resolve(OUT, 'flow-connect-source-390.png') }); await ctx.close();
+});
+
+await flow('Inbox: a suggested reply is sent and marked "Simulated · not sent"', async () => {
+  const { ctx, page } = await open(1440, 'light', '/inbox/th1', 'admin');
+  await page.getByRole('button', { name: /Suggested reply/ }).click();
+  await page.getByRole('button', { name: 'Send reply (simulated)' }).click();
+  await page.getByTestId('messages').getByText('Simulated · not sent').waitFor({ timeout: 4000 });
+  await page.screenshot({ path: resolve(OUT, 'flow-inbox-reply-1440.png') }); await ctx.close();
+});
+await flow('Inbox: after the 24-hour window only approved templates can be sent', async () => {
+  const { ctx, page } = await open(1440, 'light', '/inbox/th7', 'admin');
+  must(await page.getByLabel('Message', { exact: true }).isDisabled(), 'free text should be locked');
+  await page.getByRole('button', { name: 'Insert a template' }).click();
+  must((await page.getByRole('menuitem', { name: /Price revision notice/ }).getAttribute('data-disabled')) !== null, 'unapproved template should be disabled');
+  await page.getByRole('menuitem', { name: /Callback \(Hindi\)/ }).click();
+  await page.getByRole('button', { name: 'Send reply (simulated)' }).click();
+  await page.getByTestId('messages').getByText('Template · Callback (Hindi)').waitFor({ timeout: 4000 }); await ctx.close();
+});
+await flow('Inbox on a phone: list, open a conversation, back', async () => {
+  const { ctx, page } = await open(390, 'light', '/inbox', 'admin');
+  await page.getByTestId('thread-list').getByText('Rohan Deshmukh').click();
+  await page.waitForURL('**/inbox/th1');
+  await page.getByRole('link', { name: 'Back to conversations' }).click();
+  await page.waitForURL(/\/inbox$/); await ctx.close();
+});
+await flow('Live AI call replays, pauses, and can be taken over', async () => {
+  const { ctx, page } = await open(1440, 'light', '/ai-calling/calls/c1', 'admin');
+  const lines = page.getByTestId('transcript').locator('li');
+  const a = await lines.count(); await page.waitForTimeout(4500); const b = await lines.count();
+  must(b > a, `transcript did not advance (${a} → ${b})`);
+  await page.getByRole('button', { name: 'Pause replay' }).click();
+  const c = await lines.count(); await page.waitForTimeout(2500); must((await lines.count()) === c, 'pause did not stop updates');
+  await page.getByRole('button', { name: 'Take over' }).click();
+  await page.getByText('You’ve taken over').waitFor(); await ctx.close();
+});
+await flow('Agent settings refuse a greeting without an AI disclosure', async () => {
+  const { ctx, page } = await open(1440, 'light', '/ai-calling/agent', 'admin');
+  await page.getByLabel('AI disclosure').fill('This call may be recorded.');
+  await page.getByRole('button', { name: 'Save agent' }).click();
+  await page.getByText('Say clearly that this is an AI or virtual assistant').waitFor({ timeout: 3000 });
+  await page.getByLabel('AI disclosure').fill('I’m an AI assistant from Sahyadri Developers.');
+  await page.getByRole('button', { name: 'Save agent' }).click();
+  await page.getByText('Agent saved').waitFor({ timeout: 4000 }); await ctx.close();
+});
+await flow('Automation studio: two AI calls in a row are refused, then saved and test-run', async () => {
+  const { ctx, page } = await open(1440, 'light', '/automations/a4', 'admin');
+  await page.getByRole('button', { name: 'Add a step after step 3' }).click(); await page.getByRole('menuitem', { name: 'AI call' }).click();
+  await page.getByRole('button', { name: 'Add a step after step 4' }).click(); await page.getByRole('menuitem', { name: 'AI call' }).click();
+  await page.getByRole('button', { name: 'Save automation' }).click();
+  await page.getByText('Put a wait between two AI calls').waitFor({ timeout: 3000 });
+  await page.getByRole('button', { name: 'Remove step 5' }).click();
+  await page.getByRole('button', { name: 'Save automation' }).click();
+  await page.getByText('Automation saved').waitFor({ timeout: 4000 });
+  await page.getByRole('button', { name: 'Test run' }).click();
+  await page.getByText(/Test run finished/).waitFor({ timeout: 8000 });
+  await page.screenshot({ path: resolve(OUT, 'flow-automation-1440.png'), fullPage: true }); await ctx.close();
+});
+await flow('An automation using an unapproved template can’t be switched on', async () => {
+  const { ctx, page } = await open(390, 'light', '/automations/a4', 'admin');
+  await page.getByTestId('step-0').getByLabel('Template').selectOption({ label: 'Price revision notice (awaiting approval)' });
+  await page.getByText(/isn’t approved yet/).first().waitFor();
+  await page.getByRole('button', { name: 'Save automation' }).click(); await page.getByText('Automation saved').waitFor({ timeout: 4000 });
+  await page.getByRole('switch', { name: /Automation off/ }).click();
+  await page.getByText('Couldn’t turn it on').waitFor({ timeout: 4000 }); await ctx.close();
 });
 
 // 5. axe

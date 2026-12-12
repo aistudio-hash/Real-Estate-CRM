@@ -13,14 +13,14 @@ export function Waveform({ active = true, bars = 24, className }: { active?: boo
   );
 }
 
-export function ConversationBubble({ speaker, role, text, translation, time }: { speaker: string; role: 'ai' | 'customer'; text: string; translation?: string; time?: string }) {
+export function ConversationBubble({ speaker, role, text, translation, time, lang }: { speaker: string; role: 'ai' | 'customer'; text: string; translation?: string; time?: string; lang?: string }) {
   const ai = role === 'ai';
   return (
     <div className={cn('flex flex-col gap-1', ai ? 'items-start' : 'items-end')}>
       <span className="text-xs text-fg-muted">{speaker}{time && <> · <span className="tabular">{time}</span></>}</span>
       <div className={cn('max-w-[85%] rounded-lg px-3.5 py-2.5 text-sm', ai ? 'rounded-tl-sm bg-ai-subtle text-fg' : 'rounded-tr-sm bg-sunken text-fg')}>
-        <p>{text}</p>
-        {translation && <p className="mt-1 border-t border-default/60 pt-1 text-xs text-fg-secondary">{translation}</p>}
+        <p lang={lang}>{text}</p>
+        {translation && <p lang="en" className="mt-1 border-t border-default/60 pt-1 text-xs text-fg-secondary">{translation}</p>}
       </div>
     </div>
   );

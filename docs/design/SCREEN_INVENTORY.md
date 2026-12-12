@@ -23,9 +23,9 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Live funnel workspace (drag-and-drop board, phone stage list) | B | 4 | Responsive verified · Accessibility reviewed (automated) |
 | Add / edit lead, duplicate check, bulk assignment | B | 4 | Responsive verified · Accessibility reviewed (automated) |
 | Lead sources (stats + simulated connect flow) | B | 4/7 | Responsive verified · Accessibility reviewed (automated) · simulated |
-| AI calling dashboard, agent configuration | B | 5 | Not started |
-| Sales automation studio | B | 5 | Not started |
-| Unified inbox | B | 5 | Not started |
+| AI calling dashboard, live call view, call detail, agent configuration | B | 5 | Responsive verified · Accessibility reviewed (automated) · simulated |
+| Sales automation studio (list + step editor + test run) | B | 5 | Responsive verified · Accessibility reviewed (automated) · simulated |
+| Unified inbox (WhatsApp, SMS, email, web chat; templates; translations) | B | 5 | Responsive verified · Accessibility reviewed (automated) · simulated |
 | AI website generation studio | B | 6 | Not started |
 | Public property website + 3D + AI assistant | C | 6 | Not started |
 | Site visits & conversion | B | 6 | Not started |

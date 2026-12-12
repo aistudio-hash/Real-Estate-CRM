@@ -1,4 +1,4 @@
-import { Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, Palette, Plug, ScrollText, Settings, SquareKanban, Store, UserCog, Users, Waypoints, type LucideIcon } from 'lucide-react';
+import { Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, Palette, Plug, ScrollText, Settings, SquareKanban, Store, UserCog, Users, Waypoints, Workflow, type LucideIcon } from 'lucide-react';
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean }
 
@@ -7,7 +7,7 @@ export const BUSINESS_NAV: NavItem[] = [
   { to: '/', label: 'Home', icon: House, mobileTab: true, end: true },
   { to: '/leads', label: 'Leads', icon: Users, badge: '2,480', mobileTab: true },
   { to: '/pipeline', label: 'Pipeline', icon: SquareKanban },
-  { to: '/inbox', label: 'Inbox', icon: Inbox, badge: '12', mobileTab: true },
+  { to: '/inbox', label: 'Inbox', icon: Inbox, badge: '5', mobileTab: true },
   { to: '/ai-calling', label: 'AI calling', icon: Bot, badge: '3 live', badgeTone: 'ai' },
   { to: '/projects', label: 'Projects', icon: Building2, mobileTab: true },
   { to: '/site-visits', label: 'Site visits', icon: CalendarCheck },
@@ -26,7 +26,11 @@ export const PLATFORM_NAV: NavItem[] = [
 
 export const SECONDARY_NAV: NavItem[] = [{ to: '/design-system', label: 'Design system', icon: Palette }];
 /** Set-up pages a business visits occasionally — kept out of the eight daily destinations. */
-export const BUSINESS_SECONDARY_NAV: NavItem[] = [{ to: '/sources', label: 'Lead sources', icon: Waypoints }, ...SECONDARY_NAV];
+export const BUSINESS_SECONDARY_NAV: NavItem[] = [
+  { to: '/automations', label: 'Automations', icon: Workflow },
+  { to: '/sources', label: 'Lead sources', icon: Waypoints },
+  ...SECONDARY_NAV,
+];
 
 export const ALL_NAV = [...PLATFORM_NAV, ...BUSINESS_NAV, ...BUSINESS_SECONDARY_NAV];
 /** Longest matching nav entry names the current page. */

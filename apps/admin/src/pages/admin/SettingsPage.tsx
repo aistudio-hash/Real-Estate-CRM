@@ -6,19 +6,9 @@ import { settingsSchema, type SettingsInput } from '@/data/schemas';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
-import { Switch } from '@/components/ui/controls';
 import { ErrorState, Skeleton, toast } from '@/components/ui/feedback';
-import { FormError, FormField } from '@/components/ui/form';
+import { FormError, FormField, ToggleRow } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
-
-function ToggleRow({ label, hint, checked, onChange, id }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void; id: string }) {
-  return (
-    <div className="flex items-start justify-between gap-4 py-3">
-      <div><label htmlFor={id} className="text-sm font-semibold text-fg">{label}</label><p id={id + '-h'} className="text-xs text-fg-muted">{hint}</p></div>
-      <Switch id={id} aria-describedby={id + '-h'} checked={checked} onCheckedChange={onChange} />
-    </div>
-  );
-}
 
 export function SettingsPage() {
   const q = useSettings();

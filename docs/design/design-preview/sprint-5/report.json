@@ -1,0 +1,1016 @@
+{
+  "screenshots": [
+    "login-1920-light.png",
+    "login-1920-dark.png",
+    "login-1440-light.png",
+    "login-1440-dark.png",
+    "login-1280-light.png",
+    "login-1280-dark.png",
+    "login-1024-light.png",
+    "login-1024-dark.png",
+    "login-768-light.png",
+    "login-768-dark.png",
+    "login-390-light.png",
+    "login-390-dark.png",
+    "login-360-light.png",
+    "login-360-dark.png",
+    "verify-1440-light.png",
+    "verify-768-light.png",
+    "verify-390-light.png",
+    "verify-390-dark.png",
+    "forgot-1440-light.png",
+    "forgot-768-light.png",
+    "forgot-390-light.png",
+    "forgot-390-dark.png",
+    "reset-1440-light.png",
+    "reset-768-light.png",
+    "reset-390-light.png",
+    "reset-390-dark.png",
+    "admin-overview-1920-light.png",
+    "admin-overview-1920-dark.png",
+    "admin-overview-1440-light.png",
+    "admin-overview-1440-dark.png",
+    "admin-overview-1280-light.png",
+    "admin-overview-1280-dark.png",
+    "admin-overview-1024-light.png",
+    "admin-overview-1024-dark.png",
+    "admin-overview-768-light.png",
+    "admin-overview-768-dark.png",
+    "admin-overview-390-light.png",
+    "admin-overview-390-dark.png",
+    "admin-overview-360-light.png",
+    "admin-overview-360-dark.png",
+    "admin-businesses-1440-light.png",
+    "admin-businesses-768-light.png",
+    "admin-businesses-390-light.png",
+    "admin-businesses-390-dark.png",
+    "admin-business-detail-1440-light.png",
+    "admin-business-detail-768-light.png",
+    "admin-business-detail-390-light.png",
+    "admin-business-detail-390-dark.png",
+    "admin-users-1440-light.png",
+    "admin-users-768-light.png",
+    "admin-users-390-light.png",
+    "admin-users-390-dark.png",
+    "admin-integrations-1440-light.png",
+    "admin-integrations-768-light.png",
+    "admin-integrations-390-light.png",
+    "admin-integrations-390-dark.png",
+    "admin-audit-1440-light.png",
+    "admin-audit-768-light.png",
+    "admin-audit-390-light.png",
+    "admin-audit-390-dark.png",
+    "admin-settings-1440-light.png",
+    "admin-settings-768-light.png",
+    "admin-settings-390-light.png",
+    "admin-settings-390-dark.png",
+    "home-1920-light.png",
+    "home-1920-dark.png",
+    "home-1440-light.png",
+    "home-1440-dark.png",
+    "home-1280-light.png",
+    "home-1280-dark.png",
+    "home-1024-light.png",
+    "home-1024-dark.png",
+    "home-768-light.png",
+    "home-768-dark.png",
+    "home-390-light.png",
+    "home-390-dark.png",
+    "home-360-light.png",
+    "home-360-dark.png",
+    "leads-1440-light.png",
+    "leads-768-light.png",
+    "leads-390-light.png",
+    "leads-390-dark.png",
+    "customer-360-1920-light.png",
+    "customer-360-1920-dark.png",
+    "customer-360-1440-light.png",
+    "customer-360-1440-dark.png",
+    "customer-360-1280-light.png",
+    "customer-360-1280-dark.png",
+    "customer-360-1024-light.png",
+    "customer-360-1024-dark.png",
+    "customer-360-768-light.png",
+    "customer-360-768-dark.png",
+    "customer-360-390-light.png",
+    "customer-360-390-dark.png",
+    "customer-360-360-light.png",
+    "customer-360-360-dark.png",
+    "pipeline-1920-light.png",
+    "pipeline-1920-dark.png",
+    "pipeline-1440-light.png",
+    "pipeline-1440-dark.png",
+    "pipeline-1280-light.png",
+    "pipeline-1280-dark.png",
+    "pipeline-1024-light.png",
+    "pipeline-1024-dark.png",
+    "pipeline-768-light.png",
+    "pipeline-768-dark.png",
+    "pipeline-390-light.png",
+    "pipeline-390-dark.png",
+    "pipeline-360-light.png",
+    "pipeline-360-dark.png",
+    "lead-sources-1440-light.png",
+    "lead-sources-768-light.png",
+    "lead-sources-390-light.png",
+    "lead-sources-390-dark.png",
+    "inbox-1440-light.png",
+    "inbox-768-light.png",
+    "inbox-390-light.png",
+    "inbox-390-dark.png",
+    "inbox-thread-1920-light.png",
+    "inbox-thread-1920-dark.png",
+    "inbox-thread-1440-light.png",
+    "inbox-thread-1440-dark.png",
+    "inbox-thread-1280-light.png",
+    "inbox-thread-1280-dark.png",
+    "inbox-thread-1024-light.png",
+    "inbox-thread-1024-dark.png",
+    "inbox-thread-768-light.png",
+    "inbox-thread-768-dark.png",
+    "inbox-thread-390-light.png",
+    "inbox-thread-390-dark.png",
+    "inbox-thread-360-light.png",
+    "inbox-thread-360-dark.png",
+    "ai-calling-1920-light.png",
+    "ai-calling-1920-dark.png",
+    "ai-calling-1440-light.png",
+    "ai-calling-1440-dark.png",
+    "ai-calling-1280-light.png",
+    "ai-calling-1280-dark.png",
+    "ai-calling-1024-light.png",
+    "ai-calling-1024-dark.png",
+    "ai-calling-768-light.png",
+    "ai-calling-768-dark.png",
+    "ai-calling-390-light.png",
+    "ai-calling-390-dark.png",
+    "ai-calling-360-light.png",
+    "ai-calling-360-dark.png",
+    "ai-call-live-1920-light.png",
+    "ai-call-live-1920-dark.png",
+    "ai-call-live-1440-light.png",
+    "ai-call-live-1440-dark.png",
+    "ai-call-live-1280-light.png",
+    "ai-call-live-1280-dark.png",
+    "ai-call-live-1024-light.png",
+    "ai-call-live-1024-dark.png",
+    "ai-call-live-768-light.png",
+    "ai-call-live-768-dark.png",
+    "ai-call-live-390-light.png",
+    "ai-call-live-390-dark.png",
+    "ai-call-live-360-light.png",
+    "ai-call-live-360-dark.png",
+    "ai-call-done-1440-light.png",
+    "ai-call-done-768-light.png",
+    "ai-call-done-390-light.png",
+    "ai-call-done-390-dark.png",
+    "ai-agent-1440-light.png",
+    "ai-agent-768-light.png",
+    "ai-agent-390-light.png",
+    "ai-agent-390-dark.png",
+    "automations-1440-light.png",
+    "automations-768-light.png",
+    "automations-390-light.png",
+    "automations-390-dark.png",
+    "automation-studio-1920-light.png",
+    "automation-studio-1920-dark.png",
+    "automation-studio-1440-light.png",
+    "automation-studio-1440-dark.png",
+    "automation-studio-1280-light.png",
+    "automation-studio-1280-dark.png",
+    "automation-studio-1024-light.png",
+    "automation-studio-1024-dark.png",
+    "automation-studio-768-light.png",
+    "automation-studio-768-dark.png",
+    "automation-studio-390-light.png",
+    "automation-studio-390-dark.png",
+    "automation-studio-360-light.png",
+    "automation-studio-360-dark.png",
+    "projects-1920-light.png",
+    "projects-1920-dark.png",
+    "projects-1440-light.png",
+    "projects-1440-dark.png",
+    "projects-1280-light.png",
+    "projects-1280-dark.png",
+    "projects-1024-light.png",
+    "projects-1024-dark.png",
+    "projects-768-light.png",
+    "projects-768-dark.png",
+    "projects-390-light.png",
+    "projects-390-dark.png",
+    "projects-360-light.png",
+    "projects-360-dark.png",
+    "project-detail-1440-light.png",
+    "project-detail-768-light.png",
+    "project-detail-390-light.png",
+    "project-detail-390-dark.png",
+    "project-new-1440-light.png",
+    "project-new-768-light.png",
+    "project-new-390-light.png",
+    "project-new-390-dark.png",
+    "design-system-1440-light.png",
+    "design-system-768-light.png",
+    "design-system-390-light.png",
+    "design-system-390-dark.png"
+  ],
+  "overflow": [],
+  "shell": [
+    {
+      "width": 1440,
+      "ok": true,
+      "notes": [
+        "sidebar full → rail → full; after reload rail"
+      ]
+    },
+    {
+      "width": 1024,
+      "ok": true,
+      "notes": [
+        "in-flow: rail",
+        "drawer true, focus in true, Escape closes true, nav closes true"
+      ]
+    },
+    {
+      "width": 768,
+      "ok": true,
+      "notes": [
+        "in-flow: rail",
+        "drawer true, focus in true, Escape closes true, nav closes true"
+      ]
+    },
+    {
+      "width": 390,
+      "ok": true,
+      "notes": [
+        "in-flow sidebars: 0",
+        "drawer true, focus in true, Escape closes true, nav closes true"
+      ]
+    },
+    {
+      "width": 360,
+      "ok": true,
+      "notes": [
+        "in-flow sidebars: 0",
+        "drawer true, focus in true, Escape closes true, nav closes true"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "name": "Super Admin signs in with MFA and lands on the platform overview",
+      "ok": true
+    },
+    {
+      "name": "Signed-out visitor is sent to login, then back to where they were going",
+      "ok": true
+    },
+    {
+      "name": "Business admin cannot open Super Admin pages",
+      "ok": true
+    },
+    {
+      "name": "Super Admin enters a business workspace from the switcher",
+      "ok": true
+    },
+    {
+      "name": "Project wizard validates each step and creates the project",
+      "ok": true
+    },
+    {
+      "name": "Suspending a business needs a reason and updates its status",
+      "ok": true
+    },
+    {
+      "name": "Dragging a pipeline card to the next column moves the lead",
+      "ok": true
+    },
+    {
+      "name": "A \"Not a fit\" lead dragged forward is moved back with a reason",
+      "ok": true
+    },
+    {
+      "name": "On a phone, a lead is moved with its menu (no dragging)",
+      "ok": true
+    },
+    {
+      "name": "Add lead validates, warns about a duplicate number, then creates the lead",
+      "ok": true
+    },
+    {
+      "name": "A note added on Customer 360° appears at the top of the timeline",
+      "ok": true
+    },
+    {
+      "name": "Selecting leads shows the bulk bar and assigns them",
+      "ok": true
+    },
+    {
+      "name": "Connect-a-source dialog shows only a placeholder address",
+      "ok": true
+    },
+    {
+      "name": "Inbox: a suggested reply is sent and marked \"Simulated · not sent\"",
+      "ok": true
+    },
+    {
+      "name": "Inbox: after the 24-hour window only approved templates can be sent",
+      "ok": true
+    },
+    {
+      "name": "Inbox on a phone: list, open a conversation, back",
+      "ok": true
+    },
+    {
+      "name": "Live AI call replays, pauses, and can be taken over",
+      "ok": true
+    },
+    {
+      "name": "Agent settings refuse a greeting without an AI disclosure",
+      "ok": true
+    },
+    {
+      "name": "Automation studio: two AI calls in a row are refused, then saved and test-run",
+      "ok": true
+    },
+    {
+      "name": "An automation using an unapproved template can’t be switched on",
+      "ok": true
+    }
+  ],
+  "axe": [
+    {
+      "path": "/login",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/login",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/login",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/login",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/login/verify",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/login/verify",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/login/verify",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/login/verify",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/forgot-password",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/forgot-password",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/forgot-password",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/forgot-password",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/reset-password?token=demo",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/reset-password?token=demo",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/reset-password?token=demo",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/reset-password?token=demo",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/businesses",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/businesses",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/businesses",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/businesses",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/businesses/b2",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/businesses/b2",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/businesses/b2",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/businesses/b2",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/users",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/users",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/users",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/users",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/integrations",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/integrations",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/integrations",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/integrations",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/audit",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/audit",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/audit",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/audit",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/settings",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/settings",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/admin/settings",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/admin/settings",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/leads",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/leads",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/leads",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/leads",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/leads/L1",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/leads/L1",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/leads/L1",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/leads/L1",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/pipeline",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/pipeline",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/pipeline",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/pipeline",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/sources",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/sources",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/sources",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/sources",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/inbox",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/inbox",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/inbox",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/inbox",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/inbox/th1",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/inbox/th1",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/inbox/th1",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/inbox/th1",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/calls/c1",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/calls/c1",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/calls/c1",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/calls/c1",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/calls/c4",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/calls/c4",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/calls/c4",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/calls/c4",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/agent",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/agent",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/agent",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/ai-calling/agent",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/automations",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/automations",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/automations",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/automations",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/automations/a1",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/automations/a1",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/automations/a1",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/automations/a1",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/projects",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/projects",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/projects",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/projects",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/projects/p1",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/projects/p1",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/projects/p1",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/projects/p1",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/projects/new",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/projects/new",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/projects/new",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/projects/new",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/design-system",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/design-system",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "path": "/design-system",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "path": "/design-system",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    }
+  ],
+  "consoleErrors": [],
+  "failures": []
+}

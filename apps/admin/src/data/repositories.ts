@@ -6,9 +6,10 @@
 import type {
   AttentionItem, AuditEvent, BusinessDetail, DashboardSummary, Executive, FunnelStage, ID, Integration, Lead,
   LeadSourceStat, LeadTask, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult,
-  TimelineEvent, User,
+  TimelineEvent, User, Thread, Message, MessageTemplate, AICall, AICallStats, AgentConfig, Automation, Channel,
 } from './types';
 import {
+  agentSchema, automationSchema, replySchema, type AgentInput, type AutomationInput, type ReplyInput,
   businessSchema, leadEditSchema, leadSchema, noteSchema, projectSchema, settingsSchema, signInSchema, taskSchema,
   type BusinessInput, type LeadEditInput, type LeadInput, type ProjectInput, type SettingsInput, type SignInInput,
 } from './schemas';
@@ -16,6 +17,7 @@ import { STAGES } from './stages';
 import * as db from './mock/dataset';
 import * as pf from './mock/platform';
 import * as act from './mock/activity';
+import * as eng from './mock/engagement';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
 const stageLabel = (s: FunnelStage) => STAGES.find((x) => x.id === s)!.label;
@@ -41,6 +43,29 @@ export interface LeadRepository {
   toggleTask(taskId: ID): Promise<LeadTask>;
 }
 export interface SourceRepository { list(): Promise<LeadSourceStat[]> }
+
+export interface ThreadQuery { view?: 'all' | 'unread' | 'mine' | 'unassigned'; channel?: Channel | 'all'; search?: string; me?: ID }
+/** Simulated messaging: nothing leaves the browser. Outgoing messages are stored with status 'simulated'. */
+export interface InboxRepository {
+  threads(q?: ThreadQuery): Promise<Thread[]>;
+  messages(threadId: ID): Promise<Message[]>;
+  /** WhatsApp after the 24-hour window: only approved templates may be sent. */
+  send(threadId: ID, input: ReplyInput, author?: string): Promise<Message>;
+  markRead(threadId: ID): Promise<Thread>;
+  assign(threadId: ID, ownerId: ID | null): Promise<Thread>;
+  setStatus(threadId: ID, status: Thread['status']): Promise<Thread>;
+  templates(): Promise<MessageTemplate[]>;
+}
+export interface CallRepository { list(): Promise<AICall[]>; get(id: ID): Promise<AICall | undefined>; stats(): Promise<AICallStats> }
+export interface AgentRepository { get(): Promise<AgentConfig>; save(input: AgentInput): Promise<AgentConfig> }
+export interface AutomationRepository {
+  list(): Promise<Automation[]>;
+  get(id: ID): Promise<Automation | undefined>;
+  create(): Promise<Automation>;
+  save(id: ID, input: AutomationInput): Promise<Automation>;
+  /** Refuses to switch on a workflow that would send an unapproved template. */
+  setEnabled(id: ID, enabled: boolean): Promise<Automation>;
+}
 export interface ProjectRepository {
   list(): Promise<Project[]>;
   get(id: ID): Promise<Project | undefined>;
@@ -76,6 +101,7 @@ export interface PlatformRepository {
 
 export interface Repositories {
   leads: LeadRepository; projects: ProjectRepository; team: TeamRepository; dashboard: DashboardRepository; sources: SourceRepository;
+  inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository;
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
 }
 
@@ -89,6 +115,10 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const leads = structuredClone(db.leads);
   const timeline = act.seedTimeline(leads);
   const tasks = structuredClone(act.seedTasks);
+  const threads = structuredClone(eng.threads);
+  const messages = structuredClone(eng.messages);
+  let agent = structuredClone(eng.agentConfig);
+  const automations = structuredClone(eng.automations);
   const businesses = structuredClone(pf.businessDetails);
   const projectsDetailed = structuredClone(pf.projectDetails).map((p) => ({ ...p }));
   const audit = [...pf.auditEvents];
@@ -185,6 +215,75 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       },
     },
     sources: { list: () => delay(act.leadSources) },
+
+    inbox: {
+      threads: (q = {}) => {
+        const s = q.search?.trim().toLowerCase();
+        const name = (t: Thread) => leads.find((l) => l.id === t.leadId)?.customerName.toLowerCase() ?? '';
+        return delay(threads.filter((t) =>
+          (!q.view || q.view === 'all' || (q.view === 'unread' && t.unread > 0) || (q.view === 'mine' && t.assigneeId === q.me) || (q.view === 'unassigned' && !t.assigneeId)) &&
+          (!q.channel || q.channel === 'all' || t.channel === q.channel) &&
+          (!s || name(t).includes(s) || t.preview.toLowerCase().includes(s))).sort((a, b) => b.lastAt.localeCompare(a.lastAt)));
+      },
+      messages: (id) => delay(messages.filter((x) => x.threadId === id).sort((a, b) => a.at.localeCompare(b.at))),
+      send: (id, raw, author = 'Kavya Rao') => {
+        const t = threads.find((x) => x.id === id);
+        if (!t) return fail('Conversation not found');
+        const parsed = replySchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, 'body');
+        const tpl = parsed.data.templateId ? eng.templates.find((x) => x.id === parsed.data.templateId) : undefined;
+        if (parsed.data.templateId && !tpl) return fail('That template no longer exists', 'body');
+        if (tpl && !tpl.approved) return fail(`“${tpl.name}” is waiting for WhatsApp approval and can’t be sent yet.`, 'body');
+        const windowClosed = t.channel === 'whatsapp' && (!t.windowEndsAt || t.windowEndsAt < new Date().toISOString());
+        if (windowClosed && !tpl) return fail('The 24-hour WhatsApp window has closed. Send an approved template to restart the conversation.', 'body');
+        const msg: Message = { id: 'm' + ++seq, threadId: id, at: new Date().toISOString(), direction: 'out', author, body: parsed.data.body || tpl!.body, status: 'simulated', template: tpl?.name };
+        messages.push(msg);
+        Object.assign(t, { lastAt: msg.at, preview: msg.body, status: 'waiting', unread: 0 });
+        return delay(msg);
+      },
+      markRead: (id) => { const t = threads.find((x) => x.id === id); if (!t) return fail('Conversation not found'); t.unread = 0; return delay(t); },
+      assign: (id, ownerId) => { const t = threads.find((x) => x.id === id); if (!t) return fail('Conversation not found'); t.assigneeId = ownerId; return delay(t); },
+      setStatus: (id, status) => { const t = threads.find((x) => x.id === id); if (!t) return fail('Conversation not found'); t.status = status; return delay(t); },
+      templates: () => delay(eng.templates),
+    },
+    calls: {
+      list: () => delay(eng.aiCalls),
+      get: (id) => delay(eng.aiCalls.find((c) => c.id === id)),
+      stats: () => delay(eng.aiCallStats),
+    },
+    agent: {
+      get: () => delay(agent),
+      save: (raw) => {
+        const parsed = agentSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, parsed.error.issues[0].path.join('.'));
+        agent = parsed.data; log('Kavya Rao', 'Updated AI agent', agent.name); return delay(agent);
+      },
+    },
+    automations: {
+      list: () => delay(automations),
+      get: (id) => delay(automations.find((a) => a.id === id)),
+      create: () => {
+        const a: Automation = { id: 'a' + ++seq, name: 'Untitled automation', description: '', enabled: false, trigger: 'lead_created', steps: [{ id: 's1', kind: 'wait', hours: 1 }], stats: { enrolled: 0, active: 0, completed: 0, exitedPct: 0 }, updatedAt: new Date().toISOString().slice(0, 10) };
+        automations.push(a); return delay(a);
+      },
+      save: (id, raw) => {
+        const a = automations.find((x) => x.id === id);
+        if (!a) return fail('Automation not found');
+        const parsed = automationSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, parsed.error.issues[0].path.join('.'));
+        Object.assign(a, parsed.data, { triggerStage: parsed.data.trigger === 'stage_changed' ? parsed.data.triggerStage : undefined, updatedAt: new Date().toISOString().slice(0, 10) });
+        log('Kavya Rao', 'Saved automation', a.name); return delay(a);
+      },
+      setEnabled: (id, enabled) => {
+        const a = automations.find((x) => x.id === id);
+        if (!a) return fail('Automation not found');
+        if (enabled) {
+          const bad = a.steps.find((s) => s.kind === 'whatsapp' && !eng.templates.find((t) => t.id === s.templateId)?.approved);
+          if (bad) return fail('A WhatsApp step uses a template that isn’t approved yet. Pick an approved template first.');
+        }
+        a.enabled = enabled; log('Kavya Rao', enabled ? 'Turned on automation' : 'Paused automation', a.name); return delay(a);
+      },
+    },
     projects: {
       list: () => delay(projectsDetailed as Project[]),
       get: (id) => delay(projectsDetailed.find((p) => p.id === id) as Project | undefined),

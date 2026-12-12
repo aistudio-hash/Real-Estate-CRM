@@ -54,5 +54,14 @@
 - [x] QA: 32/32 unit tests; Playwright 20 routes × 7 widths, 0 overflow, 5/5 shell, 13/13 end-to-end flows, 80/80 axe runs clean, 0 console errors
 - [ ] Client review ← next step
 
-## Next: Sprint 5 — AI calling, automation and unified inbox
-AI calling dashboard and agent configuration, sales automation studio, unified inbox (all simulated).
+## Sprint 5 — AI calling, automation and unified inbox · complete, awaiting review
+- [x] Unified inbox (`/inbox`, `/inbox/:id`): WhatsApp, SMS, email and website chat; three panes on desktop, two on tablet, list then thread on phones; 24-hour WhatsApp window; approved templates; Hindi, Marathi and Gujarati messages with translations; AI-suggested replies; assignment and done
+- [x] AI calling (`/ai-calling`): today's numbers, minutes used, live calls, recent calls with AI summaries
+- [x] Live call view (`/ai-calling/calls/:id`): real-time transcript replay with translations, captured details going from Heard to Confirmed, Pause, Take over and End (all simulated)
+- [x] Agent settings (`/ai-calling/agent`): identity, voice, languages, AI disclosure, greeting, ordered question script, handover rules, calling hours, attempts, Do Not Disturb, recording, live preview
+- [x] Automations (`/automations`, `/automations/:id`): list with on/off and stats; studio with trigger, in-place step editing, insert, reorder, remove, plain-language summary and a simulated test run
+- [x] QA: 40/40 unit tests; Playwright 28 routes × 7 widths, 0 overflow, 5/5 shell, 20/20 end-to-end flows, 112/112 axe runs clean, 0 console errors
+- [ ] Client review ← next step
+
+## Next: Sprint 6 — AI website studio, public property site and site visits
+AI website generation studio, public property website with 3D and an AI assistant (Next.js + Three.js), and site visits & conversion.

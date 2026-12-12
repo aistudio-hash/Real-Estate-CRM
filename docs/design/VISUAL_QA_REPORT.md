@@ -134,3 +134,28 @@ Polish applied after review:
 **Reviewed by eye:** Customer 360° at 1440 and 390; pipeline at 1440, 768 and 390 (after a menu move); lead sources at 1440; the duplicate warning at 390.
 
 **Not yet done:** screen-reader and zoom passes; a keyboard drag test in the automated flows (the Move menu is the tested keyboard path).
+
+## Sprint 5 — AI calling, automation and unified inbox
+**Tools:** `npm run test` (Vitest) and `npm run test:visual` (Playwright + axe on the production build). Results: `docs/design/design-preview/sprint-5/report.json`.
+
+| Check | Result |
+|---|---|
+| Unit tests | 40/40; new: replies inside and outside the WhatsApp window, unapproved templates refused, inbox filters, agent rules (AI disclosure, calling hours, default language), automation rules, switching on with an unapproved template refused, language tagging |
+| Overflow | 0 across 28 routes × 7 widths |
+| Screenshots | 212 + flow captures |
+| Shell / hamburger | 5/5 |
+| End-to-end flows | 20/20; new: suggested reply sent and marked simulated; closed window allows only approved templates; phone list → thread → back; live call advances, pauses and is taken over; agent settings refuse a missing AI disclosure, then save; studio refuses two AI calls in a row, saves and test-runs; unapproved template blocks switching on |
+| axe (WCAG 2.0/2.1/2.2 A + AA) | 112/112 runs clean (28 routes × light/dark × 1440/390) |
+| Console errors | 0 |
+
+**Found and fixed in this round:**
+1. The scrolling message log couldn't be reached by keyboard (axe `scrollable-region-focusable`). It's now a focusable log region.
+2. Timestamps and read-message previews were too faint on the selected conversation's background. They now use the stronger secondary text colour.
+3. In the three-pane layout the conversation header crushed the name ("Rohan …") and wrapped the reply-window text word by word. The controls now sit on their own row.
+4. On phones the reply box sat under the bottom tab bar until you scrolled to the end. It now sticks just above the bar.
+5. Disabled ghost buttons (for example "move up" on the first step) had a grey fill that looked selected. They're now transparent.
+6. Test fix: a "Message" label selector also matched the "Messages" log.
+
+**Reviewed by eye:** inbox thread at 1440 (before and after the header fix) and 390; live call at 1440; AI calling at 768; automation studio after a test run at 1440; agent settings at 390.
+
+**Not yet done:** screen-reader and zoom passes; real messaging, calling, speech and translation (out of scope by brief — all simulated).

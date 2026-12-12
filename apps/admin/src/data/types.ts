@@ -105,3 +105,51 @@ export interface LeadSourceStat {
   id: ID; name: LeadSource; channel: SourceChannel; status: 'simulated' | 'manual';
   leads30d: number; qualifiedPct: number; costPerLead?: number; lastLead: string;
 }
+
+/* ---------- Sprint 5: inbox, AI calling, automation (all simulated) ---------- */
+export type Channel = 'whatsapp' | 'sms' | 'email' | 'web_chat';
+export type MessageStatus = 'simulated' | 'delivered' | 'read' | 'failed';
+export interface Message {
+  id: ID; threadId: ID; at: string; direction: 'in' | 'out'; author: string; body: string;
+  /** English rendering for messages written in another language/script. */
+  translation?: string; status?: MessageStatus; template?: string; automated?: boolean;
+}
+export interface Thread {
+  id: ID; leadId: ID; channel: Channel; unread: number; lastAt: string; preview: string;
+  assigneeId: ID | null; status: 'open' | 'waiting' | 'closed';
+  /** WhatsApp only: when the 24-hour customer-care window closes (templates only after that). */
+  windowEndsAt?: string;
+}
+export interface MessageTemplate { id: ID; name: string; language: Language; channel: Channel; body: string; approved: boolean }
+
+export interface TranscriptLine { at: number; speaker: 'ai' | 'customer'; text: string; translation?: string }
+export interface AICall {
+  id: ID; leadId: ID; status: 'live' | 'completed' | 'no_answer' | 'failed'; startedAt: string; durationSec: number;
+  language: Language; agentName: string; outcome?: string; summary?: string;
+  transcript: TranscriptLine[];
+  extracted: { label: string; value?: string; at: number; confirmedAt?: number }[];
+  sentiment?: 'positive' | 'neutral' | 'negative';
+}
+export interface AICallStats { placedToday: number; connectedPct: number; qualifiedPct: number; avgDurationSec: number; minutesThisMonth: number; minutesLimit: number }
+
+export interface AgentConfig {
+  name: string; voice: 'Saanvi · warm' | 'Arjun · calm' | 'Meera · bright';
+  languages: Language[]; defaultLanguage: Language;
+  greeting: string; questions: { id: ID; text: string; field: string; required: boolean }[];
+  handoff: { onRequest: boolean; onNegative: boolean; budgetAboveLakh?: number | '' };
+  hours: { start: string; end: string; days: ('Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun')[] };
+  maxAttempts: number; respectDnd: boolean; recordCalls: boolean; disclosure: string;
+}
+
+export type AutomationTrigger = 'lead_created' | 'stage_changed' | 'no_reply' | 'site_visit_booked';
+export type AutomationStep =
+  | { id: ID; kind: 'wait'; hours: number }
+  | { id: ID; kind: 'whatsapp'; templateId: ID }
+  | { id: ID; kind: 'ai_call'; goal: string }
+  | { id: ID; kind: 'assign'; ownerId: ID | 'round_robin' }
+  | { id: ID; kind: 'condition'; field: 'replied' | 'qualified' | 'budget_known'; ifFalse: 'continue' | 'stop' }
+  | { id: ID; kind: 'move_stage'; stage: FunnelStage };
+export interface Automation {
+  id: ID; name: string; description: string; enabled: boolean; trigger: AutomationTrigger; triggerStage?: FunnelStage;
+  steps: AutomationStep[]; stats: { enrolled: number; active: number; completed: number; exitedPct: number }; updatedAt: string;
+}

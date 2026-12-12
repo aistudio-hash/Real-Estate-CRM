@@ -112,3 +112,54 @@ export const LEAD_SOURCE_OPTIONS = LEAD_SOURCES;
 
 export const noteSchema = z.object({ body: z.string().trim().min(1, 'Write a note first').max(1000, 'Keep notes under 1000 characters') });
 export const taskSchema = z.object({ title: z.string().trim().min(3, 'Describe the task'), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date') });
+
+/* ---------- Sprint 5: inbox, AI agent, automation ---------- */
+export const replySchema = z.object({
+  body: z.string().trim().max(1000, 'Keep messages under 1000 characters'),
+  templateId: z.string().optional(),
+}).refine((d) => d.body.length > 0 || !!d.templateId, { path: ['body'], message: 'Write a message or pick a template' });
+export type ReplyInput = z.input<typeof replySchema>;
+
+const LANGS = ['Hindi', 'English', 'Marathi', 'Gujarati'] as const;
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use 24-hour time, like 10:00');
+export const agentSchema = z.object({
+  name: z.string().trim().min(2, 'Give the agent a name').max(30),
+  voice: z.enum(['Saanvi · warm', 'Arjun · calm', 'Meera · bright']),
+  languages: z.array(z.enum(LANGS)).min(1, 'Pick at least one language'),
+  defaultLanguage: z.enum(LANGS),
+  greeting: z.string().trim().min(20, 'The greeting should introduce the agent and the business').max(300),
+  disclosure: z.string().trim().min(10, 'Callers must be told they are speaking to an AI').max(200)
+    .refine((v) => /\bAI\b|artificial|virtual assistant/i.test(v), 'Say clearly that this is an AI or virtual assistant'),
+  questions: z.array(z.object({ id: z.string(), text: z.string().trim().min(5, 'Write the question'), field: z.string().trim().min(2, 'Name the field'), required: z.boolean() }))
+    .min(1, 'Add at least one question').max(12, 'Keep calls short — 12 questions at most'),
+  handoff: z.object({ onRequest: z.boolean(), onNegative: z.boolean(), budgetAboveLakh: z.union([z.literal(''), z.coerce.number().min(10).max(5000)]).optional() }),
+  hours: z.object({ start: hhmm, end: hhmm, days: z.array(z.enum(DAYS)).min(1, 'Pick at least one day') }),
+  maxAttempts: z.coerce.number().int().min(1).max(5, 'More than 5 attempts feels like spam'),
+  respectDnd: z.boolean(),
+  recordCalls: z.boolean(),
+})
+  .refine((d) => d.languages.includes(d.defaultLanguage), { path: ['defaultLanguage'], message: 'The default must be one of the selected languages' })
+  .refine((d) => d.hours.end > d.hours.start, { path: ['hours', 'end'], message: 'End time must be after the start time' })
+  .refine((d) => d.hours.start >= '09:00' && d.hours.end <= '21:00', { path: ['hours', 'start'], message: 'Calls are allowed only between 09:00 and 21:00' });
+export type AgentInput = z.input<typeof agentSchema>;
+
+const step = z.discriminatedUnion('kind', [
+  z.object({ id: z.string(), kind: z.literal('wait'), hours: z.coerce.number().min(0.25, 'Wait at least 15 minutes').max(720, 'Wait at most 30 days') }),
+  z.object({ id: z.string(), kind: z.literal('whatsapp'), templateId: z.string().min(1, 'Pick a template') }),
+  z.object({ id: z.string(), kind: z.literal('ai_call'), goal: z.string().trim().min(5, 'Describe what the call should find out') }),
+  z.object({ id: z.string(), kind: z.literal('assign'), ownerId: z.string().min(1) }),
+  z.object({ id: z.string(), kind: z.literal('condition'), field: z.enum(['replied', 'qualified', 'budget_known']), ifFalse: z.enum(['continue', 'stop']) }),
+  z.object({ id: z.string(), kind: z.literal('move_stage'), stage: z.enum(['acquisition', 'awareness', 'qualification', 'sales_conversation', 'site_visit', 'negotiation', 'booking']) }),
+]);
+export const automationSchema = z.object({
+  name: z.string().trim().min(3, 'Name the automation').max(60),
+  description: z.string().trim().max(200).optional(),
+  trigger: z.enum(['lead_created', 'stage_changed', 'no_reply', 'site_visit_booked']),
+  triggerStage: z.string().optional(),
+  steps: z.array(step).min(1, 'Add at least one step').max(20),
+})
+  .refine((d) => d.steps[0]?.kind !== 'condition', { path: ['steps'], message: 'A check needs something before it — it can’t be the first step' })
+  .refine((d) => d.trigger !== 'stage_changed' || !!d.triggerStage, { path: ['triggerStage'], message: 'Pick the stage that starts this automation' })
+  .refine((d) => !d.steps.some((s, i) => s.kind === 'ai_call' && d.steps[i - 1]?.kind === 'ai_call'), { path: ['steps'], message: 'Put a wait between two AI calls' });
+export type AutomationInput = z.input<typeof automationSchema>;

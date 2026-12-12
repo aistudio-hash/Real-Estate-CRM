@@ -20,6 +20,12 @@ const LeadsPage = page(() => import('@/pages/Leads'), 'LeadsPage');
 const Customer360Page = page(() => import('@/pages/leads/Customer360Page'), 'Customer360Page');
 const PipelinePage = page(() => import('@/pages/PipelinePage'), 'PipelinePage');
 const LeadSourcesPage = page(() => import('@/pages/LeadSourcesPage'), 'LeadSourcesPage');
+const InboxPage = page(() => import('@/pages/inbox/InboxPage'), 'InboxPage');
+const AiCallingPage = page(() => import('@/pages/calling/AiCallingPage'), 'AiCallingPage');
+const CallDetailPage = page(() => import('@/pages/calling/CallDetailPage'), 'CallDetailPage');
+const AgentSettingsPage = page(() => import('@/pages/calling/AgentSettingsPage'), 'AgentSettingsPage');
+const AutomationsPage = page(() => import('@/pages/automations/AutomationsPage'), 'AutomationsPage');
+const AutomationStudioPage = page(() => import('@/pages/automations/AutomationStudioPage'), 'AutomationStudioPage');
 const DesignSystemPage = page(() => import('@/pages/DesignSystem'), 'DesignSystemPage');
 const AdminOverview = page(() => import('@/pages/admin/AdminOverview'), 'AdminOverview');
 const BusinessesPage = page(() => import('@/pages/admin/BusinessesPage'), 'BusinessesPage');
@@ -69,8 +75,13 @@ export function App() {
               <Route path="projects/new" element={<Biz><ProjectWizardPage /></Biz>} />
               <Route path="projects/:id" element={<Biz><ProjectDetailPage /></Biz>} />
               <Route path="pipeline" element={<Biz><PipelinePage /></Biz>} />
-              <Route path="inbox" element={<PlaceholderPage title="Unified inbox" sprint="Sprint 5" />} />
-              <Route path="ai-calling" element={<PlaceholderPage title="AI calling" sprint="Sprint 5" />} />
+              <Route path="inbox" element={<Biz><InboxPage /></Biz>} />
+              <Route path="inbox/:threadId" element={<Biz><InboxPage /></Biz>} />
+              <Route path="ai-calling" element={<Biz><AiCallingPage /></Biz>} />
+              <Route path="ai-calling/calls/:id" element={<Biz><CallDetailPage /></Biz>} />
+              <Route path="ai-calling/agent" element={<Biz><AgentSettingsPage /></Biz>} />
+              <Route path="automations" element={<Biz><AutomationsPage /></Biz>} />
+              <Route path="automations/:id" element={<Biz><AutomationStudioPage /></Biz>} />
               <Route path="site-visits" element={<PlaceholderPage title="Site visits" sprint="Sprint 6" />} />
               <Route path="reports" element={<PlaceholderPage title="Reports" sprint="Sprint 7" />} />
               <Route path="design-system" element={<S><DesignSystemPage /></S>} />
