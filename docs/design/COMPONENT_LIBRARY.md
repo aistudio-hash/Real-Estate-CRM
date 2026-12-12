@@ -31,3 +31,14 @@ Every component is shown in its states on `/design-system`, in both themes.
 | ProjectCover | `pages/projects/ProjectCover.tsx` | Generated skyline art per project hue (no stock photography) |
 | AuthLayout | `pages/auth/AuthLayout.tsx` | Brand panel from 1024 px; single column on tablet and phone |
 | RequireAuth, RequireRole, RequireBusiness | `shell/guards.tsx` | Route guards (UI only — the backend must enforce the same rules) |
+
+## Added in Sprint 4
+| Component | File | Notes |
+|---|---|---|
+| Textarea | `ui/input.tsx` | Same field styling as Input, resizable |
+| DataTable (updated) | `ui/data-table.tsx` | Selection on phone cards (24 px checkboxes); `onSelectionChange` fires after commit |
+| LeadFormSheet + `useLeadForm` | `domain/LeadFormSheet.tsx`, `store/leadForm.ts` | One add/edit sheet for the app; duplicate warning with a deliberate "Add anyway" |
+| StageStepper | `domain/StageStepper.tsx` | Ordered list with `aria-current="step"`; compact progress bar on phones |
+| LeadTimeline | `domain/LeadTimeline.tsx` | Filters, note composer (Ctrl + Enter), simulated badges, AI-captured chips |
+| MoveStageMenu + `useMoveWithFeedback` | `domain/MoveStageMenu.tsx` | Accessible alternative to dragging; optimistic move with rollback toast |
+| ExtractionField (updated) | `domain/LiveCall.tsx` | `emptyText` prop ("Not captured yet" on the profile, "Listening…" on live calls) |

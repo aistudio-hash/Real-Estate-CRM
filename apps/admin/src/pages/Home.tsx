@@ -12,6 +12,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
+import { useLeadForm } from '@/store/leadForm';
 import { Avatar, EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { Pipeline } from '@/components/domain/Pipeline';
 import { QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
@@ -19,6 +20,7 @@ import { Waveform } from '@/components/domain/LiveCall';
 
 export function HomePage() {
   const { data, isError, error, refetch } = useDashboard();
+  const openCreate = useLeadForm((s) => s.openCreate);
   const [stage, setStage] = useState<FunnelStage>('site_visit');
   const [done, setDone] = useState<Set<string>>(new Set());
 
@@ -39,7 +41,7 @@ export function HomePage() {
         </div>
         <div className="flex gap-2">
           <SimulatedBadge label="Demo data" />
-          <Button onClick={() => toast({ tone: 'info', title: 'Add lead', body: 'The add-lead form arrives with the funnel workspace (Sprint 4).' })}><Plus />Add lead</Button>
+          <Button onClick={openCreate}><Plus />Add lead</Button>
         </div>
       </section>
 
@@ -63,7 +65,7 @@ export function HomePage() {
                 <ul className="divide-y divide-subtle">
                   {stageLeads.map((l) => (
                     <li key={l.id}>
-                      <Link to={`/leads?lead=${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-hover">
+                      <Link to={`/leads/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-hover">
                         <Avatar name={l.customerName} size="sm" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold text-fg">{l.customerName}</span>

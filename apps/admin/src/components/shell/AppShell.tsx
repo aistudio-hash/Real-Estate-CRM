@@ -15,6 +15,7 @@ import { SheetContent } from '@/components/ui/overlay';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
+import { LeadFormSheet } from '@/components/domain/LeadFormSheet';
 import { titleFor } from './nav';
 import { useWorkspace } from './useWorkspace';
 
@@ -65,6 +66,7 @@ export function AppShell() {
 
       {viewport === 'mobile' && <MobileTabBar onMore={() => setNavOpen(true)} />}
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
+      <LeadFormSheet />
     </>
   );
 }

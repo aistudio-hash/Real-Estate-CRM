@@ -1,4 +1,4 @@
-import { Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, Palette, Plug, ScrollText, Settings, SquareKanban, Store, UserCog, Users, type LucideIcon } from 'lucide-react';
+import { Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, Palette, Plug, ScrollText, Settings, SquareKanban, Store, UserCog, Users, Waypoints, type LucideIcon } from 'lucide-react';
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean }
 
@@ -25,11 +25,14 @@ export const PLATFORM_NAV: NavItem[] = [
 ];
 
 export const SECONDARY_NAV: NavItem[] = [{ to: '/design-system', label: 'Design system', icon: Palette }];
+/** Set-up pages a business visits occasionally — kept out of the eight daily destinations. */
+export const BUSINESS_SECONDARY_NAV: NavItem[] = [{ to: '/sources', label: 'Lead sources', icon: Waypoints }, ...SECONDARY_NAV];
 
-export const ALL_NAV = [...PLATFORM_NAV, ...BUSINESS_NAV, ...SECONDARY_NAV];
+export const ALL_NAV = [...PLATFORM_NAV, ...BUSINESS_NAV, ...BUSINESS_SECONDARY_NAV];
 /** Longest matching nav entry names the current page. */
 export function titleFor(pathname: string) {
   if (pathname.startsWith('/projects/new')) return 'New project';
+  if (/^\/leads\/[^/]+/.test(pathname)) return 'Lead';
   const match = ALL_NAV.filter((n) => (n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + '/')))
     .sort((a, b) => b.to.length - a.to.length)[0];
   return match?.label ?? 'Home';

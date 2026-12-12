@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { ColumnDef } from '@tanstack/react-table';
 import * as D from '@radix-ui/react-dialog';
-import { Phone, MessageCircle, Plus, Users } from 'lucide-react';
+import { ArrowUpRight, Pencil, Phone, MessageCircle, Plus, UserPlus, Users, X } from 'lucide-react';
 import { executives, projects } from '@/data/mock/dataset';
 import { STAGES } from '@/data/stages';
 import type { Lead, QualificationStatus } from '@/data/types';
-import { useLeads } from '@/data/queries';
+import { useAssignLeads, useLeads } from '@/data/queries';
+import { useLeadForm } from '@/store/leadForm';
 import { formatINRRange } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { SearchField } from '@/components/ui/input';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { SearchField, Select } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/controls';
 import { DataTable } from '@/components/ui/data-table';
 import { SheetContent } from '@/components/ui/overlay';
@@ -48,12 +49,24 @@ export function LeadsPage() {
   }, [all]);
   const selected = all?.find((l) => l.id === selectedId);
   const select = (id?: string) => setParams(id ? { lead: id } : {}, { replace: true });
+  const { openCreate, openEdit } = useLeadForm();
+  const [picked, setPicked] = useState<string[]>([]);
+  const [assignTo, setAssignTo] = useState('e2');
+  const [tableKey, setTableKey] = useState(0);
+  const assign = useAssignLeads();
+  const doAssign = () => assign.mutate({ ids: picked, ownerId: assignTo || null }, {
+    onSuccess: (changed) => {
+      toast({ tone: 'success', title: `${changed.length} lead${changed.length === 1 ? '' : 's'} assigned`, body: `Now with ${owner(assignTo || null)}.` });
+      setPicked([]); setTableKey((k) => k + 1); // remount clears the table's internal selection
+    },
+    onError: (e) => toast({ tone: 'error', title: 'Couldn’t assign', body: e.message }),
+  });
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="text-xl font-bold text-fg">Leads</h2><p className="text-sm text-fg-muted">2,480 in total · showing a sample of {counts.all} <SimulatedBadge label="Demo data" /></p></div>
-        <Button onClick={() => toast({ tone: 'info', title: 'Add lead', body: 'The add-lead form arrives with the funnel workspace (Sprint 4).' })}><Plus />Add lead</Button>
+        <Button onClick={openCreate}><Plus />Add lead</Button>
       </div>
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">
@@ -63,8 +76,20 @@ export function LeadsPage() {
               options={(['all', 'new', 'in_progress', 'qualified', 'not_qualified'] as const).map((k) => ({ value: k, label: <>{{ all: 'All', new: 'New', in_progress: 'In progress', qualified: 'Qualified', not_qualified: 'Not a fit' }[k]}<span className="tabular text-xs text-fg-secondary">{counts[k]}</span></> }))} />
           </div>
         </div>
+        {picked.length > 0 && (
+          <div role="region" aria-label="Bulk actions" data-testid="bulk-bar" className="flex flex-wrap items-center gap-2 border-b border-subtle bg-accent-subtle/60 px-4 py-2.5">
+            <span className="text-sm font-semibold text-fg" aria-live="polite">{picked.length} selected</span>
+            <span className="flex-1" />
+            <label htmlFor="bulk-owner" className="text-sm text-fg-secondary">Assign to</label>
+            <Select id="bulk-owner" value={assignTo} onChange={(e) => setAssignTo(e.target.value)} className="w-44">
+              {executives.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}<option value="">Unassigned</option>
+            </Select>
+            <Button size="sm" onClick={doAssign} loading={assign.isPending}><UserPlus />Assign</Button>
+            <Button size="icon-sm" variant="ghost" aria-label="Clear selection" onClick={() => { setPicked([]); setTableKey((k) => k + 1); }}><X /></Button>
+          </div>
+        )}
         {filtered.isError ? <div className="p-4"><ErrorState body={filtered.error.message} onRetry={() => filtered.refetch()} /></div> : (
-          <DataTable data={filtered.data ?? []} loading={filtered.isPending} columns={columns} caption="Leads" selectable
+          <DataTable key={tableKey} data={filtered.data ?? []} loading={filtered.isPending} columns={columns} caption="Leads" selectable onSelectionChange={setPicked}
             getRowId={(l) => l.id} selectedId={selectedId} onRowClick={(l) => select(l.id)}
             empty={<EmptyState icon={<Users />} title="No leads match" body="Try a different name or clear the status filter." action={<Button variant="secondary" onClick={() => { setSearch(''); setFilter('all'); }}>Clear filters</Button>} />}
             renderCard={(l) => (
@@ -84,7 +109,11 @@ export function LeadsPage() {
         {selected && (
           <SheetContent title={selected.customerName}>
             <div className="flex-1 space-y-5 overflow-y-auto p-5">
-              <div className="flex flex-wrap gap-2"><QualificationPill status={selected.qualification} /><AutomationPill status={selected.automation} /></div>
+              <div className="flex flex-wrap items-center gap-2"><QualificationPill status={selected.qualification} /><AutomationPill status={selected.automation} />
+                <span className="flex-1" />
+                <Button size="sm" variant="ghost" onClick={() => openEdit(selected)}><Pencil />Edit</Button>
+                <Link to={`/leads/${selected.id}`} className={buttonVariants({ size: 'sm', variant: 'secondary' })}>Open full profile<ArrowUpRight /></Link>
+              </div>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                 {([
                   ['Phone', selected.phoneMasked], ['Language', selected.language ?? 'Not detected'],

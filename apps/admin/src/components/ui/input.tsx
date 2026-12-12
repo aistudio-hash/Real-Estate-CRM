@@ -1,4 +1,4 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
@@ -11,6 +11,11 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   <input ref={ref} className={cn(field, className)} {...p} />
 ));
 Input.displayName = 'Input';
+
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, rows = 3, ...p }, ref) => (
+  <textarea ref={ref} rows={rows} className={cn(field, 'h-auto min-h-20 resize-y py-2 leading-relaxed', className)} {...p} />
+));
+Textarea.displayName = 'Textarea';
 
 export const SearchField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { shortcut?: string }>(
   ({ className, shortcut, ...p }, ref) => (

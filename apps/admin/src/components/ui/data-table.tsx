@@ -3,7 +3,7 @@
  * ≥ md: a real <table>. < md: the same rows rendered as stacked cards (renderCard),
  * so phones never scroll a wide table sideways.
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type ColumnDef, type Row, type RowSelectionState, type SortingState,
@@ -47,14 +47,18 @@ export function DataTable<T>({ data, columns, caption, getRowId, renderCard, onR
     data, columns: selectable ? [selectCol, ...columns] : columns, getRowId: (r) => getRowId(r),
     state: { sorting, rowSelection },
     onSortingChange: setSorting,
-    onRowSelectionChange: (u) => setRowSelection((prev) => {
-      const next = typeof u === 'function' ? u(prev) : u;
-      onSelectionChange?.(Object.keys(next).filter((k) => next[k]));
-      return next;
-    }),
+    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageSize } },
   });
+  // Notify after commit (never from inside a state updater) so parents can safely set state.
+  const notify = useRef(onSelectionChange);
+  notify.current = onSelectionChange;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    notify.current?.(Object.keys(rowSelection).filter((k) => rowSelection[k]));
+  }, [rowSelection]);
   const rows = table.getRowModel().rows;
   const activate = (row: Row<T>) => onRowClick?.(row.original);
 
@@ -112,8 +116,13 @@ export function DataTable<T>({ data, columns, caption, getRowId, renderCard, onR
       {/* Cards: phones */}
       <ul className="divide-y divide-subtle md:hidden" aria-label={caption}>
         {rows.map((row) => (
-          <li key={row.id}>
-            <button onClick={() => activate(row)} className={cn('block w-full px-4 py-3.5 text-left hover:bg-hover', row.id === selectedId && 'bg-selected')}>
+          <li key={row.id} className={cn('flex items-start', (row.id === selectedId || row.getIsSelected()) && 'bg-selected')}>
+            {selectable && (
+              <span className="grid min-h-[var(--fms-touch-target)] place-items-center pl-4 pt-2.5 self-start">
+                <Checkbox className="size-6" aria-label={`Select ${caption.toLowerCase()} row`} checked={row.getIsSelected()} onCheckedChange={(v) => row.toggleSelected(!!v)} />
+              </span>
+            )}
+            <button onClick={() => activate(row)} className="block min-w-0 flex-1 px-4 py-3.5 text-left hover:bg-hover">
               {renderCard(row.original)}
             </button>
           </li>

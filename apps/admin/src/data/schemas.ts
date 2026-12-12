@@ -27,7 +27,8 @@ export const resetSchema = z.object({
   confirm: z.string(),
 }).refine((d) => d.password === d.confirm, { path: ['confirm'], message: 'Passwords don’t match' });
 
-const indianMobile = z.string().trim().regex(/^(\+91[\s-]?)?[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number');
+/** Accepts how people actually type numbers ("98765 43210", "+91-98765-43210") and stores digits only. */
+const indianMobile = z.string().trim().transform((v) => v.replace(/[\s-]/g, '')).pipe(z.string().regex(/^(\+91)?[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number'));
 
 export const businessSchema = z.object({
   name: z.string().trim().min(2, 'Business name is too short').max(80),
@@ -79,3 +80,35 @@ export const PROJECT_STEPS = [
   { id: 'review', label: 'Review', fields: [] as string[] },
 ] as const;
 export type ProjectInput = z.infer<typeof projectSchema>;
+
+/* ---------- Sprint 4: leads ---------- */
+const LEAD_SOURCES = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBricks', 'Housing.com', 'Website chat', 'Walk-in', 'Reference'] as const;
+const optionalLakh = z.union([z.literal(''), z.coerce.number().min(5, 'Budgets start at ₹5 L').max(5000, 'Enter the budget in lakh')]).optional();
+
+const leadFields = z.object({
+  customerName: z.string().trim().min(2, 'Enter the customer’s name').max(80),
+  phone: indianMobile,
+  email: z.union([z.literal(''), z.string().trim().email('Enter a valid email address')]).optional(),
+  language: z.enum(['Hindi', 'English', 'Marathi', 'Gujarati']),
+  projectId: z.string().min(1, 'Pick a project'),
+  source: z.enum(LEAD_SOURCES),
+  ownerId: z.string(),
+  propertyType: z.string().optional(),
+  budgetMinLakh: optionalLakh,
+  budgetMaxLakh: optionalLakh,
+  notes: z.string().max(500, 'Keep notes under 500 characters').optional(),
+});
+const budgetOrder = <T extends { budgetMinLakh?: number | ''; budgetMaxLakh?: number | '' }>(d: T) =>
+  !(typeof d.budgetMinLakh === 'number' && typeof d.budgetMaxLakh === 'number') || d.budgetMaxLakh >= d.budgetMinLakh;
+const budgetIssue = { path: ['budgetMaxLakh'], message: 'Maximum must be at least the minimum' };
+
+export const leadSchema = leadFields.refine(budgetOrder, budgetIssue);
+/** Editing never changes the phone number: we only hold a masked copy of it. */
+export const leadEditSchema = leadFields.omit({ phone: true }).refine(budgetOrder, budgetIssue);
+export type LeadEditInput = z.input<typeof leadEditSchema>;
+export type LeadInput = z.input<typeof leadSchema>;
+export type LeadParsed = z.output<typeof leadSchema>;
+export const LEAD_SOURCE_OPTIONS = LEAD_SOURCES;
+
+export const noteSchema = z.object({ body: z.string().trim().min(1, 'Write a note first').max(1000, 'Keep notes under 1000 characters') });
+export const taskSchema = z.object({ title: z.string().trim().min(3, 'Describe the task'), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date') });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCount, formatINR, formatINRRange, initials } from './format';
+import { formatCount, formatINR, formatINRRange, formatWhen, initials } from './format';
 
 describe('Indian formatting', () => {
   it('uses lakh and crore', () => {
@@ -13,4 +13,16 @@ describe('Indian formatting', () => {
     expect(formatINRRange()).toBe('—');
   });
   it('makes initials', () => expect(initials('Rohan Deshmukh')).toBe('RD'));
+});
+
+describe('formatWhen (IST)', () => {
+  const now = new Date('2026-12-11T10:00:00+05:30');
+  it('says Today / Yesterday, else a short date', () => {
+    expect(formatWhen('2026-12-11T09:12:00+05:30', now)).toBe('Today, 09:12');
+    expect(formatWhen('2026-12-10T18:20:00+05:30', now)).toBe('Yesterday, 18:20');
+    expect(formatWhen('2026-12-08T19:42:00+05:30', now)).toBe('8 Dec, 19:42');
+  });
+  it('uses the IST day even for UTC timestamps', () => {
+    expect(formatWhen('2026-12-10T20:00:00Z', now)).toBe('Today, 01:30');
+  });
 });

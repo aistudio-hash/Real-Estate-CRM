@@ -1,0 +1,201 @@
+/**
+ * Customer 360° — everything about one lead on one screen.
+ * Reading order (and DOM order) is the phone order: next step → requirements → activity → tasks → details.
+ * From lg up, activity takes the wide left column and the rest stacks on the right.
+ */
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { MessageCircle, Pencil, Phone, Plus, UserRoundX } from 'lucide-react';
+import { useAddTask, useAssignLeads, useLead, useLeadTasks, useProjects, useTeam, useToggleTask } from '@/data/queries';
+import { QUALIFICATION_LABEL } from '@/data/stages';
+import type { Lead, Requirements } from '@/data/types';
+import { formatDue, formatINRRange, todayIST } from '@/lib/format';
+import { cn } from '@/lib/cn';
+import { useLeadForm } from '@/store/leadForm';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Input, Select } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/controls';
+import { Avatar, EmptyState, Skeleton, toast } from '@/components/ui/feedback';
+import { PageHeader } from '@/components/ui/page-header';
+import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
+import { ExtractionField } from '@/components/domain/LiveCall';
+import { StageStepper } from '@/components/domain/StageStepper';
+import { LeadTimeline } from '@/components/domain/LeadTimeline';
+import { MoveStageMenu } from '@/components/domain/MoveStageMenu';
+
+export function Customer360Page() {
+  const { id = '' } = useParams();
+  const { data: lead, isPending } = useLead(id);
+  if (isPending) return <div className="space-y-4" aria-busy="true" aria-label="Loading lead"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
+  if (!lead) return <EmptyState icon={<UserRoundX />} title="Lead not found" body="It may have been removed, or the link is wrong." action={<Link to="/leads" className={buttonVariants({ variant: 'secondary' })}>Back to leads</Link>} />;
+  return <Profile lead={lead} />;
+}
+
+function Profile({ lead }: { lead: Lead }) {
+  const openEdit = useLeadForm((s) => s.openEdit);
+  const { data: projects = [] } = useProjects();
+  const project = projects.find((p) => p.id === lead.projectId);
+  const simulated = (what: string) => toast({ tone: 'info', title: `Simulated ${what}`, body: `Demo only — no ${what} was sent or placed.` });
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader crumbs={[{ label: 'Leads', to: '/leads' }]}
+        title={<span className="flex flex-wrap items-center gap-3"><Avatar name={lead.customerName} size="lg" />{lead.customerName}</span>}
+        description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <QualificationPill status={lead.qualification} /><AutomationPill status={lead.automation} />
+          <span>{project?.name ?? '—'} · {lead.source} · {lead.language ?? 'Language not detected'}</span>
+        </span>}
+        actions={<>
+          <Button variant="secondary" onClick={() => simulated('call')}><Phone />Call</Button>
+          <Button variant="secondary" onClick={() => simulated('WhatsApp message')}><MessageCircle />WhatsApp</Button>
+          <Button variant="ghost" onClick={() => openEdit(lead)}><Pencil />Edit</Button>
+          <MoveStageMenu lead={lead} />
+        </>} />
+
+      <Card><CardBody><StageStepper stage={lead.stage} /></CardBody></Card>
+
+      <div className="grid grid-flow-row-dense grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
+        <NextStep lead={lead} />
+        <RequirementsCard lead={lead} />
+        <Card className="lg:col-start-1 lg:row-span-4 lg:row-start-1">
+          <CardHeader title="Activity" description="Calls, messages, notes and changes — newest first." />
+          <CardBody><LeadTimeline leadId={lead.id} /></CardBody>
+        </Card>
+        <TasksCard lead={lead} />
+        <DetailsCard lead={lead} projectName={project?.name} />
+      </div>
+    </div>
+  );
+}
+
+function NextStep({ lead }: { lead: Lead }) {
+  const factors = scoreFactors(lead);
+  return (
+    <Card className="lg:col-start-2">
+      <CardBody className="space-y-4">
+        <div>
+          <p className="text-xs font-semibold text-fg-muted">Next step</p>
+          <p className={cn('text-md font-semibold', lead.nextStepOverdue ? 'text-error' : 'text-fg')}>{lead.nextStep}</p>
+          <p className="text-xs text-fg-muted">Last: {lead.lastActivity}</p>
+        </div>
+        <div className="border-t border-subtle pt-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-xs font-semibold text-fg-muted">Lead score <SimulatedBadge label="AI · simulated" /></p>
+            <p className="tabular text-2xl font-bold text-fg">{lead.score}<span className="text-sm font-medium text-fg-muted">/100</span></p>
+          </div>
+          <ul className="mt-2 space-y-1 text-sm" aria-label="What drives the score">
+            {factors.map((f) => (
+              <li key={f.label} className="flex justify-between gap-2"><span className="text-fg-secondary">{f.label}</span><span className={cn('tabular font-semibold', f.points > 0 ? 'text-success' : 'text-fg-muted')}>{f.points > 0 ? '+' : ''}{f.points}</span></li>
+            ))}
+          </ul>
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+/** A readable explanation of the demo score — not a model, just the signals a manager would look at. */
+function scoreFactors(l: Lead) {
+  const r = l.requirements;
+  return [
+    { label: 'Budget fits the project', points: r.budgetMax ? 20 : 0 },
+    { label: 'Timeline shared', points: r.timeline ? 12 : 0 },
+    { label: 'Financing clear', points: r.financing ? 12 : 0 },
+    { label: 'Site visit booked', points: r.siteVisit ? 15 : 0 },
+    { label: 'Replies to messages', points: l.communication === 'opted_out' ? -20 : 10 },
+  ];
+}
+
+const REQ: { key: keyof Requirements; label: string }[] = [
+  { key: 'propertyType', label: 'Looking for' }, { key: 'budgetMax', label: 'Budget' }, { key: 'location', label: 'Location' },
+  { key: 'purpose', label: 'Purpose' }, { key: 'timeline', label: 'Timeline' }, { key: 'financing', label: 'Financing' }, { key: 'siteVisit', label: 'Site visit' },
+];
+function RequirementsCard({ lead }: { lead: Lead }) {
+  const r = lead.requirements; const st = lead.requirementsState ?? {};
+  const value = (k: keyof Requirements) => (k === 'budgetMax' ? (r.budgetMin || r.budgetMax ? formatINRRange(r.budgetMin, r.budgetMax) : undefined) : (r[k] as string | undefined));
+  const state = (k: keyof Requirements) => (!value(k) ? 'pending' : (k === 'budgetMax' ? st.budgetMax ?? st.budgetMin : st[k]) ?? 'confirmed');
+  const heard = REQ.filter((x) => state(x.key) === 'provisional').length;
+  return (
+    <Card className="lg:col-start-2">
+      <CardHeader title="Requirements" description={heard ? `${heard} heard on an AI call — confirm with the customer.` : 'Captured from calls and forms.'} />
+      <CardBody className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+        {REQ.map((x) => <ExtractionField key={x.key} label={x.label} value={value(x.key)} state={state(x.key)} emptyText="Not captured yet" />)}
+      </CardBody>
+    </Card>
+  );
+}
+
+function TasksCard({ lead }: { lead: Lead }) {
+  const { data: tasks = [], isPending } = useLeadTasks(lead.id);
+  const toggle = useToggleTask();
+  const add = useAddTask();
+  const [title, setTitle] = useState('');
+  const [due, setDue] = useState(todayIST());
+  const [error, setError] = useState<string | null>(null);
+  const today = todayIST();
+  const submit = () => add.mutate({ id: lead.id, title, due }, {
+    onSuccess: () => { setTitle(''); setError(null); },
+    onError: (e) => setError(e.message),
+  });
+  return (
+    <Card className="lg:col-start-2">
+      <CardHeader title="Tasks" description={`${tasks.filter((t) => !t.done).length} open`} />
+      <CardBody className="space-y-3">
+        {isPending ? <Skeleton className="h-20" /> : tasks.length === 0 ? <p className="text-sm text-fg-muted">No tasks yet.</p> : (
+          <ul className="space-y-1" data-testid="tasks">
+            {tasks.map((t) => {
+              const overdue = !t.done && t.due < today;
+              return (
+                <li key={t.id} className="flex items-start gap-2.5 rounded-md px-1 py-1.5">
+                  <Checkbox id={'task-' + t.id} className="mt-0.5" checked={t.done} onCheckedChange={() => toggle.mutate({ taskId: t.id, leadId: lead.id })} />
+                  <label htmlFor={'task-' + t.id} className="min-w-0 flex-1 cursor-pointer text-sm">
+                    <span className={cn('block', t.done ? 'text-fg-muted line-through' : 'text-fg')}>{t.title}</span>
+                    <span className={cn('text-xs', overdue ? 'font-semibold text-error' : 'text-fg-muted')}>{overdue ? 'Overdue · ' : 'Due '}{formatDue(t.due)}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="space-y-2 border-t border-subtle pt-3" aria-label="Add a task">
+          <label htmlFor="task-title" className="sr-only">Task</label>
+          <Input id="task-title" placeholder="Add a task…" value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? 'task-err' : undefined} />
+          <div className="flex gap-2">
+            <label htmlFor="task-due" className="sr-only">Due date</label>
+            <Input id="task-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} className="flex-1" />
+            <Button type="submit" variant="secondary" loading={add.isPending}><Plus />Add</Button>
+          </div>
+          {error && <p id="task-err" className="text-xs font-medium text-error">{error}</p>}
+        </form>
+      </CardBody>
+    </Card>
+  );
+}
+
+function DetailsCard({ lead, projectName }: { lead: Lead; projectName?: string }) {
+  const { data: team = [] } = useTeam();
+  const assign = useAssignLeads();
+  return (
+    <Card className="lg:col-start-2">
+      <CardHeader title="Details" />
+      <CardBody>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm lg:grid-cols-1">
+          {([['Phone', lead.phoneMasked], ['Email', lead.email], ['Language', lead.language], ['Project', projectName], ['Source', lead.source], ['Status', QUALIFICATION_LABEL[lead.qualification]], ['Added', formatDue(lead.createdAt)]] as const).map(([k, v]) => (
+            <div key={k}><dt className="text-xs text-fg-muted">{k}</dt><dd className="break-words font-medium text-fg">{v ?? '—'}</dd></div>
+          ))}
+        </dl>
+        <div className="mt-4 border-t border-subtle pt-4">
+          <label htmlFor="lead-owner" className="text-xs font-semibold text-fg-muted">Owner</label>
+          <Select id="lead-owner" className="mt-1" value={lead.ownerId ?? ''} disabled={assign.isPending}
+            onChange={(e) => assign.mutate({ ids: [lead.id], ownerId: e.target.value || null }, {
+              onSuccess: () => toast({ tone: 'success', title: 'Owner changed', body: team.find((t) => t.id === e.target.value)?.name ?? 'Unassigned' }),
+              onError: (err) => toast({ tone: 'error', title: 'Couldn’t change owner', body: err.message }),
+            })}>
+            <option value="">Unassigned</option>{team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </Select>
+        </div>
+      </CardBody>
+    </Card>
+  );
+}

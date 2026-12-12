@@ -108,3 +108,29 @@ Polish applied after review:
 **Reviewed by eye:** login at 1440 and 390; platform overview at 1440; projects at 1440 dark; the project wizard review step at 390; business detail at 390 dark.
 
 **Not yet done:** screen-reader and zoom passes; real authentication (out of scope by brief).
+
+## Sprint 4 — Customer 360° and live funnel workspace
+**Tools:** `npm run test` (Vitest) and `npm run test:visual` (Playwright + axe on the production build). Results: `docs/design/design-preview/sprint-4/report.json`.
+
+| Check | Result |
+|---|---|
+| Unit tests | 32/32: lead schema (budget order, Indian mobile with spaces or hyphens), duplicate detection, stage-move rule, bulk assignment, notes, tasks, edits confirming AI-heard values, IST time formatting |
+| Overflow | 0 across 20 routes × 7 widths |
+| Screenshots | 140 + flow captures |
+| Shell / hamburger | 5/5 |
+| End-to-end flows | 13/13; new: drag a card to the next column; a "Not a fit" lead dragged forward is moved back with a reason; phone move via menu; add lead (validation → duplicate warning → create); add a note; bulk assign; connect-a-source shows only a placeholder |
+| axe (WCAG 2.0/2.1/2.2 A + AA) | 80/80 runs clean (20 routes × light/dark × 1440/390) |
+| Console errors | 0 |
+
+**Found and fixed in this round:**
+1. The pipeline board stretched the page by up to 1,250 px: screen-reader-only text inside the cards is absolutely positioned and escaped the board's scroll clipping. The board is now a positioned container.
+2. Dropping a card near the board's right edge auto-scrolled it and landed the lead in "Booked". Drops now follow the pointer, and the auto-scroll edge is narrower.
+3. Success toasts never appeared for menu moves: the card unmounts when it changes column, which skips per-call callbacks. Feedback now runs at the mutation level.
+4. Phone numbers typed with a space ("98765 43210") were rejected. The schema now accepts spaces and hyphens.
+5. axe: draggable cards wrapped links and buttons (`nested-interactive`), card name links were under 24 px (`target-size`), a column total had low contrast, the Move stage button's label didn't contain its visible text, and phone selection checkboxes were 18 px. All fixed: grip handle for keyboard drag, 24 px targets, stronger text colour, visible-label naming.
+6. Customer 360° overflowed at 360 px because the single grid column grew to its widest item. It's now `minmax(0, 1fr)`.
+7. Data table selection notified the parent from inside a state updater, which React warns about. It now notifies after commit.
+
+**Reviewed by eye:** Customer 360° at 1440 and 390; pipeline at 1440, 768 and 390 (after a menu move); lead sources at 1440; the duplicate warning at 390.
+
+**Not yet done:** screen-reader and zoom passes; a keyboard drag test in the automated flows (the Move menu is the tested keyboard path).

@@ -4,8 +4,8 @@
  */
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { repositories as repo } from './repositories';
-import type { BusinessInput, ProjectInput, SettingsInput } from './schemas';
-import type { ID } from './types';
+import type { BusinessInput, LeadEditInput, LeadInput, ProjectInput, SettingsInput } from './schemas';
+import type { FunnelStage, ID, Lead } from './types';
 import type { LeadQuery } from './repositories';
 
 export const createQueryClient = () => new QueryClient({
@@ -66,4 +66,65 @@ export function useCreateProject() {
     mutationFn: (v: { input: ProjectInput; businessId: ID }) => repo.projects.create(v.input, v.businessId),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['projects'] }); qc.invalidateQueries({ queryKey: qk.audit }); },
   });
+}
+
+/* ---------- Sprint 4: leads workspace ---------- */
+export const useLead = (id: ID) => useQuery({ queryKey: ['leads', 'detail', id], queryFn: () => repo.leads.get(id) });
+export const useLeadTimeline = (id: ID) => useQuery({ queryKey: ['leads', 'timeline', id], queryFn: () => repo.leads.timeline(id) });
+export const useLeadTasks = (id: ID) => useQuery({ queryKey: ['leads', 'tasks', id], queryFn: () => repo.leads.tasks(id) });
+export const useTeam = () => useQuery({ queryKey: ['team'], queryFn: repo.team.list, staleTime: Infinity });
+export const useSources = () => useQuery({ queryKey: ['sources'], queryFn: repo.sources.list });
+
+const invalidateLeads = (qc: QueryClient) => { qc.invalidateQueries({ queryKey: ['leads'] }); qc.invalidateQueries({ queryKey: qk.dashboard }); };
+
+/**
+ * Optimistic stage move: every cached lead list and the lead detail update at once,
+ * and roll back if the repository refuses (e.g. a "Not a fit" lead moving forward).
+ */
+export function useMoveLead(on: { success?: (l: Lead) => void; error?: (e: Error) => void } = {}) {
+  const qc = useQueryClient();
+  // Callbacks live on the mutation, not on mutate(): the card that started the move usually
+  // unmounts (it jumps to another column), and per-call callbacks would then never run.
+  return useMutation({
+    onSuccess: (l) => on.success?.(l),
+    mutationFn: (v: { id: ID; to: FunnelStage }) => repo.leads.moveStage(v.id, v.to),
+    onMutate: async ({ id, to }) => {
+      await qc.cancelQueries({ queryKey: ['leads'] });
+      const lists = qc.getQueriesData<Lead[]>({ queryKey: ['leads'] }).filter(([, d]) => Array.isArray(d));
+      const detail = qc.getQueryData<Lead>(['leads', 'detail', id]);
+      for (const [key, data] of lists) qc.setQueryData<Lead[]>(key, data!.map((l) => (l.id === id ? { ...l, stage: to } : l)));
+      if (detail) qc.setQueryData<Lead>(['leads', 'detail', id], { ...detail, stage: to });
+      return { lists, detail };
+    },
+    onError: (e, { id }, ctx) => {
+      ctx?.lists.forEach(([key, data]) => qc.setQueryData(key, data));
+      if (ctx?.detail) qc.setQueryData(['leads', 'detail', id], ctx.detail);
+      on.error?.(e);
+    },
+    onSettled: () => invalidateLeads(qc),
+  });
+}
+export function useAssignLeads() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { ids: ID[]; ownerId: ID | null }) => repo.leads.assign(v.ids, v.ownerId), onSuccess: () => invalidateLeads(qc) });
+}
+export function useCreateLead() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { input: LeadInput; allowDuplicate?: boolean }) => repo.leads.create(v.input, { allowDuplicate: v.allowDuplicate }), onSuccess: () => invalidateLeads(qc) });
+}
+export function useUpdateLead() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { id: ID; input: LeadEditInput }) => repo.leads.update(v.id, v.input), onSuccess: () => invalidateLeads(qc) });
+}
+export function useAddNote() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { id: ID; body: string }) => repo.leads.addNote(v.id, v.body), onSuccess: (_e, v) => qc.invalidateQueries({ queryKey: ['leads', 'timeline', v.id] }) });
+}
+export function useAddTask() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { id: ID; title: string; due: string }) => repo.leads.addTask(v.id, v), onSuccess: (_t, v) => qc.invalidateQueries({ queryKey: ['leads', 'tasks', v.id] }) });
+}
+export function useToggleTask() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { taskId: ID; leadId: ID }) => repo.leads.toggleTask(v.taskId), onSuccess: (_t, v) => qc.invalidateQueries({ queryKey: ['leads', 'tasks', v.leadId] }) });
 }

@@ -1,6 +1,6 @@
 import { useBusinesses } from '@/data/queries';
 import { useSession } from '@/store/session';
-import { BUSINESS_NAV, PLATFORM_NAV } from './nav';
+import { BUSINESS_NAV, BUSINESS_SECONDARY_NAV, PLATFORM_NAV, SECONDARY_NAV } from './nav';
 
 /** Which workspace the shell shows: the platform (Super Admin) or one business. */
 export function useWorkspace() {
@@ -10,5 +10,6 @@ export function useWorkspace() {
   const businessId = isSuper ? activeBusinessId : session?.businessId ?? null;
   const business = businesses?.find((b) => b.id === businessId);
   const mode: 'platform' | 'business' = isSuper && !businessId ? 'platform' : 'business';
-  return { mode, isSuper, business, businesses: businesses ?? [], nav: mode === 'platform' ? PLATFORM_NAV : BUSINESS_NAV, session };
+  return { mode, isSuper, business, businesses: businesses ?? [], nav: mode === 'platform' ? PLATFORM_NAV : BUSINESS_NAV,
+    secondary: mode === 'platform' ? SECONDARY_NAV : BUSINESS_SECONDARY_NAV, session };
 }

@@ -5,20 +5,42 @@
  */
 import type {
   AttentionItem, AuditEvent, BusinessDetail, DashboardSummary, Executive, FunnelStage, ID, Integration, Lead,
-  PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult, User,
+  LeadSourceStat, LeadTask, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult,
+  TimelineEvent, User,
 } from './types';
-import { businessSchema, projectSchema, settingsSchema, signInSchema, type BusinessInput, type ProjectInput, type SettingsInput, type SignInInput } from './schemas';
+import {
+  businessSchema, leadEditSchema, leadSchema, noteSchema, projectSchema, settingsSchema, signInSchema, taskSchema,
+  type BusinessInput, type LeadEditInput, type LeadInput, type ProjectInput, type SettingsInput, type SignInInput,
+} from './schemas';
+import { STAGES } from './stages';
 import * as db from './mock/dataset';
 import * as pf from './mock/platform';
+import * as act from './mock/activity';
 
-export interface LeadQuery { search?: string; qualification?: QualificationStatus | 'all'; stage?: FunnelStage; projectId?: ID }
+const STAGE_ORDER = STAGES.map((s) => s.id);
+const stageLabel = (s: FunnelStage) => STAGES.find((x) => x.id === s)!.label;
+/** Digits we can compare against a masked number: first two after +91 and the last four. */
+const phoneKey = (v: string) => { const d = v.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, ''); return d.slice(0, 2) + d.slice(-4); };
+const maskedKey = (masked: string) => { const d = masked.replace(/^\+91\s*/, '').replace(/[^\d]/g, ''); return d.slice(0, 2) + d.slice(-4); };
+
+export interface LeadQuery { search?: string; qualification?: QualificationStatus | 'all'; stage?: FunnelStage; projectId?: ID; ownerId?: ID | 'unassigned' }
 
 export interface LeadRepository {
   list(query?: LeadQuery): Promise<Lead[]>;
   get(id: ID): Promise<Lead | undefined>;
-  create(input: Omit<Lead, 'id' | 'createdAt'>): Promise<Lead>;
-  update(id: ID, patch: Partial<Lead>): Promise<Lead>;
+  /** Validates with leadSchema; rejects with field 'phone' when the number matches an existing lead. Pass allowDuplicate to save anyway. */
+  create(input: LeadInput, opts?: { allowDuplicate?: boolean }): Promise<Lead>;
+  update(id: ID, input: LeadEditInput): Promise<Lead>;
+  /** A lead marked "Not a fit" cannot move past Qualifying until it is requalified. */
+  moveStage(id: ID, to: FunnelStage, actor?: string): Promise<Lead>;
+  assign(ids: ID[], ownerId: ID | null, actor?: string): Promise<Lead[]>;
+  timeline(id: ID): Promise<TimelineEvent[]>;
+  addNote(id: ID, body: string, actor?: string): Promise<TimelineEvent>;
+  tasks(id: ID): Promise<LeadTask[]>;
+  addTask(id: ID, input: { title: string; due: string }): Promise<LeadTask>;
+  toggleTask(taskId: ID): Promise<LeadTask>;
 }
+export interface SourceRepository { list(): Promise<LeadSourceStat[]> }
 export interface ProjectRepository {
   list(): Promise<Project[]>;
   get(id: ID): Promise<Project | undefined>;
@@ -53,7 +75,7 @@ export interface PlatformRepository {
 }
 
 export interface Repositories {
-  leads: LeadRepository; projects: ProjectRepository; team: TeamRepository; dashboard: DashboardRepository;
+  leads: LeadRepository; projects: ProjectRepository; team: TeamRepository; dashboard: DashboardRepository; sources: SourceRepository;
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
 }
 
@@ -64,7 +86,9 @@ export class RepositoryError extends Error {
 export function createMockRepositories({ latency = 120 }: { latency?: number } = {}): Repositories {
   const delay = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), latency));
   const fail = (msg: string, field?: string) => new Promise<never>((_, j) => setTimeout(() => j(new RepositoryError(msg, field)), latency));
-  const leads = [...db.leads];
+  const leads = structuredClone(db.leads);
+  const timeline = act.seedTimeline(leads);
+  const tasks = structuredClone(act.seedTasks);
   const businesses = structuredClone(pf.businessDetails);
   const projectsDetailed = structuredClone(pf.projectDetails).map((p) => ({ ...p }));
   const audit = [...pf.auditEvents];
@@ -83,16 +107,84 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         return delay(leads.filter((l) =>
           (!s || l.customerName.toLowerCase().includes(s) || l.phoneMasked.includes(s)) &&
           (!q.qualification || q.qualification === 'all' || l.qualification === q.qualification) &&
-          (!q.stage || l.stage === q.stage) && (!q.projectId || l.projectId === q.projectId)));
+          (!q.stage || l.stage === q.stage) && (!q.projectId || l.projectId === q.projectId) &&
+          (!q.ownerId || (q.ownerId === 'unassigned' ? l.ownerId === null : l.ownerId === q.ownerId))));
       },
       get: (id) => delay(leads.find((l) => l.id === id)),
-      create: (input) => { const lead: Lead = { ...input, id: 'L' + ++seq, createdAt: new Date().toISOString().slice(0, 10) }; leads.unshift(lead); return delay(lead); },
-      update: (id, patch) => {
-        const i = leads.findIndex((l) => l.id === id);
-        if (i < 0) return fail('Lead not found');
-        leads[i] = { ...leads[i], ...patch }; return delay(leads[i]);
+      create: (raw, opts = {}) => {
+        const parsed = leadSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        const i = parsed.data;
+        const dup = leads.find((l) => maskedKey(l.phoneMasked) === phoneKey(i.phone));
+        if (dup && !opts.allowDuplicate) return fail(`This number may belong to ${dup.customerName} (${dup.id}).`, 'phone');
+        const d = i.phone.replace(/\D/g, '').slice(-10);
+        const lead: Lead = {
+          id: 'L' + ++seq, customerName: i.customerName, phoneMasked: `+91 ${d.slice(0, 2)}•• ••${d.slice(-4)}`, email: i.email || undefined,
+          language: i.language, projectId: i.projectId, source: i.source, stage: 'acquisition', qualification: 'new',
+          automation: 'not_enrolled', communication: 'none', ownerId: i.ownerId || null, score: 40,
+          requirements: toRequirements(i), lastActivity: 'Added manually · just now', nextStep: 'First contact', createdAt: new Date().toISOString().slice(0, 10),
+        };
+        leads.unshift(lead);
+        timeline.unshift({ id: 't' + ++seq, leadId: lead.id, at: new Date().toISOString(), kind: 'created', actor: 'Kavya Rao', title: `Added manually · ${i.source}` });
+        return delay(lead);
+      },
+      update: (id, raw) => {
+        const l = leads.find((x) => x.id === id);
+        if (!l) return fail('Lead not found');
+        const parsed = leadEditSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        const i = parsed.data;
+        Object.assign(l, { customerName: i.customerName, email: i.email || undefined, language: i.language, projectId: i.projectId, source: i.source, ownerId: i.ownerId || null, requirements: { ...l.requirements, ...toRequirements(i) } });
+        // A person saving the form confirms what the AI only heard.
+        if (l.requirementsState) for (const k of ['propertyType', 'budgetMin', 'budgetMax'] as const) if (l.requirements[k] !== undefined) l.requirementsState[k] = 'confirmed';
+        timeline.unshift({ id: 't' + ++seq, leadId: id, at: new Date().toISOString(), kind: 'edit', actor: 'Kavya Rao', title: 'Details updated' });
+        return delay(l);
+      },
+      moveStage: (id, to, actor = 'Kavya Rao') => {
+        const l = leads.find((x) => x.id === id);
+        if (!l) return fail('Lead not found');
+        if (l.stage === to) return delay(l);
+        if (l.qualification === 'not_qualified' && STAGE_ORDER.indexOf(to) > STAGE_ORDER.indexOf('qualification'))
+          return fail(`${l.customerName} is marked “Not a fit”. Requalify before moving past Qualifying.`);
+        const from = l.stage; l.stage = to; l.lastActivity = `Moved to ${stageLabel(to)} · just now`;
+        timeline.unshift({ id: 't' + ++seq, leadId: id, at: new Date().toISOString(), kind: 'stage', actor, title: `Moved to ${stageLabel(to)}`, meta: { from, to } });
+        return delay(l);
+      },
+      assign: (ids, ownerId, actor = 'Kavya Rao') => {
+        const owner = ownerId ? db.executives.find((e) => e.id === ownerId) : null;
+        if (ownerId && !owner) return fail('That team member doesn’t exist');
+        const changed = leads.filter((l) => ids.includes(l.id));
+        if (!changed.length) return fail('Pick at least one lead');
+        for (const l of changed) {
+          l.ownerId = ownerId;
+          timeline.unshift({ id: 't' + ++seq, leadId: l.id, at: new Date().toISOString(), kind: 'assignment', actor, title: owner ? `Assigned to ${owner.name}` : 'Unassigned' });
+        }
+        return delay(changed);
+      },
+      timeline: (id) => delay(timeline.filter((e) => e.leadId === id).sort((a, b) => b.at.localeCompare(a.at))),
+      addNote: (id, body, actor = 'Kavya Rao') => {
+        const parsed = noteSchema.safeParse({ body });
+        if (!parsed.success) return fail(parsed.error.issues[0].message, 'body');
+        if (!leads.some((l) => l.id === id)) return fail('Lead not found');
+        const ev: TimelineEvent = { id: 't' + ++seq, leadId: id, at: new Date().toISOString(), kind: 'note', actor, title: 'Note', body: parsed.data.body };
+        timeline.unshift(ev); return delay(ev);
+      },
+      tasks: (id) => delay(tasks.filter((t) => t.leadId === id).sort((a, b) => Number(a.done) - Number(b.done) || a.due.localeCompare(b.due))),
+      addTask: (id, raw) => {
+        const parsed = taskSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0]));
+        const lead = leads.find((l) => l.id === id);
+        if (!lead) return fail('Lead not found');
+        const t: LeadTask = { id: 'k' + ++seq, leadId: id, title: parsed.data.title, due: parsed.data.due, done: false, ownerId: lead.ownerId };
+        tasks.push(t); return delay(t);
+      },
+      toggleTask: (taskId) => {
+        const t = tasks.find((x) => x.id === taskId);
+        if (!t) return fail('Task not found');
+        t.done = !t.done; return delay(t);
       },
     },
+    sources: { list: () => delay(act.leadSources) },
     projects: {
       list: () => delay(projectsDetailed as Project[]),
       get: (id) => delay(projectsDetailed.find((p) => p.id === id) as Project | undefined),
@@ -193,6 +285,11 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       },
     },
   };
+}
+
+function toRequirements(i: { propertyType?: string; budgetMinLakh?: number | '' | undefined; budgetMaxLakh?: number | '' | undefined; notes?: string }) {
+  const lakh = (v: number | '' | undefined) => (typeof v === 'number' ? Math.round(v * 1e5) : undefined);
+  return { propertyType: i.propertyType || undefined, budgetMin: lakh(i.budgetMinLakh), budgetMax: lakh(i.budgetMaxLakh), notes: i.notes || undefined };
 }
 
 export const repositories: Repositories = createMockRepositories();

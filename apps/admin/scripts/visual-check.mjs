@@ -15,7 +15,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright'); // pre-installed globally; resolved via NODE_PATH
-const SPRINT = process.env.QA_SPRINT ?? 'sprint-3';
+const SPRINT = process.env.QA_SPRINT ?? 'sprint-4';
 const OUT = resolve(import.meta.dirname, `../../../docs/design/design-preview/${SPRINT}`);
 const PORT = 4173, BASE = `http://127.0.0.1:${PORT}`;
 const WIDTHS = [1920, 1440, 1280, 1024, 768, 390, 360];
@@ -42,6 +42,9 @@ const ROUTES = [
   ['/admin/settings', 'super', 'admin-settings', 'minor'],
   ['/', 'admin', 'home', 'key'],
   ['/leads', 'admin', 'leads', 'minor'],
+  ['/leads/L1', 'admin', 'customer-360', 'key'],
+  ['/pipeline', 'admin', 'pipeline', 'key'],
+  ['/sources', 'admin', 'lead-sources', 'minor'],
   ['/projects', 'admin', 'projects', 'key'],
   ['/projects/p1', 'admin', 'project-detail', 'minor'],
   ['/projects/new', 'admin', 'project-new', 'minor'],
@@ -170,6 +173,81 @@ await flow('Suspending a business needs a reason and updates its status', async 
   must(await confirm.isDisabled(), 'confirm should be disabled without a reason');
   await page.getByLabel('Reason').fill('QA test suspension'); await confirm.click();
   await page.getByRole('button', { name: 'Reactivate' }).waitFor(); await ctx.close();
+});
+
+async function drag(page, from, to) {
+  const a = await page.getByTestId(from).boundingBox(); const b = await page.getByTestId(to).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height - 12); await page.mouse.down(); // grab by the next-step line: the name link and menu don't start drags
+  await page.mouse.move(a.x + a.width / 2 + 10, a.y + a.height - 8, { steps: 3 });
+  await page.mouse.move(b.x + b.width / 2, b.y + 80, { steps: 12 }); await page.waitForTimeout(100); await page.mouse.up();
+}
+await flow('Dragging a pipeline card to the next column moves the lead', async () => {
+  const { ctx, page } = await open(1440, 'light', '/pipeline', 'admin');
+  await page.getByTestId('card-L4').waitFor({ timeout: 8000 });
+  await drag(page, 'card-L4', 'column-sales_conversation');
+  await page.getByTestId('column-sales_conversation').getByTestId('card-L4').waitFor({ timeout: 4000 });
+  await page.getByText('Moved to In discussion').waitFor();
+  await page.screenshot({ path: resolve(OUT, 'flow-pipeline-drag-1440.png') }); await ctx.close();
+});
+await flow('A "Not a fit" lead dragged forward is moved back with a reason', async () => {
+  const { ctx, page } = await open(1440, 'light', '/pipeline', 'admin');
+  await page.getByTestId('card-L10').waitFor({ timeout: 8000 });
+  await drag(page, 'card-L10', 'column-sales_conversation');
+  await page.getByText(/Requalify before moving/).waitFor({ timeout: 4000 });
+  await page.getByTestId('column-qualification').getByTestId('card-L10').waitFor({ timeout: 4000 }); await ctx.close();
+});
+await flow('On a phone, a lead is moved with its menu (no dragging)', async () => {
+  const { ctx, page } = await open(390, 'light', '/pipeline', 'admin');
+  await page.getByRole('radio', { name: /Qualifying/ }).click();
+  await page.getByRole('button', { name: /Move Rohan Deshmukh/ }).click();
+  await page.getByRole('menuitem', { name: 'In discussion' }).click();
+  await page.getByText('Moved to In discussion').waitFor();
+  await page.getByRole('radio', { name: /In discussion/ }).click();
+  must(await page.getByRole('link', { name: 'Rohan Deshmukh' }).isVisible(), 'Rohan not in In discussion');
+  await page.screenshot({ path: resolve(OUT, 'flow-pipeline-mobile-390.png'), fullPage: true }); await ctx.close();
+});
+await flow('Add lead validates, warns about a duplicate number, then creates the lead', async () => {
+  const { ctx, page } = await open(390, 'light', '/leads', 'admin');
+  await page.getByRole('button', { name: 'Add lead' }).click();
+  const form = page.getByRole('form', { name: 'Add lead' });
+  await form.getByRole('button', { name: 'Add lead' }).click();
+  must(await page.getByText('Enter the customer’s name').isVisible(), 'name validation not shown');
+  await page.getByLabel('Customer name').fill('Farhan Qureshi'); await page.getByLabel('Mobile number').fill('98765 02140');
+  await page.getByLabel('Budget from (₹ L)').fill('120'); await page.getByLabel('Budget to (₹ L)').fill('90');
+  await form.getByRole('button', { name: 'Add lead' }).click();
+  must(await page.getByText('Maximum must be at least the minimum').isVisible(), 'budget refine not shown');
+  await page.getByLabel('Budget to (₹ L)').fill('140');
+  await form.getByRole('button', { name: 'Add lead' }).click();
+  await page.getByTestId('duplicate-warning').waitFor({ timeout: 4000 });
+  must(await form.getByText(/Rohan Deshmukh/).first().isVisible(), 'duplicate does not name the match');
+  await page.screenshot({ path: resolve(OUT, 'flow-add-lead-duplicate-390.png') });
+  await page.getByRole('button', { name: 'Add anyway' }).click();
+  await page.waitForURL(/\/leads\/L\d+$/); await page.getByRole('heading', { name: /Farhan Qureshi/ }).waitFor({ timeout: 8000 }); await ctx.close();
+});
+await flow('A note added on Customer 360° appears at the top of the timeline', async () => {
+  const { ctx, page } = await open(1440, 'light', '/leads/L1', 'admin');
+  await page.getByRole('button', { name: 'Add note' }).click();
+  must(await page.getByText('Write a note first').isVisible(), 'empty note not refused');
+  await page.getByLabel('Add a note').fill('QA: prefers Tower A, 15th floor');
+  await page.getByRole('button', { name: 'Add note' }).click();
+  await page.getByTestId('timeline').locator('li').first().getByText('QA: prefers Tower A').waitFor({ timeout: 4000 }); await ctx.close();
+});
+await flow('Selecting leads shows the bulk bar and assigns them', async () => {
+  const { ctx, page } = await open(1440, 'light', '/leads', 'admin');
+  const boxes = page.getByRole('checkbox', { name: 'Select row' });
+  await boxes.nth(0).click(); await boxes.nth(1).click();
+  await page.getByTestId('bulk-bar').waitFor();
+  await page.getByLabel('Assign to').selectOption({ label: 'Neha Gupta' });
+  await page.screenshot({ path: resolve(OUT, 'flow-bulk-assign-1440.png') });
+  await page.getByRole('button', { name: 'Assign', exact: true }).click();
+  await page.getByText('2 leads assigned').waitFor();
+  must(!(await page.getByTestId('bulk-bar').isVisible()), 'selection not cleared'); await ctx.close();
+});
+await flow('Connect-a-source dialog shows only a placeholder address', async () => {
+  const { ctx, page } = await open(390, 'light', '/sources', 'admin');
+  await page.getByRole('button', { name: 'Connect a source' }).click();
+  must((await page.getByTestId('webhook-url').innerText()).includes('example.com'), 'webhook is not a placeholder');
+  await page.screenshot({ path: resolve(OUT, 'flow-connect-source-390.png') }); await ctx.close();
 });
 
 // 5. axe

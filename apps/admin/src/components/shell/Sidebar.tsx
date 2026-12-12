@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { Tooltip } from '@/components/ui/controls';
-import { SECONDARY_NAV, type NavItem } from './nav';
+import type { NavItem } from './nav';
 import { useWorkspace } from './useWorkspace';
 
 function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavigate?: () => void }) {
@@ -29,7 +29,7 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
 
 /** One sidebar, two densities: full (248 px, labels) and rail (72 px, icons + tooltips). */
 export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolean; onNavigate?: () => void; className?: string }) {
-  const { mode, business, nav } = useWorkspace();
+  const { mode, business, nav, secondary } = useWorkspace();
   const title = mode === 'platform' ? 'FMS Platform' : business?.name ?? 'Workspace';
   const subtitle = mode === 'platform' ? 'Super Admin' : 'Funnel workspace';
   return (
@@ -47,7 +47,7 @@ export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolea
         <ul className="flex flex-col gap-0.5">{nav.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
       </nav>
       <div className="border-t border-subtle px-3 py-3">
-        <ul className="flex flex-col gap-0.5">{SECONDARY_NAV.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
+        <ul className="flex flex-col gap-0.5">{secondary.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
         {!rail && <p className="px-3 pt-3 text-xs text-fg-muted">Demo data · integrations simulated</p>}
       </div>
     </div>

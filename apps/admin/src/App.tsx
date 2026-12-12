@@ -17,6 +17,9 @@ const VerifyPage = lazy(() => import('@/pages/auth/VerifyPage').then((m) => ({ d
 const ForgotPasswordPage = page(() => import('@/pages/auth/PasswordPages'), 'ForgotPasswordPage');
 const ResetPasswordPage = page(() => import('@/pages/auth/PasswordPages'), 'ResetPasswordPage');
 const LeadsPage = page(() => import('@/pages/Leads'), 'LeadsPage');
+const Customer360Page = page(() => import('@/pages/leads/Customer360Page'), 'Customer360Page');
+const PipelinePage = page(() => import('@/pages/PipelinePage'), 'PipelinePage');
+const LeadSourcesPage = page(() => import('@/pages/LeadSourcesPage'), 'LeadSourcesPage');
 const DesignSystemPage = page(() => import('@/pages/DesignSystem'), 'DesignSystemPage');
 const AdminOverview = page(() => import('@/pages/admin/AdminOverview'), 'AdminOverview');
 const BusinessesPage = page(() => import('@/pages/admin/BusinessesPage'), 'BusinessesPage');
@@ -60,10 +63,12 @@ export function App() {
 
               <Route index element={<RequireBusiness><HomePage /></RequireBusiness>} />
               <Route path="leads" element={<Biz><LeadsPage /></Biz>} />
+              <Route path="leads/:id" element={<Biz><Customer360Page /></Biz>} />
+              <Route path="sources" element={<Biz><LeadSourcesPage /></Biz>} />
               <Route path="projects" element={<Biz><ProjectsPage /></Biz>} />
               <Route path="projects/new" element={<Biz><ProjectWizardPage /></Biz>} />
               <Route path="projects/:id" element={<Biz><ProjectDetailPage /></Biz>} />
-              <Route path="pipeline" element={<PlaceholderPage title="Live funnel workspace" sprint="Sprint 4" />} />
+              <Route path="pipeline" element={<Biz><PipelinePage /></Biz>} />
               <Route path="inbox" element={<PlaceholderPage title="Unified inbox" sprint="Sprint 5" />} />
               <Route path="ai-calling" element={<PlaceholderPage title="AI calling" sprint="Sprint 5" />} />
               <Route path="site-visits" element={<PlaceholderPage title="Site visits" sprint="Sprint 6" />} />

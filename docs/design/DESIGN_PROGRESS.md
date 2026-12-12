@@ -45,5 +45,14 @@
 - [x] Live preview published (private link, demo data)
 - [ ] Client review ← next step
 
-## Next: Sprint 4 — Customer 360° and live funnel workspace
-Lead detail (Customer 360°), pipeline board, add/edit lead, assignment, and lead source setup.
+## Sprint 4 — Customer 360° and live funnel workspace · complete, awaiting review
+- [x] Customer 360° (`/leads/:id`): header actions (simulated call and WhatsApp, edit, move stage), stage stepper, activity timeline with filters and notes, lead score explanation, requirements with Heard/Confirmed certainty, tasks, details and owner
+- [x] Pipeline (`/pipeline`): drag-and-drop board (dnd-kit) with optimistic moves and rollback, "Move to…" menu on every card, owner/project/search filters, phone stage list
+- [x] Add / edit lead sheet (react-hook-form + zod), duplicate-number warning, budget validation, opened from Home, Leads and Pipeline
+- [x] Leads: bulk assignment bar, selection on phone cards, "Open full profile" link
+- [x] Lead sources (`/sources`): volume, quality and cost per source, simulated "Connect a source" flow
+- [x] QA: 32/32 unit tests; Playwright 20 routes × 7 widths, 0 overflow, 5/5 shell, 13/13 end-to-end flows, 80/80 axe runs clean, 0 console errors
+- [ ] Client review ← next step
+
+## Next: Sprint 5 — AI calling, automation and unified inbox
+AI calling dashboard and agent configuration, sales automation studio, unified inbox (all simulated).

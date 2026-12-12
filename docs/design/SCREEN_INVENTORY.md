@@ -19,9 +19,10 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Business management (list, create, detail, suspend) | A | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Platform administration (users & roles, integrations, audit log, settings) | A | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Projects gallery/table, project workspace, create wizard | B | 3 | Responsive verified · Accessibility reviewed (automated) |
-| Customer 360° | B | 4 | Not started |
-| Live funnel workspace | B | 4 | Not started |
-| Lead sources & integrations | B | 4/7 | Not started |
+| Customer 360° (profile, timeline, notes, tasks, requirements, owner) | B | 4 | Responsive verified · Accessibility reviewed (automated) |
+| Live funnel workspace (drag-and-drop board, phone stage list) | B | 4 | Responsive verified · Accessibility reviewed (automated) |
+| Add / edit lead, duplicate check, bulk assignment | B | 4 | Responsive verified · Accessibility reviewed (automated) |
+| Lead sources (stats + simulated connect flow) | B | 4/7 | Responsive verified · Accessibility reviewed (automated) · simulated |
 | AI calling dashboard, agent configuration | B | 5 | Not started |
 | Sales automation studio | B | 5 | Not started |
 | Unified inbox | B | 5 | Not started |

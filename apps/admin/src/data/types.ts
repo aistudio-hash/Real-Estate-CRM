@@ -35,6 +35,9 @@ export interface Lead {
   automation: AutomationStatus; communication: CommunicationStatus;
   ownerId: ID | null; score: number; requirements: Requirements;
   lastActivity: string; nextStep: string; nextStepOverdue?: boolean; createdAt: string;
+  email?: string;
+  /** How sure we are of each captured requirement; a present value without an entry counts as confirmed. */
+  requirementsState?: Partial<Record<keyof Requirements, 'provisional' | 'confirmed'>>;
 }
 
 export interface AttentionItem { id: ID; leadId: ID; urgency: 'overdue' | 'today' | 'new'; reason: string; action: string; due?: string; }
@@ -88,4 +91,17 @@ export interface UnitType { id: ID; configuration: string; carpetSqft: number; p
 export interface ProjectDetail extends Project {
   status: ProjectStatus; reraId: string; developerNote: string; amenities: string[];
   towers: Tower[]; unitTypes: UnitType[]; leads: number; siteVisits: number; bookings: number; hue: number;
+}
+
+/* ---------- Sprint 4: Customer 360°, pipeline, sources ---------- */
+export type TimelineKind = 'created' | 'stage' | 'ai_call' | 'call' | 'whatsapp' | 'note' | 'assignment' | 'site_visit' | 'edit';
+export interface TimelineEvent {
+  id: ID; leadId: ID; at: string; kind: TimelineKind; actor: string; title: string; body?: string;
+  meta?: { from?: FunnelStage; to?: FunnelStage; durationSec?: number; language?: Language; outcome?: string; simulated?: boolean; extracted?: string[] };
+}
+export interface LeadTask { id: ID; leadId: ID; title: string; due: string; done: boolean; ownerId: ID | null }
+export type SourceChannel = 'Portal' | 'Ads' | 'Website' | 'Offline' | 'Referral';
+export interface LeadSourceStat {
+  id: ID; name: LeadSource; channel: SourceChannel; status: 'simulated' | 'manual';
+  leads30d: number; qualifiedPct: number; costPerLead?: number; lastLead: string;
 }

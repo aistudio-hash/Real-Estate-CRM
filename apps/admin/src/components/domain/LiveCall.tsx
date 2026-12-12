@@ -26,13 +26,13 @@ export function ConversationBubble({ speaker, role, text, translation, time }: {
   );
 }
 
-export function ExtractionField({ label, value, state }: { label: string; value?: string; state: 'pending' | 'provisional' | 'confirmed' }) {
+export function ExtractionField({ label, value, state, emptyText = 'Listening…' }: { label: string; value?: string; state: 'pending' | 'provisional' | 'confirmed'; emptyText?: string }) {
   return (
     <div className={cn('flex items-start justify-between gap-3 rounded-md border px-3 py-2.5',
       state === 'confirmed' ? 'border-default bg-surface' : state === 'provisional' ? 'border-ai-border border-dashed bg-ai-subtle/50' : 'border-dashed border-default')}>
       <div className="min-w-0">
         <p className="text-xs text-fg-muted">{label}</p>
-        <p className={cn('truncate text-sm font-semibold', value ? 'text-fg' : 'text-fg-muted')}>{value ?? 'Listening…'}</p>
+        <p className={cn('truncate text-sm font-semibold', value ? 'text-fg' : 'text-fg-muted')}>{value ?? emptyText}</p>
       </div>
       <span className={cn('mt-0.5 inline-flex shrink-0 items-center gap-1 text-xs font-semibold', state === 'confirmed' ? 'text-success' : state === 'provisional' ? 'text-ai' : 'text-fg-muted')}>
         {state === 'confirmed' ? <CircleCheck className="size-3.5" aria-hidden /> : <CircleDashed className="size-3.5" aria-hidden />}
