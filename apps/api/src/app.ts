@@ -9,6 +9,7 @@ import { ApiError } from './http/errors';
 import { accessLog, ipRateLimit } from './http/middleware';
 import { authenticate, type Caller } from './auth/authenticate';
 import { registerRoutes } from './routes';
+import { captureController } from './capture/controller';
 
 export type AppEnv = { Bindings: Env; Variables: { requestId: string; caller: Caller } };
 
@@ -27,6 +28,9 @@ export function createApp() {
   app.use('*', ipRateLimit());
 
   app.get('/api/v1/health', (c) => ok(c, { status: 'ok', version: '0.1.0' }));
+
+  // Lead capture is called by portals and ads, not people: no session, its own secret, a tighter limit. Before authenticate.
+  app.post('/api/v1/capture/:id', ipRateLimit(120), captureController.capture);
 
   app.use('/api/v1/*', authenticate);
   registerRoutes(app);
