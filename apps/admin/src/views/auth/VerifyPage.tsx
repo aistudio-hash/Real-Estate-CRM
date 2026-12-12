@@ -15,7 +15,7 @@ import { AuthLayout } from './AuthLayout';
 
 /** Step 2 of sign-in: authenticator code, or a one-time recovery code (mode="recovery"). */
 export function VerifyPage({ mode = 'code' }: { mode?: 'code' | 'recovery' }) {
-  const { challenge, signIn } = useSession();
+  const { challenge, session, signIn } = useSession();
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from;
   const [cooldown, setCooldown] = useState(30);
@@ -27,7 +27,8 @@ export function VerifyPage({ mode = 'code' }: { mode?: 'code' | 'recovery' }) {
     onSuccess: (session) => { signIn(session); navigate(from ?? homeFor(session.role), { replace: true }); },
     onError: (e) => { if (e instanceof RepositoryError && e.field === 'code') setError('code', { message: e.message }); },
   });
-  if (!challenge) return <Navigate to="/login" replace />;
+  // Once signed in, the success handler is already taking the person on; don't race it back to /login.
+  if (!challenge) return session ? null : <Navigate to="/login" replace />;
   const fieldError = errors.code?.message;
   const bannerError = m.error && !(m.error instanceof RepositoryError && m.error.field) ? m.error.message : null;
 

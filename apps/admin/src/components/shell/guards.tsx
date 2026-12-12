@@ -5,9 +5,9 @@ import type { Role } from '@/data/types';
 
 /** Redirects to /login (remembering where the user was going) when there is no session. */
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const session = useSession((s) => s.session);
+  const { session, signedOut } = useSession();
   const location = useLocation();
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (!session) return <Navigate to="/login" replace state={signedOut ? undefined : { from: location.pathname + location.search }} />;
   return <>{children}</>;
 }
 

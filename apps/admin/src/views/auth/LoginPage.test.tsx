@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { memoryRouter, Routes } from '@/test/router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '@/data/queries';
+import { useSession } from '@/store/session';
 import { LoginPage } from './LoginPage';
 import { VerifyPage } from './VerifyPage';
 
@@ -40,5 +41,20 @@ describe('Sign-in flow', () => {
     await userEvent.type(code, '246810');
     await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
     expect(await screen.findByText('Platform overview reached')).toBeInTheDocument();
+  });
+});
+
+describe('Returning to where the person was going', () => {
+  it('lands on the ?next= page after signing in', async () => {
+    useSession.setState({ session: null, challenge: null });
+    memoryRouter.reset('/login?next=/projects');
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <Routes routes={{ '/login': <LoginPage />, '/projects': <p>Projects reached</p>, '/': <p>Home reached</p> }} />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /Sales executive/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Projects reached')).toBeInTheDocument();
   });
 });

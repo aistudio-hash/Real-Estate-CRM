@@ -146,7 +146,7 @@ await flow('Super Admin signs in with MFA and lands on the platform overview', a
 });
 await flow('Signed-out visitor is sent to login, then back to where they were going', async () => {
   const { ctx, page } = await open(1440, 'light', '/projects');
-  must(page.url().endsWith('/login'), 'not redirected to login');
+  must(new URL(page.url()).pathname === '/login', 'not redirected to login');
   await page.getByLabel('Work email').fill('siddharth@sahyadri.demo'); await page.getByLabel('Password', { exact: true }).fill('demo1234');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL('**/projects'); await ctx.close();

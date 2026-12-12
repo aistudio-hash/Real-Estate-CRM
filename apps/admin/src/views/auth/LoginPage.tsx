@@ -33,7 +33,7 @@ export function LoginPage() {
       else { signIn(r.session); navigate(from ?? homeFor(r.session.role), { replace: true }); }
     },
   });
-  if (session) return <Navigate to={homeFor(session.role)} replace />;
+  if (session) return <Navigate to={from ?? homeFor(session.role)} replace />;
 
   return (
     <AuthLayout title="Sign in" subtitle="Welcome back. Sign in to your workspace."
