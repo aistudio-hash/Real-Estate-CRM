@@ -86,7 +86,7 @@ function NextStep({ lead }: { lead: Lead }) {
         <div className="border-t border-subtle pt-4">
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-xs font-semibold text-fg-muted">Lead score <SimulatedBadge label="AI · simulated" /></p>
-            <p className="tabular text-2xl font-bold text-fg">{lead.score}<span className="text-sm font-medium text-fg-muted">/100</span></p>
+            <p className="tabular text-2xl font-semibold text-fg">{lead.score}<span className="text-sm font-medium text-fg-muted">/100</span></p>
           </div>
           <ul className="mt-2 space-y-1 text-sm" aria-label="What drives the score">
             {factors.map((f) => (

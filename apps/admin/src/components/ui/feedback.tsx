@@ -9,7 +9,7 @@ import { Button } from './button';
 export function Avatar({ name, size = 'md', tone = 'neutral', className }: { name: string; size?: 'sm' | 'md' | 'lg'; tone?: 'neutral' | 'ai' | 'accent'; className?: string }) {
   const s = { sm: 'size-7 text-[11px]', md: 'size-9 text-xs', lg: 'size-11 text-sm' }[size];
   const t = { neutral: 'bg-sunken text-fg-secondary', ai: 'bg-ai-subtle text-ai', accent: 'bg-accent-subtle text-accent-subtle-fg' }[tone];
-  return <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-full font-semibold', s, t, className)}>{initials(name)}</span>;
+  return <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-full font-medium', s, t, className)}>{initials(name)}</span>;
 }
 
 export const Skeleton = ({ className }: { className?: string }) => (
@@ -19,8 +19,8 @@ export const Skeleton = ({ className }: { className?: string }) => (
 export function EmptyState({ icon, title, body, action, className }: { icon?: ReactNode; title: string; body?: string; action?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-col items-center px-6 py-10 text-center', className)}>
-      {icon && <div className="mb-3 grid size-11 place-items-center rounded-full bg-sunken text-fg-muted [&_svg]:size-5">{icon}</div>}
-      <p className="text-md font-semibold text-fg">{title}</p>
+      {icon && <div className="mb-3 grid size-11 place-items-center rounded-lg bg-sunken text-fg-muted [&_svg]:size-5">{icon}</div>}
+      <p className="text-md font-medium text-fg">{title}</p>
       {body && <p className="mt-1 max-w-sm text-sm text-fg-muted">{body}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>

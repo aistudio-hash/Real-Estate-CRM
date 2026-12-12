@@ -65,7 +65,7 @@ export function LeadsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-xl font-bold text-fg">Leads</h2><p className="text-sm text-fg-muted">2,480 in total · showing a sample of {counts.all} <SimulatedBadge label="Demo data" /></p></div>
+        <div><h2 className="text-xl font-semibold text-fg">Leads</h2><p className="text-sm text-fg-muted">2,480 in total · showing a sample of {counts.all} <SimulatedBadge label="Demo data" /></p></div>
         <Button onClick={openCreate}><Plus />Add lead</Button>
       </div>
       <Card>

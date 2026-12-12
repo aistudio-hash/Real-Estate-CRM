@@ -95,14 +95,14 @@ function NewBusinessDialog({ onDone }: { onDone: (b: BusinessDetail) => void }) 
       <form id="new-business" noValidate onSubmit={submit} className="flex flex-col gap-5">
         <FormError message={bannerError} />
         <fieldset className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-          <legend className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-muted">Business</legend>
+          <legend className="mb-3 text-sm font-medium text-fg-secondary">Business</legend>
           <FormField label="Display name" error={errors.name?.message}>{(p) => <Input placeholder="e.g. Deccan Heights Realty" {...p} {...register('name')} />}</FormField>
           <FormField label="Registered legal name" error={errors.legalName?.message}>{(p) => <Input placeholder="… Pvt. Ltd." {...p} {...register('legalName')} />}</FormField>
           <FormField label="City" error={errors.city?.message}>{(p) => <Input placeholder="e.g. Pune" {...p} {...register('city')} />}</FormField>
           <FormField label="Plan" error={errors.plan?.message}>{(p) => <Select {...p} {...register('plan')}><option>Standard</option><option>Growth</option><option>Enterprise</option></Select>}</FormField>
         </fieldset>
         <fieldset className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-          <legend className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-muted">Owner (Business admin)</legend>
+          <legend className="mb-3 text-sm font-medium text-fg-secondary">Owner (Business admin)</legend>
           <FormField label="Full name" error={errors.ownerName?.message}>{(p) => <Input autoComplete="off" {...p} {...register('ownerName')} />}</FormField>
           <FormField label="Work email" error={errors.ownerEmail?.message}>{(p) => <Input type="email" autoComplete="off" {...p} {...register('ownerEmail')} />}</FormField>
           <FormField label="Mobile" error={errors.ownerPhone?.message} hint="10 digits, +91 optional">{(p) => <Input inputMode="tel" placeholder="98765 43210" {...p} {...register('ownerPhone')} />}</FormField>

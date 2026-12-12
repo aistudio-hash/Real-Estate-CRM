@@ -21,7 +21,7 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
   const name = session?.name ?? '';
 
   return (
-    <header className="sticky top-0 z-30 flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2 border-b border-default bg-surface/95 px-4 backdrop-blur max-sm:px-2 sm:gap-3">
+    <header className="sticky top-0 z-30 flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2 border-b border-default bg-surface px-4 max-sm:px-2 sm:gap-3">
       <Tooltip content={hamburgerLabel} side="bottom">
         <Button variant="ghost" size="icon" aria-label={hamburgerLabel} data-testid="hamburger"
           aria-expanded={desktop ? !sidebarCollapsed : navOpen} aria-controls={desktop ? 'app-sidebar' : 'app-nav-drawer'}
@@ -30,12 +30,12 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
         </Button>
       </Tooltip>
 
-      <h1 className="min-w-0 flex-1 truncate text-md font-semibold text-fg lg:flex-none">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate text-md font-medium text-fg lg:flex-none">{title}</h1>
 
       <button onClick={onOpenSearch}
-        className="mx-auto hidden h-10 w-full max-w-md items-center gap-2 rounded-md border border-default bg-page px-3 text-sm text-fg-muted transition-colors transition-fms hover:border-strong lg:flex">
-        <Search className="size-4" aria-hidden /><span className="flex-1 text-left">Search…</span>
-        <kbd className="rounded-sm border border-default px-1.5 text-xs">⌘K</kbd>
+        className="mx-auto hidden h-9 w-full max-w-sm items-center gap-2 rounded-md border border-default bg-page px-3 text-sm text-fg-muted transition-colors transition-fms hover:border-strong lg:flex">
+        <Search className="size-4" aria-hidden /><span className="flex-1 text-left">Search</span>
+        <kbd className="rounded-sm border border-default border-b-2 bg-surface px-1.5 font-mono text-[11px]">⌘K</kbd>
       </button>
       <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Search" onClick={onOpenSearch}><Search className="!size-5" /></Button>
 
@@ -78,9 +78,9 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-60">
           <div className="px-2.5 py-2">
-            <p className="truncate text-sm font-semibold text-fg">{name}</p>
+            <p className="truncate text-sm font-medium text-fg">{name}</p>
             <p className="truncate text-xs text-fg-muted">{session?.email}</p>
-            <p className="mt-1 text-xs font-semibold text-accent-subtle-fg">{session ? ROLE_LABEL[session.role] : ''} · simulated session</p>
+            <p className="mt-1 text-xs text-fg-muted">{session ? ROLE_LABEL[session.role] : ''} · simulated session</p>
           </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => { signOut(); navigate('/login', { replace: true }); }}><LogOut />Sign out</DropdownMenuItem>

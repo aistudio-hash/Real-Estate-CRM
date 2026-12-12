@@ -18,8 +18,8 @@ export function PageHeader({ title, description, actions, crumbs }: {
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-xl font-bold tracking-tight text-fg">{title}</h2>
-          {description && <div className="mt-0.5 text-sm text-fg-secondary">{description}</div>}
+          <h2 className="text-xl font-semibold tracking-tight text-fg">{title}</h2>
+          {description && <div className="mt-0.5 text-sm text-fg-muted">{description}</div>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>

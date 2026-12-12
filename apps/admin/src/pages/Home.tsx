@@ -35,8 +35,7 @@ export function HomePage() {
     <div className="flex flex-col gap-6 max-sm:gap-4">
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-fg-muted">Thursday, 11 December</p>
-          <h2 className="text-2xl font-bold tracking-tight text-fg max-sm:text-xl">Good morning, Kavya</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-fg max-sm:text-xl">Thursday, 11 December</h2>
           <p className="mt-1 text-sm text-fg-secondary">{open > 0 ? `${open} things need you today. Everything else is on track.` : 'You’re all caught up.'}</p>
         </div>
         <div className="flex gap-2">
@@ -60,7 +59,7 @@ export function HomePage() {
           <CardBody className="pt-3">
             {s ? <Pipeline counts={s.stageCounts} selected={stage} onSelect={setStage} /> : <Skeleton className="h-64" />}
             <div className="mt-4 rounded-md border border-subtle bg-page">
-              <p className="border-b border-subtle px-4 py-2.5 text-xs font-semibold text-fg-muted">{stageLabel} · sample of {stageLeads.length} from demo data</p>
+              <p className="border-b border-subtle px-4 py-2.5 text-xs text-fg-muted">{stageLabel} · sample of {stageLeads.length} from demo data</p>
               {stageLeads.length === 0 ? <EmptyState title={`No sample leads in ${stageLabel}`} className="py-6" /> : (
                 <ul className="divide-y divide-subtle">
                   {stageLeads.map((l) => (
@@ -68,7 +67,7 @@ export function HomePage() {
                       <Link to={`/leads/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-hover">
                         <Avatar name={l.customerName} size="sm" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-fg">{l.customerName}</span>
+                          <span className="block truncate text-sm font-medium text-fg">{l.customerName}</span>
                           <span className="block truncate text-xs text-fg-muted">{l.requirements.propertyType} · {formatINRRange(l.requirements.budgetMin, l.requirements.budgetMax)}</span>
                         </span>
                         <span className="text-right text-xs max-sm:hidden"><span className={cn('block font-medium', l.nextStepOverdue ? 'text-error' : 'text-fg-secondary')}>{l.nextStep}</span></span>
@@ -87,12 +86,12 @@ export function HomePage() {
           <CardHeader title="Needs your attention" description={ready ? `${open} open` : 'Loading…'} />
           <CardBody className="pt-3">
             {!ready ? <Skeleton className="h-64" /> : (
-              <ul className="flex flex-col gap-2">
+              <ul className="-my-3 flex flex-col divide-y divide-subtle">
                 {attention.map((a) => {
                   const l = allLeads.find((x) => x.id === a.leadId)!;
                   const isDone = done.has(a.id);
                   return (
-                    <li key={a.id} className={cn('flex items-center gap-3 rounded-md border border-subtle p-3 transition-opacity transition-fms', isDone && 'opacity-55')}>
+                    <li key={a.id} className={cn('flex items-center gap-3 py-3 transition-opacity transition-fms', isDone && 'opacity-55')}>
                       <button aria-pressed={isDone} aria-label={isDone ? `Mark ${l.customerName} as not done` : `Mark ${l.customerName} as done`}
                         onClick={() => setDone((d) => { const n = new Set(d); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); return n; })}
                         className={cn('grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors transition-fms after:absolute after:-inset-2.5 relative',
@@ -100,7 +99,7 @@ export function HomePage() {
                         {isDone && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
                       </button>
                       <div className="min-w-0 flex-1">
-                        <p className={cn('truncate text-sm font-semibold text-fg', isDone && 'line-through')}>{l.customerName}</p>
+                        <p className={cn('truncate text-sm font-medium text-fg', isDone && 'line-through')}>{l.customerName}</p>
                         <p className="truncate text-xs text-fg-muted">{a.reason}</p>
                       </div>
                       {a.urgency === 'overdue' ? <Badge tone="error">Overdue</Badge> : a.urgency === 'new' ? <Badge tone="info">New</Badge> : <Badge tone="neutral">{a.due ?? 'Today'}</Badge>}
