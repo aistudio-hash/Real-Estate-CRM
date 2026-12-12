@@ -53,7 +53,7 @@ function Report({ r }: { r: ReportData }) {
     <>
       <section className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3" aria-label="Headline numbers">
         <MetricCard label="Leads" value={formatCount(r.funnel.acquisition)} hint={label} />
-        <MetricCard label="Bookings" value={formatCount(r.funnel.booking)} hint={`${(share(r.funnel.booking, r.funnel.acquisition) * 100).toFixed(2)}% of leads`} />
+        <MetricCard label="Bookings" value={formatCount(r.funnel.booking)} hint={`${(share(r.funnel.booking, r.funnel.acquisition) * 100).toFixed(2)}% of ${real ? 'leads added in this period' : 'leads'}`} />
         <MetricCard label="Booking value" value={r.bookingValue === null ? '—' : formatINR(r.bookingValue)} hint={r.bookingValue === null ? 'Needs booking prices' : undefined} />
         <MetricCard label="Ad spend per booking" value={paidBookings ? formatINR(Math.round(spend / paidBookings)) : '—'} hint={real && !spend ? 'Needs ad spend from the ad accounts' : 'paid sources only'} />
       </section>
@@ -91,7 +91,7 @@ function Report({ r }: { r: ReportData }) {
       </Card>
 
       <Card>
-        <CardHeader title="Team" description={real ? 'First reply appears once messages are recorded' : 'First reply = median minutes from a new lead to its first human reply'} />
+        <CardHeader title="Team" description={real ? 'Leads added in this period, their visits and bookings · first reply appears once messages are recorded' : 'First reply = median minutes from a new lead to its first human reply'} />
         <CardBody className="overflow-x-auto pt-3" tabIndex={0} role="region" aria-label="Team table, scrolls horizontally">
           <Table caption="Team performance" head={['Person', 'Leads', 'Site visits', 'Bookings', 'Visit → booking', 'First reply']}
             rows={r.team.map((t) => [t.name, formatCount(t.leads), formatCount(t.visits), formatCount(t.bookings), t.visits ? `${Math.round(share(t.bookings, t.visits) * 100)}%` : '—', t.firstReplyMins === null ? '—' : `${t.firstReplyMins} min`])} />
