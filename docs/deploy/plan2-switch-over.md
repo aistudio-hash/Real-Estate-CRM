@@ -48,7 +48,8 @@ stays and is safe with the old screens for executives and managers (admins need 
 
 ## Plan 3 (after plan 2 is live)
 
-Apply `supabase/migrations/20261212000500_platform.sql` the same way. It adds business details (legal name, plan, owner,
+Apply `supabase/migrations/20261212000500_platform.sql` the same way, **before** deploying the plan 3 screens and API (the API reads
+the new fields at every request). It adds business details (legal name, plan, owner,
 languages, suspension reason), the Super Admin lists, and acting on behalf. Existing businesses get plan "Standard" and the
 languages English and Hindi; edit them from the Businesses page afterwards. Nothing else needs changing in Vercel or Supabase.
 

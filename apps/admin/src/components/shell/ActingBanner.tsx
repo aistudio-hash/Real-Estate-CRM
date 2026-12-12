@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Eye, ShieldAlert } from 'lucide-react';
 import { env } from '@/lib/env';
 import { createApiClient } from '@/data/api/client';
@@ -11,10 +12,18 @@ import { FormField } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/feedback';
 
-export const acting = createActing(createApiClient(env.apiUrl));
-/** Leaving or switching a business ends acting on the server too, not just on screen. */
-export function stopActingIfAny() {
-  if (env.data === 'api' && useSession.getState().actingUntil) void acting.stop().catch(() => {});
+const api = createApiClient(env.apiUrl, undefined, { quietAuth: true });
+export const acting = createActing(api);
+type Me = { businessId: string | null; actingUntil: string | null };
+
+/**
+ * Leaving or switching a business ends acting on the server first; false (with a message) if the server didn't confirm,
+ * so the screen never names one business while the server acts for another.
+ */
+export async function stopActingIfAny(): Promise<boolean> {
+  if (env.data !== 'api' || !useSession.getState().actingUntil) return true;
+  try { await acting.stop(); useSession.getState().setActing(null); return true; }
+  catch (e) { toast({ tone: 'error', title: 'Couldn’t stop acting', body: (e as Error).message }); return false; }
 }
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false });
 
@@ -24,25 +33,44 @@ const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { time
  */
 export function ActingBanner() {
   const { session, activeBusinessId, actingUntil, setActing } = useSession();
-  const business = useBusinesses().data?.find((b) => b.id === activeBusinessId);
+  const superAdmin = env.data === 'api' && session?.role === 'super_admin';
+  // The server is the truth about acting (another tab, an expired hour, a reload): keep the screen in step with it.
+  const me = useQuery({ queryKey: ['me', 'acting'], queryFn: () => api<Me>('/me'), enabled: superAdmin, refetchInterval: 60_000 });
+  const serverUntil = me.data?.actingUntil ?? null;
+  const serverBusiness = serverUntil ? me.data?.businessId ?? null : null;
+  useEffect(() => {
+    if (!me.data) return;
+    const mine = serverBusiness && serverBusiness === activeBusinessId ? serverUntil : null;
+    if (mine !== actingUntil) setActing(mine);
+  }, [me.data, serverBusiness, serverUntil, activeBusinessId, actingUntil, setActing]);
+  const businesses = useBusinesses(); // refused while acting (platform lists wait), so the name may fall back to "this business"
+  const business = businesses.data?.find((b) => b.id === activeBusinessId);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  if (env.data !== 'api' || session?.role !== 'super_admin' || !activeBusinessId) return null;
+  if (!superAdmin) return null;
+  // Acting for a business other than the one on screen (or while on the platform pages): the only safe step is to stop.
+  if (serverBusiness && serverBusiness !== activeBusinessId) return (
+    <div role="status" data-testid="acting-banner" className="border-b border-warning-border bg-warning-subtle">
+      <div className="mx-auto flex max-w-[var(--fms-content-max)] flex-wrap items-center gap-3 px-6 py-2 text-sm max-lg:px-5 max-sm:px-3">
+        <ShieldAlert className="size-4 shrink-0 text-warning" aria-hidden />
+        <p className="min-w-0 flex-1 text-fg-secondary">You’re still acting on behalf of another business. Stop acting to continue here.</p>
+        <Button size="sm" variant="secondary" onClick={async () => { await acting.stop().catch(() => {}); setActing(null); await me.refetch(); }}>Stop acting</Button>
+      </div>
+    </div>
+  );
+  if (!activeBusinessId) return null;
   const name = business?.name ?? 'this business';
   const isActing = !!actingUntil && new Date(actingUntil) > new Date();
 
   const start = async () => {
     setBusy(true); setError(undefined);
-    try { setActing((await acting.start(activeBusinessId, reason)).until); setOpen(false); setReason(''); }
+    try { setActing((await acting.start(activeBusinessId, reason)).until); setOpen(false); setReason(''); void me.refetch(); }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   };
-  const stop = async () => {
-    await acting.stop().catch((e: Error) => toast({ tone: 'error', title: 'Couldn’t stop acting', body: e.message }));
-    setActing(null);
-  };
+  const stop = async () => { if (await stopActingIfAny()) void me.refetch(); };
 
   return (
     <div role="status" data-testid="acting-banner" className={isActing ? 'border-b border-warning-border bg-warning-subtle' : 'border-b border-subtle bg-sunken'}>

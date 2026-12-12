@@ -2,7 +2,7 @@
 -- behalf, under their own name, for a limited time.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(28);
 
 create function pg_temp.act_as(uid uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text, true) $$;
@@ -55,6 +55,19 @@ select is((select actor_id from public.audit_events where target = 'Added for th
 select throws_ok($$insert into public.leads (business_id, project_id, customer_name, phone_e164, source)
   values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2', 'Wrong business', '+919833300003', 'Walk-in')$$,
   '42501', null, 'but only inside the business being acted for');
+select throws_ok($$select public.claim_lead((select id from public.leads where customer_name = 'Added for them'))$$, '42501', null,
+  'an acting Super Admin cannot take leads as their own');
+select is((select owner_id from public.add_lead_task((select id from public.leads where customer_name = 'Added for them'), 'Call back', current_date)), null::uuid,
+  'and tasks they add are left unassigned, not given to them');
+select throws_ok('select * from public.platform_businesses()', '42501', null, 'platform lists wait until acting stops');
+reset role;
+update public.businesses set status = 'suspended' where id = '00000000-0000-0000-0000-0000000000a1';
+set local role authenticated;
+select results_eq('select role, business_id, acting_business_id from public.api_session()', $$values ('super_admin', null::uuid, null::uuid)$$,
+  'if the business is suspended meanwhile, the Super Admin is simply back on the platform, not locked out');
+reset role;
+update public.businesses set status = 'active' where id = '00000000-0000-0000-0000-0000000000a1';
+set local role authenticated;
 select lives_ok('select public.stop_acting()', 'acting stops');
 
 select * from finish();

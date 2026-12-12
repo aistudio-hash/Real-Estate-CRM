@@ -4,7 +4,7 @@
 -- Acting works through the two helpers every policy already uses: while acting, private.my_business_id() is that business
 -- and private.my_role() is 'business_admin'. No policy is loosened; outside acting nothing changes.
 --
--- Rollback: drop function public.start_acting(uuid, text), public.stop_acting(), public.create_business(text, text, text, text,
+-- Rollback: restore public.claim_lead and public.add_lead_task from 20261212000300; drop function public.start_acting(uuid, text), public.stop_acting(), public.create_business(text, text, text, text,
 -- text, text, text[]), public.set_business_status(uuid, text, text), public.platform_businesses(), public.platform_users(uuid);
 -- drop table public.acting_sessions; restore private.my_role() and private.my_business_id() from 20261212000100; restore
 -- public.api_session() from 20261212000400; alter table public.businesses drop the added columns.
@@ -50,8 +50,9 @@ grant execute on function private.real_role(), private.acting_business() to auth
 -- A Super Admin who is not acting, with a verified session.
 create function private.require_platform() returns void language plpgsql stable security definer set search_path = '' as $$
 begin
-  if not (select private.is_active()) or (select private.real_role()) is distinct from 'super_admin' then
-    raise exception 'Only the Super Admin can do this' using errcode = '42501';
+  if not (select private.is_active()) or (select private.real_role()) is distinct from 'super_admin'
+     or (select private.acting_business()) is not null then
+    raise exception 'Only the Super Admin can do this, and not while acting for a business' using errcode = '42501';
   end if;
 end $$;
 revoke all on function private.require_platform() from public;
@@ -139,6 +140,7 @@ begin
   return a;
 end $$;
 
+-- Not gated by is_active() on purpose: it only removes the caller's own row, and sign-out calls it in any state.
 create function public.stop_acting() returns void language plpgsql volatile security definer set search_path = '' as $$
 declare a public.acting_sessions;
 begin
@@ -153,6 +155,35 @@ revoke execute on function public.create_business(text, text, text, text, text, 
   public.platform_businesses(), public.platform_users(uuid), public.start_acting(uuid, text), public.stop_acting() from public, anon;
 grant execute on function public.create_business(text, text, text, text, text, text, text[]), public.set_business_status(uuid, text, text),
   public.platform_businesses(), public.platform_users(uuid), public.start_acting(uuid, text), public.stop_acting() to authenticated;
+
+-- Acting gives a Super Admin a business admin's powers, never a place in the team: they cannot own leads or tasks.
+create or replace function public.claim_lead(p_lead uuid) returns uuid language plpgsql security definer set search_path = '' as $$
+declare claimed uuid;
+begin
+  if not (select private.is_active()) or (select private.my_role()) not in ('business_admin', 'sales_manager', 'sales_executive')
+     or (select private.real_role()) = 'super_admin' then
+    raise exception 'Not allowed' using errcode = '42501';
+  end if;
+  update public.leads set owner_id = auth.uid()
+  where id = p_lead and owner_id is null and business_id = (select private.my_business_id())
+  returning id into claimed;
+  if claimed is null then
+    if exists (select 1 from public.leads where id = p_lead and business_id = (select private.my_business_id())) then
+      raise exception 'This lead was just taken by someone else' using hint = 'ALREADY_TAKEN';
+    end if;
+    raise exception 'Lead not found' using hint = 'NOT_FOUND';
+  end if;
+  return claimed;
+end $$;
+
+create or replace function public.add_lead_task(p_lead uuid, p_title text, p_due date) returns public.lead_tasks language plpgsql security definer set search_path = '' as $$
+declare l public.leads := private.visible_lead(p_lead); t public.lead_tasks;
+begin
+  insert into public.lead_tasks (business_id, lead_id, title, due, owner_id)
+  values (l.business_id, l.id, p_title, p_due, case when (select private.real_role()) = 'super_admin' then null else auth.uid() end)
+  returning * into t;
+  return t;
+end $$;
 
 -- The direct insert path stays closed to everyone but the functions above.
 drop policy businesses_insert on public.businesses;
@@ -175,8 +206,9 @@ language sql stable security definer set search_path = '' as $$
          p.role, a.business_id, a.expires_at
   from public.profiles p
   left join public.businesses b on b.id = p.business_id
-  left join public.acting_sessions a on a.user_id = p.id and p.role = 'super_admin' and a.expires_at > now()
-  left join public.businesses ab on ab.id = a.business_id
+  -- Same rule as private.acting_business(): an expired session, or a business suspended meanwhile, means not acting.
+  left join (public.acting_sessions a join public.businesses ab on ab.id = a.business_id and ab.status = 'active')
+    on a.user_id = p.id and p.role = 'super_admin' and a.expires_at > now()
   left join auth.users u on u.id = p.id
   where p.id = auth.uid()
 $$;

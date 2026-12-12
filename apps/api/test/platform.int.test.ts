@@ -83,6 +83,10 @@ describe('Super Admin inside a business', () => {
     expect(lead.status).toBe(201);
     const history = await asSuper('GET', `/leads/${lead.json.data.id}/timeline`);
     expect(history.json.data[0].actor).toBe('Platform Owner');
+    const elsewhere = await asSuper('GET', '/leads', undefined, { 'X-Business-Id': IDS.businessB });
+    expect(elsewhere.status).toBe(409);
+    expect(elsewhere.json.error?.code).toBe('ACTING_ELSEWHERE');
+    expect((await asSuper('GET', '/platform/audit')).status).toBe(409);
     await asSuper('DELETE', '/acting');
     expect((await asSuper('GET', '/me')).json.data).toMatchObject({ role: 'super_admin', businessId: null, actingUntil: null });
   });

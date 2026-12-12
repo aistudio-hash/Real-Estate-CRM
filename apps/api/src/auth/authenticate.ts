@@ -48,11 +48,17 @@ export const authenticate: MiddlewareHandler<{ Bindings: Env; Variables: { calle
   // The database refuses the data anyway (row level security); this gives the screens a clear reason instead of empty lists.
   if (!data.mfa_satisfied && !beforeSecondStep(c.req.path)) throw new ApiError(403, 'MFA_REQUIRED', 'Finish two-step verification to continue.');
 
+  // A Super Admin acting for one business: refuse requests meant for another business or for the platform, so a screen
+  // can never show (or change) a different business than the one it names. Stopping acting clears this.
+  const header = viewed(c.req.header('X-Business-Id'));
+  if (data.acting_business_id && ((header && header !== data.acting_business_id) || c.req.path.startsWith('/api/v1/platform/')))
+    throw new ApiError(409, 'ACTING_ELSEWHERE', 'You’re acting on behalf of another business. Stop acting first.');
+
   c.set('caller', {
     userId: data.user_id, businessId: data.business_id, role: data.role, name: data.full_name, email: data.email ?? '', token,
     aal: data.aal, mfaRequired: data.mfa_required, hasFactor: data.has_factor, mfaSatisfied: data.mfa_satisfied,
     realRole: data.real_role, actingUntil: data.acting_until,
-    viewBusinessId: data.real_role === 'super_admin' && !data.acting_business_id ? viewed(c.req.header('X-Business-Id')) : null,
+    viewBusinessId: data.real_role === 'super_admin' && !data.acting_business_id ? header : null,
   });
   await next();
 };

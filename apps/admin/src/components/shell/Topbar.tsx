@@ -51,13 +51,13 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-64">
-            <DropdownMenuItem onSelect={() => { stopActingIfAny(); enterBusiness(null); navigate('/admin'); }}>
+            <DropdownMenuItem onSelect={async () => { if (!(await stopActingIfAny())) return; enterBusiness(null); navigate('/admin'); }}>
               <LayoutDashboard />Platform overview{mode === 'platform' && <Check className="ml-auto !text-accent" />}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>Open a business workspace</DropdownMenuLabel>
             {businesses.filter((b) => b.status === 'active').map((b) => (
-              <DropdownMenuItem key={b.id} onSelect={() => { stopActingIfAny(); enterBusiness(b.id); navigate('/'); }}>
+              <DropdownMenuItem key={b.id} onSelect={async () => { if (!(await stopActingIfAny())) return; enterBusiness(b.id); navigate('/'); }}>
                 <span className="truncate">{b.name}</span>{business?.id === b.id && <Check className="ml-auto !text-accent" />}
               </DropdownMenuItem>
             ))}

@@ -37,7 +37,8 @@ const businessBody = z.object({
   languages: z.array(z.enum(['Hindi', 'English', 'Marathi', 'Gujarati'])).min(1, 'Pick at least one language').default(['English', 'Hindi']),
 });
 const statusBody = z.object({ status: z.enum(['active', 'suspended']), reason: z.string().trim().max(200).optional() });
-const actingBody = z.object({ businessId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Pick a business'), reason: z.string().trim().max(200) });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const actingBody = z.object({ businessId: z.string().regex(UUID, 'Pick a business'), reason: z.string().trim().max(200) });
 
 async function parse<T extends z.ZodTypeAny>(c: C, schema: T): Promise<z.infer<T>> {
   const r = schema.safeParse(await c.req.json().catch(() => ({})));
@@ -75,7 +76,7 @@ export const platformController = {
   },
   users: async (c: C) => {
     const businessId = c.req.query('businessId');
-    const { data, error } = await db(c).rpc('platform_users', { p_business: businessId && /^[0-9a-f-]{36}$/i.test(businessId) ? businessId : null });
+    const { data, error } = await db(c).rpc('platform_users', { p_business: businessId && UUID.test(businessId) ? businessId : null });
     if (error) fail(error);
     return ok(c, (data as { id: string; name: string; email: string | null; role: string; business_id: string | null; status: string; mfa_enabled: boolean; last_sign_in_at: string | null }[])
       .map((u) => ({ id: u.id, name: u.name, email: u.email ?? '', role: u.role, businessId: u.business_id, status: u.status === 'active' ? 'active' : 'disabled',
