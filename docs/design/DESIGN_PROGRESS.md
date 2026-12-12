@@ -89,3 +89,14 @@ Owner decision (12 Dec): Sprint 6 brings in the stage-by-stage cycle from the Sa
 - [ ] Client review ← next step
 
 Phase 0 screen list is now complete; the next step is the client's review of Sprints 2 to 8.
+
+## Backend phase 1, plan 1 — Foundation and leads · complete, awaiting review
+Owner decisions (12 Dec): everything in the prototype becomes real; Hono on Cloudflare + Supabase (Mumbai) as in the AI CRM; Supabase cloud now, self-host later; role scopes, full phone numbers, Super Admin "act on behalf" and lead import as in the design.
+- [x] `AGENTS.md` rule changed to allow the backend plan; `packages/shared` holds types, schemas and rules for screens and API
+- [x] Local Supabase: businesses, profiles, projects (minimal), leads, timeline, tasks, audit; row level security per business and role
+- [x] API (`apps/api`, Hono): request ids, JSON logs, secure headers, CORS, body and rate limits, one-call sign-in check that refuses suspended users and businesses
+- [x] Leads API: list and filters, read, add with duplicate check across the business, edit, stage moves ("Not a fit" rule in the database), manager assignment, claiming the unassigned pool (race-safe), full number only for the owner and an audited "show number" for managers, notes, tasks, timeline
+- [x] Screens can run on the API for sign-in and leads (`VITE_DATA=api`); the demo stays the default
+- [x] CI workflow (checks + database job); `docs/backend/README.md`
+- [x] Local run, 12 Dec: typecheck, lint, build pass; unit tests 10 shared + 63 admin + 6 API; 32 pgTAP permission checks; 18 API integration tests; browser check of sign-in, lead list per role, note and stage move in API mode
+- [ ] Next plans: (2) full sign-in, (3) businesses and Super Admin, (4) projects and team, (5) lead import, (6) paging and "Not connected yet", (7) staging and production

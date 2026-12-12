@@ -5,3 +5,11 @@ dist
 apps/admin/test-results
 apps/admin/playwright-report
 dist-preview
+.superpowers/
+supabase/.temp/
+supabase/.branches/
+apps/api/.dev.vars
+apps/api/.wrangler/
+.vercel/
+.env*
+!.env.example

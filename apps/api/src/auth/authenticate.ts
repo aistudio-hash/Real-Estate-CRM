@@ -1,0 +1,27 @@
+import type { MiddlewareHandler } from 'hono';
+import type { Role } from '@fms/shared/types';
+import { userDb } from '../db';
+import type { Env } from '../env';
+import { ApiError } from '../http/errors';
+
+export type Caller = { userId: string; businessId: string | null; role: Role; name: string; token: string };
+
+type SessionRow = { user_id: string; business_id: string | null; role: Role; full_name: string; user_status: string; business_status: string | null };
+
+export const authenticate: MiddlewareHandler<{ Bindings: Env; Variables: { caller: Caller } }> = async (c, next) => {
+  const token = c.req.header('Authorization')?.match(/^Bearer (.+)$/)?.[1];
+  if (!token) throw new ApiError(401, 'UNAUTHENTICATED', 'Please sign in');
+
+  const { data, error } = await userDb(c.env, token).rpc('api_session').maybeSingle<SessionRow>();
+  if (error) {
+    // PostgREST answers 401 for a bad or expired token; anything else is our fault.
+    if (error.code === 'PGRST301' || error.code === 'PGRST303' || /jwt|token/i.test(error.message)) throw new ApiError(401, 'UNAUTHENTICATED', 'Please sign in again');
+    throw new Error(`api_session failed: ${error.code} ${error.message}`);
+  }
+  if (!data) throw new ApiError(403, 'NO_PROFILE', 'This account has not been set up yet. Ask your admin.');
+  if (data.user_status !== 'active') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account is suspended. Ask your admin.');
+  if (data.business_id && data.business_status !== 'active') throw new ApiError(403, 'BUSINESS_SUSPENDED', 'This business is suspended. Contact support.');
+
+  c.set('caller', { userId: data.user_id, businessId: data.business_id, role: data.role, name: data.full_name, token });
+  await next();
+};

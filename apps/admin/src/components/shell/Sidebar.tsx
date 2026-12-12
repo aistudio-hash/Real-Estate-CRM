@@ -10,10 +10,12 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
     <li>
       <Tooltip content={item.badge ? `${item.label} · ${item.badge}` : item.label} disabled={!rail}>
         <NavLink to={item.to} end={item.end} onClick={onNavigate} aria-label={rail ? item.label : undefined}
-          className={({ isActive }) => cn(
+          // A plain string, styled through NavLink's own "active" class: the tooltip's Slot turns a class function into text.
+          className={cn(
             'group relative flex h-9 items-center gap-2.5 rounded-md text-sm transition-colors transition-fms',
             rail ? 'mx-auto w-10 justify-center' : 'px-2.5',
-            isActive ? 'bg-hover font-medium text-fg shadow-[inset_0_0_0_1px_var(--fms-border)] [&>svg]:text-accent' : 'text-fg-secondary hover:bg-hover hover:text-fg',
+            'text-fg-secondary hover:bg-hover hover:text-fg',
+            '[&.active]:bg-hover [&.active]:font-medium [&.active]:text-fg [&.active]:shadow-[inset_0_0_0_1px_var(--fms-border)] [&.active>svg]:text-accent',
           )}>
           <Icon className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
           {!rail && <span className="flex-1 truncate">{item.label}</span>}

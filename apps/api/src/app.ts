@@ -1,0 +1,42 @@
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { cors } from 'hono/cors';
+import { requestId } from 'hono/request-id';
+import { secureHeaders } from 'hono/secure-headers';
+import type { Env } from './env';
+import { fail, ok } from './http/envelope';
+import { ApiError } from './http/errors';
+import { accessLog, ipRateLimit } from './http/middleware';
+import { authenticate, type Caller } from './auth/authenticate';
+import { registerRoutes } from './routes';
+
+export type AppEnv = { Bindings: Env; Variables: { requestId: string; caller: Caller } };
+
+export function createApp() {
+  const app = new Hono<AppEnv>();
+
+  app.use('*', requestId());
+  app.use('*', accessLog);
+  app.use('*', secureHeaders());
+  app.use('*', async (c, next) => { await next(); c.header('Cache-Control', 'no-store'); });
+  app.use('*', (c, next) => {
+    const allowed = c.env.API_ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean);
+    return cors({ origin: (origin) => (allowed.includes(origin) ? origin : null), credentials: false })(c, next);
+  });
+  app.use('*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => fail(c, new ApiError(413, 'PAYLOAD_TOO_LARGE', 'The request is too large')) }));
+  app.use('*', ipRateLimit());
+
+  app.get('/api/v1/health', (c) => ok(c, { status: 'ok', version: '0.1.0' }));
+
+  app.use('/api/v1/*', authenticate);
+  app.get('/api/v1/me', (c) => { const { token: _token, ...me } = c.get('caller'); return ok(c, me); });
+  registerRoutes(app);
+
+  app.notFound((c) => fail(c, new ApiError(404, 'NOT_FOUND', 'Not found')));
+  app.onError((err, c) => {
+    if (err instanceof ApiError) return fail(c, err);
+    console.error(JSON.stringify({ level: 'error', requestId: c.get('requestId'), message: err.message, stack: err.stack }));
+    return fail(c, new ApiError(500, 'INTERNAL', 'Something went wrong'));
+  });
+  return app;
+}
