@@ -19,7 +19,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { MfaPill, RoleBadge, UserStatusPill } from '@/components/domain/PlatformPills';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
 import { env } from '@/lib/env';
-import { useSession } from '@/store/session';
+import { actsAsBusinessAdmin, useSession } from '@/store/session';
 
 // Real data: invites wait for their backend; only the business admin changes how leads are shared.
 const real = env.data === 'api';
@@ -81,8 +81,7 @@ function Members({ t }: { t: TeamOverview }) {
 
 function Assignment({ t }: { t: TeamOverview }) {
   const save = useSaveTeamSettings();
-  const role = useSession((st) => st.session?.role);
-  const canEdit = !real || role === 'business_admin';
+  const canEdit = useSession((st) => !real || actsAsBusinessAdmin(st));
   const { register, control, handleSubmit, watch, formState: { errors, isDirty } } = useForm<TeamSettingsInput>({ resolver: zodResolver(teamSettingsSchema), defaultValues: t.settings });
   const rule = watch('rule');
   return (

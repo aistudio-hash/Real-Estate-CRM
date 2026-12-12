@@ -16,7 +16,7 @@ import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { useWorkspace } from '@/components/shell/useWorkspace';
 import { ProjectCover } from './ProjectCover';
 import { env } from '@/lib/env';
-import { useSession } from '@/store/session';
+import { actsAsBusinessAdmin, useSession } from '@/store/session';
 
 // A project saved without unit types (older records) has no price yet: a dash, not ₹0.
 const from = (n: number) => (n ? formatINR(n) : '—');
@@ -46,9 +46,8 @@ export function ProjectsPage() {
   const { business } = useWorkspace();
   const q = useProjects(business?.id);
   const navigate = useNavigate();
-  // Real data: only the business admin adds projects (the server refuses everyone else too).
-  const role = useSession((st) => st.session?.role);
-  const canAdd = env.data !== 'api' || role === 'business_admin';
+  // Real data: only the business admin (or a Super Admin acting for them) adds projects (the server refuses everyone else too).
+  const canAdd = useSession((st) => env.data !== 'api' || actsAsBusinessAdmin(st));
   const [view, setView] = useState<'grid' | 'table'>('grid');
   const [status, setStatus] = useState<ProjectStatus | 'all'>('all');
   const [search, setSearch] = useState('');

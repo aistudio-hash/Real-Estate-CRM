@@ -42,3 +42,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 /** Where each role lands after sign-in. */
 export const homeFor = (role: Role) => (role === 'super_admin' ? '/admin' : '/');
+
+/** Whether the screens offer business-admin changes: the business admin, or a Super Admin acting on behalf (the server checks again). */
+export const actsAsBusinessAdmin = (s: Pick<SessionState, 'session' | 'actingUntil'>, now = Date.now()) =>
+  s.session?.role === 'business_admin' || (s.session?.role === 'super_admin' && !!s.actingUntil && Date.parse(s.actingUntil) > now);

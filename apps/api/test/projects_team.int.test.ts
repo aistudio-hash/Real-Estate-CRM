@@ -36,6 +36,16 @@ describe('projects', () => {
     expect(back.json.data.unitTypes).toHaveLength(2);
   });
 
+  it('counts every lead of the project, even for an executive who cannot open them all', async () => {
+    const created = await asAdmin('POST', '/projects', { ...project, name: 'Test Counted' });
+    const id = created.json.data.id;
+    await admin.from('leads').insert([1, 2].map((n) => ({ business_id: IDS.businessA, project_id: id, customer_name: `Count ${n}`,
+      phone_e164: `+9198700000${n}${n}`, source: 'Walk-in', owner_id: IDS.adminA, stage: n === 1 ? 'booking' : 'awareness' })));
+    const r = await call('exec1.a', 'GET', `/projects/${id}`);
+    expect(r.json.data).toMatchObject({ leads: 2, bookings: 1 });
+    await admin.from('leads').delete().eq('project_id', id);
+  });
+
   it('checks the wizard rules on the server too', async () => {
     const r = await asAdmin('POST', '/projects', { ...project, pincode: '12' });
     expect(r.status).toBe(422);

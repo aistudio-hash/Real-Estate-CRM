@@ -2,7 +2,7 @@
 -- Reads: everyone in the business (as for projects today). Writes: the business admin (or a Super Admin acting on behalf).
 --
 -- Rollback: drop function public.create_project(text, text, text, text, text, text, text, jsonb), public.save_team_settings(text, int),
--- public.business_team(); drop table public.unit_types; alter table public.projects / public.businesses drop the added columns.
+-- public.business_team(), public.project_counts(uuid[]); drop table public.unit_types; alter table public.projects / public.businesses drop the added columns.
 
 alter table public.projects
   add column status text not null default 'selling' check (status in ('pre_launch', 'selling', 'sold_out', 'paused')),
@@ -51,7 +51,7 @@ begin
   if (select private.my_role()) is distinct from 'business_admin' then
     raise exception 'Only a business admin can add projects' using errcode = '42501';
   end if;
-  if jsonb_typeof(p_unit_types) <> 'array' or jsonb_array_length(p_unit_types) = 0 then
+  if coalesce(jsonb_typeof(p_unit_types), '') <> 'array' or jsonb_array_length(p_unit_types) = 0 then
     raise exception 'Add at least one unit type' using errcode = '22023';
   end if;
   insert into public.projects (business_id, name, status, rera_id, possession, locality, city, pincode)
@@ -95,12 +95,34 @@ begin
   where p.business_id = b order by p.full_name;
 end $$;
 
+-- Lead and booking counts per project, over every lead of the business (not only those the caller may open), for project cards.
+create function public.project_counts(p_ids uuid[])
+returns table (project_id uuid, leads int, bookings int)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not (select private.is_active()) then
+    raise exception 'Not signed in' using errcode = '42501';
+  end if;
+  return query
+  select l.project_id, count(*)::int, (count(*) filter (where l.stage = 'booking'))::int
+  from public.leads l join public.projects p on p.id = l.project_id
+  where l.project_id = any (p_ids) and ((select private.my_role()) = 'super_admin' or p.business_id = (select private.my_business_id()))
+  group by l.project_id;
+end $$;
+revoke execute on function public.project_counts(uuid[]) from public, anon;
+grant execute on function public.project_counts(uuid[]) to authenticated;
+
 -- Audit helper for security-invoker functions (callers cannot insert audit rows themselves).
 create function private.audit(p_business uuid, p_action text, p_target text, p_severity text) returns void
-language sql volatile security definer set search_path = '' as $$
-  insert into public.audit_events (business_id, actor_id, action, target, severity)
-  select p_business, auth.uid(), p_action, p_target, p_severity
-  where p_business = (select private.my_business_id()) $$;
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  -- Any signed-in session can reach this helper, so it checks for itself: an active business admin, own business only.
+  if not (select private.is_active()) or (select private.my_role()) is distinct from 'business_admin'
+     or p_business is distinct from (select private.my_business_id()) then
+    raise exception 'Not allowed to write audit entries' using errcode = '42501';
+  end if;
+  insert into public.audit_events (business_id, actor_id, action, target, severity) values (p_business, auth.uid(), p_action, p_target, p_severity);
+end $$;
 revoke all on function private.audit(uuid, text, text, text) from public;
 grant execute on function private.audit(uuid, text, text, text) to authenticated;
 

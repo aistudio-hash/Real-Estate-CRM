@@ -29,17 +29,13 @@ function toProject(p: ProjectRow, counts: { leads: number; bookings: number }) {
   };
 }
 
-/** Lead and booking counts per project, from the leads the caller may see. */
+/** Lead and booking counts per project, over every lead of the business (the database counts, so no row limit applies). */
 async function countsFor(c: C, projectIds: string[]) {
   const counts = new Map(projectIds.map((id) => [id, { leads: 0, bookings: 0 }]));
   if (!projectIds.length) return counts;
-  // shortcut: counts in the API from one column read, move to a database view when a business has tens of thousands of leads.
-  const { data, error } = await db(c).from('leads').select('project_id, stage').in('project_id', projectIds);
+  const { data, error } = await db(c).rpc('project_counts', { p_ids: projectIds });
   if (error) throw new Error(`project counts failed: ${error.code}`);
-  for (const l of data) {
-    const n = counts.get(l.project_id);
-    if (n) { n.leads++; if (l.stage === 'booking') n.bookings++; }
-  }
+  for (const r of data as { project_id: string; leads: number; bookings: number }[]) counts.set(r.project_id, { leads: r.leads, bookings: r.bookings });
   return counts;
 }
 
@@ -64,7 +60,11 @@ export const projectsController = {
   get: async (c: C) => {
     const id = c.req.param('id') ?? '';
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Project not found');
-    const { data, error } = await db(c).from('projects').select(COLUMNS).eq('id', id).maybeSingle<ProjectRow>();
+    // A Super Admin looking at one business opens only that business's projects.
+    const viewing = c.get('caller').viewBusinessId;
+    let query = db(c).from('projects').select(COLUMNS).eq('id', id);
+    if (viewing) query = query.eq('business_id', viewing);
+    const { data, error } = await query.maybeSingle<ProjectRow>();
     if (error) throw new Error(`project read failed: ${error.code}`);
     if (!data) throw new ApiError(404, 'NOT_FOUND', 'Project not found');
     return ok(c, toProject(data, (await countsFor(c, [id])).get(id)!));
