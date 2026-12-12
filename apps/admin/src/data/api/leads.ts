@@ -22,5 +22,6 @@ export function createApiLeadRepository(api: ApiFetch): LeadRepository {
     tasks: (id) => api<LeadTask[]>(`/leads/${id}/tasks`),
     addTask: (id, input) => api<LeadTask>(`/leads/${id}/tasks`, { method: 'POST', body: input }),
     toggleTask: (taskId) => api<LeadTask>(`/tasks/${taskId}/toggle`, { method: 'POST' }),
+    revealPhone: async (id) => (await api<{ phone: string }>(`/leads/${id}/phone`, { method: 'POST' })).phone,
   };
 }

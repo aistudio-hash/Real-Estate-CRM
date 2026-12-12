@@ -3,10 +3,10 @@ import { Link, useSearchParams } from '@/lib/router';
 import type { ColumnDef } from '@tanstack/react-table';
 import * as D from '@radix-ui/react-dialog';
 import { ArrowUpRight, Pencil, Phone, MessageCircle, Plus, UserPlus, Users, X } from 'lucide-react';
-import { executives, projects } from '@/data/mock/dataset';
 import { STAGES } from '@/data/stages';
 import type { Lead, QualificationStatus } from '@/data/types';
-import { useAssignLeads, useLeads } from '@/data/queries';
+import { useAssignLeads, useLeads, useProjects, useTeam } from '@/data/queries';
+import { env } from '@/lib/env';
 import { useLeadForm } from '@/store/leadForm';
 import { formatINRRange } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -20,9 +20,10 @@ import { Avatar, EmptyState, ErrorState, toast } from '@/components/ui/feedback'
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
 
 const stageLabel = (id: Lead['stage']) => STAGES.find((s) => s.id === id)!.label;
-const owner = (id: string | null) => executives.find((e) => e.id === id)?.name ?? 'Unassigned';
+type Named = { id: string; name: string };
+const nameOf = (list: Named[], id: string | null) => list.find((e) => e.id === id)?.name;
 
-const columns: ColumnDef<Lead, unknown>[] = [
+const makeColumns = (owner: (id: string | null) => string): ColumnDef<Lead, unknown>[] => [
   { id: 'name', header: 'Lead', accessorFn: (l) => l.customerName, cell: ({ row: { original: l } }) => (
     <span className="flex items-center gap-3"><Avatar name={l.customerName} size="sm" />
       <span><span className="block font-semibold text-fg">{l.customerName}</span><span className="block text-xs text-fg-muted">{l.requirements.propertyType ?? '—'} · {l.source}</span></span></span>
@@ -40,6 +41,10 @@ export function LeadsPage() {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('lead') ?? undefined;
   const filtered = useLeads({ search, qualification: filter });
+  const { data: team = [] } = useTeam();
+  const { data: projects = [] } = useProjects();
+  const owner = (id: string | null) => nameOf(team, id) ?? 'Unassigned';
+  const columns = useMemo(() => makeColumns((id) => nameOf(team, id) ?? 'Unassigned'), [team]);
   const allQuery = useLeads();
   const all = allQuery.data;
   const counts = useMemo(() => {
@@ -65,7 +70,7 @@ export function LeadsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-xl font-semibold text-fg">Leads</h2><p className="text-sm text-fg-muted">2,480 in total · showing a sample of {counts.all} <SimulatedBadge label="Demo data" /></p></div>
+        <div><h2 className="text-xl font-semibold text-fg">Leads</h2><p className="text-sm text-fg-muted">{env.data === 'api' ? `${counts.all} in total` : <>2,480 in total · showing a sample of {counts.all} <SimulatedBadge label="Demo data" /></>}</p></div>
         <Button onClick={openCreate}><Plus />Add lead</Button>
       </div>
       <Card>
@@ -82,7 +87,7 @@ export function LeadsPage() {
             <span className="flex-1" />
             <label htmlFor="bulk-owner" className="text-sm text-fg-secondary">Assign to</label>
             <Select id="bulk-owner" value={assignTo} onChange={(e) => setAssignTo(e.target.value)} className="w-44">
-              {executives.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}<option value="">Unassigned</option>
+              {team.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}<option value="">Unassigned</option>
             </Select>
             <Button size="sm" onClick={doAssign} loading={assign.isPending}><UserPlus />Assign</Button>
             <Button size="icon-sm" variant="ghost" aria-label="Clear selection" onClick={() => { setPicked([]); setTableKey((k) => k + 1); }}><X /></Button>
@@ -117,7 +122,7 @@ export function LeadsPage() {
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                 {([
                   ['Phone', selected.phoneMasked], ['Language', selected.language ?? 'Not detected'],
-                  ['Project', projects.find((p) => p.id === selected.projectId)?.name], ['Stage', stageLabel(selected.stage)],
+                  ['Project', nameOf(projects, selected.projectId)], ['Stage', stageLabel(selected.stage)],
                   ['Looking for', selected.requirements.propertyType], ['Budget', formatINRRange(selected.requirements.budgetMin, selected.requirements.budgetMax)],
                   ['Purpose', selected.requirements.purpose], ['Timeline', selected.requirements.timeline],
                   ['Financing', selected.requirements.financing], ['Owner', owner(selected.ownerId)],

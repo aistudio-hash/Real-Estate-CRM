@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RepositoryError } from '../repositories';
+import { RepositoryError } from '../errors';
 import { createApiClient, setAuthFailureHandler } from './client';
 import { createApiAuthRepository } from './auth';
 import * as actions from '@/server/auth-actions';

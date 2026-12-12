@@ -27,11 +27,11 @@ import { draftCopy, ALL_SECTIONS } from './website';
 import { enquirySchema, visitOutcomeSchema, visitSchema, websiteSchema, type EnquiryInput, type VisitInput, type VisitOutcomeInput, type WebsiteInput } from './schemas';
 import { formatINR, todayIST } from '@/lib/format';
 import { toRequirements } from '@fms/shared/leads';
-import { createApiClient } from './api/client';
-import { createApiLeadRepository } from './api/leads';
-import { createApiAuthRepository } from './api/auth';
+import { createApiRepositories } from './api';
 import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
+import { RepositoryError } from './errors';
+export { RepositoryError, NotConnectedError } from './errors';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
@@ -56,6 +56,8 @@ export interface LeadRepository {
   tasks(id: ID): Promise<LeadTask[]>;
   addTask(id: ID, input: { title: string; due: string }): Promise<LeadTask>;
   toggleTask(taskId: ID): Promise<LeadTask>;
+  /** Real-data mode only: the full number, for people allowed to see it (the server checks and records each look). */
+  revealPhone?(id: ID): Promise<string>;
 }
 export interface SourceRepository { list(): Promise<LeadSourceStat[]> }
 
@@ -169,10 +171,6 @@ export interface Repositories {
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
 }
 
-export class RepositoryError extends Error {
-  /** `code` is the server's error code in real-data mode (e.g. MFA_REQUIRED), for screens that act on it. */
-  constructor(message: string, readonly field?: string, readonly code?: string) { super(message); this.name = 'RepositoryError'; }
-}
 
 export function createMockRepositories({ latency = 120 }: { latency?: number } = {}): Repositories {
   const delay = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), latency));
@@ -612,12 +610,5 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   return r;
 }
 
-export const repositories: Repositories = createMockRepositories();
-
-// ── Backend phase 1: the real API for sign-in and leads (VITE_DATA=api) ──
-// shortcut: every other area stays demo data until its plan connects it
-if (env.data === 'api') {
-  const api = createApiClient(env.apiUrl);
-  repositories.leads = createApiLeadRepository(api);
-  repositories.auth = createApiAuthRepository(createApiClient(env.apiUrl, undefined, { quietAuth: true }));
-}
+// Demo (default) or real data (NEXT_PUBLIC_DATA=api): two separate sets, never mixed (see data/api/index.ts).
+export const repositories: Repositories = env.data === 'api' ? createApiRepositories(env.apiUrl) : createMockRepositories();

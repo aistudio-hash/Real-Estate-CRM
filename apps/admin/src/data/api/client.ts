@@ -1,4 +1,4 @@
-import { RepositoryError } from '../repositories';
+import { RepositoryError } from '../errors';
 
 export type ApiFetch = <T>(path: string, init?: { method?: string; body?: unknown }) => Promise<T>;
 

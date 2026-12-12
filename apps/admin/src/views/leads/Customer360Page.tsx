@@ -6,6 +6,8 @@
 import { useState } from 'react';
 import { Link, useParams } from '@/lib/router';
 import { MessageCircle, Pencil, Phone, Plus, RotateCcw, UserRoundX } from 'lucide-react';
+import { repositories } from '@/data/repositories';
+import { env } from '@/lib/env';
 import { useAddTask, useAssignLeads, useLead, useLeadTasks, useProjects, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
 import { QUALIFICATION_LABEL } from '@/data/stages';
 import type { Lead, Requirements } from '@/data/types';
@@ -47,12 +49,17 @@ function Profile({ lead }: { lead: Lead }) {
         description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <QualificationPill status={lead.qualification} /><AutomationPill status={lead.automation} />
           {lead.flow && <Link to="/follow-ups" className="rounded-full"><span className="sr-only">Follow-up cycle: </span><FlowBadge flow={lead.flow} /></Link>}
-          {lead.flow?.closedAt && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
+          {env.data !== 'api' && lead.flow?.closedAt && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
           <span>{project?.name ?? '—'} · {lead.source} · {lead.language ?? 'Language not detected'}</span>
         </span>}
         actions={<>
-          <Button variant="secondary" onClick={() => simulated('call')}><Phone />Call</Button>
-          <Button variant="secondary" onClick={() => simulated('WhatsApp message')}><MessageCircle />WhatsApp</Button>
+          {env.data === 'api' ? <>
+            <ShowNumber leadId={lead.id} />
+            <Button variant="secondary" disabled title="WhatsApp is not connected yet"><MessageCircle />WhatsApp · not connected yet</Button>
+          </> : <>
+            <Button variant="secondary" onClick={() => simulated('call')}><Phone />Call</Button>
+            <Button variant="secondary" onClick={() => simulated('WhatsApp message')}><MessageCircle />WhatsApp</Button>
+          </>}
           <Button variant="ghost" onClick={() => openEdit(lead)}><Pencil />Edit</Button>
           <MoveStageMenu lead={lead} />
         </>} />
@@ -202,4 +209,17 @@ function DetailsCard({ lead, projectName }: { lead: Lead; projectName?: string }
       </CardBody>
     </Card>
   );
+}
+
+/** Real-data mode: the full number on request (the server checks who may see it and records the look), then a tap-to-call link. */
+function ShowNumber({ leadId }: { leadId: string }) {
+  const [phone, setPhone] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  if (phone) return <a href={`tel:${phone}`} className={buttonVariants({ variant: 'secondary' })}><Phone />{phone}</a>;
+  return <Button variant="secondary" loading={busy} onClick={async () => {
+    setBusy(true);
+    try { setPhone(await repositories.leads.revealPhone!(leadId)); }
+    catch (e) { toast({ tone: 'error', title: 'Couldn’t show the number', body: (e as Error).message }); }
+    finally { setBusy(false); }
+  }}><Phone />Show number</Button>;
 }

@@ -1,5 +1,6 @@
 import { repositories } from '@/data/repositories';
 import { useNavigate } from '@/lib/router';
+import { env } from '@/lib/env';
 import { Bell, Check, ChevronsUpDown, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/controls';
@@ -68,8 +69,8 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
           {theme === 'dark' ? <Sun className="!size-5" /> : <Moon className="!size-5" />}
         </Button>
       </Tooltip>
-      <Button variant="ghost" size="icon" aria-label="Notifications, 4 unread" className="relative max-[359px]:hidden">
-        <Bell className="!size-5" /><span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-error ring-2 ring-surface" aria-hidden />
+      <Button variant="ghost" size="icon" aria-label={env.data === 'api' ? 'Notifications (not connected yet)' : 'Notifications, 4 unread'} className="relative max-[359px]:hidden">
+        <Bell className="!size-5" />{env.data !== 'api' && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-error ring-2 ring-surface" aria-hidden />}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

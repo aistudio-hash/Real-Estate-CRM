@@ -1,5 +1,5 @@
 import type { AuthRepository } from '../repositories';
-import { RepositoryError } from '../repositories';
+import { RepositoryError } from '../errors';
 import type { ID, Role, Session } from '../types';
 import { signInSchema } from '../schemas';
 import * as actions from '@/server/auth-actions';

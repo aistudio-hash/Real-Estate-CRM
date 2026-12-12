@@ -13,7 +13,7 @@ export const lookupsController = {
   projects: async (c: C) => {
     const caller = c.get('caller');
     if (!caller.businessId) return ok(c, []);
-    const { data, error } = await userDb(c.env, caller.token).from('projects').select('id, name').eq('business_id', caller.businessId).order('name');
+    const { data, error } = await userDb(c.env, caller.token).from('projects').select('id, name, locality, city').eq('business_id', caller.businessId).order('name');
     if (error) throw new Error(`projects lookup failed: ${error.code}`);
     return ok(c, data);
   },
