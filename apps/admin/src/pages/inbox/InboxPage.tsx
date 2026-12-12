@@ -75,7 +75,7 @@ export function InboxPage() {
     <div className="flex flex-col gap-3">
       {showList && (
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <div><h2 className="text-xl font-bold tracking-tight text-fg">Inbox</h2>
+          <div><h2 className="text-xl font-semibold tracking-tight text-fg">Inbox</h2>
             <p className="text-sm text-fg-secondary">{unread} unread · WhatsApp, SMS, email and website chat <SimulatedBadge label="Messaging simulated" /></p></div>
         </div>
       )}
@@ -118,13 +118,13 @@ function ThreadRow({ t, lead, active }: { t: Thread; lead?: Lead; active: boolea
         <Avatar name={name} size="sm" className="mt-0.5" />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
-            <span className={cn('truncate text-sm', t.unread ? 'font-bold text-fg' : 'font-semibold text-fg')}>{name}</span>
+            <span className={cn('truncate text-sm', t.unread ? 'font-semibold text-fg' : 'font-medium text-fg-secondary')}>{name}</span>
             <ChannelBadge channel={t.channel} iconOnly />
             <span className="ml-auto shrink-0 text-xs text-fg-secondary"><time dateTime={t.lastAt}>{formatWhen(t.lastAt).replace('Today, ', '')}</time></span>
           </span>
           <span className="mt-0.5 flex items-center gap-2">
             <span lang={langOf(t.preview, lead?.language)} className={cn('truncate text-sm', t.unread ? 'text-fg' : 'text-fg-secondary')}>{t.preview}</span>
-            {t.unread > 0 && <span className="ml-auto grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent" aria-label={`${t.unread} unread`}>{t.unread}</span>}
+            {t.unread > 0 && <span className="ml-auto grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-accent px-1.5 text-xs font-semibold text-on-accent" aria-label={`${t.unread} unread`}>{t.unread}</span>}
           </span>
           {!t.assigneeId && <span className="mt-1 inline-block text-xs font-semibold text-warning">Unassigned</span>}
         </span>

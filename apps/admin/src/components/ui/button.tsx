@@ -4,7 +4,7 @@ import { LoaderCircle } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 export const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-colors transition-fms select-none ' +
+  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors transition-fms select-none ' +
     'disabled:pointer-events-none disabled:bg-disabled disabled:text-fg-disabled disabled:border-transparent [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
@@ -12,8 +12,8 @@ export const buttonVariants = cva(
         primary: 'bg-accent text-on-accent hover:bg-accent-hover',
         secondary: 'border border-default bg-surface text-fg hover:bg-hover',
         ghost: 'text-fg-secondary hover:bg-hover hover:text-fg disabled:bg-transparent',
-        ai: 'border border-ai-border bg-ai-subtle text-ai hover:brightness-95',
-        destructive: 'bg-error text-surface hover:brightness-90',
+        ai: 'border border-ai-border bg-ai-subtle text-ai hover:border-ai/40',
+        destructive: 'bg-error text-surface hover:opacity-90',
         link: 'h-auto px-0 text-accent-subtle-fg underline-offset-4 hover:underline',
       },
       size: {

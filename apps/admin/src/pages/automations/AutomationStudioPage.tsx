@@ -74,7 +74,7 @@ function Studio({ a }: { a: Automation }) {
         <div className="min-w-0 flex-1">
           <label htmlFor="auto-name" className="sr-only">Automation name</label>
           <input id="auto-name" {...register('name')} aria-invalid={errors.name ? true : undefined}
-            className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-xl font-bold tracking-tight text-fg hover:border-default focus-visible:border-default focus-visible:outline-2 focus-visible:outline-focus" />
+            className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-xl font-semibold tracking-tight text-fg hover:border-default focus-visible:border-default focus-visible:outline-2 focus-visible:outline-focus" />
           {errors.name && <p className="px-1 text-xs font-medium text-error">{errors.name.message}</p>}
           <p className="px-1 text-sm text-fg-secondary">Runs automatically for every matching lead. <SimulatedBadge label="Simulated — nothing is sent" /></p>
         </div>

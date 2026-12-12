@@ -1,30 +1,30 @@
 /*
- * FMS design tokens — Direction D (approved).
+ * FMS design tokens — Direction D (approved), with the unslop pass: stone-tinted neutrals, quieter shadows.
  * Semantic CSS custom properties; components never use raw hex values.
  * Light is the default; dark applies with [data-theme="dark"] on <html>.
  * Shared by apps/admin and (later) the public property site.
  */
 :root {
   /* ---- Surfaces ---- */
-  --fms-bg-page: #f6f7f9;
+  --fms-bg-page: #f7f7f5;
   --fms-bg-surface: #ffffff;
   --fms-bg-raised: #ffffff;
-  --fms-bg-sunken: #eef0f3;
-  --fms-bg-hover: #f2f4f7;
+  --fms-bg-sunken: #efeeeb;
+  --fms-bg-hover: #f3f3f0;
   --fms-bg-selected: #e7f4f1;
-  --fms-bg-overlay: rgb(16 24 40 / 0.48);
-  --fms-bg-disabled: #f2f4f7;
+  --fms-bg-overlay: rgb(28 27 24 / 0.44);
+  --fms-bg-disabled: #f3f3f0;
 
   /* ---- Borders ---- */
-  --fms-border: #e4e7ec;
-  --fms-border-strong: #d0d5dd;
-  --fms-border-subtle: #f0f2f5;
+  --fms-border: #e5e4df;
+  --fms-border-strong: #d2d0ca;
+  --fms-border-subtle: #efeeea;
 
   /* ---- Text ---- */
-  --fms-text: #101828;
-  --fms-text-secondary: #475467;
-  --fms-text-muted: #667085; /* 4.8:1 on white */
-  --fms-text-disabled: #98a2b3; /* non-essential text only */
+  --fms-text: #1c1b18;
+  --fms-text-secondary: #4a4843;
+  --fms-text-muted: #6b6862; /* 4.8:1 on white */
+  --fms-text-disabled: #9c9a93; /* non-essential text only */
   --fms-text-on-accent: #ffffff;
 
   /* ---- Brand / accent ---- */
@@ -32,7 +32,7 @@
   --fms-accent-hover: #0a5c4c;
   --fms-accent-subtle: #e7f4f1;
   --fms-accent-subtle-text: #0a5c4c;
-  --fms-secondary: #344054;
+  --fms-secondary: #3a3834;
 
   /* ---- AI interactions ---- */
   --fms-ai: #175cd3;
@@ -64,10 +64,12 @@
   /* Categorical chart series — validated (dataviz validate_palette.js) for CVD, chroma, contrast */
   --fms-chart-1: #0a8f6f;
   --fms-chart-2: #175cd3;
-  --fms-chart-grid: #eef0f3;
+  --fms-chart-grid: #efeeeb;
 
   /* ---- Typography ---- */
   --fms-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Figures and meta (counts, IDs, unit numbers), like a site ledger */
+  --fms-font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --fms-text-xs: 0.75rem;   /* 12 captions, labels */
   --fms-text-sm: 0.8125rem; /* 13 table meta, helper */
   --fms-text-base: 0.875rem;/* 14 body, table */
@@ -96,9 +98,9 @@
   --fms-radius-full: 999px;
 
   /* ---- Elevation ---- */
-  --fms-shadow-xs: 0 1px 2px rgb(16 24 40 / 0.06);
-  --fms-shadow-md: 0 4px 12px -2px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.06);
-  --fms-shadow-lg: 0 16px 32px -8px rgb(16 24 40 / 0.18);
+  --fms-shadow-xs: 0 1px 2px rgb(28 27 24 / 0.04);
+  --fms-shadow-md: 0 4px 12px -4px rgb(28 27 24 / 0.1);
+  --fms-shadow-lg: 0 12px 28px -10px rgb(28 27 24 / 0.18);
 
   /* ---- Layout ---- */
   --fms-sidebar-width: 248px;
@@ -124,30 +126,30 @@
 }
 
 [data-theme="dark"] {
-  --fms-bg-page: #0c111d;
-  --fms-bg-surface: #161b26;
-  --fms-bg-raised: #1f242f;
-  --fms-bg-sunken: #0f141f;
-  --fms-bg-hover: #1f242f;
+  --fms-bg-page: #111110;
+  --fms-bg-surface: #181817;
+  --fms-bg-raised: #201f1e;
+  --fms-bg-sunken: #0d0d0c;
+  --fms-bg-hover: #222120;
   --fms-bg-selected: #0f2e29;
   --fms-bg-overlay: rgb(0 0 0 / 0.6);
-  --fms-bg-disabled: #1f242f;
+  --fms-bg-disabled: #222120;
 
-  --fms-border: #2a303c;
-  --fms-border-strong: #3b4250;
-  --fms-border-subtle: #1f242f;
+  --fms-border: #2c2b29;
+  --fms-border-strong: #3b3a37;
+  --fms-border-subtle: #212120;
 
-  --fms-text: #f5f5f6;
-  --fms-text-secondary: #cecfd2;
-  --fms-text-muted: #94969c;
-  --fms-text-disabled: #61646c;
+  --fms-text: #f2f1ee;
+  --fms-text-secondary: #cfcdc7;
+  --fms-text-muted: #9a978f;
+  --fms-text-disabled: #5f5d58;
   --fms-text-on-accent: #04241e;
 
   --fms-accent: #3ccba9;
   --fms-accent-hover: #6ad8bd;
   --fms-accent-subtle: #0f2e29;
   --fms-accent-subtle-text: #6ad8bd;
-  --fms-secondary: #cecfd2;
+  --fms-secondary: #cfcdc7;
 
   --fms-ai: #53b1fd;
   --fms-ai-subtle: #102a43;
@@ -180,7 +182,7 @@
   color-scheme: dark;
   --fms-chart-1: #2bb593;
   --fms-chart-2: #3e9bf0;
-  --fms-chart-grid: #2a303c;
+  --fms-chart-grid: #2c2b29;
 }
 
 @media (prefers-reduced-motion: reduce) {

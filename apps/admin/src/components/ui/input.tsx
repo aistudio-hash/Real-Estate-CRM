@@ -23,7 +23,7 @@ export const SearchField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTML
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-muted" aria-hidden />
       <input ref={ref} type="search" className={cn(field, 'pl-9', shortcut && 'pr-12')} {...p} />
       {shortcut && (
-        <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-sm border border-default px-1.5 text-xs text-fg-muted">
+        <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-sm border border-default border-b-2 bg-surface px-1.5 font-mono text-[11px] text-fg-muted">
           {shortcut}
         </kbd>
       )}

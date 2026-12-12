@@ -43,7 +43,7 @@ export function DesignSystemPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-xl font-bold text-fg">Design system</h2>
+        <h2 className="text-xl font-semibold text-fg">Design system</h2>
         <p className="text-sm text-fg-secondary">Direction D · Plus Jakarta Sans · tokens from <code className="rounded-sm bg-sunken px-1">@fms/design-tokens</code>. Toggle the theme in the top bar to review dark mode.</p>
       </div>
 
@@ -63,8 +63,8 @@ export function DesignSystemPage() {
 
       <Section id="type" title="Typography">
         <div className="space-y-2">
-          <p className="text-2xl font-bold tracking-tight">2xl · 30 Bold — ₹44.6 Cr booked</p>
-          <p className="text-xl font-bold">xl · 24 Bold — Good morning, Kavya</p>
+          <p className="text-2xl font-semibold tracking-tight">2xl · 30 Semibold — ₹44.6 Cr booked</p>
+          <p className="text-xl font-semibold">xl · 24 Semibold — Leads</p>
           <p className="text-lg font-semibold">lg · 20 Semibold — Needs your attention</p>
           <p className="text-md font-semibold">md · 16 Semibold — Card title</p>
           <p className="text-base">base · 14 Regular — Body copy for tables and forms. 3 BHK · ₹1.05–1.25 Cr</p>

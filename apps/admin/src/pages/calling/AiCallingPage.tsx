@@ -46,7 +46,7 @@ export function AiCallingPage() {
           <MetricCard label="Average call" value={mmss(s.avgDurationSec)} hint="minutes : seconds" />
           <Card className="flex flex-col gap-1 p-5 max-sm:p-4">
             <p className="text-sm font-medium text-fg-secondary">Minutes this month</p>
-            <p className="tabular text-2xl font-bold tracking-tight text-fg">{formatCount(s.minutesThisMonth)}<span className="text-sm font-medium text-fg-muted"> / {formatCount(s.minutesLimit)}</span></p>
+            <p className="tabular text-2xl font-semibold tracking-tight text-fg">{formatCount(s.minutesThisMonth)}<span className="text-sm font-medium text-fg-muted"> / {formatCount(s.minutesLimit)}</span></p>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Minutes used" aria-valuenow={s.minutesThisMonth} aria-valuemin={0} aria-valuemax={s.minutesLimit} aria-valuetext={`${Math.round((s.minutesThisMonth / s.minutesLimit) * 100)}% of plan`}>
               <span className="block h-full rounded-full bg-[var(--fms-chart-1)]" style={{ width: `${(s.minutesThisMonth / s.minutesLimit) * 100}%` }} />
             </div>

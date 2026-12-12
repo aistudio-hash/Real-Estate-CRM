@@ -73,11 +73,11 @@ export function AppShell() {
 
 function MobileTabBar({ onMore }: { onMore: () => void }) {
   const tabs = useWorkspace().nav.filter((n) => n.mobileTab);
-  const cls = 'flex min-h-[var(--fms-touch-target)] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold';
+  const cls = 'flex min-h-[var(--fms-touch-target)] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium';
   return (
-    <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-default bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur" data-testid="tabbar">
+    <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-default bg-surface px-1 pb-[env(safe-area-inset-bottom)]" data-testid="tabbar">
       {tabs.map((t) => (
-        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cn(cls, isActive ? 'text-accent-subtle-fg' : 'text-fg-muted')}>
+        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cn(cls, isActive ? 'text-fg [&>svg]:text-accent' : 'text-fg-muted')}>
           <t.icon className="size-5" aria-hidden />{t.label}
         </NavLink>
       ))}
