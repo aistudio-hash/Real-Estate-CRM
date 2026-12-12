@@ -13,6 +13,12 @@ describe('leads: list, read, create, edit', () => {
     expect(back.json.data.customerName).toBe('रोहन शर्मा');
   });
 
+  it('answers a made-up project id with "Pick a project", not a server error', async () => {
+    const r = await call('exec1.a', 'POST', '/leads', leadInput({ phone: '91234 00001', projectId: 'p1' }));
+    expect(r.status).toBe(422);
+    expect(r.json.error).toMatchObject({ field: 'projectId' });
+  });
+
   it('warns about the same number typed differently, and saves it when asked to', async () => {
     const r = await call('exec2.a', 'POST', '/leads', leadInput({ phone: '+91-98765-43210' }));
     expect(r.status).toBe(409);

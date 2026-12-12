@@ -53,7 +53,7 @@ export async function createLead(db: SupabaseClient, caller: Caller, body: unkno
     return getLead(db, id);
   } catch (e) {
     // The ownership rule was checked above, so a refusal here means the project isn't one of this business's.
-    if (e instanceof repo.DbError && (e.code === '42501' || e.code === '23503')) throw new ApiError(422, 'INVALID', 'Pick a project', 'projectId');
+    if (e instanceof repo.DbError && (e.code === '42501' || e.code === '23503' || e.code === '22P02')) throw new ApiError(422, 'INVALID', 'Pick a project', 'projectId');
     throw e;
   }
 }
@@ -71,7 +71,7 @@ export async function updateLead(db: SupabaseClient, caller: Caller, id: string,
   };
   let changed: boolean;
   try { changed = await repo.updateLead(db, id, patch); } catch (e) {
-    if (e instanceof repo.DbError && (e.code === '42501' || e.code === '23503')) throw new ApiError(422, 'INVALID', 'Pick a project and an active team member', 'projectId');
+    if (e instanceof repo.DbError && (e.code === '42501' || e.code === '23503' || e.code === '22P02')) throw new ApiError(422, 'INVALID', 'Pick a project and an active team member', 'projectId');
     throw e;
   }
   // Visible but not editable (an executive and someone else's or an unassigned lead): hide it like a missing one.
@@ -104,7 +104,7 @@ export async function assign(db: SupabaseClient, caller: Caller, body: unknown):
   const { ids, ownerId } = parse(assignSchema, body);
   let changed: string[] = [];
   try { changed = await repo.updateLeads(db, ids, { owner_id: ownerId }); } catch (e) {
-    if (e instanceof repo.DbError && (e.code === '42501' || e.code === '23503')) throw new ApiError(422, 'INVALID', 'That team member doesn’t exist', 'ownerId');
+    if (e instanceof repo.DbError && (e.code === '42501' || e.code === '23503' || e.code === '22P02')) throw new ApiError(422, 'INVALID', 'That team member doesn’t exist', 'ownerId');
     throw e;
   }
   if (!changed.length) throw notFound();

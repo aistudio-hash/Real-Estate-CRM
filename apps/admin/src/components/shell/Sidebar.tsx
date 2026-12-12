@@ -1,3 +1,4 @@
+import { env } from '@/lib/env';
 import { NavLink } from '@/lib/router';
 import { cn } from '@/lib/cn';
 import { Tooltip } from '@/components/ui/controls';
@@ -8,7 +9,7 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
   const Icon = item.icon;
   return (
     <li>
-      <Tooltip content={item.badge ? `${item.label} · ${item.badge}` : item.label} disabled={!rail}>
+      <Tooltip content={item.badge && env.data !== 'api' ? `${item.label} · ${item.badge}` : item.label} disabled={!rail}>
         <NavLink to={item.to} end={item.end} onClick={onNavigate} aria-label={rail ? item.label : undefined}
           // A plain string, styled through NavLink's own "active" class: the tooltip's Slot turns a class function into text.
           className={cn(
@@ -19,10 +20,10 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
           )}>
           <Icon className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
           {!rail && <span className="flex-1 truncate">{item.label}</span>}
-          {!rail && item.badge && (
+          {!rail && item.badge && env.data !== 'api' && (
             <span className={cn('tabular text-xs', item.badgeTone === 'ai' ? 'text-ai' : 'text-fg-muted')}>{item.badge}</span>
           )}
-          {rail && item.badgeTone === 'ai' && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-ai ring-2 ring-surface" aria-hidden />}
+          {rail && item.badgeTone === 'ai' && env.data !== 'api' && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-ai ring-2 ring-surface" aria-hidden />}
         </NavLink>
       </Tooltip>
     </li>
@@ -50,7 +51,7 @@ export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolea
       </nav>
       <div className="border-t border-subtle px-3 py-3">
         <ul className="flex flex-col gap-1">{secondary.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
-        {!rail && <p className="px-2.5 pt-3 text-xs text-fg-muted">Demo data · integrations simulated</p>}
+        {!rail && <p className="px-2.5 pt-3 text-xs text-fg-muted">{env.data === 'api' ? 'Real data · some areas not connected yet' : 'Demo data · integrations simulated'}</p>}
       </div>
     </div>
   );

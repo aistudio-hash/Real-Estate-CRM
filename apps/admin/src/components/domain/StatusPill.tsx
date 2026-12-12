@@ -1,5 +1,6 @@
 /** Status is always glyph + text, never colour alone (WCAG 1.4.1). */
 import { Circle, CircleCheck, CircleDashed, CircleX, Pause, Play, CircleAlert } from 'lucide-react';
+import { env } from '@/lib/env';
 import { Badge } from '@/components/ui/badge';
 import { QUALIFICATION_LABEL } from '@/data/stages';
 import type { AutomationStatus, QualificationStatus } from '@/data/types';
@@ -28,6 +29,7 @@ export function AutomationPill({ status }: { status: AutomationStatus }) {
   return <Badge tone={tone}><Icon aria-hidden />{label}</Badge>;
 }
 
-export const SimulatedBadge = ({ label = 'Simulated' }: { label?: string }) => (
+/** Marks demo content. Real-data mode shows no demo content, so it shows no badge. */
+export const SimulatedBadge = ({ label = 'Simulated' }: { label?: string }) => env.data === 'api' ? null : (
   <Badge tone="warning" title="Demo data — no real calls or messages are sent">{label}</Badge>
 );

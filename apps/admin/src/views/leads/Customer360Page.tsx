@@ -8,6 +8,7 @@ import { Link, useParams } from '@/lib/router';
 import { MessageCircle, Pencil, Phone, Plus, RotateCcw, UserRoundX } from 'lucide-react';
 import { repositories } from '@/data/repositories';
 import { env } from '@/lib/env';
+import { useSession } from '@/store/session';
 import { useAddTask, useAssignLeads, useLead, useLeadTasks, useProjects, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
 import { QUALIFICATION_LABEL } from '@/data/stages';
 import type { Lead, Requirements } from '@/data/types';
@@ -54,7 +55,7 @@ function Profile({ lead }: { lead: Lead }) {
         </span>}
         actions={<>
           {env.data === 'api' ? <>
-            <ShowNumber leadId={lead.id} />
+            <ShowNumber lead={lead} />
             <Button variant="secondary" disabled title="WhatsApp is not connected yet"><MessageCircle />WhatsApp · not connected yet</Button>
           </> : <>
             <Button variant="secondary" onClick={() => simulated('call')}><Phone />Call</Button>
@@ -211,14 +212,19 @@ function DetailsCard({ lead, projectName }: { lead: Lead; projectName?: string }
   );
 }
 
-/** Real-data mode: the full number on request (the server checks who may see it and records the look), then a tap-to-call link. */
-function ShowNumber({ leadId }: { leadId: string }) {
-  const [phone, setPhone] = useState<string>();
+/**
+ * Real-data mode: the lead's owner already has the full number; a manager or admin asks for it (the server checks
+ * and records each look). Anyone else sees only the masked number in the details.
+ */
+function ShowNumber({ lead }: { lead: Lead }) {
+  const canAsk = useSession((s) => s.session?.role === 'business_admin' || s.session?.role === 'sales_manager');
+  const [phone, setPhone] = useState(lead.phone);
   const [busy, setBusy] = useState(false);
   if (phone) return <a href={`tel:${phone}`} className={buttonVariants({ variant: 'secondary' })}><Phone />{phone}</a>;
+  if (!canAsk) return null;
   return <Button variant="secondary" loading={busy} onClick={async () => {
     setBusy(true);
-    try { setPhone(await repositories.leads.revealPhone!(leadId)); }
+    try { setPhone(await repositories.leads.revealPhone!(lead.id)); }
     catch (e) { toast({ tone: 'error', title: 'Couldn’t show the number', body: (e as Error).message }); }
     finally { setBusy(false); }
   }}><Phone />Show number</Button>;
