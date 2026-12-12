@@ -14,6 +14,7 @@ export function createApiAuthRepository(api: ApiFetch): AuthRepository {
       const parsed = signInSchema.safeParse(raw);
       if (!parsed.success) throw new RepositoryError(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
       const { error } = await supabase().auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
+      if (error?.code === 'email_not_confirmed') throw new RepositoryError('This email isn’t confirmed yet. Ask your admin to confirm it.');
       if (error) throw new RepositoryError('That email and password don’t match. Check both and try again.');
       const me = await api<{ userId: ID; businessId: ID | null; role: Role; name: string }>('/me');
       const session: Session = { ...me, email: parsed.data.email, issuedAt: new Date().toISOString(), simulated: false };
