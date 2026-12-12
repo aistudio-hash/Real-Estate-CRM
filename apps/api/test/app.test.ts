@@ -6,7 +6,7 @@ const env: Env = { SUPABASE_URL: 'http://127.0.0.1:1', SUPABASE_ANON_KEY: 'anon'
 
 function appWithBoom() {
   const app = createApp();
-  app.get('/api/v1/boom', () => { throw new Error('db password=hunter2 refused'); });
+  app.get('/boom', () => { throw new Error('db password=hunter2 refused'); });
   return app;
 }
 
@@ -25,7 +25,7 @@ describe('API skeleton', () => {
   });
 
   it('answers unknown routes with a NOT_FOUND envelope', async () => {
-    const res = await createApp().request('/api/v1/nope', {}, env);
+    const res = await createApp().request('/nope', {}, env);
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({ success: false, error: { code: 'NOT_FOUND' } });
   });
@@ -37,7 +37,7 @@ describe('API skeleton', () => {
   });
 
   it('hides internal error details', async () => {
-    const res = await appWithBoom().request('/api/v1/boom', {}, env);
+    const res = await appWithBoom().request('/boom', {}, env);
     expect(res.status).toBe(500);
     const text = await res.text();
     expect(JSON.parse(text)).toMatchObject({ success: false, error: { code: 'INTERNAL', message: 'Something went wrong' } });

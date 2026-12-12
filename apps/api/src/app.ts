@@ -7,8 +7,9 @@ import type { Env } from './env';
 import { fail, ok } from './http/envelope';
 import { ApiError } from './http/errors';
 import { accessLog, ipRateLimit } from './http/middleware';
+import { authenticate, type Caller } from './auth/authenticate';
 
-export type AppEnv = { Bindings: Env; Variables: { requestId: string } };
+export type AppEnv = { Bindings: Env; Variables: { requestId: string; caller: Caller } };
 
 export function createApp() {
   const app = new Hono<AppEnv>();
@@ -25,6 +26,9 @@ export function createApp() {
   app.use('*', ipRateLimit());
 
   app.get('/api/v1/health', (c) => ok(c, { status: 'ok', version: '0.1.0' }));
+
+  app.use('/api/v1/*', authenticate);
+  app.get('/api/v1/me', (c) => { const { token: _token, ...me } = c.get('caller'); return ok(c, me); });
 
   app.notFound((c) => fail(c, new ApiError(404, 'NOT_FOUND', 'Not found')));
   app.onError((err, c) => {
