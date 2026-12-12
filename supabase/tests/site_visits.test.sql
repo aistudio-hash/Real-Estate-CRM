@@ -1,7 +1,7 @@
 -- Site visits on real data: booked by whoever may edit the lead, visible with the lead, recorded in its history. No reminder is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(22);
 
 create function pg_temp.act_as(uid uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text, true) $$;
@@ -40,6 +40,10 @@ select throws_like($$select public.schedule_site_visit('00000000-0000-0000-0000-
 select lives_ok($$select public.schedule_site_visit('00000000-0000-0000-0000-00000000e003', '00000000-0000-0000-0000-0000000000a2', (select d from tomorrow), '16:30', '00000000-0000-0000-0000-0000000000a5')$$,
   'a manager books any lead, with another host');
 select is((select stage from public.lead_list where id = '00000000-0000-0000-0000-00000000e003'), 'negotiation', 'a lead already past Site visit is not moved back');
+select throws_like($$select public.schedule_site_visit('00000000-0000-0000-0000-00000000e003', '00000000-0000-0000-0000-0000000000a2', (now() at time zone 'Asia/Kolkata')::date, '00:00', null)$$,
+  '%later time%', 'a time already gone today is refused');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
+select is((select count(*)::int from public.site_visits where lead_id = '00000000-0000-0000-0000-00000000e003'), 1, 'the host sees a visit on a colleague''s lead');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
 select lives_ok($$select public.set_site_visit_status((select id from v), 'confirmed')$$, 'the host confirms');

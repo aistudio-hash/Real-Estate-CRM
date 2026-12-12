@@ -27,9 +27,10 @@ create trigger site_visits_touch before update on public.site_visits for each ro
 alter table public.site_visits enable row level security;
 revoke all on public.site_visits from anon, authenticated;
 grant select on public.site_visits to authenticated;
--- A visit is visible with its lead (same rule as the lead's history and tasks).
+-- A visit is visible with its lead (same rule as the lead's history and tasks), and to its host.
 create policy site_visits_read on public.site_visits for select to authenticated using (
-  exists (select 1 from public.leads l where l.id = lead_id));
+  exists (select 1 from public.leads l where l.id = lead_id)
+  or (owner_id = auth.uid() and business_id = (select private.my_business_id()) and (select private.is_active())));
 
 -- The lead, if the caller may change it (admin or manager of the business, or the lead's owner); else "not found".
 create function private.editable_lead(p_lead uuid) returns public.leads language plpgsql stable security definer set search_path = '' as $$
@@ -60,6 +61,7 @@ begin
   end if;
   if p_date < (now() at time zone 'Asia/Kolkata')::date then raise exception 'Pick today or a later date' using hint = 'FIELD:date'; end if;
   if p_time !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then raise exception 'Pick a time' using hint = 'FIELD:time'; end if;
+  if (p_date + p_time::time) at time zone 'Asia/Kolkata' <= now() then raise exception 'Pick a later time' using hint = 'FIELD:time'; end if;
   if not exists (select 1 from public.projects p where p.id = p_project and p.business_id = l.business_id) then
     raise exception 'Pick one of your projects' using hint = 'FIELD:projectId';
   end if;
@@ -97,7 +99,8 @@ declare v public.site_visits := private.editable_visit(p_visit);
 begin
   if p_status not in ('confirmed', 'no_show', 'cancelled') then raise exception 'Unknown status' using errcode = '22023'; end if;
   if v.status in ('completed', 'cancelled', 'no_show') then raise exception 'This visit is already closed' using hint = 'CLOSED'; end if;
-  update public.site_visits set status = p_status where id = p_visit returning * into v;
+  update public.site_visits set status = p_status where id = p_visit and status in ('scheduled', 'confirmed') returning * into v;
+  if v.id is null then raise exception 'This visit is already closed' using hint = 'CLOSED'; end if;  -- closed by someone else just now
   perform private.visit_log(v, case p_status when 'confirmed' then 'Site visit confirmed' when 'no_show' then 'Did not come for the site visit' else 'Site visit cancelled' end);
 end $$;
 
@@ -106,8 +109,12 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare v public.site_visits := private.editable_visit(p_visit);
 begin
   if v.status in ('cancelled', 'completed') then raise exception 'This visit is already closed' using hint = 'CLOSED'; end if;
+  if p_interest is null or length(trim(coalesce(p_note, ''))) < 5 or length(trim(coalesce(p_next, ''))) < 2 then
+    raise exception 'Pick the interest and write a note and the next step' using hint = 'FIELD:note';
+  end if;
   update public.site_visits set status = 'completed', outcome_interest = p_interest, outcome_note = p_note, outcome_next_step = p_next
-  where id = p_visit returning * into v;
+  where id = p_visit and status in ('scheduled', 'confirmed', 'no_show') returning * into v;
+  if v.id is null then raise exception 'This visit is already closed' using hint = 'CLOSED'; end if;
   update public.leads set next_step = p_next where id = v.lead_id;
   perform private.visit_log(v, 'Visited: ' || p_interest || ' interest', p_note);
 end $$;

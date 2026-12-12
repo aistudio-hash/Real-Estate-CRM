@@ -60,7 +60,7 @@ select is((select count(*)::int from public.timeline_events where lead_id::text 
   0, 'no message of any kind is written');
 select is((select count(*)::int from public.leads where id::text like '00000000-0000-0000-0000-00000000f00%' and last_activity_at > now() - interval '1 day'),
   0, 'the check is not lead activity');
-select is((select count(*)::int from public.audit_events where action = 'Ran follow-up check'), 2, 'one audit line per check (two checks ran), not one per lead');
+select is((select count(*)::int from public.audit_events where action = 'Ran follow-up check' and at = now()), 2, 'one audit line per check (two checks ran), not one per lead');
 select is((select flow_closed_at from public.leads where id = '00000000-0000-0000-0000-00000000f006'), null, 'business B''s lead was not touched');
 select is((select flow_closed_at from public.leads where id = '00000000-0000-0000-0000-00000000f007'), null, 'a lead the team worked on in this stage is not closed as silent');
 

@@ -45,7 +45,7 @@ async function one(c: C, id: string): Promise<SiteVisit> {
 /** Site visits (phase 6, part): real bookings and outcomes; no reminder is sent until messaging (phase 3). */
 export const visitsController = {
   list: async (c: C) => {
-    let q = dbOf(c).from('site_visits').select(COLUMNS).order('at', { ascending: true }).limit(1000); // shortcut: no paging yet, add with reports
+    let q = dbOf(c).from('site_visits').select(COLUMNS).order('at', { ascending: false }).limit(1000); // newest first so the cap drops old visits; shortcut: no paging yet
     const view = c.get('caller').viewBusinessId;
     if (view) q = q.eq('business_id', view);
     const { data, error } = await q;
