@@ -20,7 +20,7 @@ export function toLead(r: LeadRow): Lead {
     qualification: r.qualification, automation: r.automation, communication: r.communication, ownerId: r.owner_id, score: r.score,
     requirements: r.requirements, lastActivity: r.last_activity_at, nextStep: r.next_step, createdAt: r.created_at.slice(0, 10),
     flow: {
-      stage: r.flow_stage, startedAt: r.flow_started_at, ...(r.flow_last_reply_at ? { lastReplyAt: r.flow_last_reply_at } : {}),
+      stage: r.flow_stage, startedAt: r.flow_started_at, lastWorkedAt: r.last_activity_at, ...(r.flow_last_reply_at ? { lastReplyAt: r.flow_last_reply_at } : {}),
       ...(r.flow_closed_at ? { closedAt: r.flow_closed_at, closedReason: r.flow_closed_reason ?? undefined } : {}),
     },
   };

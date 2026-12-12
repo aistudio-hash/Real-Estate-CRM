@@ -1,7 +1,7 @@
 -- Follow-up cycle on real data: each lead knows its cycle stage; a manager's check moves and closes leads; nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 create function pg_temp.act_as(uid uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text, true) $$;
@@ -15,6 +15,7 @@ insert into public.leads (id, business_id, project_id, customer_name, phone_e164
   ('00000000-0000-0000-0000-00000000f003', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Flow Silent', '+919800000003', 'Walk-in', 'awareness', 'new', '00000000-0000-0000-0000-0000000000a5'),
   ('00000000-0000-0000-0000-00000000f004', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Flow Running', '+919800000004', 'Walk-in', 'awareness', 'new', null),
   ('00000000-0000-0000-0000-00000000f005', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Flow Booked', '+919800000005', 'Walk-in', 'booking', 'qualified', null),
+  ('00000000-0000-0000-0000-00000000f007', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Flow Worked On', '+919800000007', 'Walk-in', 'awareness', 'new', null),
   ('00000000-0000-0000-0000-00000000f006', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2', 'Flow Other Biz', '+919800000006', 'Walk-in', 'acquisition', 'not_qualified', null);
 
 select is((select flow_stage from public.leads where id = '00000000-0000-0000-0000-00000000f001'), 'awareness', 'a new lead starts in Awareness');
@@ -28,7 +29,8 @@ update public.leads set stage = 'sales_conversation' where id = '00000000-0000-0
 update public.leads set flow_started_at = now() - interval '25 days' where id in ('00000000-0000-0000-0000-00000000f003', '00000000-0000-0000-0000-00000000f005');
 update public.leads set flow_started_at = now() - interval '10 days' where id = '00000000-0000-0000-0000-00000000f004';
 select set_config('fms.flow', '1', true);  -- so this setup step is not itself stamped as activity
-update public.leads set last_activity_at = now() - interval '5 days' where id::text like '00000000-0000-0000-0000-00000000f00%';
+update public.leads set last_activity_at = now() - interval '30 days' where id::text like '00000000-0000-0000-0000-00000000f00%';
+update public.leads set flow_started_at = now() - interval '25 days', last_activity_at = now() - interval '2 days' where id = '00000000-0000-0000-0000-00000000f007';
 select set_config('fms.flow', '0', true);
 
 set local role authenticated;
@@ -44,11 +46,11 @@ insert into ran select * from public.run_follow_up_cycle();
 select results_eq($$select customer_name, kind, to_stage, reason from ran order by customer_name$$,
   $$values ('Flow Moves', 'move', 'conversation', 'Now in conversation'),
            ('Flow Not Fit', 'close', null, 'Marked “Not a fit”'),
-           ('Flow Silent', 'close', null, 'No reply after Awareness Day 21')$$,
+           ('Flow Silent', 'close', null, 'No reply or activity after Awareness Day 21')$$,
   'the manager''s check moves one lead and closes two; the running and booked leads stay; the other business is untouched');
 select is((select flow_stage from public.lead_list where id = '00000000-0000-0000-0000-00000000f001'), 'conversation', 'the list shows the new cycle stage');
 select ok((select flow_started_at > now() from public.lead_list where id = '00000000-0000-0000-0000-00000000f001'), 'with a fresh Day 1');
-select is((select flow_closed_reason from public.lead_list where id = '00000000-0000-0000-0000-00000000f003'), 'No reply after Awareness Day 21', 'and the closing reason');
+select is((select flow_closed_reason from public.lead_list where id = '00000000-0000-0000-0000-00000000f003'), 'No reply or activity after Awareness Day 21', 'and the closing reason');
 select is((select count(*)::int from public.run_follow_up_cycle()), 0, 'a second check changes nothing');
 reset role;
 
@@ -60,6 +62,7 @@ select is((select count(*)::int from public.leads where id::text like '00000000-
   0, 'the check is not lead activity');
 select is((select count(*)::int from public.audit_events where action = 'Ran follow-up check'), 2, 'one audit line per check (two checks ran), not one per lead');
 select is((select flow_closed_at from public.leads where id = '00000000-0000-0000-0000-00000000f006'), null, 'business B''s lead was not touched');
+select is((select flow_closed_at from public.leads where id = '00000000-0000-0000-0000-00000000f007'), null, 'a lead the team worked on in this stage is not closed as silent');
 
 -- Reopening
 set local role authenticated;

@@ -15,7 +15,8 @@ alter table public.leads
   add column flow_last_reply_at timestamptz,  -- filled once inbound messages exist (phase 3)
   add column flow_closed_at timestamptz,
   add column flow_closed_reason text;
-update public.leads set flow_stage = private.flow_stage_of(stage), flow_started_at = private.next_nine_ist(created_at);
+-- Existing leads start their current stage fresh (Day 1 at the next 09:00): nothing was ever sent to them, so none is overdue.
+update public.leads set flow_stage = private.flow_stage_of(stage), flow_started_at = private.next_nine_ist(now());
 alter table public.leads alter column flow_started_at set not null;
 -- Readable, never written directly (only the functions below change them).
 grant select (flow_stage, flow_started_at, flow_last_reply_at, flow_closed_at, flow_closed_reason) on public.leads to authenticated;
@@ -67,9 +68,11 @@ begin
       kind := 'close'; reason := 'Marked “Not a fit”';
     elsif (rank ->> target)::int > (rank ->> r.flow_stage)::int then
       kind := 'move'; to_stage := target; reason := case when target = 'conversion' then 'Booking made' else 'Now in conversation' end;
+    -- Silent = no reply and no work by the team since the stage started (replies are only recorded from phase 3).
     elsif r.flow_stage <> 'conversion' and (r.flow_last_reply_at is null or r.flow_last_reply_at < r.flow_started_at)
+          and r.last_activity_at < r.flow_started_at
           and now() >= r.flow_started_at + interval '23 days' then  -- Day 21 plus CLOSE_AFTER_DAYS (3)
-      kind := 'close'; reason := 'No reply after ' || (label ->> r.flow_stage) || ' Day 21';
+      kind := 'close'; reason := 'No reply or activity after ' || (label ->> r.flow_stage) || ' Day 21';
     else
       continue;
     end if;

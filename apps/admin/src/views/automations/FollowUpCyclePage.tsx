@@ -77,7 +77,7 @@ export function FollowUpCyclePage() {
       <PageHeader title="Follow-up cycle"
         description={<>Five messages per stage — Day 1, 3, 7, 15 and 21. A reply or a booking moves a lead on; silence after Day 21 closes it. <SimulatedBadge label="Simulated · nothing is sent" />
           {real && <span className="mt-1 block text-fg-muted">This tracks where each lead is. Messages are not sent yet: they start once WhatsApp is connected.</span>}</>}
-        actions={canRun && <Button onClick={check} disabled={run.isPending}><RefreshCw />{run.isPending ? 'Checking…' : 'Check replies and bookings now'}</Button>} />
+        actions={canRun && <Button onClick={check} disabled={run.isPending}><RefreshCw />{run.isPending ? 'Checking…' : real ? 'Check bookings and stages now' : 'Check replies and bookings now'}</Button>} />
 
       <section aria-labelledby="cycle-plan" className="flex flex-col gap-3">
         <h2 id="cycle-plan" className="text-base font-semibold text-fg">The plan</h2>
@@ -99,7 +99,7 @@ export function FollowUpCyclePage() {
             </Card>
           ))}
         </div>
-        <p className="text-xs text-fg-muted">Day 1 of a new stage goes out at 09:00 India time; the old stage’s remaining messages are dropped.</p>
+        <p className="text-xs text-fg-muted">Day 1 of a new stage {real ? 'is due' : 'goes out'} at 09:00 India time; the old stage’s remaining messages are dropped.</p>
       </section>
 
       {last && (last.moved.length + last.closed.length > 0) && (
