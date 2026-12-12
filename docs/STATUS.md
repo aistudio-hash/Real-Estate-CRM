@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 12 December 2026, after site visits on real data. Update this file in every pull request that changes
+Last updated: 12 December 2026, after reports on real data. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -34,6 +34,9 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Site visits: book a visit for a lead (the lead moves to Site visit), confirm, cancel, mark a no-show and record how it went
   (interest, note, next step, which becomes the lead's next step). Admins and managers handle every visit; an executive handles
   visits of their own leads and the ones they host. Home shows this month's visits and the coming Saturday's. No reminder is sent.
+- Reports: for the last 30 days, 90 days or 12 months, the funnel (leads that reached each step), leads and bookings by week or
+  month, each source's leads, share qualified and bookings, and each person's leads, completed visits and bookings, with CSV
+  export. An executive sees their own leads only; the Super Admin sees the business they are viewing.
 - Business settings: name, legal name, GSTIN, support number, office and quiet hours, languages, notification switches. The
   business admin saves them; everyone else can read them.
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
@@ -62,13 +65,15 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Follow-up cycle: the check runs when someone presses the button; a timed daily run waits for the owner's choice of where
   background jobs run. "Last reply" is only known once inbound WhatsApp messages exist (phase 3); until then a reply shows as the
   lead's stage moving on.
+- Reports: booking value, ad spend per booking and first-reply time show "—" until bookings carry a price, ad accounts are
+  connected and messages are recorded.
 - Notification switches are saved, but nothing is sent until messaging is connected (phase 3).
 - Platform overview: AI minutes, the monthly trend and system status say "not connected yet".
 
 ## Simulated (demo mode only; "not connected yet" in real-data mode)
 
 Project websites, platform settings, platform
-integrations, invites, inbox (WhatsApp, SMS, e-mail), automations, AI calling, reports,
+integrations, invites, inbox (WhatsApp, SMS, e-mail), automations, AI calling,
 system health, notifications.
 
 ## Known issues
@@ -80,7 +85,7 @@ system health, notifications.
 
 ## Pending from the owner
 
-- Apply plans 2 to 5, phase 2, the follow-up cycle and site visits on the live project (`docs/deploy/plan2-switch-over.md`, then the later migrations in order) and switch the Vercel projects to the Next.js build
+- Apply plans 2 to 5, phase 2, the follow-up cycle, site visits and reports on the live project (`docs/deploy/plan2-switch-over.md`, then the later migrations in order) and switch the Vercel projects to the Next.js build
   (`docs/deploy/nextjs-switch-over.md`).
 - An e-mail (SMTP) provider for password resets and invites.
 - The pilot business's ad and portal accounts, to point them at their capture addresses.
@@ -102,7 +107,8 @@ Backend phase 1 (core), in plans:
 | 5 | Business settings and real Home numbers (lead import waits for a screen design) | Pull request open (#11) |
 | Phase 2 | Lead capture: private addresses per source, automatic assignment, real source numbers | Pull request open (#12) |
 | Phase 4 (part) | Follow-up cycle on real data, tracking only (nothing sent) | Pull request open (#13) |
-| Phase 6 (part) | Site visits on real data (no reminders sent) | Pull request open |
+| Phase 6 (part) | Site visits on real data (no reminders sent) | Pull request open (#14) |
+| Phase 6 (part) | Reports on real data | Pull request open |
 
 **Next milestone:** messaging (phase 3) once the owner picks a WhatsApp provider, which also turns on sending for the follow-up
 cycle; a timed daily check once the owner picks where background jobs run; invites as soon as the owner picks how invite e-mails are sent.

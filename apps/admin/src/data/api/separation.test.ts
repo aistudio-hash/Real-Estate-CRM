@@ -13,7 +13,7 @@ const json = (body: unknown) => new Response(JSON.stringify({ success: true, dat
 
 describe('real-data mode never shows demo records', () => {
   const repos = createApiRepositories('/api/v1');
-  const notConnected = ['inbox', 'calls', 'agent', 'automations', 'platform', 'reports', 'websites', 'publicSite'] as const;
+  const notConnected = ['inbox', 'calls', 'agent', 'automations', 'platform', 'websites', 'publicSite'] as const;
 
   it.each(notConnected)('%s says "not connected yet" instead of answering', async (key) => {
     const fetch = vi.fn();
@@ -54,6 +54,13 @@ describe('real-data mode never shows demo records', () => {
     expect(fetch.mock.calls[1]![1]).toMatchObject({ method: 'POST' });
     await repos.siteVisits.setStatus('v1', 'confirmed');
     expect(String(fetch.mock.calls[2]![0])).toContain('/site-visits/v1/status');
+  });
+
+  it('reports come from the server for the chosen period', async () => {
+    const fetch = vi.fn().mockImplementation(async () => json({ range: '90d', funnel: {}, bookingValue: null, trend: [], sources: [], team: [] }));
+    vi.stubGlobal('fetch', fetch);
+    expect((await repos.reports.get('90d')).bookingValue).toBeNull();
+    expect(String(fetch.mock.calls[0]![0])).toContain('/reports?range=90d');
   });
 
   it('Home asks the server once for its numbers and what needs attention', async () => {

@@ -204,10 +204,14 @@ export interface AssistantReply { text: string; suggestVisit?: boolean }
 // ── Sprint 8: analytics, team, system health, business settings ──
 export type ReportRange = '30d' | '90d' | '12m';
 export interface ReportData {
-  range: ReportRange; funnel: Record<FunnelStage, number>; bookingValue: number;
+  range: ReportRange; funnel: Record<FunnelStage, number>;
+  /** null on real data until bookings carry a price. */
+  bookingValue: number | null;
   trend: { label: string; leads: number; bookings: number }[];
   sources: { name: LeadSource; leads: number; qualifiedPct: number; bookings: number; spend?: number }[];
-  team: { ownerId: ID; name: string; leads: number; visits: number; bookings: number; firstReplyMins: number }[];
+  team: { ownerId: ID; name: string; leads: number; visits: number; bookings: number;
+    /** null on real data until messages are recorded (phase 3). */
+    firstReplyMins: number | null }[];
 }
 export type AssignmentRule = 'round_robin' | 'by_project' | 'manual';
 export interface TeamSettings { rule: AssignmentRule; maxOpenLeads: number }
