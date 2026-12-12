@@ -15,6 +15,7 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.get('/api/v1/projects', projects.list);
   app.post('/api/v1/projects', projects.create);
   app.get('/api/v1/projects/:id', projects.get);
+  app.get('/api/v1/business', workspace.business);
   app.get('/api/v1/workspace/team', workspace.team);
   app.put('/api/v1/workspace/team/settings', workspace.saveSettings);
   app.get('/api/v1/team', lookups.team);

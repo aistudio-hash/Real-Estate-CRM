@@ -53,6 +53,11 @@ describe('projects', () => {
 });
 
 describe('team', () => {
+  it('tells each person the name of their own business', async () => {
+    const r = await call('exec1.a', 'GET', '/business');
+    expect(r.json.data).toMatchObject({ id: IDS.businessA, status: 'active' });
+  });
+
   it('shows the admin their team and saves how leads are shared', async () => {
     const t = await asAdmin('GET', '/workspace/team');
     expect(t.json.data.members.map((m: any) => m.email)).toContain('exec1.a@demo.local');

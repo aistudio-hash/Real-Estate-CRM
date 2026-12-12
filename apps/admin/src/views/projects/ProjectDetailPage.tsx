@@ -64,7 +64,7 @@ export function ProjectDetailPage() {
           <Card><CardBody className="flex flex-col gap-4">
             <p className="text-sm text-fg-secondary">{p.developerNote || 'No description yet.'}</p>
             <div><p className="text-xs font-semibold text-fg-muted">Amenities</p><div className="mt-2 flex flex-wrap gap-2">{p.amenities.length ? p.amenities.map((a) => <Badge key={a} tone="outline">{a}</Badge>) : <span className="text-sm text-fg-muted">None added</span>}</div></div>
-            <p className="text-sm text-fg-secondary">Carpet {formatCount(p.carpetSqft[0])}–{formatCount(p.carpetSqft[1])} sq ft · from {formatINR(p.startingPrice)}</p>
+            {p.unitTypes.length > 0 && <p className="text-sm text-fg-secondary">Carpet {formatCount(p.carpetSqft[0])}–{formatCount(p.carpetSqft[1])} sq ft · from {formatINR(p.startingPrice)}</p>}
           </CardBody></Card>
         </TabsContent>
         <TabsContent value="website" className="mt-4">

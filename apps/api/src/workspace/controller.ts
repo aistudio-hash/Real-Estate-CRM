@@ -12,6 +12,14 @@ const forbidden = () => new ApiError(403, 'FORBIDDEN', 'Only admins and managers
 
 /** The team page: people with their two-step status and open leads, and how new leads are shared. */
 export const workspaceController = {
+  /** The signed-in person's own business, so the screens can name it (the business list is Super Admin only). */
+  business: async (c: C) => {
+    const caller = c.get('caller');
+    if (!caller.businessId) throw new ApiError(404, 'NOT_FOUND', 'No business for this account');
+    const { data, error } = await userDb(c.env, caller.token).from('businesses').select('id, name, city, status').eq('id', caller.businessId).single();
+    if (error) throw new Error(`business read failed: ${error.code}`);
+    return ok(c, data);
+  },
   team: async (c: C) => {
     const caller = c.get('caller');
     const db = userDb(c.env, caller.token);

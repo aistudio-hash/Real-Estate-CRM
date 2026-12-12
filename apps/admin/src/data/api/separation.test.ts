@@ -3,9 +3,11 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotConnectedError } from '../errors';
 import { createApiRepositories } from './index';
+import { useSession } from '@/store/session';
 
 vi.mock('@/server/auth-actions', () => ({}));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); useSession.setState({ session: null }); });
+const as = (role: 'super_admin' | 'business_admin') => useSession.setState({ session: { userId: 'u', name: 'U', email: 'u@x', role, businessId: role === 'super_admin' ? null : 'b1', issuedAt: '', simulated: false } });
 
 const json = (body: unknown) => new Response(JSON.stringify({ success: true, data: body }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
@@ -33,6 +35,15 @@ describe('real-data mode never shows demo records', () => {
     expect(await repos.workspace.team()).toMatchObject({ members: [{ id: 'u1', lastActive: 'never' }], openLeads: { u1: 3 } });
   });
 
+  it('sends a new project and team settings to the server as they are typed', async () => {
+    const fetch = vi.fn().mockImplementation(async () => json({}));
+    vi.stubGlobal('fetch', fetch);
+    await repos.projects.create({ name: 'Real Towers' } as never, 'b1');
+    await repos.workspace.saveTeamSettings({ rule: 'manual', maxOpenLeads: 40 });
+    expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual({ name: 'Real Towers' });
+    expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({ rule: 'manual', maxOpenLeads: 40 });
+  });
+
   it('invites, business settings and system health say "not connected yet"', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
@@ -40,7 +51,16 @@ describe('real-data mode never shows demo records', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('a business sees only its own business, by name', async () => {
+    as('business_admin');
+    const fetch = vi.fn().mockResolvedValueOnce(json({ id: 'b1', name: 'Real Builders', city: 'Pune', status: 'active' }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await repos.businesses.list()).toMatchObject([{ id: 'b1', name: 'Real Builders' }]);
+    expect(String(fetch.mock.calls[0]![0])).toMatch(/\/business$/);
+  });
+
   it('businesses and people come from the server; integrations and settings say "not connected yet"', async () => {
+    as('super_admin');
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce(json([{ id: 'b1', name: 'Real Builders', status: 'active', leadsThisMonth: 3 }]))
       .mockResolvedValueOnce(json([{ id: 'u1', name: 'A', lastActive: null }])));

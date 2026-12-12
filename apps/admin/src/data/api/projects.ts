@@ -13,7 +13,7 @@ export function createApiProjects(api: ApiFetch): ProjectRepository {
   };
   return {
     list: listDetailed, listDetailed, get: getDetailed, getDetailed,
-    create: (input) => api<ProjectDetail>('/projects', { method: 'POST', body: JSON.stringify(input) }),
+    create: (input) => api<ProjectDetail>('/projects', { method: 'POST', body: input }),
   };
 }
 
@@ -24,6 +24,6 @@ export function createApiWorkspace(api: ApiFetch): WorkspaceRepository {
       const t = await api<Omit<TeamOverview, 'members'> & { members: (Omit<User, 'lastActive'> & { lastActive: string | null })[] }>('/workspace/team');
       return { ...t, members: t.members.map((m) => ({ ...m, lastActive: m.lastActive ? formatWhen(m.lastActive) : 'never' })) };
     },
-    saveTeamSettings: (input) => api<TeamSettings>('/workspace/team/settings', { method: 'PUT', body: JSON.stringify(input) }),
+    saveTeamSettings: (input) => api<TeamSettings>('/workspace/team/settings', { method: 'PUT', body: input }),
   });
 }

@@ -18,6 +18,8 @@ import { ProjectCover } from './ProjectCover';
 import { env } from '@/lib/env';
 import { useSession } from '@/store/session';
 
+// A project saved without unit types (older records) has no price yet: a dash, not ₹0.
+const from = (n: number) => (n ? formatINR(n) : '—');
 const units = (p: ProjectDetail) => p.unitTypes.reduce((a, u) => ({ total: a.total + u.total, available: a.available + u.available }), { total: 0, available: 0 });
 
 function Availability({ p }: { p: ProjectDetail }) {
@@ -34,7 +36,7 @@ function Availability({ p }: { p: ProjectDetail }) {
 const columns: ColumnDef<ProjectDetail, unknown>[] = [
   { id: 'name', header: 'Project', accessorKey: 'name', cell: ({ row: { original: p } }) => <span><span className="block font-semibold text-fg">{p.name}</span><span className="block text-xs text-fg-muted">{p.locality}, {p.city}</span></span> },
   { id: 'config', header: 'Homes', accessorFn: (p) => p.configurations.join(', '), cell: ({ getValue }) => <span className="text-fg-secondary">{getValue() as string}</span> },
-  { id: 'price', header: 'From', accessorKey: 'startingPrice', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{formatINR(getValue() as number)}</span> },
+  { id: 'price', header: 'From', accessorKey: 'startingPrice', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{from(getValue() as number)}</span> },
   { id: 'avail', header: 'Availability', accessorFn: (p) => units(p).available, cell: ({ row: { original: p } }) => <div className="w-44"><Availability p={p} /></div> },
   { id: 'leads', header: 'Leads', accessorKey: 'leads', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{formatCount(getValue() as number)}</span> },
   { id: 'status', header: 'Status', accessorKey: 'status', cell: ({ row: { original: p } }) => <ProjectStatusPill status={p.status} /> },
@@ -66,7 +68,7 @@ export function ProjectsPage() {
         <div className="grid grid-cols-3 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-72 rounded-lg" />)}</div>
       ) : view === 'table' ? (
         <Card><DataTable data={rows} columns={columns} caption="Projects" getRowId={(p) => p.id} onRowClick={(p) => navigate(`/projects/${p.id}`)} empty={empty}
-          renderCard={(p) => <span className="block"><span className="flex justify-between gap-2"><span className="font-semibold text-fg">{p.name}</span><ProjectStatusPill status={p.status} /></span><span className="block text-xs text-fg-muted">{p.locality} · from {formatINR(p.startingPrice)}</span></span>} /></Card>
+          renderCard={(p) => <span className="block"><span className="flex justify-between gap-2"><span className="font-semibold text-fg">{p.name}</span><ProjectStatusPill status={p.status} /></span><span className="block text-xs text-fg-muted">{p.locality} · from {from(p.startingPrice)}</span></span>} /></Card>
       ) : rows.length === 0 ? <Card>{empty}</Card> : (
         <ul className="grid grid-cols-3 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1" aria-label="Projects">
           {rows.map((p) => (
@@ -79,7 +81,7 @@ export function ProjectsPage() {
                     <ProjectStatusPill status={p.status} />
                   </div>
                   <dl className="grid grid-cols-3 gap-2 text-xs">
-                    <div><dt className="text-fg-muted">From</dt><dd className="font-semibold text-fg tabular">{formatINR(p.startingPrice)}</dd></div>
+                    <div><dt className="text-fg-muted">From</dt><dd className="font-semibold text-fg tabular">{from(p.startingPrice)}</dd></div>
                     <div><dt className="text-fg-muted">Leads</dt><dd className="font-semibold text-fg tabular">{formatCount(p.leads)}</dd></div>
                     <div><dt className="text-fg-muted">Possession</dt><dd className="font-semibold text-fg">{p.possession}</dd></div>
                   </dl>
