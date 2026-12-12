@@ -55,6 +55,10 @@ screen shows a QR code and then 10 one-time recovery codes. Executives and manag
 - Password reset links come back to `/auth/callback` in the same browser; an admin with an authenticator is asked for its code
   before the new password is saved, and every other session of that person is ended.
 
+The Super Admin (`super@demo.local`) also sets up an authenticator. Inside a business they only read, until they choose
+"Act on behalf" with a reason: then, for one hour, the database treats them as that business's admin, and every change
+carries their own name.
+
 ## Environment variables
 
 | Where | Variable | Local value |

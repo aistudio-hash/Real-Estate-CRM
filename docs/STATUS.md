@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 12 December 2026, at the end of backend phase 1, plan 2. Update this file in every pull request that changes
+Last updated: 12 December 2026, at the end of backend phase 1, plan 3. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -21,17 +21,21 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Pipeline board.
 - Project and team names for the lead form and lead pages (read-only).
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.
+- Super Admin: every business with its people, projects and this month's leads; add a business; suspend (with a reason) and
+  reactivate; every person on the platform; the audit log; platform numbers (businesses, people, leads this month).
+- Super Admin inside a business: read-only by default; "Act on behalf" (with a reason) allows changes for one hour, each
+  recorded under the Super Admin's own name; starting and stopping are audited.
 
 ## Partly connected
 
 - Customer 360: details, stage, notes, tasks and history are real; calling and WhatsApp say "not connected yet".
 - Lead form: real projects and team; the project list shows names only (details arrive with plan 4).
-- Workspace name in the sidebar shows "Workspace" until the business list is connected (plan 3).
+- Platform overview: AI minutes, the monthly trend and system status say "not connected yet".
 
 ## Simulated (demo mode only; "not connected yet" in real-data mode)
 
-Home dashboard numbers, projects and project websites, team management, business and platform settings, Super Admin
-screens, lead sources, inbox (WhatsApp, SMS, e-mail), follow-up cycle and automations, AI calling, site visits, reports,
+Home dashboard numbers, projects and project websites, team management, business and platform settings, platform
+integrations, invites, lead sources, inbox (WhatsApp, SMS, e-mail), follow-up cycle and automations, AI calling, site visits, reports,
 system health, notifications.
 
 ## Known issues
@@ -39,11 +43,11 @@ system health, notifications.
 - Password reset links work only in the browser that asked for them until the e-mail template is changed
   (`docs/deploy/plan2-switch-over.md`, step 1.4).
 - Supabase's built-in e-mail sender is limited to a few messages an hour; real users need an SMTP provider.
-- No business is created through the app yet; the pilot business and its people are added by hand in Supabase (plan 3).
+- People are still added by hand in Supabase until invites are built (waiting on the owner's choice of how invite e-mails are sent).
 
 ## Pending from the owner
 
-- Apply plan 2 on the live project (`docs/deploy/plan2-switch-over.md`) and switch the Vercel projects to the Next.js build
+- Apply plans 2 and 3 on the live project (`docs/deploy/plan2-switch-over.md`, then the plan 3 migration) and switch the Vercel projects to the Next.js build
   (`docs/deploy/nextjs-switch-over.md`).
 - An e-mail (SMTP) provider for password resets and invites.
 - The decisions in `docs/architecture/2026-12-12-architecture-review.md`: customer and opportunity model, default follow-up
@@ -57,9 +61,9 @@ Backend phase 1 (core), in plans:
 | --- | --- | --- |
 | 1 | Foundation and real leads | Merged (PR #6) |
 | — | Move the admin app to Next.js | Pull request open |
-| 2 | Sign-in, two-step verification, real-data mode | Pull request open |
-| 3 | Super Admin: businesses, people, invites, acting for a business | Next |
+| 2 | Sign-in, two-step verification, real-data mode | Pull request open (#8) |
+| 3 | Super Admin: businesses, people, acting for a business (invites pending a decision) | Pull request open |
 | 4 | Projects (towers, units) and team management | After plan 3 |
 | 5 | Settings, dashboard numbers, lead import | After plan 4 |
 
-**Next milestone:** plan 3, so the Super Admin can create a business and invite its people from the app.
+**Next milestone:** plan 4, projects (towers, units) and team management, so a business can set itself up without help.
