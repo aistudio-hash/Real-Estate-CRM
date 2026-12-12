@@ -61,7 +61,7 @@ export interface User {
   status: 'active' | 'invited' | 'disabled'; mfaEnabled: boolean; lastActive: string;
 }
 
-export interface Session { userId: ID; name: string; email: string; role: Role; businessId: ID | null; issuedAt: string; simulated: true }
+export interface Session { userId: ID; name: string; email: string; role: Role; businessId: ID | null; issuedAt: string; simulated: boolean }
 
 export type SignInResult = { kind: 'mfa_required'; challengeId: string; maskedEmail: string } | { kind: 'signed_in'; session: Session };
 
