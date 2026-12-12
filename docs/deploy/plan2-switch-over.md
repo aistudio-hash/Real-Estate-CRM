@@ -55,3 +55,15 @@ languages English and Hindi; edit them from the Businesses page afterwards. Noth
 
 Check: sign in as the Super Admin, open Businesses (real names and counts), open a business (banner says "read-only"), start
 "Act on behalf" with a reason, then stop it; both appear in the audit log.
+
+## Plan 4 (after plan 3 is live)
+
+Apply `supabase/migrations/20261212000600_projects_team.sql` the same way, **before** deploying the plan 4 screens and API. It adds
+project details (status, RERA number, possession, PIN code), unit types with prices, and the team's lead-sharing setting.
+Existing projects keep their names and get status "selling" with no unit types: open each one and its price shows "—" until unit
+types are added (editing a project arrives later; for now add the project again through "New project" if prices are needed).
+Nothing else needs changing in Vercel or Supabase.
+
+Check: sign in as a business admin, add a project with two unit types, open it (prices and units shown), then open Team and save
+"Take turns"; both are recorded in the Super Admin's audit log.
+
