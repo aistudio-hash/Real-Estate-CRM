@@ -4,6 +4,7 @@ import { useNavigate } from '@/lib/router';
 import { useFieldArray, useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Plus, Trash2 } from 'lucide-react';
+import { env } from '@/lib/env';
 import { useCreateProject } from '@/data/queries';
 import { PROJECT_STEPS, projectSchema, type ProjectInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
@@ -38,7 +39,7 @@ export function ProjectWizardPage() {
     if (ok) setStep((s) => Math.min(s + 1, last));
   };
   const submit = handleSubmit((v) => create.mutate({ input: v, businessId: business?.id ?? 'b1' }, {
-    onSuccess: (p) => { toast({ tone: 'success', title: `${p.name} created`, body: 'Saved as a draft website. Add towers and amenities next.' }); navigate(`/projects/${p.id}`); },
+    onSuccess: (p) => { toast({ tone: 'success', title: `${p.name} created`, body: env.data === 'api' ? 'Saved with its unit types.' : 'Saved as a draft website. Add towers and amenities next.' }); navigate(`/projects/${p.id}`); },
     onError: (e) => { if (e instanceof RepositoryError && e.field === 'name') { setError('name', { message: e.message }); setStep(0); } },
   }));
   const v = getValues();

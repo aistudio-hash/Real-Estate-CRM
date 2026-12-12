@@ -11,6 +11,10 @@ import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { ProjectCover } from './ProjectCover';
+import { env } from '@/lib/env';
+
+// Real data: site visits and project websites arrive with later plans, so they say so instead of showing zero.
+const real = env.data === 'api';
 
 export function ProjectDetailPage() {
   const { id = '' } = useParams();
@@ -29,7 +33,7 @@ export function ProjectDetailPage() {
       <div className="overflow-hidden rounded-lg border border-default"><ProjectCover hue={p.hue} name={p.configurations.join(' · ')} className="h-40 max-sm:h-28" /></div>
       <section className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3" aria-label="Project numbers">
         <MetricCard label="Leads" value={formatCount(p.leads)} />
-        <MetricCard label="Site visits" value={formatCount(p.siteVisits)} />
+        <MetricCard label="Site visits" value={real ? '—' : formatCount(p.siteVisits)} hint={real ? 'Not connected yet' : undefined} />
         <MetricCard label="Bookings" value={formatCount(p.bookings)} />
         <MetricCard label="Units available" value={`${formatCount(available)} / ${formatCount(total)}`} />
       </section>
@@ -37,7 +41,7 @@ export function ProjectDetailPage() {
         <TabsList aria-label="Project sections"><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
         <TabsContent value="inventory" className="mt-4 flex flex-col gap-4">
           <Card>
-            <CardHeader title="Unit types" description="Prices are starting prices (all-inclusive estimates for the demo)." />
+            <CardHeader title="Unit types" description={real ? 'Prices are starting prices.' : 'Prices are starting prices (all-inclusive estimates for the demo).'} />
             <CardBody className="overflow-x-auto pt-3" tabIndex={0} role="region" aria-label="Unit types table, scrolls horizontally">
               <table className="w-full min-w-[520px] text-sm">
                 <caption className="sr-only">Unit types</caption>
@@ -64,12 +68,12 @@ export function ProjectDetailPage() {
           </CardBody></Card>
         </TabsContent>
         <TabsContent value="website" className="mt-4">
-          <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}
+          {real ? <Card><EmptyState icon={<Globe />} title="Project websites are not connected yet" body="Generating and publishing the property website arrives with a later plan." /></Card> : <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}
             body="Generate, edit and publish the property website, with the 3D building view and the AI assistant."
             action={<div className="flex flex-wrap justify-center gap-2">
               <Link to={`/projects/${p.id}/website`} className={buttonVariants({ variant: 'ai' })}><Sparkles />Open website studio</Link>
               {p.websiteStatus === 'published' && <Link to={`/site/${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: 'secondary' })}>View public page<span className="sr-only"> (opens in a new tab)</span></Link>}
-            </div>} /></Card>
+            </div>} /></Card>}
         </TabsContent>
       </Tabs>
     </div>

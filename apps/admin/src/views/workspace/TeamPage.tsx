@@ -18,6 +18,11 @@ import { Dialog, DialogContent } from '@/components/ui/overlay';
 import { PageHeader } from '@/components/ui/page-header';
 import { MfaPill, RoleBadge, UserStatusPill } from '@/components/domain/PlatformPills';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
+import { env } from '@/lib/env';
+import { useSession } from '@/store/session';
+
+// Real data: invites wait for their backend; only the business admin changes how leads are shared.
+const real = env.data === 'api';
 
 const RULES: Record<AssignmentRule, { label: string; hint: string }> = {
   round_robin: { label: 'Take turns', hint: 'Each new lead goes to the next person in line who is under the limit.' },
@@ -33,7 +38,7 @@ export function TeamPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Team" description={<>Who works on leads and how new leads are shared. <SimulatedBadge label="Invites not sent" /></>}
-        actions={<Button onClick={() => setInviting(true)}><UserPlus />Invite person</Button>} />
+        actions={<Button onClick={() => setInviting(true)} disabled={real} title={real ? 'Invites are not connected yet' : undefined}><UserPlus />Invite person{real && <span className="sr-only"> (not connected yet)</span>}</Button>} />
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : !q.data ? <Skeleton className="h-96" /> : (
         <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-lg:grid-cols-1">
           <Members t={q.data} />
@@ -48,10 +53,10 @@ export function TeamPage() {
 function Members({ t }: { t: TeamOverview }) {
   return (
     <Card>
-      <CardHeader title={`${t.members.length} people`} description={`Open leads against the limit of ${t.settings.maxOpenLeads} per person (sample data)`} />
+      <CardHeader title={`${t.members.length} people`} description={`Open leads against the limit of ${t.settings.maxOpenLeads} per person${real ? '' : ' (sample data)'}`} />
       <ul className="flex flex-col divide-y divide-subtle px-5 pb-2 max-sm:px-4">
         {t.members.map((m) => {
-          const open = t.openLeads[EXEC_BY_NAME[m.name]] ?? 0;
+          const open = t.openLeads[m.id] ?? t.openLeads[EXEC_BY_NAME[m.name] ?? ''] ?? 0;
           return (
             <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
               <Avatar name={m.name} />
@@ -76,6 +81,8 @@ function Members({ t }: { t: TeamOverview }) {
 
 function Assignment({ t }: { t: TeamOverview }) {
   const save = useSaveTeamSettings();
+  const role = useSession((st) => st.session?.role);
+  const canEdit = !real || role === 'business_admin';
   const { register, control, handleSubmit, watch, formState: { errors, isDirty } } = useForm<TeamSettingsInput>({ resolver: zodResolver(teamSettingsSchema), defaultValues: t.settings });
   const rule = watch('rule');
   return (
@@ -96,7 +103,9 @@ function Assignment({ t }: { t: TeamOverview }) {
           <FormField label="Most open leads per person" hint="Above this, the person is skipped until they close some" error={errors.maxOpenLeads?.message} className={cn(rule === 'manual' && 'opacity-60')}>
             {(a) => <Input {...a} type="number" inputMode="numeric" className="w-32" {...register('maxOpenLeads', { valueAsNumber: true })} />}
           </FormField>
-          <Button type="submit" variant="secondary" className="self-start" disabled={!isDirty} loading={save.isPending}>Save</Button>
+          {real && <p className="text-xs text-fg-muted">Saved for your business. Leads are shared this way once lead capture is connected; until then you pick an owner when adding a lead.</p>}
+          {canEdit ? <Button type="submit" variant="secondary" className="self-start" disabled={!isDirty} loading={save.isPending}>Save</Button>
+            : <p className="text-xs text-fg-muted">Only the business admin can change this.</p>}
         </form>
       </CardBody>
     </Card>

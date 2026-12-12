@@ -22,7 +22,7 @@ export const workspaceController = {
     if (bError) throw new Error(`team settings read failed: ${bError.code}`);
     return ok(c, {
       members: data.map((m) => ({ id: m.id, name: m.name, email: m.email ?? '', role: m.role, businessId: caller.businessId, status: m.status === 'active' ? 'active' : 'disabled',
-        mfaEnabled: m.mfa_enabled, lastActive: m.last_sign_in_at ?? '' })),
+        mfaEnabled: m.mfa_enabled, lastActive: m.last_sign_in_at })),
       settings: { rule: b.assignment_rule, maxOpenLeads: b.max_open_leads },
       openLeads: Object.fromEntries(data.map((m) => [m.id, m.open_leads])),
     });

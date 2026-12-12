@@ -15,6 +15,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { useWorkspace } from '@/components/shell/useWorkspace';
 import { ProjectCover } from './ProjectCover';
+import { env } from '@/lib/env';
+import { useSession } from '@/store/session';
 
 const units = (p: ProjectDetail) => p.unitTypes.reduce((a, u) => ({ total: a.total + u.total, available: a.available + u.available }), { total: 0, available: 0 });
 
@@ -42,16 +44,19 @@ export function ProjectsPage() {
   const { business } = useWorkspace();
   const q = useProjects(business?.id);
   const navigate = useNavigate();
+  // Real data: only the business admin adds projects (the server refuses everyone else too).
+  const role = useSession((st) => st.session?.role);
+  const canAdd = env.data !== 'api' || role === 'business_admin';
   const [view, setView] = useState<'grid' | 'table'>('grid');
   const [status, setStatus] = useState<ProjectStatus | 'all'>('all');
   const [search, setSearch] = useState('');
   const rows = useMemo(() => (q.data ?? []).filter((p) => (status === 'all' || p.status === status) && `${p.name} ${p.locality}`.toLowerCase().includes(search.trim().toLowerCase())), [q.data, status, search]);
   const empty = <EmptyState icon={<Building2 />} title={q.data?.length ? 'No projects match' : 'No projects yet'} body={q.data?.length ? 'Clear the search or status filter.' : 'Add your first project to start capturing leads for it.'}
-    action={!q.data?.length && <Link to="/projects/new" className={buttonVariants()}><Plus />New project</Link>} />;
+    action={!q.data?.length && canAdd && <Link to="/projects/new" className={buttonVariants()}><Plus />New project</Link>} />;
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Projects" description={`${business?.name ?? ''} · ${q.data?.length ?? 0} projects`} actions={<Link to="/projects/new" className={buttonVariants()}><Plus />New project</Link>} />
+      <PageHeader title="Projects" description={`${business?.name ?? ''} · ${q.data?.length ?? 0} projects`} actions={canAdd && <Link to="/projects/new" className={buttonVariants()}><Plus />New project</Link>} />
       <div className="flex flex-wrap items-center gap-3">
         <SearchField aria-label="Search projects" placeholder="Search name or locality" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />
         <div className="min-w-0 max-w-full"><Segmented label="Filter by status" value={status} onChange={setStatus} options={[{ value: 'all', label: 'All' }, { value: 'selling', label: 'Selling' }, { value: 'pre_launch', label: 'Pre-launch' }, { value: 'paused', label: 'Paused' }]} /></div>
