@@ -20,7 +20,7 @@ export const AREAS = {
   automations: { name: 'Automations', arrives: 'backend phase 4 (automations, after messaging in phase 3)' },
   calling: { name: 'AI calling', arrives: 'backend phase 5 (AI calling)' },
   websites: { name: 'Project websites', arrives: 'backend phase 6 (websites)' },
-  siteVisits: { name: 'Site visits', arrives: 'backend phase 6 (site visits)' },
+  siteVisits: { name: 'Site visits', arrives: '' },
   reports: { name: 'Reports', arrives: 'backend phase 6 (reports)' },
   health: { name: 'System health', arrives: 'backend phase 6 (system health)' },
 } as const;

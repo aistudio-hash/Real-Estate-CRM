@@ -13,7 +13,7 @@ const json = (body: unknown) => new Response(JSON.stringify({ success: true, dat
 
 describe('real-data mode never shows demo records', () => {
   const repos = createApiRepositories('/api/v1');
-  const notConnected = ['inbox', 'calls', 'agent', 'automations', 'platform', 'reports', 'websites', 'siteVisits', 'publicSite'] as const;
+  const notConnected = ['inbox', 'calls', 'agent', 'automations', 'platform', 'reports', 'websites', 'publicSite'] as const;
 
   it.each(notConnected)('%s says "not connected yet" instead of answering', async (key) => {
     const fetch = vi.fn();
@@ -43,6 +43,17 @@ describe('real-data mode never shows demo records', () => {
     expect(fetch.mock.calls[0]![1]).toMatchObject({ method: 'POST' });
     await repos.flow.reopen('l1');
     expect(String(fetch.mock.calls[1]![0])).toContain('/leads/l1/flow/reopen');
+  });
+
+  it('site visits come from the server and are booked there', async () => {
+    const fetch = vi.fn().mockImplementation(async () => json([{ id: 'v1', leadId: 'l1', projectId: 'p1', at: '2026-12-13T05:30:00Z', ownerId: null, status: 'scheduled', bookedVia: 'Executive' }]));
+    vi.stubGlobal('fetch', fetch);
+    expect(await repos.siteVisits.list()).toHaveLength(1);
+    await repos.siteVisits.schedule({ leadId: 'l1', projectId: 'p1', date: '2026-12-13', time: '11:00' });
+    expect(String(fetch.mock.calls[1]![0])).toContain('/site-visits');
+    expect(fetch.mock.calls[1]![1]).toMatchObject({ method: 'POST' });
+    await repos.siteVisits.setStatus('v1', 'confirmed');
+    expect(String(fetch.mock.calls[2]![0])).toContain('/site-visits/v1/status');
   });
 
   it('Home asks the server once for its numbers and what needs attention', async () => {

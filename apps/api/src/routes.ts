@@ -8,6 +8,7 @@ import { projectsController as projects } from './projects/controller';
 import { workspaceController as workspace } from './workspace/controller';
 import { dashboardController as dashboard } from './dashboard/controller';
 import { captureController as capture } from './capture/controller';
+import { visitsController as visits } from './visits/controller';
 
 /** Every signed-in endpoint, in one table. */
 export function registerRoutes(app: Hono<AppEnv>) {
@@ -51,5 +52,9 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/leads/:id/tasks', leads.addTask);
   app.post('/api/v1/tasks/:id/toggle', leads.toggleTask);
   app.post('/api/v1/flow/run', leads.runFlow);
+  app.get('/api/v1/site-visits', visits.list);
+  app.post('/api/v1/site-visits', visits.schedule);
+  app.post('/api/v1/site-visits/:id/status', visits.setStatus);
+  app.post('/api/v1/site-visits/:id/outcome', visits.recordOutcome);
   app.post('/api/v1/leads/:id/flow/reopen', leads.reopenFlow);
 }

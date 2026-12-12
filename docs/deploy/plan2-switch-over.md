@@ -104,3 +104,11 @@ check and the reopen action. Nothing is sent and nothing changes in Vercel.
 
 Check: sign in as a business admin or sales manager, open Follow-up cycle and press "Check replies and bookings now". Old silent
 leads may close (each gets one history line saying why); reopen one from its lead page to see it start again at Day 1.
+
+## Site visits (after the follow-up cycle is live)
+
+Apply `supabase/migrations/20261212001000_site_visits.sql` the same way, **before** deploying. It adds the visits table and the
+book, confirm/cancel/no-show and outcome actions. Nothing changes in Vercel and no reminder is sent.
+
+Check: open Site visits, book a visit for a test lead tomorrow, confirm it, then record the visit. The lead shows Site visit as its
+stage and the three steps in its history. Delete the test lead afterwards (its visits go with it).

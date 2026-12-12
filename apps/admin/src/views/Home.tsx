@@ -18,7 +18,7 @@ import { Pipeline } from '@/components/domain/Pipeline';
 import { QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
 import { Waveform } from '@/components/domain/LiveCall';
 
-// Real data: site visits and AI calling arrive with later phases; the header shows today's date.
+// Real data: AI calling arrives with a later phase; the header shows today's date.
 const real = env.data === 'api';
 const today = () => new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(new Date());
 
