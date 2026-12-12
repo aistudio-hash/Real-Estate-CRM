@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 12 December 2026, at the end of backend phase 1, plan 4. Update this file in every pull request that changes
+Last updated: 12 December 2026, at the end of backend phase 1, plan 5. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -19,6 +19,11 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Account suspended and business suspended: signed out with a clear message, mid-session too.
 - Leads: list, search, filters, add (with duplicate check), edit, stage moves, assignment, notes, tasks, history.
 - Pipeline board.
+- Home: new leads this month (against last month), qualified, bookings and conversion, the pipeline by stage with the leads in
+  the chosen stage, and "needs your attention" (overdue and today's tasks, new leads without an owner). Ticking a task marks it
+  done. Numbers count every lead of the business, whoever is looking.
+- Business settings: name, legal name, GSTIN, support number, office and quiet hours, languages, notification switches. The
+  business admin saves them; everyone else can read them.
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
   adds a project with the four-step form (checked again on the server).
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
@@ -35,11 +40,13 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Project page: site visits and the project website say "not connected yet"; towers and amenities can't be edited yet.
 - Lead sharing: the setting is saved, but new leads are only shared automatically once lead capture is connected (phase 2);
   until then the person adding a lead picks the owner.
+- Home: site visits and AI calling say "not connected yet"; booking value is hidden until bookings carry a price.
+- Notification switches are saved, but nothing is sent until messaging is connected (phase 3).
 - Platform overview: AI minutes, the monthly trend and system status say "not connected yet".
 
 ## Simulated (demo mode only; "not connected yet" in real-data mode)
 
-Home dashboard numbers, project websites, business and platform settings, platform
+Project websites, platform settings, platform
 integrations, invites, lead sources, inbox (WhatsApp, SMS, e-mail), follow-up cycle and automations, AI calling, site visits, reports,
 system health, notifications.
 
@@ -52,9 +59,10 @@ system health, notifications.
 
 ## Pending from the owner
 
-- Apply plans 2, 3 and 4 on the live project (`docs/deploy/plan2-switch-over.md`, then the plan 3 and plan 4 migrations) and switch the Vercel projects to the Next.js build
+- Apply plans 2 to 5 on the live project (`docs/deploy/plan2-switch-over.md`, then the plan 3, 4 and 5 migrations) and switch the Vercel projects to the Next.js build
   (`docs/deploy/nextjs-switch-over.md`).
 - An e-mail (SMTP) provider for password resets and invites.
+- A screen design for importing leads from a spreadsheet (CSV), before it is built.
 - The decisions in `docs/architecture/2026-12-12-architecture-review.md`: customer and opportunity model, default follow-up
   schedule, n8n website path, where background jobs run.
 
@@ -68,8 +76,8 @@ Backend phase 1 (core), in plans:
 | — | Move the admin app to Next.js | Pull request open |
 | 2 | Sign-in, two-step verification, real-data mode | Pull request open (#8) |
 | 3 | Super Admin: businesses, people, acting for a business (invites pending a decision) | Pull request open (#9) |
-| 4 | Projects (unit types) and the team page (invites pending a decision) | Pull request open |
-| 5 | Settings, dashboard numbers, lead import | After plan 4 |
+| 4 | Projects (unit types) and the team page (invites pending a decision) | Pull request open (#10) |
+| 5 | Business settings and real Home numbers (lead import waits for a screen design) | Pull request open |
 
-**Next milestone:** plan 5, business settings, real dashboard numbers and lead import; invites as soon as the owner picks how
-invite e-mails are sent.
+**Next milestone:** backend phase 2, lead capture (website form and portal webhooks, simulated providers) and the
+follow-up engine in simulated mode; invites as soon as the owner picks how invite e-mails are sent.

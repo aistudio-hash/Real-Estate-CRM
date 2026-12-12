@@ -67,3 +67,13 @@ Nothing else needs changing in Vercel or Supabase.
 Check: sign in as a business admin, add a project with two unit types, open it (prices and units shown), then open Team and save
 "Take turns"; both are recorded in the Super Admin's audit log.
 
+## Plan 5 (after plan 4 is live)
+
+Apply `supabase/migrations/20261212000700_settings_dashboard.sql` the same way, **before** deploying the plan 5 screens and API. It
+adds the business settings (GSTIN, support number, office and quiet hours, notification switches) and the Home numbers. Existing
+businesses get office hours 10:00–19:00 and quiet hours 21:00–09:00; the business admin fills in GSTIN and the support number
+from Settings. Nothing else needs changing in Vercel or Supabase.
+
+Check: sign in as a business admin, open Home (real counts, "not connected yet" for site visits and AI calling), then open
+Settings, add the GSTIN and save.
+
