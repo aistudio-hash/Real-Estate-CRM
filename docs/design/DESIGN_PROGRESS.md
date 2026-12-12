@@ -71,5 +71,12 @@ Owner decision (12 Dec): Sprint 6 brings in the stage-by-stage cycle from the Sa
 - [x] Checks: typecheck, lint, build, 47/47 unit tests (7 new for the cycle); spot check of `/follow-ups` at 1440 and 390 and the lead page at 1440: no sideways scroll, axe clean, no console errors. The full visual run was not repeated (testing phase skipped for now, see `AGENTS.md`)
 - [ ] Client review ← next step
 
-## Next: Sprint 7 — AI website studio, public property site and site visits
-AI website generation studio, public property website with 3D and an AI assistant (Next.js + Three.js), and site visits & conversion.
+## Sprint 7 — AI website studio, public property site and site visits · complete, awaiting review
+- [x] Website studio (`/projects/:id/website`): pick who the site is for (Family, Premium, Investor), simulated AI draft written only from the project record, edit headline, tagline, sections and languages, preview, publish; opened from the project's Website tab
+- [x] Public property website (`/site/:projectId`, no sign-in): banner, homes and prices, 3D building view (turn, tower and floor picker, homes available per floor), amenities, location, AI assistant that answers only from project data and hands the rest to the team, enquiry and visit booking form that creates a lead (source "3D website") and a site visit
+- [x] Site visits (`/site-visits`): today, upcoming and past; confirm, no-show, cancel, record the outcome (hot, warm, cold, note, next step); schedule a visit (refused for "Not a fit" leads, a second open visit, or outside 09:00–18:30); next-7-days, show-up rate and visit → booking numbers; booking a visit moves the lead to Site visit
+- [x] Decision: the 3D view is a light CSS 3D model inside the admin app, not Next.js + Three.js; adding a second framework needs the owner's yes and belongs to the build phase (see DESIGN_DECISIONS.md)
+- [x] Checks: typecheck, lint, build, 54/54 unit tests (7 new); spot check of the three new screens at 1440, 768 and 390: no sideways scroll, axe clean, no console errors; 3 end-to-end flows (generate and publish, assistant + enquiry with visit, record outcome + schedule). Full visual run not repeated
+- [ ] Client review ← next step
+
+## Next: Sprint 8 — Analytics, team, system health, business settings

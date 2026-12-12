@@ -7,6 +7,7 @@ import type {
   AttentionItem, AuditEvent, BusinessDetail, DashboardSummary, Executive, FunnelStage, ID, Integration, Lead,
   LeadSourceStat, LeadTask, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult,
   TimelineEvent, User, Thread, Message, MessageTemplate, AICall, AICallStats, AgentConfig, Automation, Channel, FlowRunResult,
+  ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
 } from './types';
 import {
   agentSchema, automationSchema, replySchema, type AgentInput, type AutomationInput, type ReplyInput,
@@ -20,6 +21,10 @@ import * as act from './mock/activity';
 import * as eng from './mock/engagement';
 import { seedFlow } from './mock/flow';
 import { decideFlow, flowLabel, flowStageOf, startStage } from './flow';
+import * as web from './mock/website';
+import { draftCopy, ALL_SECTIONS } from './website';
+import { enquirySchema, visitOutcomeSchema, visitSchema, websiteSchema, type EnquiryInput, type VisitInput, type VisitOutcomeInput, type WebsiteInput } from './schemas';
+import { formatINR, todayIST } from '@/lib/format';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
 const stageLabel = (s: FunnelStage) => STAGES.find((x) => x.id === s)!.label;
@@ -109,7 +114,26 @@ export interface PlatformRepository {
   saveSettings(input: SettingsInput): Promise<PlatformSettings>;
 }
 
+// ── Sprint 7: website studio, public site, site visits (simulated) ──
+export interface WebsiteRepository {
+  get(projectId: ID): Promise<ProjectWebsite | null>;
+  /** Simulated AI draft: copy from the project record, every section on, status draft. */
+  generate(projectId: ID, tone: WebsiteTone): Promise<ProjectWebsite>;
+  save(projectId: ID, input: WebsiteInput): Promise<ProjectWebsite>;
+  publish(projectId: ID): Promise<ProjectWebsite>;
+}
+export interface SiteVisitRepository {
+  list(): Promise<SiteVisit[]>;
+  /** Refused for a lead marked "Not a fit" or one that already has a visit coming up; moves the lead to Site visit. */
+  schedule(input: VisitInput, bookedVia?: SiteVisit['bookedVia']): Promise<SiteVisit>;
+  setStatus(id: ID, status: Extract<VisitStatus, 'confirmed' | 'no_show' | 'cancelled'>): Promise<SiteVisit>;
+  recordOutcome(id: ID, input: VisitOutcomeInput): Promise<SiteVisit>;
+}
+/** The public property site: an enquiry becomes a lead (source "3D website") and, if asked, a site visit. */
+export interface PublicSiteRepository { enquire(projectId: ID, input: EnquiryInput): Promise<{ lead: Lead; visit?: SiteVisit }> }
+
 export interface Repositories {
+  websites: WebsiteRepository; siteVisits: SiteVisitRepository; publicSite: PublicSiteRepository;
   leads: LeadRepository; projects: ProjectRepository; team: TeamRepository; dashboard: DashboardRepository; sources: SourceRepository;
   inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
@@ -140,9 +164,101 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   let seq = 100;
   const log = (actor: string, action: string, target: string, severity: AuditEvent['severity'] = 'info') =>
     audit.unshift({ id: 'ev' + ++seq, at: 'Just now', actor, action, target, severity });
+  const websites = structuredClone(web.websites);
+  const visits = web.seedVisits(loadedAt);
   const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true });
 
-  return {
+  const r: Repositories = {
+    websites: {
+      get: (projectId) => delay(websites.find((w) => w.projectId === projectId) ?? null),
+      generate: (projectId, tone) => {
+        const p = projectsDetailed.find((x) => x.id === projectId);
+        if (!p) return fail('Project not found');
+        const prev = websites.find((w) => w.projectId === projectId);
+        const w: ProjectWebsite = { projectId, status: prev?.status === 'published' ? 'published' : 'draft', tone, ...draftCopy(p, tone), sections: [...ALL_SECTIONS], languages: prev?.languages ?? ['English', 'Hindi'], updatedAt: new Date().toISOString(), visits30d: prev?.visits30d ?? 0, enquiries30d: prev?.enquiries30d ?? 0 };
+        websites.splice(0, websites.length, ...websites.filter((x) => x.projectId !== projectId), w);
+        if (p.websiteStatus !== 'published') p.websiteStatus = 'draft';
+        return delay(w);
+      },
+      save: (projectId, raw) => {
+        const w = websites.find((x) => x.projectId === projectId);
+        if (!w) return fail('Generate a draft first');
+        const parsed = websiteSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        Object.assign(w, parsed.data, { updatedAt: new Date().toISOString() });
+        return delay(w);
+      },
+      publish: (projectId) => {
+        const w = websites.find((x) => x.projectId === projectId);
+        const p = projectsDetailed.find((x) => x.id === projectId);
+        if (!w || !p) return fail('Generate a draft first');
+        w.status = 'published'; p.websiteStatus = 'published'; w.updatedAt = new Date().toISOString();
+        log('Kavya Rao', 'Published website', p.name);
+        return delay(w);
+      },
+    },
+
+    siteVisits: {
+      list: () => delay(visits),
+      schedule: async (raw, bookedVia = 'Executive') => {
+        const parsed = visitSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        const i = parsed.data;
+        const l = leads.find((x) => x.id === i.leadId);
+        if (!l) return fail('Lead not found', 'leadId');
+        if (l.qualification === 'not_qualified') return fail(`${l.customerName} is marked “Not a fit”. Requalify before booking a visit.`, 'leadId');
+        if (i.date < todayIST()) return fail('Pick today or a later date', 'date');
+        const open = visits.find((v) => v.leadId === i.leadId && (v.status === 'scheduled' || v.status === 'confirmed') && v.at >= new Date().toISOString());
+        if (open) return fail(`${l.customerName} already has a visit booked. Change that one instead.`, 'leadId');
+        const v: SiteVisit = { id: 'v' + ++seq, leadId: l.id, projectId: i.projectId, at: new Date(`${i.date}T${i.time}:00+05:30`).toISOString(), ownerId: i.ownerId || l.ownerId, status: 'scheduled', bookedVia };
+        visits.push(v);
+        timeline.unshift({ id: 't' + ++seq, leadId: l.id, at: new Date().toISOString(), kind: 'site_visit', actor: bookedVia === '3D website' ? l.customerName : 'Kavya Rao', title: `Site visit booked for ${i.date} at ${i.time}`, meta: { simulated: true } });
+        if (STAGE_ORDER.indexOf(l.stage) < STAGE_ORDER.indexOf('site_visit')) await r.leads.moveStage(l.id, 'site_visit');
+        return delay(v);
+      },
+      setStatus: (id, status) => {
+        const v = visits.find((x) => x.id === id);
+        if (!v) return fail('Visit not found');
+        if (v.status === 'completed' || v.status === 'cancelled') return fail('This visit is already closed');
+        v.status = status;
+        timeline.unshift({ id: 't' + ++seq, leadId: v.leadId, at: new Date().toISOString(), kind: 'site_visit', actor: 'Kavya Rao', title: { confirmed: 'Site visit confirmed', no_show: 'Did not come for the site visit', cancelled: 'Site visit cancelled' }[status] });
+        return delay(v);
+      },
+      recordOutcome: (id, raw) => {
+        const v = visits.find((x) => x.id === id);
+        if (!v) return fail('Visit not found');
+        if (v.status === 'cancelled') return fail('This visit was cancelled');
+        const parsed = visitOutcomeSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        v.status = 'completed'; v.outcome = parsed.data;
+        const l = leads.find((x) => x.id === v.leadId);
+        if (l) { l.nextStep = parsed.data.nextStep; l.lastActivity = 'Visited · just now'; }
+        timeline.unshift({ id: 't' + ++seq, leadId: v.leadId, at: new Date().toISOString(), kind: 'site_visit', actor: 'Kavya Rao', title: `Visited: ${parsed.data.interest} interest`, body: parsed.data.note, meta: { outcome: parsed.data.nextStep } });
+        return delay(v);
+      },
+    },
+
+    publicSite: {
+      enquire: async (projectId, raw) => {
+        const parsed = enquirySchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        const i = parsed.data;
+        const p = projectsDetailed.find((x) => x.id === projectId);
+        if (!p) return fail('Project not found');
+        const unit = p.unitTypes.find((u) => u.configuration === i.configuration);
+        // A repeat enquiry is still worth a lead record; the team merges duplicates from Customer 360°.
+        const lead = await r.leads.create({ customerName: i.name, phone: i.phone, email: '', language: 'English', projectId, source: '3D website', ownerId: '', propertyType: i.configuration, budgetMinLakh: '', budgetMaxLakh: '', notes: unit ? `Enquired from the website · ${i.configuration} from ${formatINR(unit.price)}` : 'Enquired from the website' }, { allowDuplicate: true });
+        const own = leads.find((x) => x.id === lead.id)!;
+        own.lastActivity = 'Website enquiry · just now';
+        const created = timeline.find((t) => t.leadId === lead.id && t.kind === 'created');
+        if (created) Object.assign(created, { actor: i.name, title: `Enquiry from the ${p.name} website` });
+        const visit = i.wantsVisit && i.visitDate && i.visitTime ? await r.siteVisits.schedule({ leadId: lead.id, projectId, date: i.visitDate, time: i.visitTime }, '3D website') : undefined;
+        const w = websites.find((x) => x.projectId === projectId);
+        if (w) w.enquiries30d += 1;
+        return { lead, visit };
+      },
+    },
+
     leads: {
       list: (q = {}) => {
         const s = q.search?.trim().toLowerCase();
@@ -421,6 +537,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       },
     },
   };
+  return r;
 }
 
 function toRequirements(i: { propertyType?: string; budgetMinLakh?: number | '' | undefined; budgetMaxLakh?: number | '' | undefined; notes?: string }) {

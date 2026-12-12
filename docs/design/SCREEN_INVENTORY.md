@@ -27,7 +27,7 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Sales automation studio (list + step editor + test run) | B | 5 | Responsive verified · Accessibility reviewed (automated) · simulated |
 | Unified inbox (WhatsApp, SMS, email, web chat; templates; translations) | B | 5 | Responsive verified · Accessibility reviewed (automated) · simulated |
 | Follow-up cycle: stage-by-stage Day 1/3/7/15/21 plan, cycle steps, check now, reopen; badge on Customer 360° | B | 6 | Interactive prototype ready · spot-checked at 1440 and 390 (axe clean) · simulated |
-| AI website generation studio | B | 7 | Not started |
-| Public property website + 3D + AI assistant | C | 7 | Not started |
-| Site visits & conversion | B | 7 | Not started |
+| AI website generation studio | B | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
+| Public property website + 3D + AI assistant | C | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
+| Site visits & conversion | B | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated reminders |
 | Analytics, team, system health, settings | B | 8 | Not started |

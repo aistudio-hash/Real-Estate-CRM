@@ -163,3 +163,44 @@ export const automationSchema = z.object({
   .refine((d) => d.trigger !== 'stage_changed' || !!d.triggerStage, { path: ['triggerStage'], message: 'Pick the stage that starts this automation' })
   .refine((d) => !d.steps.some((s, i) => s.kind === 'ai_call' && d.steps[i - 1]?.kind === 'ai_call'), { path: ['steps'], message: 'Put a wait between two AI calls' });
 export type AutomationInput = z.input<typeof automationSchema>;
+
+// ── Sprint 7: website studio, public enquiry, site visits ──
+const SECTIONS = ['hero', 'configurations', 'tour3d', 'amenities', 'location', 'assistant', 'enquiry'] as const;
+export const websiteSchema = z.object({
+  tone: z.enum(['Premium', 'Family', 'Investor']),
+  headline: z.string().trim().min(10, 'Write a headline of at least 10 characters').max(80, 'Keep the headline under 80 characters'),
+  tagline: z.string().trim().max(160, 'Keep the tagline under 160 characters'),
+  sections: z.array(z.enum(SECTIONS)).refine((s) => s.includes('hero') && s.includes('enquiry'), 'The page needs at least the top banner and the enquiry form'),
+  languages: z.array(z.enum(LANGS)).min(1, 'Pick at least one language'),
+});
+export type WebsiteInput = z.input<typeof websiteSchema>;
+
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date');
+/** Visits happen in daylight, when the sales office is open. */
+const visitTime = hhmm.refine((t) => t >= '09:00' && t <= '18:30', 'Visits run between 09:00 and 18:30');
+export const visitSchema = z.object({
+  leadId: z.string().min(1, 'Pick a lead'),
+  projectId: z.string().min(1, 'Pick a project'),
+  date: ymd,
+  time: visitTime,
+  ownerId: z.string().optional(),
+});
+export type VisitInput = z.input<typeof visitSchema>;
+
+export const visitOutcomeSchema = z.object({
+  interest: z.enum(['hot', 'warm', 'cold']),
+  note: z.string().trim().min(5, 'Write a line about how the visit went').max(500),
+  nextStep: z.string().trim().min(3, 'What happens next?').max(120),
+});
+export type VisitOutcomeInput = z.input<typeof visitOutcomeSchema>;
+
+export const enquirySchema = z.object({
+  name: z.string().trim().min(2, 'Enter your name').max(60),
+  phone: indianMobile,
+  configuration: z.string().min(1, 'Pick a home type'),
+  wantsVisit: z.boolean(),
+  visitDate: z.union([z.literal(''), ymd]).optional(),
+  visitTime: z.union([z.literal(''), visitTime]).optional(),
+  consent: z.literal(true, { error: 'Please agree so the team can contact you' }),
+}).refine((d) => !d.wantsVisit || (!!d.visitDate && !!d.visitTime), { path: ['visitDate'], message: 'Pick a date and time for your visit' });
+export type EnquiryInput = z.input<typeof enquirySchema>;
