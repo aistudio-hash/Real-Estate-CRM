@@ -9,7 +9,7 @@ insert into public.leads (id, business_id, project_id, customer_name, phone_e164
   ('00000000-0000-0000-0000-00000000c003', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Unassigned', '+919800000003', 'Hindi', 'Walk-in', null, 'new');
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true) $$;
+  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 set local role authenticated;
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
