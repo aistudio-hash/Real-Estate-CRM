@@ -4,13 +4,19 @@ import { leadsController as leads } from './leads/controller';
 import { authController as auth } from './auth/controller';
 import { lookupsController as lookups } from './lookups/controller';
 import { platformController as platform } from './platform/controller';
+import { projectsController as projects } from './projects/controller';
+import { workspaceController as workspace } from './workspace/controller';
 
 /** Every signed-in endpoint, in one table. */
 export function registerRoutes(app: Hono<AppEnv>) {
   app.get('/api/v1/me', auth.me);
   app.post('/api/v1/auth/recovery-codes', auth.createRecoveryCodes);
   app.post('/api/v1/auth/recovery-codes/redeem', auth.redeemRecoveryCode);
-  app.get('/api/v1/projects', lookups.projects);
+  app.get('/api/v1/projects', projects.list);
+  app.post('/api/v1/projects', projects.create);
+  app.get('/api/v1/projects/:id', projects.get);
+  app.get('/api/v1/workspace/team', workspace.team);
+  app.put('/api/v1/workspace/team/settings', workspace.saveSettings);
   app.get('/api/v1/team', lookups.team);
 
   app.get('/api/v1/platform/businesses', platform.businesses);
