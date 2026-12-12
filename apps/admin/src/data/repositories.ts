@@ -6,7 +6,7 @@
 import type {
   AttentionItem, AuditEvent, BusinessDetail, DashboardSummary, Executive, FunnelStage, ID, Integration, Lead,
   LeadSourceStat, LeadTask, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult,
-  TimelineEvent, User, Thread, Message, MessageTemplate, AICall, AICallStats, AgentConfig, Automation, Channel,
+  TimelineEvent, User, Thread, Message, MessageTemplate, AICall, AICallStats, AgentConfig, Automation, Channel, FlowRunResult,
 } from './types';
 import {
   agentSchema, automationSchema, replySchema, type AgentInput, type AutomationInput, type ReplyInput,
@@ -18,6 +18,8 @@ import * as db from './mock/dataset';
 import * as pf from './mock/platform';
 import * as act from './mock/activity';
 import * as eng from './mock/engagement';
+import { seedFlow } from './mock/flow';
+import { decideFlow, flowLabel, flowStageOf, startStage } from './flow';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
 const stageLabel = (s: FunnelStage) => STAGES.find((x) => x.id === s)!.label;
@@ -43,6 +45,14 @@ export interface LeadRepository {
   toggleTask(taskId: ID): Promise<LeadTask>;
 }
 export interface SourceRepository { list(): Promise<LeadSourceStat[]> }
+
+/** Stage-by-stage follow-up cycle. Simulated: moving and closing are real in the demo, nothing is sent. */
+export interface FlowRepository {
+  /** Applies decideFlow to every lead: moves leads whose funnel stage moved on, closes silent ones. */
+  run(now?: Date): Promise<FlowRunResult>;
+  /** Restarts a closed lead's cycle at its funnel stage. Refused for a lead marked "Not a fit". */
+  reopen(id: ID): Promise<Lead>;
+}
 
 export interface ThreadQuery { view?: 'all' | 'unread' | 'mine' | 'unassigned'; channel?: Channel | 'all'; search?: string; me?: ID }
 /** Simulated messaging: nothing leaves the browser. Outgoing messages are stored with status 'simulated'. */
@@ -101,7 +111,7 @@ export interface PlatformRepository {
 
 export interface Repositories {
   leads: LeadRepository; projects: ProjectRepository; team: TeamRepository; dashboard: DashboardRepository; sources: SourceRepository;
-  inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository;
+  inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
 }
 
@@ -113,6 +123,8 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const delay = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), latency));
   const fail = (msg: string, field?: string) => new Promise<never>((_, j) => setTimeout(() => j(new RepositoryError(msg, field)), latency));
   const leads = structuredClone(db.leads);
+  const loadedAt = new Date();
+  for (const l of leads) l.flow = seedFlow(l, loadedAt);
   const timeline = act.seedTimeline(leads);
   const tasks = structuredClone(act.seedTasks);
   const threads = structuredClone(eng.threads);
@@ -153,6 +165,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
           language: i.language, projectId: i.projectId, source: i.source, stage: 'acquisition', qualification: 'new',
           automation: 'not_enrolled', communication: 'none', ownerId: i.ownerId || null, score: 40,
           requirements: toRequirements(i), lastActivity: 'Added manually · just now', nextStep: 'First contact', createdAt: new Date().toISOString().slice(0, 10),
+          flow: startStage('awareness', new Date()),
         };
         leads.unshift(lead);
         timeline.unshift({ id: 't' + ++seq, leadId: lead.id, at: new Date().toISOString(), kind: 'created', actor: 'Kavya Rao', title: `Added manually · ${i.source}` });
@@ -257,6 +270,30 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const parsed = agentSchema.safeParse(raw);
         if (!parsed.success) return fail(parsed.error.issues[0].message, parsed.error.issues[0].path.join('.'));
         agent = parsed.data; log('Kavya Rao', 'Updated AI agent', agent.name); return delay(agent);
+      },
+    },
+    flow: {
+      run: (now = new Date()) => {
+        const result: FlowRunResult = { moved: [], closed: [] };
+        for (const l of leads) {
+          if (!l.flow) continue;
+          const d = decideFlow({ stage: l.stage, qualification: l.qualification, flow: l.flow }, now);
+          if (!d) continue;
+          if (d.kind === 'move') { l.flow = startStage(d.to, now); result.moved.push({ id: l.id, name: l.customerName, to: d.to, reason: d.reason }); }
+          else { Object.assign(l.flow, { closedAt: now.toISOString(), closedReason: d.reason }); result.closed.push({ id: l.id, name: l.customerName, reason: d.reason }); }
+          const title = d.kind === 'move' ? `Follow-ups: moved to ${flowLabel(d.to)} · ${d.reason}` : `Follow-ups: closed · ${d.reason}`;
+          timeline.unshift({ id: 't' + ++seq, leadId: l.id, at: now.toISOString(), kind: 'edit', actor: 'Follow-up cycle', title, meta: { simulated: true } });
+        }
+        return delay(result);
+      },
+      reopen: (id) => {
+        const l = leads.find((x) => x.id === id);
+        if (!l) return fail('Lead not found');
+        if (l.qualification === 'not_qualified') return fail(`${l.customerName} is marked “Not a fit”. Requalify first.`);
+        if (!l.flow?.closedAt) return fail('This lead’s follow-ups are still running.');
+        l.flow = startStage(flowStageOf(l.stage), new Date());
+        timeline.unshift({ id: 't' + ++seq, leadId: id, at: new Date().toISOString(), kind: 'edit', actor: 'Kavya Rao', title: `Follow-ups reopened · ${flowLabel(l.flow.stage)} Day 1 next`, meta: { simulated: true } });
+        return delay(l);
       },
     },
     automations: {

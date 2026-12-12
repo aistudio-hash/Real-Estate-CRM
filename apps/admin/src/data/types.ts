@@ -38,6 +38,8 @@ export interface Lead {
   email?: string;
   /** How sure we are of each captured requirement; a present value without an entry counts as confirmed. */
   requirementsState?: Partial<Record<keyof Requirements, 'provisional' | 'confirmed'>>;
+  /** Where the lead is in the stage-by-stage follow-up cycle (rules in data/flow.ts). */
+  flow?: LeadFlow;
 }
 
 export interface AttentionItem { id: ID; leadId: ID; urgency: 'overdue' | 'today' | 'new'; reason: string; action: string; due?: string; }
@@ -153,3 +155,14 @@ export interface Automation {
   id: ID; name: string; description: string; enabled: boolean; trigger: AutomationTrigger; triggerStage?: FunnelStage;
   steps: AutomationStep[]; stats: { enrolled: number; active: number; completed: number; exitedPct: number }; updatedAt: string;
 }
+
+// ── Stage-by-stage follow-up cycle (Sprint 6) ──
+export interface LeadFlow {
+  stage: 'awareness' | 'conversation' | 'conversion';
+  /** When this stage's Day 1 goes (or went) out; Day N is N − 1 days later. ISO time. */
+  startedAt: string;
+  lastReplyAt?: string;
+  closedAt?: string;
+  closedReason?: string;
+}
+export interface FlowRunResult { moved: { id: ID; name: string; to: LeadFlow['stage']; reason: string }[]; closed: { id: ID; name: string; reason: string }[] }

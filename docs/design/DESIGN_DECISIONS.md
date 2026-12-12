@@ -42,3 +42,6 @@
 | D38 | Automation steps are edited in place and reordered with up/down buttons, not drag and drop; a test run walks a sample lead through and sends nothing | Keyboard- and touch-friendly by default; safe to try | Done |
 | D39 | Rules enforced in the data layer: no check as the first step, a wait between two AI calls, a stage required for stage triggers, and no switching on with unapproved templates | The same rules hold when a real backend replaces the mock | Done |
 | D40 | Automations live in the business secondary nav next to Lead sources | Set-up work, not a daily destination; the eight main destinations stay unchanged | Done |
+| D41 | Follow-ups run stage by stage: three cycle stages (Awareness, Conversation, Conversion) laid over the seven funnel steps, each with its own Day 1/3/7/15/21 | Taken from the Sales Admin project, which already works this way; the funnel stays the single place a stage changes, the cycle only follows it | Done |
+| D42 | Silent Awareness and Conversation leads close 3 days after Day 21 and can be reopened; Conversion (booked) leads never close and are handed to a person | Nobody is messaged forever, and a buyer who paid is never dropped by a timer | Done |
+| D43 | Follow-up cycle lives in the business secondary nav above Automations | Set-up and monitoring, not a daily destination | Done |

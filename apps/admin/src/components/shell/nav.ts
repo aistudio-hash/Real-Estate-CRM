@@ -1,4 +1,4 @@
-import { Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, Palette, Plug, ScrollText, Settings, SquareKanban, Store, UserCog, Users, Waypoints, Workflow, type LucideIcon } from 'lucide-react';
+import { Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, Palette, Plug, Repeat, ScrollText, Settings, SquareKanban, Store, UserCog, Users, Waypoints, Workflow, type LucideIcon } from 'lucide-react';
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean }
 
@@ -27,6 +27,7 @@ export const PLATFORM_NAV: NavItem[] = [
 export const SECONDARY_NAV: NavItem[] = [{ to: '/design-system', label: 'Design system', icon: Palette }];
 /** Set-up pages a business visits occasionally — kept out of the eight daily destinations. */
 export const BUSINESS_SECONDARY_NAV: NavItem[] = [
+  { to: '/follow-ups', label: 'Follow-up cycle', icon: Repeat },
   { to: '/automations', label: 'Automations', icon: Workflow },
   { to: '/sources', label: 'Lead sources', icon: Waypoints },
   ...SECONDARY_NAV,

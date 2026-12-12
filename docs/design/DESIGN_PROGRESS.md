@@ -63,5 +63,13 @@
 - [x] QA: 40/40 unit tests; Playwright 28 routes × 7 widths, 0 overflow, 5/5 shell, 20/20 end-to-end flows, 112/112 axe runs clean, 0 console errors
 - [ ] Client review ← next step
 
-## Next: Sprint 6 — AI website studio, public property site and site visits
+## Sprint 6 — Stage-by-stage follow-up cycle · complete, awaiting review
+Owner decision (12 Dec): Sprint 6 brings in the stage-by-stage cycle from the Sales Admin project; the website studio, public site and site visits move to Sprint 7.
+- [x] Rules (`src/data/flow.ts`): three cycle stages over the seven funnel steps — Awareness (New, Contacted), Conversation (Qualifying → Negotiation), Conversion (Booked); each sends Day 1, 3, 7, 15, 21 at 09:00 India time; a reply or booking (the funnel stage) moves the lead on and starts the new stage's Day 1; silence after Awareness or Conversation Day 21 closes the lead 3 days later; Conversion never closes; "Not a fit" closes
+- [x] Follow-up cycle screen (`/follow-ups`): the 15-message plan, cycle steps with counts (each stage and its follow-up step, Closed), leads with where they are and what is next, "Check replies and bookings now" (simulated), Reopen
+- [x] Customer 360°: cycle badge in the header, "Reopen follow-ups" for a closed lead, cycle changes written to the activity timeline
+- [x] Checks: typecheck, lint, build, 47/47 unit tests (7 new for the cycle); spot check of `/follow-ups` at 1440 and 390 and the lead page at 1440: no sideways scroll, axe clean, no console errors. The full visual run was not repeated (testing phase skipped for now, see `AGENTS.md`)
+- [ ] Client review ← next step
+
+## Next: Sprint 7 — AI website studio, public property site and site visits
 AI website generation studio, public property website with 3D and an AI assistant (Next.js + Three.js), and site visits & conversion.

@@ -169,3 +169,13 @@ export function useToggleAutomation() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { id: ID; enabled: boolean }) => repo.automations.setEnabled(v.id, v.enabled), onSuccess: () => qc.invalidateQueries({ queryKey: ['automations'] }) });
 }
+
+// ── Stage-by-stage follow-up cycle ──
+export function useRunFlow() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: () => repo.flow.run(), onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }) });
+}
+export function useReopenFlow() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: ID) => repo.flow.reopen(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }) });
+}
