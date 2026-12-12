@@ -17,7 +17,7 @@ const REASON: Record<AuthFailure, string> = {
  */
 export function bindCacheToSession(queryClient: QueryClient) {
   return useSession.subscribe((now, before) => {
-    if (now.session?.userId !== before.session?.userId || now.activeBusinessId !== before.activeBusinessId) queryClient.clear();
+    if (now.session?.userId !== before.session?.userId || now.activeBusinessId !== before.activeBusinessId || now.actingUntil !== before.actingUntil) queryClient.clear();
   });
 }
 

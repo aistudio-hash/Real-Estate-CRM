@@ -30,8 +30,14 @@ describe('real-data mode never shows demo records', () => {
     await expect(repos.projects.create({} as never, 'b1')).rejects.toBeInstanceOf(NotConnectedError);
   });
 
-  it('the business list is empty, not the demo businesses', async () => {
-    expect(await repos.businesses.list()).toEqual([]);
+  it('businesses and people come from the server; integrations and settings say "not connected yet"', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(json([{ id: 'b1', name: 'Real Builders', status: 'active', leadsThisMonth: 3 }]))
+      .mockResolvedValueOnce(json([{ id: 'u1', name: 'A', lastActive: null }])));
+    expect(await repos.businesses.list()).toMatchObject([{ id: 'b1', name: 'Real Builders' }]);
+    expect(await repos.platform.users()).toMatchObject([{ id: 'u1', lastActive: 'Never' }]);
+    await expect(repos.platform.integrations()).rejects.toBeInstanceOf(NotConnectedError);
+    await expect(repos.platform.settings()).rejects.toBeInstanceOf(NotConnectedError);
   });
 
   it('no real-data file imports the demo data', () => {

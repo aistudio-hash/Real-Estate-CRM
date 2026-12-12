@@ -1,4 +1,5 @@
 import { RepositoryError } from '../errors';
+import { useSession } from '@/store/session';
 
 export type ApiFetch = <T>(path: string, init?: { method?: string; body?: unknown }) => Promise<T>;
 
@@ -18,12 +19,15 @@ export const setAuthFailureHandler = (fn: (code: AuthFailure) => void) => { onAu
 export function createApiClient(baseUrl: string, getToken: () => Promise<string | null> = async () => null, opts: { quietAuth?: boolean } = {}): ApiFetch {
   return async <T>(path: string, init: { method?: string; body?: unknown } = {}) => {
     const token = await getToken();
+    // A Super Admin inside a business workspace: the API narrows reads to it (writes need acting on behalf).
+    const { session, activeBusinessId } = useSession.getState();
+    const viewing: Record<string, string> = session?.role === 'super_admin' && activeBusinessId ? { 'X-Business-Id': activeBusinessId } : {};
     let res: Response;
     try {
       res = await fetch(`${baseUrl}${path}`, {
         method: init.method ?? 'GET',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { 'Content-Type': 'application/json', ...viewing, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
       });
     } catch {

@@ -5,6 +5,7 @@ import { Bell, Check, ChevronsUpDown, LayoutDashboard, LogOut, Menu, Moon, Panel
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/controls';
 import { Avatar, toast } from '@/components/ui/feedback';
+import { stopActingIfAny } from './ActingBanner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/overlay';
 import { useUI } from '@/store/ui';
 import { ROLE_LABEL, useSession } from '@/store/session';
@@ -50,13 +51,13 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-64">
-            <DropdownMenuItem onSelect={() => { enterBusiness(null); navigate('/admin'); }}>
+            <DropdownMenuItem onSelect={() => { stopActingIfAny(); enterBusiness(null); navigate('/admin'); }}>
               <LayoutDashboard />Platform overview{mode === 'platform' && <Check className="ml-auto !text-accent" />}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>Open a business workspace</DropdownMenuLabel>
             {businesses.filter((b) => b.status === 'active').map((b) => (
-              <DropdownMenuItem key={b.id} onSelect={() => { enterBusiness(b.id); navigate('/'); }}>
+              <DropdownMenuItem key={b.id} onSelect={() => { stopActingIfAny(); enterBusiness(b.id); navigate('/'); }}>
                 <span className="truncate">{b.name}</span>{business?.id === b.id && <Check className="ml-auto !text-accent" />}
               </DropdownMenuItem>
             ))}

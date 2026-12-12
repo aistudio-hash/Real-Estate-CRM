@@ -1,11 +1,12 @@
 import { Link } from '@/lib/router';
-import { Activity, ArrowUpRight, Plug } from 'lucide-react';
+import { Activity, ArrowUpRight, Plug, PlugZap } from 'lucide-react';
+import { env } from '@/lib/env';
 import { useAudit, useBusinesses, useIntegrations, usePlatformStats } from '@/data/queries';
 import { formatCount } from '@/lib/format';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
 import { buttonVariants } from '@/components/ui/button';
-import { ErrorState, Skeleton } from '@/components/ui/feedback';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/page-header';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
 import { HealthPill, SeverityPill } from '@/components/domain/PlatformPills';
@@ -20,6 +21,9 @@ export function AdminOverview() {
   const name = useSession((s) => s.session?.name);
   if (stats.isError) return <ErrorState body={stats.error.message} onRetry={() => stats.refetch()} />;
   const s = stats.data;
+  // Real-data mode: AI minutes, the monthly trend and system status have no backend yet, so they say so instead of showing numbers.
+  const real = env.data === 'api';
+  const later = (what: string) => <EmptyState icon={<PlugZap />} title={`${what}: not connected yet`} className="py-8" />;
   const attention = (businesses.data ?? []).filter((b) => b.health !== 'healthy');
   const quotaPct = s ? Math.round((s.aiMinutes / s.aiMinutesQuota) * 100) : 0;
 
@@ -31,20 +35,20 @@ export function AdminOverview() {
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
           <MetricCard label="Active businesses" value={s.activeBusinesses} hint={`${s.suspendedBusinesses} suspended`} />
           <MetricCard label="Users" value={formatCount(s.users)} hint="across all businesses" />
-          <MetricCard label="Leads this month" value={formatCount(s.leadsThisMonth)} delta={{ text: `${s.leadsDeltaPct}%` }} hint="vs November" />
-          <MetricCard label="AI call minutes" value={formatCount(s.aiMinutes)} hint={
+          <MetricCard label="Leads this month" value={formatCount(s.leadsThisMonth)} delta={real ? undefined : { text: `${s.leadsDeltaPct}%` }} hint={real ? 'all businesses' : 'vs November'} />
+          {real ? <MetricCard label="AI call minutes" value="—" hint="Not connected yet" /> : <MetricCard label="AI call minutes" value={formatCount(s.aiMinutes)} hint={
             <span className="flex w-full items-center gap-2">
               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken" role="meter" aria-valuenow={quotaPct} aria-valuemin={0} aria-valuemax={100} aria-label="AI minutes quota used">
                 <span className="block h-full rounded-full bg-ai" style={{ width: `${quotaPct}%` }} />
               </span>{quotaPct}% of {formatCount(s.aiMinutesQuota)}
-            </span>} />
+            </span>} />}
         </>}
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(300px,380px)] items-start gap-6 max-lg:grid-cols-1 max-sm:gap-4">
         <Card>
           <CardHeader title="Leads across all businesses" description="Last 6 months · qualified = passed AI or human qualification" />
-          <CardBody>{s ? <TrendChart label="Leads per month across all businesses" data={s.leadsTrend} xKey="month" series={[{ key: 'leads', label: 'Leads', color: 'var(--fms-chart-1)' }, { key: 'qualified', label: 'Qualified', color: 'var(--fms-chart-2)' }]} /> : <Skeleton className="h-72" />}</CardBody>
+          <CardBody>{real ? later('Monthly trend') : s ? <TrendChart label="Leads per month across all businesses" data={s.leadsTrend} xKey="month" series={[{ key: 'leads', label: 'Leads', color: 'var(--fms-chart-1)' }, { key: 'qualified', label: 'Qualified', color: 'var(--fms-chart-2)' }]} /> : <Skeleton className="h-72" />}</CardBody>
         </Card>
         <Card className="max-lg:order-first">
           <CardHeader title="Businesses needing attention" description={businesses.data ? `${attention.length} of ${businesses.data.length}` : 'Loading…'}
@@ -84,9 +88,9 @@ export function AdminOverview() {
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="System status" description={s ? `${s.uptimePct}% uptime this month` : undefined} action={<Link to="/admin/integrations" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Integrations<ArrowUpRight /></Link>} />
+          <CardHeader title="System status" description={s && !real ? `${s.uptimePct}% uptime this month` : undefined} action={<Link to="/admin/integrations" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Integrations<ArrowUpRight /></Link>} />
           <CardBody className="pt-3">
-            {!integrations.data ? <Skeleton className="h-48" /> : (
+            {real ? later('Integrations') : !integrations.data ? <Skeleton className="h-48" /> : (
               <ul className="divide-y divide-subtle">
                 {integrations.data.map((i) => (
                   <li key={i.id} className="flex items-center gap-3 py-2.5 text-sm">
