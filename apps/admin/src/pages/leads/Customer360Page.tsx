@@ -5,8 +5,8 @@
  */
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { MessageCircle, Pencil, Phone, Plus, UserRoundX } from 'lucide-react';
-import { useAddTask, useAssignLeads, useLead, useLeadTasks, useProjects, useTeam, useToggleTask } from '@/data/queries';
+import { MessageCircle, Pencil, Phone, Plus, RotateCcw, UserRoundX } from 'lucide-react';
+import { useAddTask, useAssignLeads, useLead, useLeadTasks, useProjects, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
 import { QUALIFICATION_LABEL } from '@/data/stages';
 import type { Lead, Requirements } from '@/data/types';
 import { formatDue, formatINRRange, todayIST } from '@/lib/format';
@@ -19,6 +19,7 @@ import { Checkbox } from '@/components/ui/controls';
 import { Avatar, EmptyState, Skeleton, toast } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/page-header';
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
+import { FlowBadge } from '@/components/domain/FlowBadge';
 import { ExtractionField } from '@/components/domain/LiveCall';
 import { StageStepper } from '@/components/domain/StageStepper';
 import { LeadTimeline } from '@/components/domain/LeadTimeline';
@@ -33,6 +34,7 @@ export function Customer360Page() {
 }
 
 function Profile({ lead }: { lead: Lead }) {
+  const reopen = useReopenFlow();
   const openEdit = useLeadForm((s) => s.openEdit);
   const { data: projects = [] } = useProjects();
   const project = projects.find((p) => p.id === lead.projectId);
@@ -44,6 +46,8 @@ function Profile({ lead }: { lead: Lead }) {
         title={<span className="flex flex-wrap items-center gap-3"><Avatar name={lead.customerName} size="lg" />{lead.customerName}</span>}
         description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <QualificationPill status={lead.qualification} /><AutomationPill status={lead.automation} />
+          {lead.flow && <Link to="/follow-ups" className="rounded-full"><span className="sr-only">Follow-up cycle: </span><FlowBadge flow={lead.flow} /></Link>}
+          {lead.flow?.closedAt && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
           <span>{project?.name ?? '—'} · {lead.source} · {lead.language ?? 'Language not detected'}</span>
         </span>}
         actions={<>

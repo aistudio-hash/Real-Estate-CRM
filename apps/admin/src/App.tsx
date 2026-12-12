@@ -26,6 +26,7 @@ const CallDetailPage = page(() => import('@/pages/calling/CallDetailPage'), 'Cal
 const AgentSettingsPage = page(() => import('@/pages/calling/AgentSettingsPage'), 'AgentSettingsPage');
 const AutomationsPage = page(() => import('@/pages/automations/AutomationsPage'), 'AutomationsPage');
 const AutomationStudioPage = page(() => import('@/pages/automations/AutomationStudioPage'), 'AutomationStudioPage');
+const FollowUpCyclePage = page(() => import('@/pages/automations/FollowUpCyclePage'), 'FollowUpCyclePage');
 const DesignSystemPage = page(() => import('@/pages/DesignSystem'), 'DesignSystemPage');
 const AdminOverview = page(() => import('@/pages/admin/AdminOverview'), 'AdminOverview');
 const BusinessesPage = page(() => import('@/pages/admin/BusinessesPage'), 'BusinessesPage');
@@ -82,6 +83,7 @@ export function App() {
               <Route path="ai-calling/agent" element={<Biz><AgentSettingsPage /></Biz>} />
               <Route path="automations" element={<Biz><AutomationsPage /></Biz>} />
               <Route path="automations/:id" element={<Biz><AutomationStudioPage /></Biz>} />
+              <Route path="follow-ups" element={<Biz><FollowUpCyclePage /></Biz>} />
               <Route path="site-visits" element={<PlaceholderPage title="Site visits" sprint="Sprint 6" />} />
               <Route path="reports" element={<PlaceholderPage title="Reports" sprint="Sprint 7" />} />
               <Route path="design-system" element={<S><DesignSystemPage /></S>} />

@@ -26,7 +26,8 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | AI calling dashboard, live call view, call detail, agent configuration | B | 5 | Responsive verified · Accessibility reviewed (automated) · simulated |
 | Sales automation studio (list + step editor + test run) | B | 5 | Responsive verified · Accessibility reviewed (automated) · simulated |
 | Unified inbox (WhatsApp, SMS, email, web chat; templates; translations) | B | 5 | Responsive verified · Accessibility reviewed (automated) · simulated |
-| AI website generation studio | B | 6 | Not started |
-| Public property website + 3D + AI assistant | C | 6 | Not started |
-| Site visits & conversion | B | 6 | Not started |
-| Analytics, team, system health, settings | B | 7 | Not started |
+| Follow-up cycle: stage-by-stage Day 1/3/7/15/21 plan, cycle steps, check now, reopen; badge on Customer 360° | B | 6 | Interactive prototype ready · spot-checked at 1440 and 390 (axe clean) · simulated |
+| AI website generation studio | B | 7 | Not started |
+| Public property website + 3D + AI assistant | C | 7 | Not started |
+| Site visits & conversion | B | 7 | Not started |
+| Analytics, team, system health, settings | B | 8 | Not started |
