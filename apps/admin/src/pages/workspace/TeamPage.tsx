@@ -1,0 +1,128 @@
+/** Team management for one business: who is on the team, how busy they are, how new leads are shared, and invites (simulated). */
+import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { UserPlus } from 'lucide-react';
+import { useInvite, useSaveTeamSettings, useTeamOverview } from '@/data/queries';
+import { inviteSchema, teamSettingsSchema, type InviteInput, type TeamSettingsInput } from '@/data/schemas';
+import { RepositoryError } from '@/data/repositories';
+import type { AssignmentRule, TeamOverview } from '@/data/types';
+import { cn } from '@/lib/cn';
+import { Button } from '@/components/ui/button';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Segmented } from '@/components/ui/controls';
+import { Avatar, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
+import { FormError, FormField } from '@/components/ui/form';
+import { Input, Select } from '@/components/ui/input';
+import { Dialog, DialogContent } from '@/components/ui/overlay';
+import { PageHeader } from '@/components/ui/page-header';
+import { MfaPill, RoleBadge, UserStatusPill } from '@/components/domain/PlatformPills';
+import { SimulatedBadge } from '@/components/domain/StatusPill';
+
+const RULES: Record<AssignmentRule, { label: string; hint: string }> = {
+  round_robin: { label: 'Take turns', hint: 'Each new lead goes to the next person in line who is under the limit.' },
+  by_project: { label: 'By project', hint: 'Each project has an owner; its leads go to them.' },
+  manual: { label: 'Manually', hint: 'New leads wait in “Unassigned” until someone picks an owner.' },
+};
+// Team members are matched to lead owners by name in the demo data (users and executives are separate lists).
+const EXEC_BY_NAME: Record<string, string> = { 'Kavya Rao': 'e1', 'Siddharth Pawar': 'e2', 'Neha Gupta': 'e3' };
+
+export function TeamPage() {
+  const q = useTeamOverview();
+  const [inviting, setInviting] = useState(false);
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Team" description={<>Who works on leads and how new leads are shared. <SimulatedBadge label="Invites not sent" /></>}
+        actions={<Button onClick={() => setInviting(true)}><UserPlus />Invite person</Button>} />
+      {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : !q.data ? <Skeleton className="h-96" /> : (
+        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-lg:grid-cols-1">
+          <Members t={q.data} />
+          <Assignment key={JSON.stringify(q.data.settings)} t={q.data} />
+        </div>
+      )}
+      <Dialog open={inviting} onOpenChange={setInviting}>{inviting && <InviteDialog onDone={() => setInviting(false)} />}</Dialog>
+    </div>
+  );
+}
+
+function Members({ t }: { t: TeamOverview }) {
+  return (
+    <Card>
+      <CardHeader title={`${t.members.length} people`} description={`Open leads against the limit of ${t.settings.maxOpenLeads} per person (sample data)`} />
+      <ul className="flex flex-col divide-y divide-subtle px-5 pb-2 max-sm:px-4">
+        {t.members.map((m) => {
+          const open = t.openLeads[EXEC_BY_NAME[m.name]] ?? 0;
+          return (
+            <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
+              <Avatar name={m.name} />
+              <div className="min-w-0 flex-1 basis-40">
+                <p className="font-semibold text-fg">{m.name}</p>
+                <p className="truncate text-sm text-fg-muted">{m.email} · active {m.lastActive}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5"><RoleBadge role={m.role} /><UserStatusPill status={m.status} /><MfaPill on={m.mfaEnabled} /></div>
+              {m.status === 'active' && (
+                <div className="flex w-40 items-center gap-2 max-sm:w-full" title={`${open} open leads`}>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-sunken" aria-hidden><span className="block h-full rounded-full bg-[var(--fms-chart-1)]" style={{ width: `${Math.min(100, (open / t.settings.maxOpenLeads) * 100)}%`, minWidth: open ? 4 : 0 }} /></span>
+                  <span className="tabular text-sm text-fg-secondary">{open} open</span>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+function Assignment({ t }: { t: TeamOverview }) {
+  const save = useSaveTeamSettings();
+  const { register, control, handleSubmit, watch, formState: { errors, isDirty } } = useForm<TeamSettingsInput>({ resolver: zodResolver(teamSettingsSchema), defaultValues: t.settings });
+  const rule = watch('rule');
+  return (
+    <Card>
+      <CardHeader title="Sharing new leads" />
+      <CardBody>
+        <form noValidate className="flex flex-col gap-4" onSubmit={handleSubmit((v) => save.mutate(v, {
+          onSuccess: () => toast({ tone: 'success', title: 'Lead sharing saved', body: RULES[v.rule].label }),
+          onError: (e) => toast({ tone: 'error', title: 'Couldn’t save', body: e.message }),
+        }))}>
+          <Controller control={control} name="rule" render={({ field }) => (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-fg">New leads are shared</span>
+              <Segmented label="How new leads are shared" value={field.value} onChange={field.onChange} options={(Object.keys(RULES) as AssignmentRule[]).map((k) => ({ value: k, label: RULES[k].label }))} />
+              <p className="text-xs text-fg-muted">{RULES[rule].hint}</p>
+            </div>
+          )} />
+          <FormField label="Most open leads per person" hint="Above this, the person is skipped until they close some" error={errors.maxOpenLeads?.message} className={cn(rule === 'manual' && 'opacity-60')}>
+            {(a) => <Input {...a} type="number" inputMode="numeric" className="w-32" {...register('maxOpenLeads', { valueAsNumber: true })} />}
+          </FormField>
+          <Button type="submit" variant="secondary" className="self-start" disabled={!isDirty} loading={save.isPending}>Save</Button>
+        </form>
+      </CardBody>
+    </Card>
+  );
+}
+
+function InviteDialog({ onDone }: { onDone: () => void }) {
+  const invite = useInvite();
+  const [formError, setFormError] = useState<string | null>(null);
+  const { register, handleSubmit, setError, formState: { errors } } = useForm<InviteInput>({ resolver: zodResolver(inviteSchema), defaultValues: { name: '', email: '', role: 'sales_executive' } });
+  const onSubmit = handleSubmit(async (v) => {
+    setFormError(null);
+    try { await invite.mutateAsync(v); toast({ tone: 'success', title: 'Invite ready', body: `${v.email} · simulated, no e-mail sent` }); onDone(); }
+    catch (e) { if (e instanceof RepositoryError && e.field) setError(e.field as keyof InviteInput, { message: e.message }); else setFormError((e as Error).message); }
+  });
+  return (
+    <DialogContent title="Invite someone to the team" description="They get an e-mail link to set a password and two-step verification (simulated)."
+      footer={<><Button variant="secondary" onClick={onDone}>Cancel</Button><Button type="submit" form="invite-form" loading={invite.isPending}>Send invite</Button></>}>
+      <form id="invite-form" noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+        <FormError message={formError} />
+        <FormField label="Name" error={errors.name?.message}>{(a) => <Input {...a} autoComplete="off" {...register('name')} />}</FormField>
+        <FormField label="Work e-mail" error={errors.email?.message}>{(a) => <Input {...a} type="email" autoComplete="off" {...register('email')} />}</FormField>
+        <FormField label="Role" hint="Admins change settings; managers see the whole team; executives see their own leads" error={errors.role?.message}>
+          {(a) => <Select {...a} {...register('role')}><option value="sales_executive">Sales executive</option><option value="sales_manager">Sales manager</option><option value="business_admin">Business admin</option></Select>}
+        </FormField>
+      </form>
+    </DialogContent>
+  );
+}

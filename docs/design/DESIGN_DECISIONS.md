@@ -48,3 +48,6 @@
 | D44 | The public property site is a public route of the admin app (`/site/:projectId`) with a CSS 3D building, not a separate Next.js + Three.js app | No new framework without the owner's yes; the prototype shows the experience, the build phase picks the real 3D stack | Done |
 | D45 | The website "AI" and the property assistant answer only from the project record and hand anything else to the sales team | A buyer must never be told a price, date or amenity the developer did not enter | Done |
 | D46 | A website enquiry always becomes a lead (source "3D website"), even for a known number; a visit booked there moves the lead to Site visit | No enquiry is lost; duplicates are merged by a person from Customer 360° | Done |
+| D47 | Funnel report shows each step against the step before, not only against all leads | Shows exactly where leads are lost; the bar still shows the share of all leads | Done |
+| D48 | Business quiet hours must cover 21:00 to 09:00 | Indian telemarketing rules; the AI agent and follow-ups must never call late at night whatever a business sets | Done |
+| D49 | Team, System health and Settings live in the business secondary nav | Occasional set-up pages; the eight daily destinations stay unchanged | Done |

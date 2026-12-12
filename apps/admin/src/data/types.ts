@@ -182,3 +182,30 @@ export interface SiteVisit {
   outcome?: { interest: VisitInterest; note: string; nextStep: string };
 }
 export interface AssistantReply { text: string; suggestVisit?: boolean }
+
+// ── Sprint 8: analytics, team, system health, business settings ──
+export type ReportRange = '30d' | '90d' | '12m';
+export interface ReportData {
+  range: ReportRange; funnel: Record<FunnelStage, number>; bookingValue: number;
+  trend: { label: string; leads: number; bookings: number }[];
+  sources: { name: LeadSource; leads: number; qualifiedPct: number; bookings: number; spend?: number }[];
+  team: { ownerId: ID; name: string; leads: number; visits: number; bookings: number; firstReplyMins: number }[];
+}
+export type AssignmentRule = 'round_robin' | 'by_project' | 'manual';
+export interface TeamSettings { rule: AssignmentRule; maxOpenLeads: number }
+export interface TeamOverview { members: User[]; settings: TeamSettings; openLeads: Record<ID, number> }
+export interface ServiceHealth {
+  id: ID; name: string; kind: 'Messaging' | 'Telephony' | 'Lead source' | 'AI' | 'Website';
+  status: 'operational' | 'degraded' | 'down'; detail: string; lastCheck: string;
+}
+export interface SystemHealth {
+  services: ServiceHealth[];
+  messages: { delivered24h: number; pending: number; failed24h: number };
+  aiMinutes: { used: number; limit: number };
+  incidents: { id: ID; at: string; title: string; severity: 'info' | 'warning' | 'critical'; resolved: boolean }[];
+}
+export interface BusinessSettings {
+  displayName: string; legalName: string; gstin: string; supportPhone: string;
+  officeStart: string; officeEnd: string; quietStart: string; quietEnd: string;
+  languages: Language[]; notifyNewLead: boolean; notifyVisitBooked: boolean; dailySummary: boolean;
+}

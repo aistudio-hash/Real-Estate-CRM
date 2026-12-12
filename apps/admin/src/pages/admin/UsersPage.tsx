@@ -38,7 +38,7 @@ export function UsersPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Users & roles" description="Everyone with access to the platform, across all businesses."
-        actions={<Button onClick={() => toast({ tone: 'info', title: 'Invite user (simulated)', body: 'The invite flow arrives with team management in Sprint 7.' })}><UserPlus />Invite user</Button>} />
+        actions={<Button onClick={() => toast({ tone: 'info', title: 'Invite user (simulated)', body: 'Each business invites its own people from Team. A platform-wide invite comes with the build phase.' })}><UserPlus />Invite user</Button>} />
       <ul className="grid grid-cols-4 gap-3 max-xl:grid-cols-2 max-sm:grid-cols-1" aria-label="What each role can do">
         {ROLE_HELP.map((r) => <li key={r.role} className="rounded-lg border border-default bg-surface p-3.5"><RoleBadge role={r.role} /><p className="mt-2 text-xs text-fg-secondary">{r.can}</p></li>)}
       </ul>

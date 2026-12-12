@@ -7,7 +7,8 @@ import { repositories as repo } from './repositories';
 import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, SettingsInput } from './schemas';
 import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
 import type { FunnelStage, ID, Lead, Thread } from './types';
-import type { WebsiteTone } from './types';
+import type { ReportRange, WebsiteTone } from './types';
+import type { BusinessSettingsInput, InviteInput, TeamSettingsInput } from './schemas';
 import type { LeadQuery, ThreadQuery } from './repositories';
 
 export const createQueryClient = () => new QueryClient({
@@ -209,4 +210,22 @@ export function useVisitOutcome() {
 export function useEnquire() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { projectId: ID; input: EnquiryInput }) => repo.publicSite.enquire(v.projectId, v.input), onSuccess: () => { invalidateVisits(qc); qc.invalidateQueries({ queryKey: ['websites'] }); } });
+}
+
+// ── Sprint 8: analytics, team, system health, business settings ──
+export const useReport = (range: ReportRange) => useQuery({ queryKey: ['reports', range], queryFn: () => repo.reports.get(range), placeholderData: keepPreviousData });
+export const useTeamOverview = () => useQuery({ queryKey: ['workspace', 'team'], queryFn: repo.workspace.team });
+export const useSystemHealth = () => useQuery({ queryKey: ['workspace', 'health'], queryFn: repo.workspace.health });
+export const useBusinessSettings = () => useQuery({ queryKey: ['workspace', 'settings'], queryFn: repo.workspace.settings });
+export function useSaveTeamSettings() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (input: TeamSettingsInput) => repo.workspace.saveTeamSettings(input), onSuccess: () => qc.invalidateQueries({ queryKey: ['workspace', 'team'] }) });
+}
+export function useInvite() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (input: InviteInput) => repo.workspace.invite(input), onSuccess: () => qc.invalidateQueries({ queryKey: ['workspace', 'team'] }) });
+}
+export function useSaveBusinessSettings() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (input: BusinessSettingsInput) => repo.workspace.saveSettings(input), onSuccess: (s) => qc.setQueryData(['workspace', 'settings'], s) });
 }

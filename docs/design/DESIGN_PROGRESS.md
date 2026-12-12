@@ -79,4 +79,13 @@ Owner decision (12 Dec): Sprint 6 brings in the stage-by-stage cycle from the Sa
 - [x] Checks: typecheck, lint, build, 54/54 unit tests (7 new); spot check of the three new screens at 1440, 768 and 390: no sideways scroll, axe clean, no console errors; 3 end-to-end flows (generate and publish, assistant + enquiry with visit, record outcome + schedule). Full visual run not repeated
 - [ ] Client review ← next step
 
-## Next: Sprint 8 — Analytics, team, system health, business settings
+## Sprint 8 — Analytics, team, system health, business settings · complete, awaiting review
+- [x] Reports (`/reports`): last 30 days, 90 days or 12 months; leads, bookings, booking value, ad spend per booking; where leads drop off (each step against the one before); leads over time (chart or table); lead sources by quality and cost with CSV export; team visits, bookings and first-reply time
+- [x] Team (`/team`): people with role, status, two-step verification and open leads against the limit; how new leads are shared (take turns, by project, manually) and the limit; invite with duplicate check (simulated, no e-mail)
+- [x] System health (`/system-health`): each service (messaging, AI calling, lead sources, websites) with a plain status, message delivery and failures, AI minutes used, recent incidents (all simulated)
+- [x] Business settings (`/settings`): business details with GSTIN check, office hours, quiet hours that must cover 21:00 to 09:00, customer languages, notifications; save bar like platform settings
+- [x] Team, System health and Settings sit in the business secondary nav; Reports stays in the main eight
+- [x] Checks: typecheck, lint, build, 59/59 unit tests (5 new); spot check of the four new screens at 1440, 768 and 390: no sideways scroll, axe clean, no console errors; 3 end-to-end flows (period + CSV export, invite + lead sharing, settings validation + save). Full visual run not repeated
+- [ ] Client review ← next step
+
+Phase 0 screen list is now complete; the next step is the client's review of Sprints 2 to 8.
