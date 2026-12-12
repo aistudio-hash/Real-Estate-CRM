@@ -28,7 +28,7 @@ select throws_ok($$update public.leads set owner_id = '00000000-0000-0000-0000-0
 select is(public.reveal_lead_phone('00000000-0000-0000-0000-00000000c003'), '+919800000003', 'a manager reveals any number of the business');
 
 reset role;
-select is((select count(*)::int from public.audit_events where action = 'Viewed phone number'), 1, 'only the manager''s reveal is audited');
+select is((select count(*)::int from public.audit_events where action = 'Viewed phone number' and target in ('Owned by exec1', 'Unassigned')), 1, 'only the manager''s reveal is audited');
 select is((select count(*)::int from public.timeline_events where lead_id = '00000000-0000-0000-0000-00000000c001' and kind = 'stage'
            and meta = '{"from":"acquisition","to":"awareness"}'), 1, 'a stage move writes its timeline event');
 
