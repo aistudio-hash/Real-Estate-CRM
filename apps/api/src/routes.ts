@@ -6,6 +6,7 @@ import { lookupsController as lookups } from './lookups/controller';
 import { platformController as platform } from './platform/controller';
 import { projectsController as projects } from './projects/controller';
 import { workspaceController as workspace } from './workspace/controller';
+import { dashboardController as dashboard } from './dashboard/controller';
 
 /** Every signed-in endpoint, in one table. */
 export function registerRoutes(app: Hono<AppEnv>) {
@@ -16,6 +17,9 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/projects', projects.create);
   app.get('/api/v1/projects/:id', projects.get);
   app.get('/api/v1/business', workspace.business);
+  app.get('/api/v1/dashboard', dashboard.get);
+  app.get('/api/v1/workspace/settings', workspace.settings);
+  app.put('/api/v1/workspace/settings', workspace.saveBusinessSettings);
   app.get('/api/v1/workspace/team', workspace.team);
   app.put('/api/v1/workspace/team/settings', workspace.saveSettings);
   app.get('/api/v1/team', lookups.team);
