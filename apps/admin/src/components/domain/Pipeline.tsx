@@ -20,11 +20,11 @@ export function Pipeline({ counts, selected, onSelect }: { counts: Record<Funnel
                 active && 'bg-selected')}>
               <span className={cn('truncate font-medium', active ? 'text-fg' : 'text-fg-secondary')} title={s.formal}>{s.label}</span>
               <span className="h-2.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
-                <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(2, (n / max) * 100)}%`, background: stageVar(i) }} />
+                <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(2, max ? (n / max) * 100 : 0)}%`, background: stageVar(i) }} />
               </span>
               <span className="tabular w-24 text-right max-sm:w-auto">
                 <span className="font-semibold text-fg">{formatCount(n)}</span>
-                {prev != null && <span className="ml-1.5 text-xs text-fg-secondary max-sm:hidden">{Math.round((n / prev) * 100)}%</span>}
+                {!!prev && <span className="ml-1.5 text-xs text-fg-secondary max-sm:hidden">{Math.round((n / prev) * 100)}%</span>}
               </span>
             </button>
           </li>

@@ -42,7 +42,7 @@ export function HomePage() {
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-fg max-sm:text-xl">{real ? today() : 'Thursday, 11 December'}</h2>
-          <p className="mt-1 text-sm text-fg-secondary">{open > 0 ? `${open} things need you today. Everything else is on track.` : 'You’re all caught up.'}</p>
+          <p className="mt-1 text-sm text-fg-secondary">{open > 0 ? `${open} ${open === 1 ? 'thing needs' : 'things need'} you today. Everything else is on track.` : 'You’re all caught up.'}</p>
         </div>
         <div className="flex gap-2">
           <SimulatedBadge label="Demo data" />
@@ -75,7 +75,7 @@ export function HomePage() {
                         <Avatar name={l.customerName} size="sm" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-fg">{l.customerName}</span>
-                          <span className="block truncate text-xs text-fg-muted">{[l.requirements.propertyType, formatINRRange(l.requirements.budgetMin, l.requirements.budgetMax)].filter(Boolean).join(' · ')}</span>
+                          <span className="block truncate text-xs text-fg-muted">{[l.requirements.propertyType, (l.requirements.budgetMin || l.requirements.budgetMax) && formatINRRange(l.requirements.budgetMin, l.requirements.budgetMax)].filter(Boolean).join(' · ') || l.nextStep}</span>
                         </span>
                         <span className="text-right text-xs max-sm:hidden"><span className={cn('block font-medium', l.nextStepOverdue ? 'text-error' : 'text-fg-secondary')}>{l.nextStep}</span></span>
                         <QualificationPill status={l.qualification} />
@@ -92,7 +92,7 @@ export function HomePage() {
         <Card className="max-lg:order-first">
           <CardHeader title="Needs your attention" description={ready ? `${open} open` : 'Loading…'} />
           <CardBody className="pt-3">
-            {!ready ? <Skeleton className="h-64" /> : (
+            {!ready ? <Skeleton className="h-64" /> : attention.length === 0 ? <EmptyState icon={<Check />} title="Nothing needs you right now" body="Overdue tasks, today’s tasks and new leads without an owner show up here." className="py-6" /> : (
               <ul className="-my-3 flex flex-col divide-y divide-subtle">
                 {attention.map((a) => {
                   const name = a.customerName ?? 'Lead';
