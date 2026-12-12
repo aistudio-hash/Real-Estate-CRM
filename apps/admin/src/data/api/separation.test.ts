@@ -52,6 +52,10 @@ describe('real-data mode never shows demo records', () => {
     expect(await repos.sources.list()).toEqual([{ id: 's1', name: '99acres', status: 'connected', leads30d: 2, lastLead: 'No leads yet' }]);
     expect(await repos.sources.connect!({ name: 'MagicBricks' })).toMatchObject({ secret: 'abc' });
     expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({ name: 'MagicBricks' });
+    fetch.mockResolvedValueOnce(json({ id: 's2', active: false }));
+    await repos.sources.disconnect!('s2');
+    expect(fetch.mock.calls[2]![0]).toContain('/sources/s2');
+    expect(fetch.mock.calls[2]![1].method).toBe('DELETE');
   });
 
   it('sends a new project and team settings to the server as they are typed', async () => {

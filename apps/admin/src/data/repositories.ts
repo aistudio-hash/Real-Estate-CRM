@@ -64,6 +64,8 @@ export interface SourceRepository {
   list(): Promise<LeadSourceStat[]>;
   /** Real data only: creates a source's private address; the secret is returned this once and never again. */
   connect?(input: { name: string; projectId?: ID }): Promise<ConnectedSource>;
+  /** Real data only: turns a source off; its secret stops working at once. */
+  disconnect?(id: ID): Promise<void>;
 }
 
 /** Stage-by-stage follow-up cycle. Simulated: moving and closing are real in the demo, nothing is sent. */

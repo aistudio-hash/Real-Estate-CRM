@@ -1,6 +1,6 @@
 -- Phase 2: lead capture. Each source has a private address and a secret (stored as a hash); leads arrive through
 -- capture_lead(), which anyone may call but which does nothing without the right secret. Raw payloads are kept 30 days.
--- Rollback: drop function public.capture_lead(uuid, text, jsonb), public.create_lead_source(text, uuid), public.lead_source_stats(),
+-- Rollback: drop function public.capture_lead(uuid, text, jsonb), public.create_lead_source(text, uuid), public.deactivate_lead_source(uuid), public.lead_source_stats(),
 -- private.assign_captured(uuid), private.source_channel(text), private.purge_capture_events(); drop table public.capture_events,
 -- public.lead_sources; restore private.lead_audit from 20261212000300_leads.sql.
 
@@ -45,13 +45,14 @@ revoke all on public.capture_events from anon, authenticated;  -- support reads 
 -- A captured lead is written as "Lead capture" in its history, not as a person.
 create or replace function private.lead_audit() returns trigger language plpgsql security definer set search_path = '' as $$
 declare
-  actor_name text := coalesce((select full_name from public.profiles where id = auth.uid()), case when auth.uid() is null then 'Lead capture' else 'System' end);
+  captured boolean := current_setting('fms.capture', true) = '1';  -- set only inside capture_lead
+  actor_name text := coalesce((select full_name from public.profiles where id = auth.uid()), case when captured then 'Lead capture' else 'System' end);
   stage_label jsonb := '{"acquisition":"New","awareness":"Contacted","qualification":"Qualifying","sales_conversation":"In discussion","site_visit":"Site visit","negotiation":"Negotiation","booking":"Booked"}';
 begin
   if tg_op = 'INSERT' then
     insert into public.timeline_events (business_id, lead_id, kind, actor_id, actor_name, title)
     values (new.business_id, new.id, 'created', auth.uid(), actor_name,
-            case when auth.uid() is null then 'Received from ' || new.source else 'Added manually · ' || new.source end);
+            case when captured then 'Received from ' || new.source else 'Added manually · ' || new.source end);
     insert into public.audit_events (business_id, actor_id, action, target) values (new.business_id, auth.uid(), 'Created lead', new.customer_name);
     return new;
   end if;
@@ -91,6 +92,20 @@ begin
   return query select new_id, raw;
 end $$;
 
+-- Turning a source off stops its secret working at once (for a leaked secret: turn off, then connect a new one).
+create function public.deactivate_lead_source(p_source uuid) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare b uuid := (select private.my_business_id());
+begin
+  if not (select private.is_active()) or (select private.my_role()) is distinct from 'business_admin' or b is null then
+    raise exception 'Only a business admin can turn off lead sources' using errcode = '42501';
+  end if;
+  update public.lead_sources set active = false where id = p_source and business_id = b;
+  if not found then raise exception 'Source not found' using errcode = '22023'; end if;
+  insert into public.audit_events (business_id, actor_id, action, target, severity)
+  values (b, auth.uid(), 'Turned off lead source', (select name from public.lead_sources where id = p_source), 'warning');
+end $$;
+
 -- Taking turns: the active sales executive with the fewest open leads under the limit; a tie goes to whoever got one least recently.
 create function private.assign_captured(p_business uuid) returns uuid language sql stable security definer set search_path = '' as $$
   select p.id from public.profiles p, public.businesses b
@@ -103,25 +118,34 @@ create function private.assign_captured(p_business uuid) returns uuid language s
 -- The private address. Anyone may call it; without the right secret it only records the refusal.
 create function public.capture_lead(p_source uuid, p_secret text, p_payload jsonb) returns table (result text, lead_id uuid)
 language plpgsql volatile security definer set search_path = '' as $$
-declare s public.lead_sources; digits text; phone text; existing uuid; project uuid; created uuid; name text := trim(coalesce(p_payload ->> 'name', ''));
+declare s public.lead_sources; digits text; phone text; existing uuid; project uuid; created uuid; name text;
 begin
   select * into s from public.lead_sources where id = p_source and active;
   if s.id is null then return query select 'refused'::text, null::uuid; return; end if;
   if s.secret_hash is distinct from encode(extensions.digest(coalesce(p_secret, ''), 'sha256'), 'hex')
      or exists (select 1 from public.businesses b where b.id = s.business_id and b.status <> 'active') then
-    insert into public.capture_events (business_id, source_id, payload, result) values (s.business_id, s.id, p_payload, 'refused');
+    -- Counted, but nothing a caller without the secret sent is stored.
+    insert into public.capture_events (business_id, source_id, payload, result) values (s.business_id, s.id, '{}', 'refused');
     return query select 'refused'::text, null::uuid; return;
   end if;
+  -- Keep only the known fields, trimmed to size, whatever was sent (this function is reachable without the API in front).
+  p_payload := jsonb_strip_nulls(jsonb_build_object('name', left(p_payload ->> 'name', 200), 'phone', left(p_payload ->> 'phone', 40),
+    'email', left(p_payload ->> 'email', 200), 'project', left(p_payload ->> 'project', 120), 'message', left(p_payload ->> 'message', 2000)));
+  name := trim(coalesce(p_payload ->> 'name', ''));
   digits := regexp_replace(coalesce(p_payload ->> 'phone', ''), '\D', '', 'g');
   phone := case when digits ~ '^[6-9]\d{9}$' then '+91' || digits when digits ~ '^91[6-9]\d{9}$' then '+' || digits end;
   if phone is null or length(name) < 2 or length(name) > 80 then
     insert into public.capture_events (business_id, source_id, payload, result) values (s.business_id, s.id, p_payload, 'invalid');
     return query select 'invalid'::text, null::uuid; return;
   end if;
+  -- One capture at a time per phone in a business, so two posts at once can't create two leads.
+  perform pg_advisory_xact_lock(hashtext(s.business_id::text || phone));
   select l.id into existing from public.leads l where l.business_id = s.business_id and l.phone_e164 = phone limit 1;
   if existing is not null then
-    insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body)
-    values (s.business_id, existing, 'note', 'Lead capture', 'Enquired again via ' || s.name, left(p_payload ->> 'message', 1000));
+    if not exists (select 1 from public.timeline_events t where t.lead_id = existing and t.title like 'Enquired again via %' and t.at > now() - interval '1 day') then
+      insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body)
+      values (s.business_id, existing, 'note', 'Lead capture', 'Enquired again via ' || s.name, left(p_payload ->> 'message', 1000));
+    end if;
     insert into public.capture_events (business_id, source_id, payload, result, lead_id) values (s.business_id, s.id, p_payload, 'duplicate', existing);
     update public.lead_sources set last_lead_at = now() where id = s.id;
     return query select 'duplicate'::text, existing; return;
@@ -132,10 +156,12 @@ begin
     insert into public.capture_events (business_id, source_id, payload, result) values (s.business_id, s.id, p_payload, 'invalid');
     return query select 'invalid'::text, null::uuid; return;
   end if;
+  perform set_config('fms.capture', '1', true);
   insert into public.leads (business_id, project_id, customer_name, phone_e164, email, source, owner_id, requirements)
   values (s.business_id, project, name, phone, nullif(left(trim(p_payload ->> 'email'), 200), ''), s.name, private.assign_captured(s.business_id),
           case when p_payload ? 'message' then jsonb_build_object('notes', left(p_payload ->> 'message', 1000)) else '{}'::jsonb end)
   returning id into created;
+  perform set_config('fms.capture', '', true);
   insert into public.capture_events (business_id, source_id, payload, result, lead_id) values (s.business_id, s.id, p_payload, 'created', created);
   update public.lead_sources set last_lead_at = now() where id = s.id;
   return query select 'created'::text, created;
@@ -166,7 +192,10 @@ end $$;
 create function private.purge_capture_events() returns void language sql security definer set search_path = '' as $$
   delete from public.capture_events where received_at < now() - interval '30 days' $$;
 
-revoke execute on function public.create_lead_source(text, uuid), public.capture_lead(uuid, text, jsonb), public.lead_source_stats() from public;
-grant execute on function public.create_lead_source(text, uuid), public.lead_source_stats() to authenticated;
-grant execute on function public.capture_lead(uuid, text, jsonb) to anon, authenticated;
+revoke execute on function public.create_lead_source(text, uuid), public.deactivate_lead_source(uuid), public.capture_lead(uuid, text, jsonb),
+  public.lead_source_stats() from public;
+grant execute on function public.create_lead_source(text, uuid), public.deactivate_lead_source(uuid), public.lead_source_stats() to authenticated;
+-- Only the outside (portals, ads) uses the capture address; signed-in people add leads through the app.
+grant execute on function public.capture_lead(uuid, text, jsonb) to anon;
+revoke execute on function public.capture_lead(uuid, text, jsonb) from authenticated;
 revoke execute on function private.assign_captured(uuid), private.purge_capture_events() from public, anon, authenticated;

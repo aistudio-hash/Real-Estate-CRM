@@ -11,7 +11,7 @@ const CONNECTABLE = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBr
 const sourceBody = z.object({ name: z.enum(CONNECTABLE, { message: 'Pick a source' }), projectId: z.string().regex(UUID, 'Pick a project').optional() });
 // Only these fields are kept from what a portal sends; anything else is dropped before it is stored.
 const capturePayload = z.object({
-  name: z.string().max(200).optional(), phone: z.string().max(40).optional(), email: z.string().max(200).optional(),
+  name: z.string().max(200).optional(), phone: z.union([z.string().max(40), z.number().transform(String)]).optional(), email: z.string().max(200).optional(),
   project: z.string().max(120).optional(), message: z.string().max(2000).optional(),
 });
 const refused = () => new ApiError(401, 'UNAUTHORIZED', 'Not accepted');
@@ -32,13 +32,25 @@ export const captureController = {
     if (error) throw new Error(`capture failed: ${error.code}`);
     if (data.result === 'refused') throw refused();
     if (data.result === 'invalid') throw new ApiError(422, 'INVALID', 'A name and a 10-digit Indian mobile number are needed');
-    return ok(c, { result: data.result, leadId: data.lead_id }, data.result === 'created' ? 201 : 200);
+    // New or already known: the same answer, so the address can't be used to test which numbers are customers.
+    return c.json({ success: true as const, data: { accepted: true } }, 202);
   },
   list: async (c: C) => {
     const { data, error } = await userDb(c.env, c.get('caller').token).rpc('lead_source_stats');
     if (error) { if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Lead sources are for people in a business'); throw new Error(`sources failed: ${error.code}`); }
     return ok(c, (data as StatRow[]).map((s) => ({ id: s.source_id ?? s.name, name: s.name, channel: s.channel, status: s.status, leads30d: s.leads_30d,
       qualifiedPct: s.qualified_pct, lastLead: s.last_lead_at })));
+  },
+  deactivate: async (c: C) => {
+    const id = c.req.param('id') ?? '';
+    if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Source not found');
+    const { error } = await userDb(c.env, c.get('caller').token).rpc('deactivate_lead_source', { p_source: id });
+    if (error) {
+      if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can turn off lead sources');
+      if (error.code === '22023') throw new ApiError(404, 'NOT_FOUND', 'Source not found');
+      throw new Error(`deactivate source failed: ${error.code}`);
+    }
+    return ok(c, { id, active: false });
   },
   create: async (c: C) => {
     const r = sourceBody.safeParse(await c.req.json().catch(() => ({})));

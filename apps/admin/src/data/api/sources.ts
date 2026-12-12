@@ -9,5 +9,6 @@ export function createApiSources(api: ApiFetch): SourceRepository {
     list: async () => (await api<(Omit<LeadSourceStat, 'lastLead'> & { lastLead: string | null })[]>('/sources'))
       .map((s) => ({ ...s, lastLead: s.lastLead ? formatWhen(s.lastLead) : 'No leads yet' })),
     connect: (input) => api<ConnectedSource>('/sources', { method: 'POST', body: input }),
+    disconnect: async (id) => { await api(`/sources/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
   };
 }

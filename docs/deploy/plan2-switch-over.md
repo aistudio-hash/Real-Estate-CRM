@@ -91,6 +91,7 @@ curl -X POST "<address>" -H "Authorization: Bearer <secret>" -H "Content-Type: a
   -d '{"name":"Test Enquiry","phone":"9000000000","message":"Test from the switch-over"}'
 ```
 
-The answer is `201` and the lead appears under Leads with source 99acres. Delete the test lead afterwards. Raw enquiries older than
+The answer is `202` (the same for a new or an already known number) and the lead appears under Leads with source 99acres.
+If a secret leaks, use "Turn off" on the source and connect it again for a new secret. Delete the test lead afterwards. Raw enquiries older than
 30 days are removed by `private.purge_capture_events()`; until background jobs exist, run it monthly from the SQL editor.
 

@@ -77,6 +77,10 @@ export const useLeadTimeline = (id: ID) => useQuery({ queryKey: ['leads', 'timel
 export const useLeadTasks = (id: ID) => useQuery({ queryKey: ['leads', 'tasks', id], queryFn: () => repo.leads.tasks(id) });
 export const useTeam = () => useQuery({ queryKey: ['team'], queryFn: repo.team.list, staleTime: Infinity });
 export const useSources = () => useQuery({ queryKey: ['sources'], queryFn: repo.sources.list });
+export function useDisconnectSource() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: ID) => repo.sources.disconnect!(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['sources'] }) });
+}
 export function useConnectSource() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { name: string; projectId?: ID }) => repo.sources.connect!(v), onSuccess: () => qc.invalidateQueries({ queryKey: ['sources'] }) });

@@ -48,6 +48,10 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Home: site visits and AI calling say "not connected yet"; booking value is hidden until bookings carry a price.
 - Lead sources: cost per lead needs ad spend from the ad accounts; "by project" sharing leaves captured leads unassigned until
   projects have owners; provider-specific connectors (Meta and Google signatures, portal e-mail parsing) wait for the pilot's accounts.
+- Capture addresses are for servers (portals, ad accounts, the site's own server). A secret placed in a public web page's code
+  can be read by anyone, so the 3D website and website chat must post through their own server, not from the browser.
+- The request limit per address trusts the forwarding header the host sets; on Vercel and Cloudflare that is the platform's
+  own, but a stricter shared limit (per source, across servers) is needed before heavy traffic.
 - Notification switches are saved, but nothing is sent until messaging is connected (phase 3).
 - Platform overview: AI minutes, the monthly trend and system status say "not connected yet".
 

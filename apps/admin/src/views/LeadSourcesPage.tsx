@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Check, Copy, Plug, Waypoints } from 'lucide-react';
-import { useConnectSource, useProjects, useSources } from '@/data/queries';
+import { useConnectSource, useDisconnectSource, useProjects, useSources } from '@/data/queries';
 import type { ConnectedSource } from '@/data/repositories';
 import { env } from '@/lib/env';
 import { actsAsBusinessAdmin, useSession } from '@/store/session';
@@ -44,6 +44,7 @@ export function LeadSourcesPage() {
   const q = useSources();
   const [connect, setConnect] = useState(false);
   const canConnect = useSession((st) => !real || actsAsBusinessAdmin(st));
+  const disconnect = useDisconnectSource();
   const data = q.data ?? [];
   const max = Math.max(1, ...data.map((s) => s.leads30d));
   const total = data.reduce((a, s) => a + s.leads30d, 0);
@@ -56,7 +57,8 @@ export function LeadSourcesPage() {
     { id: 'leads', header: 'Leads · 30 days', accessorKey: 'leads30d', cell: ({ row: { original: s } }) => <VolumeBar value={s.leads30d} max={max} /> },
     { id: 'q', header: 'Qualified', accessorKey: 'qualifiedPct', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{getValue() as number}%</span> },
     { id: 'cpl', header: 'Cost per lead', accessorFn: (s) => s.costPerLead ?? -1, cell: ({ row: { original: s } }) => <span className="tabular text-fg-secondary">{s.costPerLead ? formatINR(s.costPerLead, { compact: false }) : real ? '—' : 'Free'}</span> },
-    { id: 'status', header: 'Connection', accessorKey: 'status', cell: ({ row: { original: s } }) => s.status === 'simulated' ? <SimulatedBadge label="Connected · simulated" /> : s.status === 'connected' ? <Badge tone="success">Connected</Badge> : <Badge tone="outline">Entered by team</Badge> },
+    { id: 'status', header: 'Connection', accessorKey: 'status', cell: ({ row: { original: s } }) => s.status === 'simulated' ? <SimulatedBadge label="Connected · simulated" /> : s.status === 'connected' ? <span className="flex items-center gap-2"><Badge tone="success">Connected</Badge>{canConnect && <Button size="sm" variant="ghost" aria-label={`Turn off ${s.name}`}
+      onClick={(e) => { e.stopPropagation(); disconnect.mutate(s.id, { onSuccess: () => toast({ tone: 'success', title: `${s.name} turned off`, body: 'Its secret no longer works. Connect it again for a new one.' }), onError: (err) => toast({ tone: 'error', title: 'Couldn’t turn it off', body: err.message }) }); }}>Turn off</Button>}</span> : <Badge tone="outline">Entered by team</Badge> },
     { id: 'last', header: 'Last lead', accessorKey: 'lastLead', enableSorting: false, cell: ({ getValue }) => <span className="whitespace-nowrap text-fg-secondary">{getValue() as string}</span> },
   ];
 

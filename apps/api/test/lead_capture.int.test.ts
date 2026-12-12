@@ -44,11 +44,13 @@ describe('lead capture', () => {
 
   it('a portal posts a lead with the secret and it arrives, without anyone signed in', async () => {
     const r = await request(`/capture/${source.id}`, { method: 'POST', token: source.secret, body: { name: 'Capture Test', phone: '98765 11111', project: 'Aaranya Residences', message: '3 BHK' } });
-    expect(r.status).toBe(201);
-    expect(r.json.data).toMatchObject({ result: 'created' });
+    expect(r.status).toBe(202);
+    expect(r.json.data).toEqual({ accepted: true });
+    const { count } = await admin.from('leads').select('id', { count: 'exact', head: true }).eq('customer_name', 'Capture Test');
+    expect(count).toBe(1);
+    // A repeat looks exactly the same from outside, so nobody can test which numbers are already customers.
     const again = await request(`/capture/${source.id}`, { method: 'POST', token: source.secret, body: { name: 'Capture Test', phone: '+919876511111' } });
-    expect(again.status).toBe(200);
-    expect(again.json.data).toMatchObject({ result: 'duplicate', leadId: r.json.data.leadId });
+    expect(again).toEqual(r);
   });
 
   it('refuses a wrong secret, a missing one and a bad phone without saying which', async () => {
@@ -59,9 +61,15 @@ describe('lead capture', () => {
     expect(bad.status).toBe(422);
   });
 
+  it('the business admin turns a source off and its secret stops working', async () => {
+    expect((await callAs('manager.a', 'DELETE', `/sources/${source.id}`)).status).toBe(403);
+    expect((await request(`/sources/${source.id}`, { method: 'DELETE', token: adminToken })).status).toBe(200);
+    expect((await request(`/capture/${source.id}`, { method: 'POST', token: source.secret, body: { name: 'Capture Z', phone: '9876533333' } })).status).toBe(401);
+  });
+
   it('lists every source with real numbers for people in the business', async () => {
     const r = await callAs('exec1.a', 'GET', '/sources');
     expect(r.status).toBe(200);
-    expect(r.json.data).toContainEqual(expect.objectContaining({ name: 'MagicBricks', status: 'connected', channel: 'Portal', leads30d: 1 }));
+    expect(r.json.data).toContainEqual(expect.objectContaining({ name: 'MagicBricks', status: 'manual', channel: 'Portal', leads30d: 1 }));
   });
 });
