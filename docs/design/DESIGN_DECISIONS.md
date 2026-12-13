@@ -55,3 +55,5 @@
 | D51 | The database is the security boundary: row level security per business and role; the API queries with the caller's own token | Even an API bug cannot show one business another's data | Done |
 | D52 | Full phone number only for the lead's owner; managers and admins use an audited "show number" | Owner decision; salespeople need the number to call, everyone else sees it masked | Done |
 | D53 | Timeline and audit rows written by database triggers in the same statement as the change | No path can change a lead without its history | Done |
+| D54 | The admin app runs on Next.js 16 (App Router): one route file per screen, screens unchanged as client components, the Hono API served under `/api/v1` by the same app | Owner decision (12 Dec): a production stack with server-checked sign-in and one deployment for screens and API; a page-by-page port keeps the approved screens identical | Done |
+| D55 | The shareable static preview is a static export of the demo with every demo id pre-rendered, replacing D23's hash-routed build | Next.js routes use normal URLs; pre-rendering the demo ids keeps deep links and refreshes working without URL rewrites | Done |

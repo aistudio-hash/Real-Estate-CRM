@@ -13,3 +13,6 @@ apps/api/.wrangler/
 .vercel/
 .env*
 !.env.example
+.next/
+out/
+*.tsbuildinfo

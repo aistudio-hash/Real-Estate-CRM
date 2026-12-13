@@ -1,5 +1,5 @@
 /**
- * Visual + accessibility + flow QA on the production build (served by `vite preview`).
+ * Visual + accessibility + flow QA on the production build (served by `next start`).
  *  1. Overflow: every route × 7 widths — the page must never scroll sideways.
  *  2. Screenshots: key routes × 7 widths × light/dark; secondary routes at 1440/768/390 (+390 dark).
  *  3. Shell: hamburger per viewport (desktop rail toggle + persistence, tablet/mobile drawer).
@@ -59,9 +59,9 @@ const ROUTES = [
   ['/design-system', 'admin', 'design-system', 'minor'],
 ];
 
-const viteBin = resolve(require.resolve('vite'), '../../../bin/vite.js');
-const server = spawn(process.execPath, [viteBin, 'preview', '--bypass-lock', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: resolve(import.meta.dirname, '..'), stdio: 'pipe' });
-await new Promise((r, j) => { server.stdout.on('data', (d) => String(d).includes(String(PORT)) && r()); setTimeout(() => j(new Error('preview did not start')), 15000); });
+const nextBin = resolve(require.resolve('next/package.json'), '../dist/bin/next');
+const server = spawn(process.execPath, [nextBin, 'start', '-p', String(PORT), '-H', '127.0.0.1'], { cwd: resolve(import.meta.dirname, '..'), stdio: 'pipe' });
+await new Promise((r, j) => { server.stdout.on('data', (d) => /Ready|started server/i.test(String(d)) && r()); setTimeout(() => j(new Error('next start did not start')), 30000); });
 
 const browser = await chromium.launch();
 const report = { screenshots: [], overflow: [], shell: [], flows: [], axe: [], consoleErrors: [] };
@@ -146,7 +146,7 @@ await flow('Super Admin signs in with MFA and lands on the platform overview', a
 });
 await flow('Signed-out visitor is sent to login, then back to where they were going', async () => {
   const { ctx, page } = await open(1440, 'light', '/projects');
-  must(page.url().endsWith('/login'), 'not redirected to login');
+  must(new URL(page.url()).pathname === '/login', 'not redirected to login');
   await page.getByLabel('Work email').fill('siddharth@sahyadri.demo'); await page.getByLabel('Password', { exact: true }).fill('demo1234');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL('**/projects'); await ctx.close();

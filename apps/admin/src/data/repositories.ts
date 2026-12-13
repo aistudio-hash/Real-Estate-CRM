@@ -31,6 +31,7 @@ import { createApiClient } from './api/client';
 import { createApiLeadRepository } from './api/leads';
 import { createApiAuthRepository } from './api/auth';
 import { accessToken } from './api/supabase';
+import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
@@ -601,8 +602,8 @@ export const repositories: Repositories = createMockRepositories();
 
 // ── Backend phase 1: the real API for sign-in and leads (VITE_DATA=api) ──
 // shortcut: every other area stays demo data until its plan connects it
-if (import.meta.env.VITE_DATA === 'api') {
-  const api = createApiClient(import.meta.env.VITE_API_URL, accessToken);
+if (env.data === 'api') {
+  const api = createApiClient(env.apiUrl, accessToken);
   repositories.leads = createApiLeadRepository(api);
   repositories.auth = createApiAuthRepository(api);
 }

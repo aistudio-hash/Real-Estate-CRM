@@ -12,6 +12,8 @@ interface SessionState {
   activeBusinessId: ID | null;
   /** Pending MFA challenge between the password and code steps. */
   challenge: { id: string; maskedEmail: string } | null;
+  /** True right after a sign-out, so the sign-in page doesn't offer to "return" to the page the person just left. */
+  signedOut: boolean;
   signIn: (s: Session) => void;
   signOut: () => void;
   setChallenge: (c: SessionState['challenge']) => void;
@@ -21,13 +23,13 @@ interface SessionState {
 export const useSession = create<SessionState>()(
   persist(
     (set) => ({
-      session: null, activeBusinessId: null, challenge: null,
-      signIn: (session) => set({ session, challenge: null, activeBusinessId: session.role === 'super_admin' ? null : session.businessId }),
-      signOut: () => set({ session: null, challenge: null, activeBusinessId: null }),
+      session: null, activeBusinessId: null, challenge: null, signedOut: false,
+      signIn: (session) => set({ session, challenge: null, signedOut: false, activeBusinessId: session.role === 'super_admin' ? null : session.businessId }),
+      signOut: () => set({ session: null, challenge: null, activeBusinessId: null, signedOut: true }),
       setChallenge: (challenge) => set({ challenge }),
       enterBusiness: (activeBusinessId) => set({ activeBusinessId }),
     }),
-    { name: 'fms-session', storage: createJSONStorage(() => sessionStorage) },
+    { name: 'fms-session', storage: createJSONStorage(() => sessionStorage), partialize: (s) => ({ session: s.session, activeBusinessId: s.activeBusinessId, challenge: s.challenge }) },
   ),
 );
 

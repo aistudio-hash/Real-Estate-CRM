@@ -19,7 +19,7 @@ export const useUI = create<UIState>()(
     (set) => ({
       sidebarCollapsed: false,
       navOpen: false,
-      theme: (document.documentElement.dataset.theme as Theme) ?? 'light',
+      theme: (typeof document !== 'undefined' ? (document.documentElement.dataset.theme as Theme) : undefined) ?? 'light',
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setNavOpen: (navOpen) => set({ navOpen }),
       setTheme: (theme) => {

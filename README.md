@@ -11,7 +11,7 @@ Client-owned, AI-assisted funnel management for real estate developers. **Phase 
 - **Screenshots** of every screen at 7 widths in light and dark: `docs/design/design-preview/`.
 
 ## Stack
-React 19 · TypeScript · Vite · Tailwind CSS v4 · Radix UI (shadcn pattern) · TanStack Query & Table · react-hook-form + zod · Zustand · React Router · Recharts · Vitest · Playwright + axe-core.
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Radix UI (shadcn pattern) · TanStack Query & Table · react-hook-form + zod · Zustand · Recharts · Hono API · Supabase · Vitest · Playwright + axe-core.
 
 ## Layout
 - `apps/admin`: the admin web app (Super Admin and business workspaces)

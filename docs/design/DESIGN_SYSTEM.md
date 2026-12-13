@@ -32,7 +32,7 @@ npm install
 npm run dev            # http://127.0.0.1:5173 — sign in with a demo account shown on the login screen
 npm run typecheck && npm run lint && npm run test && npm run build
 npm run test:visual    # builds, then screenshots, shell behaviour, end-to-end flows and axe
-npm run build:preview -w @fms/admin   # hash-routed build for static preview hosting
+npm run build:preview -w @fms/admin   # static export of the demo for static hosting (PREVIEW_BASE_PATH=/sub/path for a sub-path)
 ```
 
 ## Notes

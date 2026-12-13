@@ -11,7 +11,6 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",
-    "@hono/node-server": "^2.1.11",
     "typescript": "5.9",
     "vitest": "^5.1.2",
     "wrangler": "^4.173.1"
@@ -21,5 +20,9 @@
     "@supabase/supabase-js": "^2",
     "hono": "^4",
     "zod": "^4.6.7"
+  },
+  "exports": {
+    "./app": "./src/app.ts",
+    "./env": "./src/env.ts"
   }
 }

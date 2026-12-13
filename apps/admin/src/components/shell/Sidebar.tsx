@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink } from '@/lib/router';
 import { cn } from '@/lib/cn';
 import { Tooltip } from '@/components/ui/controls';
 import type { NavItem } from './nav';

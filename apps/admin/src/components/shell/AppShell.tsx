@@ -5,7 +5,8 @@
  *   mobile <768 — no sidebar; hamburger opens the drawer; bottom tab bar for the 4 daily destinations.
  */
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from '@/lib/router';
+import type { ReactNode } from 'react';
 import * as D from '@radix-ui/react-dialog';
 import { Ellipsis } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -19,7 +20,7 @@ import { LeadFormSheet } from '@/components/domain/LeadFormSheet';
 import { titleFor } from './nav';
 import { useWorkspace } from './useWorkspace';
 
-export function AppShell() {
+export function AppShell({ children }: { children: ReactNode }) {
   const viewport = useViewport();
   const { sidebarCollapsed, navOpen, setNavOpen } = useUI();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -52,7 +53,7 @@ export function AppShell() {
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar viewport={viewport} title={title} onOpenSearch={() => setSearchOpen(true)} />
           <main id="main" tabIndex={-1} className={cn('mx-auto w-full max-w-[var(--fms-content-max)] flex-1 p-6 focus:outline-none max-lg:p-5 max-sm:px-3 max-sm:py-4', viewport === 'mobile' && 'pb-24')}>
-            <Outlet />
+            {children}
           </main>
         </div>
       </div>
