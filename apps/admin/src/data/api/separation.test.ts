@@ -13,7 +13,7 @@ const json = (body: unknown) => new Response(JSON.stringify({ success: true, dat
 
 describe('real-data mode never shows demo records', () => {
   const repos = createApiRepositories('/api/v1');
-  const notConnected = ['sources', 'inbox', 'calls', 'agent', 'automations', 'flow', 'platform', 'reports', 'websites', 'siteVisits', 'publicSite'] as const;
+  const notConnected = ['inbox', 'calls', 'agent', 'automations', 'flow', 'platform', 'reports', 'websites', 'siteVisits', 'publicSite'] as const;
 
   it.each(notConnected)('%s says "not connected yet" instead of answering', async (key) => {
     const fetch = vi.fn();
@@ -42,6 +42,20 @@ describe('real-data mode never shows demo records', () => {
     expect(s).toEqual({ newLeads: 3 });
     expect(a).toEqual([{ id: 't1', kind: 'task' }]);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('lead sources come from the server, and a new source returns its secret once', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(json([{ id: 's1', name: '99acres', status: 'connected', leads30d: 2, lastLead: null }]))
+      .mockResolvedValueOnce(json({ id: 's2', name: 'MagicBricks', secret: 'abc', address: '/api/v1/capture/s2' }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await repos.sources.list()).toEqual([{ id: 's1', name: '99acres', status: 'connected', leads30d: 2, lastLead: 'No leads yet' }]);
+    expect(await repos.sources.connect!({ name: 'MagicBricks' })).toMatchObject({ secret: 'abc' });
+    expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({ name: 'MagicBricks' });
+    fetch.mockResolvedValueOnce(json({ id: 's2', active: false }));
+    await repos.sources.disconnect!('s2');
+    expect(fetch.mock.calls[2]![0]).toContain('/sources/s2');
+    expect(fetch.mock.calls[2]![1].method).toBe('DELETE');
   });
 
   it('sends a new project and team settings to the server as they are typed', async () => {

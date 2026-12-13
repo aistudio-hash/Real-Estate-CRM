@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 12 December 2026, at the end of backend phase 1, plan 5. Update this file in every pull request that changes
+Last updated: 12 December 2026, at the end of backend phase 2 (lead capture). Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -22,6 +22,11 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Home: new leads this month (against last month), qualified, bookings and conversion, the pipeline by stage with the leads in
   the chosen stage, and "needs your attention" (overdue and today's tasks, new leads without an owner). Ticking a task marks it
   done. Numbers count every lead of the business, whoever is looking.
+- Lead capture: the business admin connects a source (99acres, MagicBricks, Housing.com, Meta Ads, Google Ads, website) and gets
+  a private address and secret key (shown once). Enquiries posted there become leads within seconds, with a clean phone number;
+  a repeat enquiry is added to the existing lead's history instead of creating a second lead. With "take turns", each captured
+  lead goes to the sales executive with the fewest open leads under the limit.
+- Lead sources: leads in the last 30 days, the share qualified and the last lead for every source, connected or entered by hand.
 - Business settings: name, legal name, GSTIN, support number, office and quiet hours, languages, notification switches. The
   business admin saves them; everyone else can read them.
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
@@ -41,6 +46,12 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Lead sharing: the setting is saved, but new leads are only shared automatically once lead capture is connected (phase 2);
   until then the person adding a lead picks the owner.
 - Home: site visits and AI calling say "not connected yet"; booking value is hidden until bookings carry a price.
+- Lead sources: cost per lead needs ad spend from the ad accounts; "by project" sharing leaves captured leads unassigned until
+  projects have owners; provider-specific connectors (Meta and Google signatures, portal e-mail parsing) wait for the pilot's accounts.
+- Capture addresses are for servers (portals, ad accounts, the site's own server). A secret placed in a public web page's code
+  can be read by anyone, so the 3D website and website chat must post through their own server, not from the browser.
+- The request limit per address trusts the forwarding header the host sets; on Vercel and Cloudflare that is the platform's
+  own, but a stricter shared limit (per source, across servers) is needed before heavy traffic.
 - Notification switches are saved, but nothing is sent until messaging is connected (phase 3).
 - Platform overview: AI minutes, the monthly trend and system status say "not connected yet".
 
@@ -59,9 +70,10 @@ system health, notifications.
 
 ## Pending from the owner
 
-- Apply plans 2 to 5 on the live project (`docs/deploy/plan2-switch-over.md`, then the plan 3, 4 and 5 migrations) and switch the Vercel projects to the Next.js build
+- Apply plans 2 to 5 and phase 2 on the live project (`docs/deploy/plan2-switch-over.md`, then the later migrations in order) and switch the Vercel projects to the Next.js build
   (`docs/deploy/nextjs-switch-over.md`).
 - An e-mail (SMTP) provider for password resets and invites.
+- The pilot business's ad and portal accounts, to point them at their capture addresses.
 - A screen design for importing leads from a spreadsheet (CSV), before it is built.
 - The decisions in `docs/architecture/2026-12-12-architecture-review.md`: customer and opportunity model, default follow-up
   schedule, n8n website path, where background jobs run.
@@ -77,7 +89,8 @@ Backend phase 1 (core), in plans:
 | 2 | Sign-in, two-step verification, real-data mode | Pull request open (#8) |
 | 3 | Super Admin: businesses, people, acting for a business (invites pending a decision) | Pull request open (#9) |
 | 4 | Projects (unit types) and the team page (invites pending a decision) | Pull request open (#10) |
-| 5 | Business settings and real Home numbers (lead import waits for a screen design) | Pull request open |
+| 5 | Business settings and real Home numbers (lead import waits for a screen design) | Pull request open (#11) |
+| Phase 2 | Lead capture: private addresses per source, automatic assignment, real source numbers | Pull request open |
 
-**Next milestone:** backend phase 2, lead capture (website form and portal webhooks, simulated providers) and the
-follow-up engine in simulated mode; invites as soon as the owner picks how invite e-mails are sent.
+**Next milestone:** the follow-up engine (outbox and daily cycle) in simulated mode, then messaging once the owner picks a
+WhatsApp provider; invites as soon as the owner picks how invite e-mails are sent.

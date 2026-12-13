@@ -77,3 +77,21 @@ from Settings. Nothing else needs changing in Vercel or Supabase.
 Check: sign in as a business admin, open Home (real counts, "not connected yet" for site visits and AI calling), then open
 Settings, add the GSTIN and save.
 
+## Phase 2: lead capture (after plan 5 is live)
+
+Apply `supabase/migrations/20261212000800_lead_capture.sql` the same way, **before** deploying. It adds lead sources with their
+private addresses, the capture function (callable without signing in, but useless without a source's secret) and the 30-day store
+of raw enquiries. Nothing else needs changing in Vercel or Supabase: the address is the app's own domain,
+`https://<app domain>/api/v1/capture/<source id>`.
+
+Check: sign in as a business admin, open Lead sources, connect "99acres" and copy the address and secret, then send a test enquiry:
+
+```bash
+curl -X POST "<address>" -H "Authorization: Bearer <secret>" -H "Content-Type: application/json" \
+  -d '{"name":"Test Enquiry","phone":"9000000000","message":"Test from the switch-over"}'
+```
+
+The answer is `202` (the same for a new or an already known number) and the lead appears under Leads with source 99acres.
+If a secret leaks, use "Turn off" on the source and connect it again for a new secret. Delete the test lead afterwards. Raw enquiries older than
+30 days are removed by `private.purge_capture_events()`; until background jobs exist, run it monthly from the SQL editor.
+
