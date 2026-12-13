@@ -114,3 +114,9 @@ Owner decision (12 Dec): people stay signed in until they sign out.
 - [x] Lead form uses the real project and team lists; managers can ask for a full number
 - [x] `docs/STATUS.md` (what is real now) and `docs/architecture/2026-12-12-architecture-review.md` (decisions for the owner)
 - [ ] Owner review; then plan 3 (Super Admin: businesses, people, invites)
+
+### Workspace refresh · 13 December 2026
+- Reused the existing type family, icon library and theme tokens. Added a building mark and decorative SVG elevations drawn for FMS.
+- Refined sign-in, Home, shared navigation, cards and buttons. The selected pipeline stage has a visible edge and a pressed state. Empty bars now have zero width.
+- Added tests for editing a demo email, zero counts and keyboard stage selection. The demo calling shortcut opens the existing simulated calling screen.
+- Preview the [sign-in screen](design-preview/workspace/login-1440-light.png), [desktop](design-preview/workspace/home-1440-light.png), [dark theme](design-preview/workspace/home-1440-dark.png) and [phone](design-preview/workspace/home-360-light.png) with simulated data.

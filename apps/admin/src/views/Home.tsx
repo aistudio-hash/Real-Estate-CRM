@@ -1,7 +1,7 @@
 /** Direction D Home: greeting → 4 numbers → pipeline → what needs you → AI calling line. */
 import { useState } from 'react';
 import { Link } from '@/lib/router';
-import { ArrowUpRight, Bot, Check, Phone, Plus } from 'lucide-react';
+import { ArrowUpRight, Bot, CalendarCheck, Check, KeyRound, Phone, Plus, UserRoundCheck, UsersRound } from 'lucide-react';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage } from '@/data/types';
 import { useDashboard, useLeads, useToggleTask } from '@/data/queries';
@@ -11,6 +11,7 @@ import { cn } from '@/lib/cn';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Architecture } from '@/components/ui/Architecture';
 import { MetricCard } from '@/components/ui/metric-card';
 import { useLeadForm } from '@/store/leadForm';
 import { Avatar, EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
@@ -39,12 +40,12 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col gap-6 max-sm:gap-4">
-      <section className="flex flex-wrap items-end justify-between gap-3">
+      <section className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-fg max-sm:text-xl">{real ? today() : 'Thursday, 11 December'}</h2>
-          <p className="mt-1 text-sm text-fg-secondary">{open > 0 ? `${open} ${open === 1 ? 'thing needs' : 'things need'} you today. Everything else is on track.` : 'You’re all caught up.'}</p>
+          <p className="mt-1 text-sm text-fg-secondary">{!ready ? 'Loading your tasks…' : open > 0 ? `${open} ${open === 1 ? 'item needs' : 'items need'} your attention today.` : 'You’re all caught up.'}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-3">
           <SimulatedBadge label="Demo data" />
           <Button onClick={openCreate}><Plus />Add lead</Button>
         </div>
@@ -52,22 +53,22 @@ export function HomePage() {
 
       <section aria-label="Key numbers, last 30 days" className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3">
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
-          <MetricCard label="New leads" value={formatCount(s.newLeads)} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%` }}
+          <MetricCard icon={<UsersRound />} label="New leads" artwork={<Architecture className="absolute -right-5 bottom-0 w-1/2 opacity-30 max-sm:hidden" />} value={formatCount(s.newLeads)} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
             hint={s.newLeadsDeltaPct === null ? 'this month' : 'vs last month'} />
-          <MetricCard label="Qualified" value={formatCount(s.qualified)} hint={`${s.newLeads ? Math.round((s.qualified / s.newLeads) * 100) : 0}% of new leads`} />
-          <MetricCard label="Site visits" value={s.siteVisits === null ? '—' : formatCount(s.siteVisits)} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
-          <MetricCard label="Bookings" value={formatCount(s.bookings)} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
+          <MetricCard icon={<UserRoundCheck />} label="Qualified" value={formatCount(s.qualified)} hint={`${s.newLeads ? Math.round((s.qualified / s.newLeads) * 100) : 0}% of new leads`} />
+          <MetricCard icon={<CalendarCheck />} label="Site visits" value={s.siteVisits === null ? '—' : formatCount(s.siteVisits)} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
+          <MetricCard icon={<KeyRound />} label="Bookings" value={formatCount(s.bookings)} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
         </>}
       </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(320px,400px)] items-start gap-6 max-lg:grid-cols-1 max-sm:gap-4">
-        <Card>
-          <CardHeader title="Pipeline" description="Tap a stage to see who’s in it" action={<Link to="/pipeline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open<ArrowUpRight /></Link>} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(336px,1fr)] lg:grid-rows-[auto_1fr]">
+        <Card className="min-w-0 lg:row-span-2">
+          <CardHeader title="Pipeline" description={<>Select a stage to see its leads<span className="max-sm:hidden">. Percentages compare each count with the previous stage.</span></>} action={<Link to="/pipeline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open<ArrowUpRight /></Link>} />
           <CardBody className="pt-3">
             {s ? <Pipeline counts={s.stageCounts} selected={stage} onSelect={setStage} /> : <Skeleton className="h-64" />}
-            <div className="mt-4 rounded-md border border-subtle bg-page">
-              <p className="border-b border-subtle px-4 py-2.5 text-xs text-fg-muted">{stageLabel} · {real ? `${(sample.data?.length ?? 0) > 6 ? 'first 6' : stageLeads.length} in this stage` : `sample of ${stageLeads.length} from demo data`}</p>
-              {sample.isPending || sample.isPlaceholderData ? <Skeleton className="h-32" /> : stageLeads.length === 0 ? <EmptyState title={real ? `No leads in ${stageLabel}` : `No sample leads in ${stageLabel}`} className="py-6" /> : (
+            <div className="mt-4 rounded-md border border-default">
+              <p aria-live="polite" className="rounded-t-md border-b border-subtle bg-page px-4 py-2.5 text-xs font-medium text-fg-secondary">{stageLabel} · {real ? `${(sample.data?.length ?? 0) > 6 ? 'first 6' : stageLeads.length} in this stage` : `sample of ${stageLeads.length} from demo data`}</p>
+              {sample.isPending || sample.isPlaceholderData ? <Skeleton className="h-32" /> : sample.isError ? <ErrorState body={sample.error.message} onRetry={() => sample.refetch()} /> : stageLeads.length === 0 ? <EmptyState title={real ? `No leads in ${stageLabel}` : `No sample leads in ${stageLabel}`} className="py-6" /> : (
                 <ul className="divide-y divide-subtle">
                   {stageLeads.map((l) => (
                     <li key={l.id}>
@@ -89,9 +90,9 @@ export function HomePage() {
         </Card>
 
         {/* Tasks come first on tablet/phone: what needs you beats the overview. */}
-        <Card className="max-lg:order-first">
-          <CardHeader title="Needs your attention" description={ready ? `${open} open` : 'Loading…'} />
-          <CardBody className="pt-3">
+        <Card className="min-w-0 max-lg:order-first">
+          <CardHeader title="Needs your attention" action={<Badge tone={open ? 'accent' : 'neutral'}>{ready ? `${open} open` : 'Loading…'}</Badge>} />
+          <CardBody className="pt-5">
             {!ready ? <Skeleton className="h-64" /> : attention.length === 0 ? <EmptyState icon={<Check />} title="Nothing needs you right now" body="Overdue tasks, today’s tasks and new leads without an owner show up here." className="py-6" /> : (
               <ul className="-my-3 flex flex-col divide-y divide-subtle">
                 {attention.map((a) => {
@@ -104,19 +105,19 @@ export function HomePage() {
                     if (real && a.kind === 'task') toggleTask.mutate({ taskId: a.id, leadId: a.leadId }, { onError: (e) => { flip(); toast({ tone: 'error', title: 'Couldn’t update the task', body: e.message }); } });
                   };
                   return (
-                    <li key={a.id} className={cn('flex items-center gap-3 py-3 transition-opacity transition-fms', isDone && 'opacity-55')}>
-                      {real && a.kind === 'lead' ? <Link to={`/leads/${a.leadId}`} aria-label={`Open ${name} to assign an owner`} className="grid size-6 shrink-0 place-items-center rounded-full border-2 border-strong hover:border-accent"><ArrowUpRight className="size-3.5" aria-hidden /></Link> : (
+                    <li key={a.id} className={cn('flex items-center gap-3 py-3 transition-opacity transition-fms', isDone && 'bg-page')}>
+                      {real && a.kind === 'lead' ? <Link to={`/leads/${a.leadId}`} aria-label={`Open ${name} to assign an owner`} className="grid size-6 shrink-0 place-items-center rounded-full border-2 border-fg-muted hover:border-accent"><ArrowUpRight className="size-3.5" aria-hidden /></Link> : (
                       <button aria-pressed={isDone} aria-label={isDone ? `Mark ${name} as not done` : `Mark ${name} as done`}
                         onClick={tick}
                         className={cn('grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors transition-fms after:absolute after:-inset-2.5 relative',
-                          isDone ? 'border-accent bg-accent text-on-accent' : 'border-strong hover:border-accent')}>
+                          isDone ? 'border-accent bg-accent text-on-accent' : 'border-fg-muted hover:border-accent')}>
                         {isDone && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
                       </button>)}
                       <div className="min-w-0 flex-1">
                         <p className={cn('truncate text-sm font-medium text-fg', isDone && 'line-through')}>{real ? <Link to={`/leads/${a.leadId}`} className="hover:underline">{name}</Link> : name}</p>
-                        <p className="truncate text-xs text-fg-muted">{a.reason}</p>
+                        <p className="mt-0.5 text-xs text-fg-muted">{a.reason}</p>
                       </div>
-                      {a.urgency === 'overdue' ? <Badge tone="error">Overdue</Badge> : a.urgency === 'new' ? <Badge tone="info">New</Badge> : <Badge tone="neutral">{a.due ?? 'Today'}</Badge>}
+                      {isDone ? <Badge tone="success">Done</Badge> : a.urgency === 'overdue' ? <Badge tone="error">Overdue</Badge> : a.urgency === 'new' ? <Badge tone="info">New</Badge> : <Badge tone="neutral">{a.due ?? 'Today'}</Badge>}
                     </li>
                   );
                 })}
@@ -124,24 +125,24 @@ export function HomePage() {
             )}
           </CardBody>
         </Card>
-      </div>
 
-      {real ? (
-        <Card className="flex flex-wrap items-center gap-4 p-4 max-sm:gap-3">
-          <span className="grid size-10 place-items-center rounded-full bg-sunken text-fg-muted"><Bot className="size-5" aria-hidden /></span>
-          <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-fg">AI calling</p><p className="text-xs text-fg-muted">Not connected yet. It arrives with backend phase 5.</p></div>
+        <Card className="min-w-0 p-5 max-sm:p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-md font-semibold"><Bot className="size-5 text-ai" aria-hidden />AI calling</h2>
+            <SimulatedBadge />
+          </div>
+          {real ? <p className="mt-3 text-sm text-fg-muted">Not connected yet.</p> : !s ? <Skeleton className="mt-3 h-20" /> : s.aiCalls ? (
+            <>
+              <p className="mt-4 text-sm text-fg-secondary"><strong className="tabular text-lg text-fg">{formatCount(s.aiCalls.placed)}</strong> calls this month</p>
+              <p className="text-sm text-fg-secondary">{s.aiCalls.qualifiedPct}% qualified ({s.aiCalls.qualifiedDeltaPts > 0 && '+'}{s.aiCalls.qualifiedDeltaPts} pts)</p>
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-subtle pt-4">
+                <Waveform bars={22} active={s.aiCalls.liveNow > 0} />
+                <Link to="/ai-calling" className={buttonVariants({ variant: 'ai', size: 'sm' })}><Phone aria-hidden />{s.aiCalls.liveNow} live now<ArrowUpRight aria-hidden /></Link>
+              </div>
+            </>
+          ) : <p className="mt-3 text-sm text-fg-muted">No calls this month.</p>}
         </Card>
-      ) : (
-      <Card className="flex flex-wrap items-center gap-4 border-ai-border bg-ai-subtle/40 p-4 max-sm:gap-3">
-        <span className="grid size-10 place-items-center rounded-full bg-ai-subtle text-ai"><Bot className="size-5" aria-hidden /></span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-fg">AI calling {s?.aiCalls && <span className="font-normal text-fg-secondary">· {formatCount(s.aiCalls.placed)} calls this month, {s.aiCalls.qualifiedPct}% qualified (+{s.aiCalls.qualifiedDeltaPts} pts)</span>}</p>
-          <p className="text-xs text-fg-muted">Simulated — no real calls are placed in this prototype.</p>
-        </div>
-        <Waveform bars={14} className="max-sm:hidden" />
-        <Button variant="ai" size="sm" className="max-sm:w-full" onClick={() => toast({ tone: 'info', title: 'Live calls (simulated)', body: '3 demo calls in progress.' })}><Phone />{s?.aiCalls?.liveNow ?? 0} live now</Button>
-      </Card>
-      )}
+      </div>
     </div>
   );
 }

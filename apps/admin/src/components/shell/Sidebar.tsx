@@ -1,3 +1,4 @@
+import { BrandMark } from '@/components/ui/Architecture';
 import { env } from '@/lib/env';
 import { NavLink } from '@/lib/router';
 import { cn } from '@/lib/cn';
@@ -16,9 +17,9 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
             'group relative flex h-9 items-center gap-2.5 rounded-md text-sm transition-colors transition-fms',
             rail ? 'mx-auto w-10 justify-center' : 'px-2.5',
             'text-fg-secondary hover:bg-hover hover:text-fg',
-            '[&.active]:bg-hover [&.active]:font-medium [&.active]:text-fg [&.active]:shadow-[inset_0_0_0_1px_var(--fms-border)] [&.active>svg]:text-accent',
+            '[&.active]:bg-selected [&.active]:font-semibold [&.active]:text-accent-subtle-fg [&.active>svg]:text-accent',
           )}>
-          <Icon className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
+          <Icon className="size-[18px] shrink-0 text-fg-muted transition-transform motion-safe:group-hover:scale-110" aria-hidden />
           {!rail && <span className="flex-1 truncate">{item.label}</span>}
           {!rail && item.badge && env.data !== 'api' && (
             <span className={cn('tabular text-xs', item.badgeTone === 'ai' ? 'text-ai' : 'text-fg-muted')}>{item.badge}</span>
@@ -38,7 +39,7 @@ export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolea
   return (
     <div className={cn('flex h-full flex-col bg-surface', className)}>
       <div className={cn('flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2.5', rail ? 'justify-center' : 'px-5')}>
-        <span className={cn('grid size-8 place-items-center rounded-md text-sm font-semibold', mode === 'platform' ? 'bg-fg text-surface' : 'bg-accent text-on-accent')} aria-hidden>{title[0]}</span>
+        <span className={cn('grid size-8 place-items-center rounded-md text-sm font-semibold', mode === 'platform' ? 'bg-fg text-surface' : 'bg-accent text-on-accent')} aria-hidden><BrandMark /></span>
         {!rail && (
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-sm font-semibold text-fg">{title}</span>

@@ -4,7 +4,7 @@ import { LoaderCircle } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 export const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors transition-fms select-none ' +
+  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold motion-safe:active:scale-[.98] transition-[color,background-color,border-color,scale] transition-fms select-none ' +
     'disabled:pointer-events-none disabled:bg-disabled disabled:text-fg-disabled disabled:border-transparent [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
