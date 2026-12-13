@@ -61,7 +61,7 @@ export function LoginPage() {
           <label className="flex items-center gap-2 text-sm text-fg-secondary"><Checkbox checked={remember} onCheckedChange={(v) => setRemember(!!v)} />Keep me signed in</label>
           <Link to="/forgot-password" className="text-sm font-semibold text-accent-subtle-fg hover:underline">Forgot password?</Link>
         </div>
-        <Button type="submit" size="lg" loading={m.isPending} className="mt-1 w-full">{m.isPending ? 'Signing in…' : 'Sign in'}{!m.isPending && <ArrowRight aria-hidden />}</Button>
+        <Button type="submit" size="lg" loading={m.isPending} className="mt-1 w-full lg:h-10">{m.isPending ? 'Signing in…' : 'Sign in'}{!m.isPending && <ArrowRight aria-hidden />}</Button>
       </form>
 
       {env.data !== 'api' && <section aria-labelledby="demo-h" className="mt-7 border-t border-default pt-5">
