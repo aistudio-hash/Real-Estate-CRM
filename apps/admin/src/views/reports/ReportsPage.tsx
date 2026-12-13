@@ -1,6 +1,7 @@
 /**
  * Reports: funnel conversion step by step, leads and bookings over time, source quality and cost, and the team.
- * Demo data; the CSV export is real (built in the browser, nothing leaves it).
+ * Demo: made-up data. Real data: counted by the server (an executive sees their own leads); booking value, ad spend and
+ * first-reply time show as unknown until they exist. The CSV export is built in the browser; nothing leaves it.
  */
 import { useState } from 'react';
 import { Download } from 'lucide-react';
@@ -15,6 +16,10 @@ import { ErrorState, Skeleton } from '@/components/ui/feedback';
 import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { TrendChart } from '@/components/domain/TrendChart';
+import { env } from '@/lib/env';
+import { useSession } from '@/store/session';
+
+const real = env.data === 'api';
 
 const RANGES: { value: ReportRange; label: string }[] = [{ value: '30d', label: 'Last 30 days' }, { value: '90d', label: 'Last 90 days' }, { value: '12m', label: 'Last 12 months' }];
 
@@ -27,9 +32,10 @@ function download(name: string, csv: string) {
 export function ReportsPage() {
   const [range, setRange] = useState<ReportRange>('30d');
   const q = useReport(range);
+  const own = useSession((st) => real && st.session?.role === 'sales_executive');
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Reports" description="Where leads come from, where they drop off, and who turns them into bookings. Demo data."
+      <PageHeader title="Reports" description={`Where leads come from, where they drop off, and who turns them into bookings.${!real ? ' Demo data.' : own ? ' Your own leads.' : ''}`}
         actions={<Segmented label="Period" value={range} onChange={setRange} options={RANGES} />} />
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : !q.data ? <Skeleton className="h-96" /> : <Report r={q.data} />}
     </div>
@@ -41,14 +47,15 @@ function Report({ r }: { r: ReportData }) {
   const spend = r.sources.reduce((a, s) => a + (s.spend ?? 0), 0);
   const paidBookings = r.sources.filter((s) => s.spend).reduce((a, s) => a + s.bookings, 0);
   const label = RANGES.find((x) => x.value === r.range)!.label.toLowerCase();
+  const share = (n: number, of: number) => (of ? n / of : 0);
   const exportSources = () => download(`sources-${r.range}.csv`, toCSV(r.sources.map((s) => ({ Source: s.name, Leads: s.leads, 'Qualified %': s.qualifiedPct, Bookings: s.bookings, 'Spend (INR)': s.spend ?? '' }))));
   return (
     <>
       <section className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3" aria-label="Headline numbers">
         <MetricCard label="Leads" value={formatCount(r.funnel.acquisition)} hint={label} />
-        <MetricCard label="Bookings" value={formatCount(r.funnel.booking)} hint={`${((r.funnel.booking / r.funnel.acquisition) * 100).toFixed(2)}% of leads`} />
-        <MetricCard label="Booking value" value={formatINR(r.bookingValue)} />
-        <MetricCard label="Ad spend per booking" value={paidBookings ? formatINR(Math.round(spend / paidBookings)) : '—'} hint="paid sources only" />
+        <MetricCard label="Bookings" value={formatCount(r.funnel.booking)} hint={`${(share(r.funnel.booking, r.funnel.acquisition) * 100).toFixed(2)}% of ${real ? 'leads added in this period' : 'leads'}`} />
+        <MetricCard label="Booking value" value={r.bookingValue === null ? '—' : formatINR(r.bookingValue)} hint={r.bookingValue === null ? 'Needs booking prices' : undefined} />
+        <MetricCard label="Ad spend per booking" value={paidBookings ? formatINR(Math.round(spend / paidBookings)) : '—'} hint={real && !spend ? 'Needs ad spend from the ad accounts' : 'paid sources only'} />
       </section>
 
       <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,4fr)] gap-5 max-lg:grid-cols-1">
@@ -60,7 +67,7 @@ function Report({ r }: { r: ReportData }) {
                 <li key={s.stage} className="grid grid-cols-[110px_minmax(0,1fr)_64px] items-center gap-3 text-sm max-sm:grid-cols-[90px_minmax(0,1fr)_56px]">
                   <span className="font-medium text-fg">{s.label}</span>
                   <span className="flex items-center gap-2">
-                    <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-sunken" aria-hidden><span className="block h-full rounded-full bg-[var(--fms-chart-1)]" style={{ width: `${(s.count / r.funnel.acquisition) * 100}%`, minWidth: 4 }} /></span>
+                    <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-sunken" aria-hidden><span className="block h-full rounded-full bg-[var(--fms-chart-1)]" style={{ width: `${share(s.count, r.funnel.acquisition) * 100}%`, minWidth: 4 }} /></span>
                     <span className="tabular w-14 text-right text-fg-secondary">{formatCount(s.count)}</span>
                   </span>
                   <span className="tabular text-right font-semibold text-fg">{s.pct}%</span>
@@ -79,15 +86,15 @@ function Report({ r }: { r: ReportData }) {
         <CardHeader title="Lead sources" description="Quality and cost, not just volume" action={<Button size="sm" variant="secondary" onClick={exportSources}><Download />Export CSV</Button>} />
         <CardBody className="overflow-x-auto pt-3" tabIndex={0} role="region" aria-label="Lead sources table, scrolls horizontally">
           <Table caption="Lead sources" head={['Source', 'Leads', 'Qualified', 'Bookings', 'Spend', 'Per booking']}
-            rows={r.sources.map((s) => [s.name, formatCount(s.leads), `${s.qualifiedPct}%`, formatCount(s.bookings), s.spend ? formatINR(s.spend) : 'Free', s.spend && s.bookings ? formatINR(Math.round(s.spend / s.bookings)) : '—'])} />
+            rows={r.sources.map((s) => [s.name, formatCount(s.leads), `${s.qualifiedPct}%`, formatCount(s.bookings), s.spend ? formatINR(s.spend) : real ? '—' : 'Free', s.spend && s.bookings ? formatINR(Math.round(s.spend / s.bookings)) : '—'])} />
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader title="Team" description="First reply = median minutes from a new lead to its first human reply" />
+        <CardHeader title="Team" description={real ? 'Leads added in this period, their visits and bookings · first reply appears once messages are recorded' : 'First reply = median minutes from a new lead to its first human reply'} />
         <CardBody className="overflow-x-auto pt-3" tabIndex={0} role="region" aria-label="Team table, scrolls horizontally">
           <Table caption="Team performance" head={['Person', 'Leads', 'Site visits', 'Bookings', 'Visit → booking', 'First reply']}
-            rows={r.team.map((t) => [t.name, formatCount(t.leads), formatCount(t.visits), formatCount(t.bookings), `${Math.round((t.bookings / t.visits) * 100)}%`, `${t.firstReplyMins} min`])} />
+            rows={r.team.map((t) => [t.name, formatCount(t.leads), formatCount(t.visits), formatCount(t.bookings), t.visits ? `${Math.round(share(t.bookings, t.visits) * 100)}%` : '—', t.firstReplyMins === null ? '—' : `${t.firstReplyMins} min`])} />
         </CardBody>
       </Card>
     </>

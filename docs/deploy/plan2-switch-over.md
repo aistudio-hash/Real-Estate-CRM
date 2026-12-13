@@ -112,3 +112,8 @@ book, confirm/cancel/no-show and outcome actions. Nothing changes in Vercel and 
 
 Check: open Site visits, book a visit for a test lead tomorrow, confirm it, then record the visit. The lead shows Site visit as its
 stage and the three steps in its history. Delete the test lead afterwards (its visits go with it).
+
+## Reports (after site visits are live)
+
+Apply `supabase/migrations/20261212001100_reports.sql` the same way, **before** deploying. It adds one read-only function that
+counts the reports. Check: open Reports as a business admin and switch between 30 days, 90 days and 12 months.

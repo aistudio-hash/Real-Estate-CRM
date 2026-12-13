@@ -21,7 +21,7 @@ export const AREAS = {
   calling: { name: 'AI calling', arrives: 'backend phase 5 (AI calling)' },
   websites: { name: 'Project websites', arrives: 'backend phase 6 (websites)' },
   siteVisits: { name: 'Site visits', arrives: '' },
-  reports: { name: 'Reports', arrives: 'backend phase 6 (reports)' },
+  reports: { name: 'Reports', arrives: '' },
   health: { name: 'System health', arrives: 'backend phase 6 (system health)' },
 } as const;
 export type Area = keyof typeof AREAS;
