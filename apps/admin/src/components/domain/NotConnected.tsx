@@ -12,7 +12,9 @@ export function NotConnected({ area, home = true }: { area: Area; home?: boolean
     <Card>
       <EmptyState icon={<PlugZap />} title={`${name}: not connected yet`}
         body={`This arrives in ${arrives}. Nothing shown here is real business data until then, so it stays empty.`}
-        action={home ? <Link to="/leads" className={buttonVariants({ variant: 'secondary' })}>Go to Leads</Link> : undefined} />
+        action={!home ? undefined : area === 'platformSettings'
+          ? <Link to="/admin" className={buttonVariants({ variant: 'secondary' })}>Go to the platform overview</Link>
+          : <Link to="/leads" className={buttonVariants({ variant: 'secondary' })}>Go to Leads</Link>} />
     </Card>
   );
 }

@@ -1,9 +1,10 @@
-import type { BusinessRepository, Repositories } from '../repositories';
+import type { Repositories } from '../repositories';
 import { createApiClient } from './client';
 import { createApiAuthRepository } from './auth';
 import { createApiLeadRepository } from './leads';
 import { createApiLookups } from './lookups';
 import { notConnected } from './notConnected';
+import { createApiPlatform } from './platform';
 
 /**
  * Real-data mode: built from scratch, never by patching the demo set, so no demo record can reach these screens.
@@ -13,13 +14,13 @@ import { notConnected } from './notConnected';
 export function createApiRepositories(apiUrl: string): Repositories {
   const api = createApiClient(apiUrl);
   const lookups = createApiLookups(api);
+  const platform = createApiPlatform(api);
   return {
     auth: createApiAuthRepository(createApiClient(apiUrl, undefined, { quietAuth: true })),
     leads: createApiLeadRepository(api),
     projects: lookups.projects,
     team: lookups.team,
-    // The shell asks for the business list to show names; until plan 3 there is none to show.
-    businesses: notConnected<BusinessRepository>('platform', { list: async () => [], get: async () => undefined }),
+    businesses: platform.businesses,
     dashboard: notConnected('dashboard'),
     sources: notConnected('sources'),
     inbox: notConnected('inbox'),
@@ -27,7 +28,7 @@ export function createApiRepositories(apiUrl: string): Repositories {
     agent: notConnected('calling'),
     automations: notConnected('automations'),
     flow: notConnected('automations'),
-    platform: notConnected('platform'),
+    platform: platform.platform,
     reports: notConnected('reports'),
     workspace: notConnected('team'),
     websites: notConnected('websites'),

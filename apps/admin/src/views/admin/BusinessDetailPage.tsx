@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { stopActingIfAny } from '@/components/shell/ActingBanner';
 import { Link, useNavigate, useParams } from '@/lib/router';
 import { ArrowRightLeft, Lock, LockOpen } from 'lucide-react';
 import { useBusiness, useProjects, useSetBusinessStatus, useUsers } from '@/data/queries';
@@ -38,7 +39,7 @@ export function BusinessDetailPage() {
         title={<span className="flex flex-wrap items-center gap-3">{b.name}<BusinessStatusPill status={b.status} /></span>}
         description={`${b.legalName} · ${b.city} · ${b.plan} plan`}
         actions={<>
-          <Button variant="secondary" disabled={!suspending} onClick={() => { enterBusiness(b.id); navigate('/'); }}><ArrowRightLeft />Open workspace</Button>
+          <Button variant="secondary" disabled={!suspending} onClick={async () => { if (!(await stopActingIfAny())) return; enterBusiness(b.id); navigate('/'); }}><ArrowRightLeft />Open workspace</Button>
           <Button variant={suspending ? 'destructive' : 'primary'} onClick={() => setConfirm(true)}>{suspending ? <><Lock />Suspend</> : <><LockOpen />Reactivate</>}</Button>
         </>} />
 

@@ -16,9 +16,9 @@ export const AdminOverview = screen(() => import('@/views/admin/AdminOverview').
 export const Businesses = screen(() => import('@/views/admin/BusinessesPage').then((m) => m.BusinessesPage), 'platform', undefined, 'platform');
 export const BusinessDetail = screen(() => import('@/views/admin/BusinessDetailPage').then((m) => m.BusinessDetailPage), 'platform', undefined, 'platform');
 export const Users = screen(() => import('@/views/admin/UsersPage').then((m) => m.UsersPage), 'platform', undefined, 'platform');
-export const Integrations = screen(() => import('@/views/admin/IntegrationsPage').then((m) => m.IntegrationsPage), 'platform', undefined, 'platform');
+export const Integrations = screen(() => import('@/views/admin/IntegrationsPage').then((m) => m.IntegrationsPage), 'platform', undefined, 'platformSettings');
 export const Audit = screen(() => import('@/views/admin/AuditPage').then((m) => m.AuditPage), 'platform', undefined, 'platform');
-export const PlatformSettings = screen(() => import('@/views/admin/SettingsPage').then((m) => m.SettingsPage), 'platform', undefined, 'platform');
+export const PlatformSettings = screen(() => import('@/views/admin/SettingsPage').then((m) => m.SettingsPage), 'platform', undefined, 'platformSettings');
 
 // Business workspace
 export const Home = screen(() => import('@/views/Home').then((m) => m.HomePage), 'business', undefined, 'dashboard');

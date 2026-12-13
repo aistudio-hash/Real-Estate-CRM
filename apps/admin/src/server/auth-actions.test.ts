@@ -6,7 +6,7 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
   cookies: async () => ({ getAll: () => [...jar].map(([name, value]) => ({ name, value })), delete: (n: string) => jar.delete(n) }),
 }));
-vi.mock('./supabase', () => ({ serverSupabase: async () => ({ auth: { signOut } }) }));
+vi.mock('./supabase', () => ({ serverSupabase: async () => ({ auth: { signOut }, rpc: vi.fn().mockResolvedValue({ error: null }) }) }));
 
 const { signOutAction } = await import('./auth-actions');
 

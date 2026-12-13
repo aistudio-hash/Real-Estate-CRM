@@ -26,6 +26,7 @@ export async function signInAction(email: string, password: string): Promise<Act
 /** Ends this session on Supabase's side too (its refresh token stops working), then clears the cookies. */
 export async function signOutAction(): Promise<ActionResult> {
   const supabase = await serverSupabase();
+  await supabase.rpc('stop_acting'); // a Super Admin's acting on behalf ends with the session (no-op for everyone else)
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (!error) return done(undefined);
   // The server didn't confirm (e.g. it couldn't be reached): forget the session on this device anyway, and say so.

@@ -45,3 +45,13 @@ refuses writes from any other site. Redeploy.
 
 If something goes wrong, Vercel's **Instant Rollback** returns the screens to the previous deployment; the database change
 stays and is safe with the old screens for executives and managers (admins need the new screens to verify).
+
+## Plan 3 (after plan 2 is live)
+
+Apply `supabase/migrations/20261212000500_platform.sql` the same way, **before** deploying the plan 3 screens and API (the API reads
+the new fields at every request). It adds business details (legal name, plan, owner,
+languages, suspension reason), the Super Admin lists, and acting on behalf. Existing businesses get plan "Standard" and the
+languages English and Hindi; edit them from the Businesses page afterwards. Nothing else needs changing in Vercel or Supabase.
+
+Check: sign in as the Super Admin, open Businesses (real names and counts), open a business (banner says "read-only"), start
+"Act on behalf" with a reason, then stop it; both appear in the audit log.

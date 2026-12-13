@@ -6,14 +6,15 @@ import * as actions from '@/server/auth-actions';
 import type { ActionResult } from '@/server/auth-actions';
 import type { ApiFetch } from './client';
 
-type Me = { userId: ID; businessId: ID | null; role: Role; name: string; email: string; aal: 'aal1' | 'aal2'; mfaRequired: boolean; hasFactor: boolean; mfaSatisfied: boolean };
+type Me = { userId: ID; businessId: ID | null; role: Role; name: string; email: string; aal: 'aal1' | 'aal2'; mfaRequired: boolean; hasFactor: boolean; mfaSatisfied: boolean; realRole?: Role; actingUntil?: string | null };
 
 const unwrap = async <T>(p: Promise<ActionResult<T>>): Promise<T> => {
   const r = await p;
   if (!r.ok) throw new RepositoryError(r.message, r.field);
   return r.data;
 };
-const toSession = (me: Me): Session => ({ userId: me.userId, businessId: me.businessId, role: me.role, name: me.name, email: me.email, issuedAt: new Date().toISOString(), simulated: false });
+// A Super Admin acting on behalf is still the Super Admin to the screens; the business they act for is the workspace.
+const toSession = (me: Me): Session => ({ userId: me.userId, businessId: (me.realRole ?? me.role) === 'super_admin' ? null : me.businessId, role: me.realRole ?? me.role, name: me.name, email: me.email, issuedAt: new Date().toISOString(), simulated: false });
 const mask = (email: string) => { const [name, domain] = email.split('@'); return `${name?.[0] ?? ''}•••@${domain ?? ''}`; };
 
 /**
@@ -22,6 +23,12 @@ const mask = (email: string) => { const [name, domain] = email.split('@'); retur
  */
 export function createApiAuthRepository(api: ApiFetch): AuthRepository {
   const me = () => api<Me>('/me');
+  // A fresh sign-in starts read-only: end any acting on behalf left over from another session (the screens start without it).
+  const signedIn = async () => {
+    const who = await me();
+    if (who.actingUntil) await api('/acting', { method: 'DELETE' }).catch(() => {});
+    return toSession(who);
+  };
   return {
     signIn: async (raw) => {
       const parsed = signInSchema.safeParse(raw);
@@ -39,7 +46,7 @@ export function createApiAuthRepository(api: ApiFetch): AuthRepository {
     },
     verifyMfa: async (_challengeId, code) => {
       await unwrap(actions.verifyMfaAction(code));
-      return toSession(await me());
+      return signedIn();
     },
     useRecoveryCode: async (_challengeId, code) => {
       await api('/auth/recovery-codes/redeem', { method: 'POST', body: { code } });

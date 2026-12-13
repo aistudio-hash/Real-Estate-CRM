@@ -20,6 +20,7 @@ export function parse<S extends z.ZodType>(schema: S, body: unknown): z.output<S
 const notFound = () => new ApiError(404, 'NOT_FOUND', 'Lead not found');
 
 function businessOf(caller: Caller): string {
+  if (!caller.businessId && caller.realRole === 'super_admin') throw new ApiError(403, 'ACT_ON_BEHALF_REQUIRED', 'Act on behalf of this business to make changes');
   if (!caller.businessId) throw new ApiError(403, 'FORBIDDEN', 'Switch into a business to work on its leads');
   return caller.businessId;
 }

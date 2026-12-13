@@ -28,7 +28,7 @@ select throws_ok($$insert into public.businesses (name, city) values ('Sneaky', 
 select throws_ok($$update public.profiles set role = 'super_admin' where id = auth.uid()$$, '42501', null, 'nobody can change their own role directly');
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
-select lives_ok($$insert into public.businesses (name, city) values ('New builder', 'Nashik')$$, 'super admin creates a business');
+select lives_ok($$select public.create_business('New builder', 'Nashik', null, 'Standard', null, null, null)$$, 'super admin creates a business (through the audited function)');
 
 -- Suspension switches access off
 reset role;
