@@ -64,7 +64,7 @@ describe('Home numbers', () => {
       source: 'Walk-in', owner_id: null, stage: 'booking', qualification: 'qualified' }).select('id').single();
     const exec = await call('exec1.a', 'GET', '/dashboard');
     expect(exec.status).toBe(200);
-    expect(exec.json.data.summary).toMatchObject({ siteVisits: null, aiCalls: null });
+    expect(exec.json.data.summary).toMatchObject({ siteVisits: expect.any(Number), aiCalls: null });
     expect(exec.json.data.summary.newLeads).toBeGreaterThanOrEqual(1);
     expect(exec.json.data.summary.stageCounts.booking).toBeGreaterThanOrEqual(1);
     const mgr = await call('manager.a', 'GET', '/dashboard');

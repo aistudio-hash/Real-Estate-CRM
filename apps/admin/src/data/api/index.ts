@@ -8,10 +8,11 @@ import { createApiTeam } from './lookups';
 import { notConnected } from './notConnected';
 import { createApiPlatform } from './platform';
 import { createApiProjects, createApiWorkspace } from './projects';
+import { createApiSiteVisits } from './visits';
 
 /**
  * Real-data mode: built from scratch, never by patching the demo set, so no demo record can reach these screens.
- * Connected: sign-in, leads (with notes, tasks, history), projects, the team page, business settings, Home numbers, lead sources, the follow-up cycle (nothing sent) and Super Admin. Everything else is
+ * Connected: sign-in, leads (with notes, tasks, history), projects, the team page, business settings, Home numbers, lead sources, the follow-up cycle (nothing sent), site visits (no reminders sent) and Super Admin. Everything else is
  * "not connected yet" until its backend plan lands (see data/connected.ts).
  */
 export function createApiRepositories(apiUrl: string): Repositories {
@@ -34,7 +35,7 @@ export function createApiRepositories(apiUrl: string): Repositories {
     reports: notConnected('reports'),
     workspace: createApiWorkspace(api),
     websites: notConnected('websites'),
-    siteVisits: notConnected('siteVisits'),
+    siteVisits: createApiSiteVisits(api),
     publicSite: notConnected('websites'),
   };
 }

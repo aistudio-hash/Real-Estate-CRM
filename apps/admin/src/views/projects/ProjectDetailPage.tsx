@@ -33,7 +33,7 @@ export function ProjectDetailPage() {
       <div className="overflow-hidden rounded-lg border border-default"><ProjectCover hue={p.hue} name={p.configurations.join(' · ')} className="h-40 max-sm:h-28" /></div>
       <section className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3" aria-label="Project numbers">
         <MetricCard label="Leads" value={formatCount(p.leads)} />
-        <MetricCard label="Site visits" value={real ? '—' : formatCount(p.siteVisits)} hint={real ? 'Not connected yet' : undefined} />
+        <MetricCard label="Site visits" value={real ? '—' : formatCount(p.siteVisits)} hint={real ? 'See Site visits' : undefined} />
         <MetricCard label="Bookings" value={formatCount(p.bookings)} />
         <MetricCard label="Units available" value={`${formatCount(available)} / ${formatCount(total)}`} />
       </section>

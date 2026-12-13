@@ -1,0 +1,40 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { admin, call, cleanLeads, IDS, leadInput } from './support/local';
+
+afterAll(async () => { await admin.from('site_visits').delete().neq('id', '00000000-0000-0000-0000-000000000000'); await cleanLeads(); });
+const create = async (as: string, over: Record<string, unknown> = {}) => (await call(as, 'POST', '/leads', leadInput(over))).json.data.id as string;
+const tomorrow = new Date(Date.now() + 5.5 * 3_600_000 + 86_400_000).toISOString().slice(0, 10); // India date, plus one day
+const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10); 
+
+describe('site visits (real data, no reminders sent)', () => {
+  it('books, confirms and records a visit; the lead moves on and its history says so', async () => {
+    const leadId = await create('exec1.a', { ownerId: IDS.exec1A });
+    const booked = await call('exec1.a', 'POST', '/site-visits', { leadId, projectId: IDS.projectA, date: tomorrow, time: '11:00' });
+    expect(booked.status).toBe(201);
+    expect(booked.json.data).toMatchObject({ leadId, status: 'scheduled', ownerId: IDS.exec1A, bookedVia: 'Executive' });
+    const again = await call('exec1.a', 'POST', '/site-visits', { leadId, projectId: IDS.projectA, date: tomorrow, time: '12:00' });
+    expect(again.status).toBe(422);
+    expect(again.json.error).toMatchObject({ field: 'leadId' });
+
+    const id = booked.json.data.id as string;
+    expect((await call('exec1.a', 'POST', `/site-visits/${id}/status`, { status: 'confirmed' })).json.data.status).toBe('confirmed');
+    const done = await call('exec1.a', 'POST', `/site-visits/${id}/outcome`, { interest: 'warm', note: 'Liked the view', nextStep: 'Share floor plan' });
+    expect(done.json.data).toMatchObject({ status: 'completed', outcome: { interest: 'warm', note: 'Liked the view', nextStep: 'Share floor plan' } });
+
+    const lead = (await call('exec1.a', 'GET', `/leads/${leadId}`)).json.data;
+    expect(lead).toMatchObject({ stage: 'site_visit', nextStep: 'Share floor plan' });
+    expect((await call('exec1.a', 'GET', '/site-visits')).json.data.map((v: { id: string }) => v.id)).toContain(id);
+  });
+
+  it('keeps visits inside their business and refuses past dates', async () => {
+    const leadId = await create('manager.a');
+    const past = await call('manager.a', 'POST', '/site-visits', { leadId, projectId: IDS.projectA, date: '2020-01-01', time: '11:00' });
+    expect(past.status).toBe(422);
+    const booked = await call('manager.a', 'POST', '/site-visits', { leadId, projectId: IDS.projectA, date: tomorrow, time: '15:00' });
+    expect(booked.status).toBe(201);
+    expect((await call('exec.b', 'GET', '/site-visits')).json.data.map((v: { id: string }) => v.id)).not.toContain(booked.json.data.id);
+    expect((await call('exec.b', 'POST', `/site-visits/${booked.json.data.id}/status`, { status: 'cancelled' })).status).toBe(404);
+    const home = (await call('manager.a', 'GET', '/dashboard')).json.data.summary;
+    expect(home.siteVisits).toBeGreaterThanOrEqual(tomorrow.slice(0, 7) === today.slice(0, 7) ? 1 : 0); // tomorrow may be next month
+  });
+});

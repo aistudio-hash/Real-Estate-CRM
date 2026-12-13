@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 12 December 2026, after the follow-up cycle on real data (tracking only). Update this file in every pull request that changes
+Last updated: 12 December 2026, after site visits on real data. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -31,6 +31,9 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   Day 1/3/7/15/21 messages are due. "Check replies and bookings now" (admins and managers) moves leads whose stage moved on and
   closes leads marked "Not a fit" or silent three days after Day 21; anyone who may edit a lead can reopen it. Each change is one
   line in the lead's history. **No message is sent**: sending starts with messaging (phase 3).
+- Site visits: book a visit for a lead (the lead moves to Site visit), confirm, cancel, mark a no-show and record how it went
+  (interest, note, next step, which becomes the lead's next step). Admins and managers handle every visit; an executive handles
+  visits of their own leads and the ones they host. Home shows this month's visits and the coming Saturday's. No reminder is sent.
 - Business settings: name, legal name, GSTIN, support number, office and quiet hours, languages, notification switches. The
   business admin saves them; everyone else can read them.
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
@@ -46,10 +49,10 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 ## Partly connected
 
 - Customer 360: details, stage, notes, tasks and history are real; calling and WhatsApp say "not connected yet".
-- Project page: site visits and the project website say "not connected yet"; towers and amenities can't be edited yet.
+- Project page: the site visit count per project is not shown yet (see Site visits) and the project website says "not connected yet"; towers and amenities can't be edited yet.
 - Lead sharing: the setting is saved, but new leads are only shared automatically once lead capture is connected (phase 2);
   until then the person adding a lead picks the owner.
-- Home: site visits and AI calling say "not connected yet"; booking value is hidden until bookings carry a price.
+- Home: AI calling says "not connected yet"; booking value is hidden until bookings carry a price.
 - Lead sources: cost per lead needs ad spend from the ad accounts; "by project" sharing leaves captured leads unassigned until
   projects have owners; provider-specific connectors (Meta and Google signatures, portal e-mail parsing) wait for the pilot's accounts.
 - Capture addresses are for servers (portals, ad accounts, the site's own server). A secret placed in a public web page's code
@@ -65,7 +68,7 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 ## Simulated (demo mode only; "not connected yet" in real-data mode)
 
 Project websites, platform settings, platform
-integrations, invites, inbox (WhatsApp, SMS, e-mail), automations, AI calling, site visits, reports,
+integrations, invites, inbox (WhatsApp, SMS, e-mail), automations, AI calling, reports,
 system health, notifications.
 
 ## Known issues
@@ -77,7 +80,7 @@ system health, notifications.
 
 ## Pending from the owner
 
-- Apply plans 2 to 5, phase 2 and the follow-up cycle on the live project (`docs/deploy/plan2-switch-over.md`, then the later migrations in order) and switch the Vercel projects to the Next.js build
+- Apply plans 2 to 5, phase 2, the follow-up cycle and site visits on the live project (`docs/deploy/plan2-switch-over.md`, then the later migrations in order) and switch the Vercel projects to the Next.js build
   (`docs/deploy/nextjs-switch-over.md`).
 - An e-mail (SMTP) provider for password resets and invites.
 - The pilot business's ad and portal accounts, to point them at their capture addresses.
@@ -98,7 +101,8 @@ Backend phase 1 (core), in plans:
 | 4 | Projects (unit types) and the team page (invites pending a decision) | Pull request open (#10) |
 | 5 | Business settings and real Home numbers (lead import waits for a screen design) | Pull request open (#11) |
 | Phase 2 | Lead capture: private addresses per source, automatic assignment, real source numbers | Pull request open (#12) |
-| Phase 4 (part) | Follow-up cycle on real data, tracking only (nothing sent) | Pull request open |
+| Phase 4 (part) | Follow-up cycle on real data, tracking only (nothing sent) | Pull request open (#13) |
+| Phase 6 (part) | Site visits on real data (no reminders sent) | Pull request open |
 
 **Next milestone:** messaging (phase 3) once the owner picks a WhatsApp provider, which also turns on sending for the follow-up
 cycle; a timed daily check once the owner picks where background jobs run; invites as soon as the owner picks how invite e-mails are sent.
