@@ -92,7 +92,8 @@ into the FMS later (the backend design's phase 6 assumes the Claude API).
 - The admin app is a Next.js app. The Hono API (`apps/api`) is served by the same Next.js app under `/api/v1`
   (`app/api/v1/[...route]/route.ts`), so on Vercel it runs as a Node.js function next to the screens. Sign-in cookies are
   httpOnly and never readable by page scripts.
-- The demo (`real-estate-fms-demo`) is a static export of the same app in demo mode.
+- The demo (`real-estate-fms-demo`) is the same Next.js build with `NEXT_PUBLIC_DATA` unset (`docs/deploy/nextjs-switch-over.md`);
+  `npm run build:preview -w @fms/admin` can also make a static export of the demo for plain file hosting.
 - `apps/api/wrangler.jsonc` still lets the API run on its own as a Cloudflare Worker; nothing is deployed there today.
 - The database is Supabase. No cron, webhook or background job runs anywhere yet.
 
