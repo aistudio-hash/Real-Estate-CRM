@@ -101,11 +101,11 @@ Owner decisions (12 Dec): everything in the prototype becomes real; Hono on Clou
 - [x] Local run, 12 Dec: typecheck, lint, build pass; unit tests 10 shared + 63 admin + 6 API; 32 pgTAP permission checks; 18 API integration tests; browser check of sign-in, lead list per role, note and stage move in API mode
 - [ ] Next plans: (2) full sign-in, (3) businesses and Super Admin, (4) projects and team, (5) lead import, (6) paging and "Not connected yet", (7) staging and production
 
-## Admin app moved to Next.js · pull request open
+## Admin app moved to Next.js · merged (PR #7)
 - [x] Owner decision (12 Dec): Next.js instead of Vite, page by page on the App Router, screens unchanged; then plan 2
 - [x] Every screen kept as it was; screenshots of 12 screens at 1440 and 390 match the Vite build pixel for pixel
 
-## Backend phase 1, plan 2 — Sign-in, two-step verification, real-data mode · pull request open
+## Backend phase 1, plan 2 — Sign-in, two-step verification, real-data mode · merged (PR #8)
 Owner decision (12 Dec): people stay signed in until they sign out.
 - [x] Real sign-in, session that survives reloads and new tabs, refresh, sign-out that ends the session on the server
 - [x] Two-step verification with an authenticator app, required for business admins and the Super Admin and enforced by the database; QR setup and 10 recovery codes

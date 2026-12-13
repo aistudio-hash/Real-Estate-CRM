@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 12 December 2026, after team invites. Update this file in every pull request that changes
+Last updated: 13 December 2026, after pull requests #7 to #16 were merged. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -56,8 +56,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 
 - Customer 360: details, stage, notes, tasks and history are real; calling and WhatsApp say "not connected yet".
 - Project page: the site visit count per project is not shown yet (see Site visits) and the project website says "not connected yet"; towers and amenities can't be edited yet.
-- Lead sharing: the setting is saved, but new leads are only shared automatically once lead capture is connected (phase 2);
-  until then the person adding a lead picks the owner.
+- Lead sharing: captured leads are shared automatically ("take turns"); a lead added by hand still goes to the owner the
+  person adding it picks.
 - Home: AI calling says "not connected yet"; booking value is hidden until bookings carry a price.
 - Lead sources: cost per lead needs ad spend from the ad accounts; "by project" sharing leaves captured leads unassigned until
   projects have owners; provider-specific connectors (Meta and Google signatures, portal e-mail parsing) wait for the pilot's accounts.
@@ -104,16 +104,22 @@ Backend phase 1 (core), in plans:
 | Plan | What | State |
 | --- | --- | --- |
 | 1 | Foundation and real leads | Merged (PR #6) |
-| — | Move the admin app to Next.js | Pull request open |
-| 2 | Sign-in, two-step verification, real-data mode | Pull request open (#8) |
-| 3 | Super Admin: businesses, people, acting for a business (invites pending a decision) | Pull request open (#9) |
-| 4 | Projects (unit types) and the team page (invites pending a decision) | Pull request open (#10) |
-| 5 | Business settings and real Home numbers (lead import waits for a screen design) | Pull request open (#11) |
-| Phase 2 | Lead capture: private addresses per source, automatic assignment, real source numbers | Pull request open (#12) |
-| Phase 4 (part) | Follow-up cycle on real data, tracking only (nothing sent) | Pull request open (#13) |
-| Phase 6 (part) | Site visits on real data (no reminders sent) | Pull request open (#14) |
-| Phase 6 (part) | Reports on real data | Pull request open (#15) |
-| 3 / 4 (invites) | Team invites, sent by a queued job | Pull request open |
+| — | Move the admin app to Next.js | Merged (PR #7) |
+| 2 | Sign-in, two-step verification, real-data mode | Merged (PR #8) |
+| 3 | Super Admin: businesses, people, acting for a business | Merged (PR #9) |
+| 4 | Projects (unit types) and the team page | Merged (PR #10) |
+| 5 | Business settings and real Home numbers (lead import waits for a screen design) | Merged (PR #11) |
+| Phase 2 | Lead capture: private addresses per source, automatic assignment, real source numbers | Merged (PR #12) |
+| Phase 4 (part) | Follow-up cycle on real data, tracking only (nothing sent) | Merged (PR #13) |
+| Phase 6 (part) | Site visits on real data (no reminders sent) | Merged (PR #14) |
+| Phase 6 (part) | Reports on real data | Merged (PR #15) |
+| 3 / 4 (invites) | Team invites, sent by a queued job | Merged (PR #16) |
+
+**Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
+(`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.
+Nobody has confirmed either way since; check `supabase_migrations.schema_migrations` on the live project and the Vercel build
+settings before applying anything (`docs/deploy/plan2-switch-over.md`).
 
 **Next milestone:** messaging (phase 3) once the owner picks a WhatsApp provider, which also turns on sending for the follow-up
-cycle; a timed daily check once the owner picks where background jobs run; invites as soon as the owner picks how invite e-mails are sent.
+cycle; a timed daily check and scheduled invite sending once the owner picks where background jobs run; real invite and reset e-mails once
+the owner picks an SMTP provider.

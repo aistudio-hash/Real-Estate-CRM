@@ -18,8 +18,11 @@ deletes data. Each step says how to undo it.
 
 ## 2. Database
 
-Apply `supabase/migrations/20261212000400_mfa.sql` the same way plan 1's migrations were applied (Supabase CLI `db push`
-linked to the live project, by the person who holds the database password). It adds:
+Apply `supabase/migrations/20261212000400_mfa.sql` with the Supabase CLI (`supabase link` to the live project, then `supabase db push`,
+by the person who holds the database password). Plan 1 was pasted into the SQL editor, but that script recorded its three
+migrations in `supabase_migrations.schema_migrations`, so `db push` starts at `000400`. Run `supabase migration list` first: it must
+show `000100` to `000300` as applied on the remote side and nothing else. `db push` applies **every** pending file in order, so
+to go one plan at a time, use the SQL editor for one file and record it the same way, or push only once you mean to apply them all. It adds:
 
 - the rule that business admins and the Super Admin can read nothing until their session is verified with the authenticator;
 - the `recovery_codes` table (hashes only) and the two functions that create and use codes.

@@ -7,7 +7,7 @@ The design is `docs/superpowers/specs/2026-12-12-backend-design.md`; build plans
 | API | `apps/api` | Hono, served by the Next.js app under `/api/v1` (and still runnable as a Cloudflare Worker): routes → controllers → services (rules, zod) → repositories (database calls as the caller) |
 | Database | `supabase/` | Migrations, local demo seed, pgTAP permission tests |
 | Shared rules | `packages/shared` | Types, zod schemas and pure rules used by both the screens and the API |
-| Screens | `apps/admin` | Next.js 16 (App Router). `NEXT_PUBLIC_DATA=api` is real data: sign-in, leads, projects, the team page and the Super Admin pages; every other area says "not connected yet" and never shows demo records. Anything else is the demo |
+| Screens | `apps/admin` | Next.js 16 (App Router). `NEXT_PUBLIC_DATA=api` is real data for the areas listed as complete in `docs/STATUS.md` (one list in `src/data/connected.ts`); every other area says "not connected yet" and never shows demo records. Anything else is the demo |
 
 ## Prerequisites
 
