@@ -18,6 +18,15 @@ function renderAuth() {
 }
 
 describe('Sign-in flow', () => {
+  it('clears the selected demo role when the email is edited', async () => {
+    renderAuth();
+    const role = screen.getByRole('button', { name: /Business admin/ });
+    await userEvent.click(role);
+    expect(role).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.clear(screen.getByLabelText('Work email'));
+    expect(role).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('shows field errors when submitted empty', async () => {
     renderAuth();
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));

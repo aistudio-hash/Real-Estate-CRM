@@ -31,3 +31,8 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Public property website + 3D + AI assistant | C | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
 | Site visits & conversion | B | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated reminders |
 | Analytics, team, system health, settings | B | 8 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
+
+### Workspace refresh
+- Sign-in and recovery share a new illustrated panel. On phones the form takes priority. The demo picker identifies the selected role and shows who needs MFA.
+- Business Home keeps the four metrics and stage list. Tasks and calling status share a desktop column. On smaller screens the order is metrics, tasks, pipeline, calling.
+- Platform and business navigation share the building mark and active state. Cards and buttons share typography and interaction feedback.
