@@ -1,5 +1,6 @@
 'use client';
 /** Every screen, mapped to its route in app/. The pages there only pick one of these. */
+import { env } from '@/lib/env';
 import { screen } from '@/lib/screen';
 
 // Sign-in (no shell)
@@ -31,7 +32,10 @@ export const ProjectDetail = screen(() => import('@/views/projects/ProjectDetail
 export const WebsiteStudio = screen(() => import('@/views/website/WebsiteStudioPage').then((m) => m.WebsiteStudioPage), 'business', undefined, 'websites');
 export const Pipeline = screen(() => import('@/views/PipelinePage').then((m) => m.PipelinePage), 'business');
 export const Inbox = screen(() => import('@/views/inbox/InboxPage').then((m) => m.InboxPage), 'business', undefined, 'inbox');
-export const AiCalling = screen(() => import('@/views/calling/AiCallingPage').then((m) => m.AiCallingPage), 'business', undefined, 'calling');
+// Real data: AI calling isn't connected yet, so its page is where the business admin picks the voice agent provider (step 1 of phase 5).
+export const AiCalling = env.data === 'api'
+  ? screen(() => import('@/views/calling/ConnectVoiceAgentPage').then((m) => m.ConnectVoiceAgentPage), 'business')
+  : screen(() => import('@/views/calling/AiCallingPage').then((m) => m.AiCallingPage), 'business', undefined, 'calling');
 export const CallDetail = screen(() => import('@/views/calling/CallDetailPage').then((m) => m.CallDetailPage), 'business', undefined, 'calling');
 export const AgentSettings = screen(() => import('@/views/calling/AgentSettingsPage').then((m) => m.AgentSettingsPage), 'business', undefined, 'calling');
 export const Automations = screen(() => import('@/views/automations/AutomationsPage').then((m) => m.AutomationsPage), 'business', undefined, 'automations');

@@ -82,6 +82,9 @@
     outline-offset: 2px;
   }
   ::selection { background: var(--fms-accent-subtle); }
+  /* Tailwind v4 dropped the hand cursor on buttons; give it back to everything clickable */
+  :where(button, [role='button'], [role='tab'], [role='menuitem'], [role='option'], [role='switch'], [role='checkbox'], [role='radio'], a[href], summary, select, label[for], input[type='checkbox'], input[type='radio'], input[type='file']):not(:disabled, [aria-disabled='true']) { cursor: pointer; }
+  :where(button, [role='button'], select, input):disabled, [aria-disabled='true'] { cursor: not-allowed; }
 }
 
 @layer utilities {

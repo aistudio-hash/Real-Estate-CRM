@@ -9,7 +9,7 @@ import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from '
 import type { FunnelStage, ID, Lead, Thread } from './types';
 import type { ReportRange, WebsiteTone } from './types';
 import type { BusinessSettingsInput, InviteInput, TeamSettingsInput } from './schemas';
-import type { LeadQuery, ThreadQuery } from './repositories';
+import type { CallingProvider, LeadQuery, ThreadQuery } from './repositories';
 
 export const createQueryClient = () => new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
@@ -232,6 +232,11 @@ export function useSaveTeamSettings() {
 export function useInvite() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (input: InviteInput) => repo.workspace.invite(input), onSuccess: () => qc.invalidateQueries({ queryKey: ['workspace', 'team'] }) });
+}
+export const useCallingProvider = () => useQuery({ queryKey: ['workspace', 'calling-provider'], queryFn: repo.workspace.callingProvider });
+export function useSaveCallingProvider() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (p: CallingProvider) => repo.workspace.saveCallingProvider(p), onSuccess: (p) => qc.setQueryData(['workspace', 'calling-provider'], p) });
 }
 export function useSaveBusinessSettings() {
   const qc = useQueryClient();

@@ -72,6 +72,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   connected and messages are recorded.
 - Notification switches are saved, but nothing is sent until messaging is connected (phase 3).
 - Platform overview: AI minutes, the monthly trend and system status say "not connected yet".
+- AI calling: the business admin picks the voice agent provider (Bolna, Retell AI or Vapi); the pick is saved and audited. No
+  calls, keys or phone numbers yet: the real connection is backend phase 5. Call details and agent settings stay "not connected yet".
 
 ## Simulated (demo mode only; "not connected yet" in real-data mode)
 

@@ -1,4 +1,4 @@
-import { RepositoryError, type ProjectRepository, type WorkspaceRepository } from '../repositories';
+import { RepositoryError, type CallingProvider, type ProjectRepository, type WorkspaceRepository } from '../repositories';
 import type { BusinessSettings, ID, ProjectDetail, TeamOverview, TeamSettings, User } from '../types';
 import { formatWhen } from '@/lib/format';
 import type { ApiFetch } from './client';
@@ -28,5 +28,7 @@ export function createApiWorkspace(api: ApiFetch): WorkspaceRepository {
     saveTeamSettings: (input) => api<TeamSettings>('/workspace/team/settings', { method: 'PUT', body: input }),
     settings: () => api<BusinessSettings>('/workspace/settings'),
     saveSettings: (input) => api<BusinessSettings>('/workspace/settings', { method: 'PUT', body: input }),
+    callingProvider: async () => (await api<{ provider: CallingProvider }>('/workspace/calling-provider')).provider,
+    saveCallingProvider: async (provider) => (await api<{ provider: CallingProvider }>('/workspace/calling-provider', { method: 'PUT', body: { provider } })).provider,
   });
 }

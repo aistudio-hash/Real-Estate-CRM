@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import { z } from 'zod';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema } from '@fms/shared/schemas';
 import { parse } from '../leads/service';
 import type { AppEnv } from '../app';
@@ -8,6 +9,8 @@ import { ApiError } from '../http/errors';
 
 type C = Context<AppEnv>;
 type MemberRow = { id: string; name: string; email: string | null; role: string; status: string; mfa_enabled: boolean; last_sign_in_at: string | null; open_leads: number };
+
+const providerSchema = z.object({ provider: z.enum(['', 'bolna', 'retell', 'vapi']) });
 
 const forbidden = () => new ApiError(403, 'FORBIDDEN', 'Only admins and managers can see team settings');
 
@@ -81,5 +84,18 @@ export const workspaceController = {
       throw new Error(`settings save failed: ${error.code}`);
     }
     return ok(c, data);
+  },
+  /** AI calling step 1: which voice agent provider the business picked for phase 5 ('' = none yet). Nothing calls out. */
+  callingProvider: async (c: C) => {
+    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('calling_provider');
+    if (error) { if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'The calling provider is for people in a business'); throw new Error(`calling provider read failed: ${error.code}`); }
+    return ok(c, { provider: data });
+  },
+  saveCallingProvider: async (c: C) => {
+    const r = providerSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!r.success) throw new ApiError(422, 'INVALID', 'Pick Bolna, Retell or Vapi', 'provider');
+    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('save_calling_provider', { p: r.data.provider });
+    if (error) { if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can pick the calling provider'); throw new Error(`calling provider save failed: ${error.code}`); }
+    return ok(c, { provider: data });
   },
 };

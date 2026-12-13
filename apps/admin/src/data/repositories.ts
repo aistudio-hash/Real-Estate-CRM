@@ -168,7 +168,11 @@ export interface WorkspaceRepository {
   health(): Promise<SystemHealth>;
   settings(): Promise<BusinessSettings>;
   saveSettings(input: BusinessSettingsInput): Promise<BusinessSettings>;
+  /** AI calling step 1: the voice agent provider picked for phase 5 ('' = none yet). */
+  callingProvider(): Promise<CallingProvider>;
+  saveCallingProvider(provider: CallingProvider): Promise<CallingProvider>;
 }
+export type CallingProvider = '' | 'bolna' | 'retell' | 'vapi';
 
 export interface Repositories {
   reports: ReportRepository; workspace: WorkspaceRepository;
@@ -205,6 +209,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const members = pf.users.filter((u) => u.businessId === 'b1').map((u) => ({ ...u }));
   let teamSettings = { ...ws.teamSettings };
   let bizSettings = { ...ws.businessSettings };
+  let callingProvider: CallingProvider = '';
   const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true });
 
   const r: Repositories = {
@@ -239,6 +244,8 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         bizSettings = parsed.data; log('Kavya Rao', 'Updated business settings', bizSettings.displayName);
         return delay(bizSettings);
       },
+      callingProvider: () => delay(callingProvider),
+      saveCallingProvider: (p) => { callingProvider = p; return delay(p); },
     },
 
     websites: {
