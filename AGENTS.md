@@ -10,17 +10,20 @@ without breaking `main`, without merge conflicts and without losing anyone's wor
 
 * **What:** an AI-powered real-estate funnel management system (FMS). The client owns it and is the Super Admin; AMUWA is the
   development partner. Repository: `aistudio-hash/Real-Estate-CRM`.
-* **Phase:** Phase 0, product design and an interactive prototype, built in design sprints. Progress and the next sprint are in
-  `docs/design/DESIGN_PROGRESS.md`; every screen is listed in `docs/design/SCREEN_INVENTORY.md`.
+* **Phase:** the design (Phase 0, eight sprints) is done; backend phase 1 is under way, one plan per pull request. What is real,
+  partly real and simulated right now is in `docs/STATUS.md`. Design history is in `docs/design/DESIGN_PROGRESS.md`; every screen
+  is listed in `docs/design/SCREEN_INVENTORY.md`.
 * **Admin app:** `apps/admin` (`@fms/admin`): Next.js 16 (App Router) + React + TypeScript, Tailwind v4 with the `--fms-*` tokens from
   `packages/design-tokens`, Radix-based components in `src/components/ui`, TanStack Table and Query, react-hook-form + zod, Recharts,
   Zustand. Each route is a small file in `app/` that picks a screen from `src/screens.tsx`; screens live in `src/views/` and use the
   routing helpers in `src/lib/router.tsx`. The Hono API (`apps/api`) is served by the same app under `/api/v1`.
-* **Data:** one mock dataset (`src/data/mock/`), INR lakh/crore, BHK, Indian locations. Screens never read it directly:
-  screen → query hook (`src/data/queries.ts`) → repository (`src/data/repositories.ts`, validates with the zod schemas in
-  `src/data/schemas.ts`) → in-memory mock. A real backend later replaces only the repository.
-* **No backend yet:** no production database, authentication, live AI calling, WhatsApp or e-mail sending, paid integrations or
-  infrastructure. Everything that would talk to the outside world is **simulated and labelled as simulated** on screen.
+* **Data:** screen → query hook (`src/data/queries.ts`) → repository. `NEXT_PUBLIC_DATA` picks the set: unset or `mock` is the
+  demo (`src/data/repositories.ts` over the mock dataset in `src/data/mock/`, INR lakh/crore, BHK, Indian locations); `api` is
+  real data (`src/data/api/`, built without the demo set). An area with no backend yet is listed in `src/data/connected.ts` and
+  shows "not connected yet" in real-data mode; it must never fall back to demo records.
+* **Backend:** Supabase (Postgres with row level security, Auth with two-step verification) and the Hono API in `apps/api`; how to
+  run it is in `docs/backend/README.md`. Live AI calling, WhatsApp, SMS and e-mail sending and every paid integration are not built:
+  in the demo they are **simulated and labelled as simulated** on screen.
 
 ### 0.2 What to read
 

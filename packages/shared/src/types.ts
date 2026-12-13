@@ -63,7 +63,13 @@ export interface User {
 
 export interface Session { userId: ID; name: string; email: string; role: Role; businessId: ID | null; issuedAt: string; simulated: boolean }
 
-export type SignInResult = { kind: 'mfa_required'; challengeId: string; maskedEmail: string } | { kind: 'signed_in'; session: Session };
+export type SignInResult =
+  | { kind: 'mfa_required'; challengeId: string; maskedEmail: string }
+  /** Two-step verification is required for this role but no authenticator is set up yet (real sign-in only). */
+  | { kind: 'enroll_mfa'; maskedEmail: string }
+  | { kind: 'signed_in'; session: Session };
+
+export interface MfaEnrollment { factorId: string; /** SVG data URL to scan */ qr: string; /** the same secret, for typing in */ secret: string }
 
 export interface BusinessDetail extends Business {
   legalName: string; ownerName: string; ownerEmail: string; plan: 'Standard' | 'Growth' | 'Enterprise';

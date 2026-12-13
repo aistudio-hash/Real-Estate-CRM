@@ -1,8 +1,10 @@
+import { repositories } from '@/data/repositories';
 import { useNavigate } from '@/lib/router';
+import { env } from '@/lib/env';
 import { Bell, Check, ChevronsUpDown, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/controls';
-import { Avatar } from '@/components/ui/feedback';
+import { Avatar, toast } from '@/components/ui/feedback';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/overlay';
 import { useUI } from '@/store/ui';
 import { ROLE_LABEL, useSession } from '@/store/session';
@@ -67,8 +69,8 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
           {theme === 'dark' ? <Sun className="!size-5" /> : <Moon className="!size-5" />}
         </Button>
       </Tooltip>
-      <Button variant="ghost" size="icon" aria-label="Notifications, 4 unread" className="relative max-[359px]:hidden">
-        <Bell className="!size-5" /><span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-error ring-2 ring-surface" aria-hidden />
+      <Button variant="ghost" size="icon" aria-label={env.data === 'api' ? 'Notifications (not connected yet)' : 'Notifications, 4 unread'} className="relative max-[359px]:hidden">
+        <Bell className="!size-5" />{env.data !== 'api' && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-error ring-2 ring-surface" aria-hidden />}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -80,10 +82,14 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
           <div className="px-2.5 py-2">
             <p className="truncate text-sm font-medium text-fg">{name}</p>
             <p className="truncate text-xs text-fg-muted">{session?.email}</p>
-            <p className="mt-1 text-xs text-fg-muted">{session ? ROLE_LABEL[session.role] : ''} · simulated session</p>
+            <p className="mt-1 text-xs text-fg-muted">{session ? ROLE_LABEL[session.role] : ''} · {session?.simulated === false ? 'signed in' : 'simulated session'}</p>
           </div>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => { signOut(); navigate('/login', { replace: true }); }}><LogOut />Sign out</DropdownMenuItem>
+          <DropdownMenuItem onSelect={async () => {
+            // Real-data mode ends the session on the server first; the screen forgets it either way.
+            await repositories.auth.signOut().catch((e: Error) => toast({ tone: 'info', title: 'Signed out on this device', body: e.message }));
+            signOut(); navigate('/login', { replace: true });
+          }}><LogOut />Sign out</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>

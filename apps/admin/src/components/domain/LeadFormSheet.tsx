@@ -58,7 +58,7 @@ function LeadForm({ lead, onDone }: { lead: Lead | null; onDone: () => void }) {
   const [duplicateOf, setDuplicateOf] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const { register, handleSubmit, setError, setFocus, watch, formState: { errors, isSubmitting } } = useForm<LeadInput>({
+  const { register, handleSubmit, setError, setFocus, setValue, getValues, watch, formState: { errors, isSubmitting } } = useForm<LeadInput>({
     // Edit mode skips the phone field; the cast keeps one form type for both modes.
     resolver: zodResolver((editing ? leadEditSchema : leadSchema) as typeof leadSchema),
     defaultValues: defaults(lead),
@@ -66,6 +66,10 @@ function LeadForm({ lead, onDone }: { lead: Lead | null; onDone: () => void }) {
   const phone = watch('phone');
   useEffect(() => setDuplicateOf(null), [phone]);
   useEffect(() => setFocus('customerName'), [setFocus]);
+  // The select shows the first project when the saved id isn't in the list; keep the form value in step with what's shown.
+  useEffect(() => {
+    if (projects.length && !projects.some((p) => p.id === getValues('projectId'))) setValue('projectId', projects[0]!.id);
+  }, [projects, getValues, setValue]);
 
   const onError = (e: Error) => {
     if (e instanceof RepositoryError && e.field === 'phone') { setDuplicateOf(e.message); setError('phone', { message: e.message }); return; }

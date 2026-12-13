@@ -5,7 +5,7 @@
  */
 import type {
   AttentionItem, AuditEvent, BusinessDetail, DashboardSummary, Executive, FunnelStage, ID, Integration, Lead,
-  LeadSourceStat, LeadTask, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult,
+  LeadSourceStat, LeadTask, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult, MfaEnrollment,
   TimelineEvent, User, Thread, Message, MessageTemplate, AICall, AICallStats, AgentConfig, Automation, Channel, FlowRunResult,
   ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
   BusinessSettings, ReportData, ReportRange, SystemHealth, TeamOverview, TeamSettings,
@@ -27,12 +27,11 @@ import { draftCopy, ALL_SECTIONS } from './website';
 import { enquirySchema, visitOutcomeSchema, visitSchema, websiteSchema, type EnquiryInput, type VisitInput, type VisitOutcomeInput, type WebsiteInput } from './schemas';
 import { formatINR, todayIST } from '@/lib/format';
 import { toRequirements } from '@fms/shared/leads';
-import { createApiClient } from './api/client';
-import { createApiLeadRepository } from './api/leads';
-import { createApiAuthRepository } from './api/auth';
-import { accessToken } from './api/supabase';
+import { createApiRepositories } from './api';
 import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
+import { RepositoryError } from './errors';
+export { RepositoryError, NotConnectedError } from './errors';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
@@ -57,6 +56,8 @@ export interface LeadRepository {
   tasks(id: ID): Promise<LeadTask[]>;
   addTask(id: ID, input: { title: string; due: string }): Promise<LeadTask>;
   toggleTask(taskId: ID): Promise<LeadTask>;
+  /** Real-data mode only: the full number, for people allowed to see it (the server checks and records each look). */
+  revealPhone?(id: ID): Promise<string>;
 }
 export interface SourceRepository { list(): Promise<LeadSourceStat[]> }
 
@@ -104,9 +105,18 @@ export interface DashboardRepository { summary(): Promise<DashboardSummary>; att
 export interface AuthRepository {
   signIn(input: SignInInput): Promise<SignInResult>;
   verifyMfa(challengeId: string, code: string): Promise<Session>;
-  useRecoveryCode(challengeId: string, code: string): Promise<Session>;
+  /** Demo: signs in. Real: removes the lost authenticator and asks for a new one (never signs in by itself). */
+  useRecoveryCode(challengeId: string, code: string): Promise<SignInResult>;
   requestPasswordReset(email: string): Promise<void>;
-  resetPassword(token: string, password: string): Promise<void>;
+  /** `mfaCode`: real-data mode asks people with an authenticator to confirm with it. */
+  resetPassword(token: string, password: string, mfaCode?: string): Promise<void>;
+  /** Ends the session where it lives (real: on Supabase's side and in the cookies). */
+  signOut(): Promise<void>;
+  /** The signed-in person after a page load or in a new tab, or null when there is no usable session. */
+  restore(): Promise<Session | null>;
+  startEnrollment(): Promise<MfaEnrollment>;
+  /** Confirms the authenticator with its first code; returns the session and ten recovery codes to show once. */
+  confirmEnrollment(factorId: string, code: string): Promise<{ session: Session; recoveryCodes: string[] }>;
 }
 export interface BusinessRepository {
   list(): Promise<BusinessDetail[]>;
@@ -161,9 +171,6 @@ export interface Repositories {
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
 }
 
-export class RepositoryError extends Error {
-  constructor(message: string, readonly field?: string) { super(message); this.name = 'RepositoryError'; }
-}
 
 export function createMockRepositories({ latency = 120 }: { latency?: number } = {}): Repositories {
   const delay = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), latency));
@@ -548,11 +555,16 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (!pf.DEMO_RECOVERY_CODES.includes(code)) return fail('That recovery code isn’t valid.', 'code');
         if (usedRecovery.has(code)) return fail('That recovery code has already been used.', 'code');
         usedRecovery.add(code); challenges.delete(challengeId); log(u.name, 'Signed in with recovery code', 'Platform', 'warning');
-        return delay(toSession(u));
+        return delay({ kind: 'signed_in' as const, session: toSession(u) });
       },
       // Always resolves, whether or not the account exists — avoids revealing which emails are registered.
       requestPasswordReset: () => delay(undefined),
       resetPassword: (token) => (token ? delay(undefined) : fail('This reset link is invalid or has expired.')),
+      // The demo session lives only in the browser, and every demo account already has its authenticator.
+      signOut: () => delay(undefined),
+      restore: () => delay(null),
+      startEnrollment: () => fail('Every demo account already has two-step verification.'),
+      confirmEnrollment: () => fail('Every demo account already has two-step verification.'),
     },
 
     businesses: {
@@ -598,12 +610,5 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   return r;
 }
 
-export const repositories: Repositories = createMockRepositories();
-
-// ── Backend phase 1: the real API for sign-in and leads (VITE_DATA=api) ──
-// shortcut: every other area stays demo data until its plan connects it
-if (env.data === 'api') {
-  const api = createApiClient(env.apiUrl, accessToken);
-  repositories.leads = createApiLeadRepository(api);
-  repositories.auth = createApiAuthRepository(api);
-}
+// Demo (default) or real data (NEXT_PUBLIC_DATA=api): two separate sets, never mixed (see data/api/index.ts).
+export const repositories: Repositories = env.data === 'api' ? createApiRepositories(env.apiUrl) : createMockRepositories();

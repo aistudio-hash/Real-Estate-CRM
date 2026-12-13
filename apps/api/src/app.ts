@@ -29,7 +29,6 @@ export function createApp() {
   app.get('/api/v1/health', (c) => ok(c, { status: 'ok', version: '0.1.0' }));
 
   app.use('/api/v1/*', authenticate);
-  app.get('/api/v1/me', (c) => { const { token: _token, ...me } = c.get('caller'); return ok(c, me); });
   registerRoutes(app);
 
   app.notFound((c) => fail(c, new ApiError(404, 'NOT_FOUND', 'Not found')));

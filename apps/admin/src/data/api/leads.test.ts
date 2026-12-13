@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RepositoryError } from '../repositories';
+import { RepositoryError } from '../errors';
 import { createApiClient } from './client';
 import { createApiLeadRepository } from './leads';
 

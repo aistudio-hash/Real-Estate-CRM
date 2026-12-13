@@ -1,0 +1,47 @@
+# Turning on plan 2 (sign-in and two-step verification) on the live app
+
+Do these in order, after the pull request "Plan 2: sign-in, two-step verification, real-data mode" is merged. Nothing here
+deletes data. Each step says how to undo it.
+
+## 1. Supabase dashboard (live project)
+
+1. **Authentication → Multi-Factor → TOTP (authenticator app):** enrolment and verification **on**.
+   Undo: turn it off (admins can then not sign in until it is back on, because the database requires it).
+2. **Authentication → URL Configuration:**
+   - Site URL: the live app's address, e.g. `https://<live-domain>`.
+   - Redirect URLs: add `https://<live-domain>/auth/callback`.
+3. **Authentication → Emails → SMTP:** the built-in sender is limited to a few e-mails an hour and only to team addresses.
+   Password reset for real users needs your own sender (any SMTP provider). **Pending: the owner picks the provider.**
+4. **Authentication → Email Templates → Reset password** (optional, recommended): the default link only works in the browser
+   that asked for it. To make it work from any device, change the link to
+   `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery`. The app accepts both.
+
+## 2. Database
+
+Apply `supabase/migrations/20261212000400_mfa.sql` the same way plan 1's migrations were applied (Supabase CLI `db push`
+linked to the live project, by the person who holds the database password). It adds:
+
+- the rule that business admins and the Super Admin can read nothing until their session is verified with the authenticator;
+- the `recovery_codes` table (hashes only) and the two functions that create and use codes.
+
+Before it runs, every business admin who already uses the app should know they will be asked to set up an authenticator at
+their next sign-in (it takes a minute: scan a QR code, type a code, save 10 recovery codes).
+
+Undo: a new migration that restores `private.is_active()` to its plan 1 body and drops the `*_mfa` policies. Do not edit the
+applied file.
+
+## 3. Vercel (live project)
+
+No new variables. Check that `API_ALLOWED_ORIGINS` lists the live address exactly (`https://<live-domain>`), because the API now
+refuses writes from any other site. Redeploy.
+
+## 4. Check after deploying
+
+- Open the live address in a private window: it goes to the sign-in page.
+- Sign in as a business admin: the authenticator setup appears; finish it and save the codes.
+- Sign out, sign in again: it asks for the 6-digit code.
+- Open Inbox or Reports: "not connected yet", no demo names or numbers.
+- Ask for a password reset with your own e-mail and follow the link.
+
+If something goes wrong, Vercel's **Instant Rollback** returns the screens to the previous deployment; the database change
+stays and is safe with the old screens for executives and managers (admins need the new screens to verify).

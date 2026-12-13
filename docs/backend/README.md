@@ -7,7 +7,7 @@ The design is `docs/superpowers/specs/2026-12-12-backend-design.md`; build plans
 | API | `apps/api` | Hono, served by the Next.js app under `/api/v1` (and still runnable as a Cloudflare Worker): routes → controllers → services (rules, zod) → repositories (database calls as the caller) |
 | Database | `supabase/` | Migrations, local demo seed, pgTAP permission tests |
 | Shared rules | `packages/shared` | Types, zod schemas and pure rules used by both the screens and the API |
-| Screens | `apps/admin` | Next.js 16 (App Router). `NEXT_PUBLIC_DATA=api` uses the API for sign-in and leads; anything else is the demo |
+| Screens | `apps/admin` | Next.js 16 (App Router). `NEXT_PUBLIC_DATA=api` is real data: sign-in, leads, and the project and team names leads need; every other area says "not connected yet" and never shows demo records. Anything else is the demo |
 
 ## Prerequisites
 
@@ -32,8 +32,28 @@ npm run dev                                           # screens and API on http:
 The API can still run on its own as a Cloudflare Worker (`cp apps/api/.dev.vars.example apps/api/.dev.vars`, then
 `npm run dev -w @fms/api` on http://localhost:8787); the API integration tests use that copy.
 
+Sign-in e-mails (password reset, confirmation) land in the local mail catcher at http://127.0.0.1:54324; nothing is sent
+outside your machine.
+
 Demo accounts (local stack only), all with the password `demo-pass-2026`: `super@demo.local`, `admin.a@demo.local`,
 `manager.a@demo.local`, `exec1.a@demo.local`, `exec2.a@demo.local` (business A) and `exec.b@demo.local` (business B).
+
+Business admins and the Super Admin must turn on two-step verification (an authenticator app) at first sign-in; the
+screen shows a QR code and then 10 one-time recovery codes. Executives and managers may turn it on but don't have to.
+
+## How sign-in works
+
+- The browser never holds the sign-in token. Sign-in, sign-out, two-step verification and password changes are Next.js
+  server actions; the session lives in httpOnly cookies, refreshed by `apps/admin/proxy.ts` on each page request.
+- Screens call `/api/v1/...` on the same site. The route handler checks the request comes from this site (`Origin`), turns the
+  cookie into a `Bearer` token and hands the request to the Hono API, which checks it exactly as before.
+- Sign-out ends the session on the server (Supabase `signOut`), clears the cookies and empties every cached screen.
+- Two-step verification is enforced by the database, not the screens: for a business admin or Super Admin, every table policy
+  requires a verified session (`aal2`), and the API answers `403 MFA_REQUIRED` before that.
+- A recovery code removes the lost authenticator and signs in at the lower level, which can only re-enrol: it never reaches data.
+  Codes are stored as SHA-256 hashes, each works once, and 5 wrong tries in 15 minutes lock redemption for a while.
+- Password reset links come back to `/auth/callback` in the same browser; an admin with an authenticator is asked for its code
+  before the new password is saved, and every other session of that person is ended.
 
 ## Environment variables
 
@@ -43,7 +63,7 @@ Demo accounts (local stack only), all with the password `demo-pass-2026`: `super
 | Screens (browser) | `NEXT_PUBLIC_API_URL` | `/api/v1` (the default) |
 | Screens (browser) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `http://127.0.0.1:54321`, `ANON_KEY` from `supabase status` |
 | API (server only) | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | as above |
-| API (server only) | `API_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` |
+| API (server only) | `API_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` (add `:4173` for `npm start`) |
 
 The anon key is public by design. **The service key never goes in browser code, in a `NEXT_PUBLIC_` variable, or in the path of a
 user's request.** Integration tests use it only to set up and clean up, and refuse to run against anything but a local stack.
@@ -53,8 +73,8 @@ user's request.** Integration tests use it only to set up and clean up, and refu
 | Command | What it proves |
 | --- | --- |
 | `npm test` | Unit tests of every workspace (rules, schemas, API skeleton, screen adapters) |
-| `npm run test:db` | pgTAP: each role of two businesses can read and change only what it should |
-| `npm run test:int -w @fms/api` | The API against the local stack: sign-in, suspension, leads, duplicates, claiming races |
+| `npm run test:db` | pgTAP: each role of two businesses can read and change only what it should, and admins without two-step verification can read nothing |
+| `npm run test:int -w @fms/api` | The API against the local stack: sign-in, suspension, two-step verification, recovery codes, lookups, leads, duplicates, claiming races |
 
 CI (`.github/workflows/ci.yml`) runs all three on every push and pull request.
 

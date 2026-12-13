@@ -1,0 +1,42 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NotConnectedError } from '../errors';
+import { createApiRepositories } from './index';
+
+vi.mock('@/server/auth-actions', () => ({}));
+afterEach(() => vi.unstubAllGlobals());
+
+const json = (body: unknown) => new Response(JSON.stringify({ success: true, data: body }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+describe('real-data mode never shows demo records', () => {
+  const repos = createApiRepositories('/api/v1');
+  const notConnected = ['dashboard', 'sources', 'inbox', 'calls', 'agent', 'automations', 'flow', 'platform', 'reports', 'workspace', 'websites', 'siteVisits', 'publicSite'] as const;
+
+  it.each(notConnected)('%s says "not connected yet" instead of answering', async (key) => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const repo = repos[key] as unknown as Record<string, () => Promise<unknown>>;
+    await expect(repo.anything()).rejects.toBeInstanceOf(NotConnectedError);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('project and team lists come from the server, with nothing invented', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(json([{ id: 'p1', name: 'Real Towers', locality: 'Baner', city: 'Pune' }]))
+      .mockResolvedValueOnce(json([{ id: 'u1', name: 'Asha Rao', role: 'sales_executive', status: 'active' }, { id: 'u2', name: 'Gone', role: 'sales_executive', status: 'suspended' }])));
+    expect(await repos.projects.list()).toMatchObject([{ id: 'p1', name: 'Real Towers', startingPrice: 0, leads: 0 }]);
+    expect(await repos.team.list()).toEqual([{ id: 'u1', name: 'Asha Rao', initials: 'AR', role: 'sales_executive' }]);
+    await expect(repos.projects.create({} as never, 'b1')).rejects.toBeInstanceOf(NotConnectedError);
+  });
+
+  it('the business list is empty, not the demo businesses', async () => {
+    expect(await repos.businesses.list()).toEqual([]);
+  });
+
+  it('no real-data file imports the demo data', () => {
+    const dir = __dirname;
+    const files = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
+    for (const f of files) expect(readFileSync(join(dir, f), 'utf8'), f).not.toMatch(/data\/mock|\.\.\/mock/);
+  });
+});

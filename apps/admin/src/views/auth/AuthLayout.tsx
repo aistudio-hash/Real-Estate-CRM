@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from '@/lib/router';
 import { Bot, Building2, ShieldCheck } from 'lucide-react';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
+import { env } from '@/lib/env';
 
 /** Split layout: brand panel from 1024 px, single centred column on tablet and phone. */
 export function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode }) {
@@ -20,12 +21,12 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
             <li className="flex gap-3"><ShieldCheck className="size-5 shrink-0 text-[#7ee0c6]" aria-hidden />Your platform, your data — owned by you.</li>
           </ul>
         </div>
-        <p className="relative mt-10 text-xs text-white/60">Prototype · demo data only · sign-in is simulated</p>
+        <p className="relative mt-10 text-xs text-white/60">{env.data === 'api' ? 'Secure sign-in · two-step verification for admins' : 'Prototype · demo data only · sign-in is simulated'}</p>
       </aside>
       <main id="main" className="flex flex-col px-5 py-8 sm:px-10">
         <div className="flex items-center justify-between lg:justify-end">
           <Link to="/login" className="flex items-center gap-2 lg:hidden"><span className="grid size-8 place-items-center rounded-md bg-accent text-sm font-semibold text-on-accent">F</span><span className="font-semibold">FMS</span></Link>
-          <SimulatedBadge label="Simulated sign-in" />
+          {env.data !== 'api' && <SimulatedBadge label="Simulated sign-in" />}
         </div>
         <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">
           <h1 className="text-xl font-semibold tracking-tight text-fg">{title}</h1>

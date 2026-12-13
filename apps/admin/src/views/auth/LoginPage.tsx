@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from '@/lib/router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from '@/lib/router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/controls';
 import { FormError, FormField, PasswordInput } from '@/components/ui/form';
+import { env } from '@/lib/env';
 import { AuthLayout } from './AuthLayout';
 
 const DEMO_ACCOUNTS = [
@@ -20,16 +21,29 @@ const DEMO_ACCOUNTS = [
   { email: 'siddharth@sahyadri.demo', label: 'Sales executive', note: 'No MFA' },
 ];
 
+/** Why the person is back at sign-in, from the address (?expired=1 …), in plain words. */
+const NOTICES: Record<string, { tone: 'info' | 'error'; text: string }> = {
+  expired: { tone: 'info', text: 'Your session ended. Please sign in again.' },
+  suspended: { tone: 'error', text: 'This account is suspended. Ask your admin.' },
+  business_suspended: { tone: 'error', text: 'This business is suspended. Contact support.' },
+  confirmed: { tone: 'info', text: 'Email confirmed. Please sign in.' },
+  reset: { tone: 'info', text: 'Password updated. Sign in with your new password.' },
+  link_invalid: { tone: 'error', text: 'That link is invalid or has expired. Request a new one.' },
+};
+
 export function LoginPage() {
   const { session, signIn, setChallenge } = useSession();
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from;
+  const [params] = useSearchParams();
+  const notice = NOTICES[Object.keys(NOTICES).find((k) => params.has(k)) ?? ''];
   const [remember, setRemember] = useState(true);
   const { register, handleSubmit, setValue, formState: { errors } } = useForm<SignInInput>({ resolver: zodResolver(signInSchema), defaultValues: { email: '', password: '' } });
   const m = useMutation({
     mutationFn: repositories.auth.signIn,
     onSuccess: (r) => {
       if (r.kind === 'mfa_required') { setChallenge({ id: r.challengeId, maskedEmail: r.maskedEmail }); navigate('/login/verify', { state: { from } }); }
+      else if (r.kind === 'enroll_mfa') { setChallenge({ id: 'enroll', maskedEmail: r.maskedEmail }); navigate('/login/enroll', { state: { from } }); }
       else { signIn(r.session); navigate(from ?? homeFor(r.session.role), { replace: true }); }
     },
   });
@@ -39,6 +53,7 @@ export function LoginPage() {
     <AuthLayout title="Sign in" subtitle="Welcome back. Sign in to your workspace."
       footer={<>Trouble signing in? <Link to="/forgot-password" className="font-semibold text-accent-subtle-fg hover:underline">Reset your password</Link></>}>
       <form noValidate onSubmit={handleSubmit((v) => m.mutate({ ...v, remember }))} className="flex flex-col gap-4">
+        {notice && !m.error && (notice.tone === 'error' ? <FormError message={notice.text} /> : <p role="status" className="rounded-md border border-default bg-sunken px-3 py-2 text-sm text-fg-secondary">{notice.text}</p>)}
         <FormError message={m.error?.message} />
         <FormField label="Work email" error={errors.email?.message}>{(p) => <Input type="email" autoComplete="username" placeholder="name@company.com" {...p} {...register('email')} />}</FormField>
         <FormField label="Password" error={errors.password?.message}>{(p) => <PasswordInput autoComplete="current-password" {...p} {...register('password')} />}</FormField>
@@ -49,7 +64,7 @@ export function LoginPage() {
         <Button type="submit" size="lg" loading={m.isPending} className="mt-1 w-full">{m.isPending ? 'Signing in…' : 'Sign in'}</Button>
       </form>
 
-      <section aria-labelledby="demo-h" className="mt-8 rounded-lg border border-dashed border-warning-border bg-warning-subtle/60 p-4">
+      {env.data !== 'api' && <section aria-labelledby="demo-h" className="mt-8 rounded-lg border border-dashed border-warning-border bg-warning-subtle/60 p-4">
         <h2 id="demo-h" className="flex items-center gap-2 text-sm font-semibold text-fg"><KeyRound className="size-4 text-warning" aria-hidden />Demo accounts</h2>
         <p className="mt-1 text-xs text-fg-secondary">Fictional users. Password <code className="font-semibold">{DEMO_PASSWORD}</code> · MFA code <code className="font-semibold">246810</code></p>
         <ul className="mt-3 flex flex-col gap-1.5">
@@ -63,7 +78,7 @@ export function LoginPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </AuthLayout>
   );
 }
