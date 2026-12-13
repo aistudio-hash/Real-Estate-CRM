@@ -37,7 +37,9 @@ export function nextNineIST(now: Date): Date {
 }
 export const dayAt = (flow: LeadFlow, day: number) => new Date(new Date(flow.startedAt).getTime() + (day - 1) * DAY);
 const closesAt = (flow: LeadFlow) => new Date(dayAt(flow, 21).getTime() + CLOSE_AFTER_DAYS * DAY);
-const repliedInStage = (flow: LeadFlow) => !!flow.lastReplyAt && flow.lastReplyAt >= flow.startedAt;
+const after = (at: string | undefined, start: string) => !!at && Date.parse(at) >= Date.parse(start);
+/** A reply, or the team working on the lead, since this stage started: not silent. */
+const repliedInStage = (flow: LeadFlow) => after(flow.lastReplyAt, flow.startedAt) || after(flow.lastWorkedAt, flow.startedAt);
 
 export type FlowState = 'active' | 'closing_soon' | 'needs_attention' | 'closed';
 export interface FlowStatus { state: FlowState; lastSent?: number; nextDay?: number; nextAt?: Date; closesAt?: Date }
@@ -70,7 +72,7 @@ export function decideFlow(lead: { stage: FunnelStage; qualification: Qualificat
   const target = flowStageOf(lead.stage);
   if (RANK[target] > RANK[flow.stage]) return { kind: 'move', to: target, reason: target === 'conversion' ? 'Booking made' : 'Replied positively' };
   if (flow.stage !== 'conversion' && !repliedInStage(flow) && now >= closesAt(flow))
-    return { kind: 'close', reason: `No reply after ${flowLabel(flow.stage)} Day 21` };
+    return { kind: 'close', reason: `No reply or activity after ${flowLabel(flow.stage)} Day 21` };
   return null;
 }
 

@@ -178,6 +178,8 @@ export interface LeadFlow {
   /** When this stage's Day 1 goes (or went) out; Day N is N − 1 days later. ISO time. */
   startedAt: string;
   lastReplyAt?: string;
+  /** Real data: when the team last worked on the lead. Until replies are recorded (phase 3), work in a stage means it is not silent. */
+  lastWorkedAt?: string;
   closedAt?: string;
   closedReason?: string;
 }

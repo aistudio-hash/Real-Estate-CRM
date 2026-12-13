@@ -38,7 +38,10 @@ describe('follow-up cycle rules', () => {
     const lead = (f: LeadFlow, stage: 'awareness' | 'sales_conversation' | 'booking' = 'awareness') => ({ stage, qualification: 'new' as const, flow: f });
     expect(decideFlow(lead(flow('awareness', 22)), now)).toBeNull(); // Day 21 out, still inside the 3 days
     expect(flowStatus(flow('awareness', 22), now).state).toBe('closing_soon');
-    expect(decideFlow(lead(flow('awareness', 24)), now)).toEqual({ kind: 'close', reason: 'No reply after Awareness Day 21' });
+    expect(decideFlow(lead(flow('awareness', 24)), now)).toEqual({ kind: 'close', reason: 'No reply or activity after Awareness Day 21' });
+    // Real data has no replies until messaging exists: a lead the team worked on in this stage is not silent.
+    expect(decideFlow(lead({ ...flow('conversation', 30), lastWorkedAt: ago(5) }, 'sales_conversation'), now)).toBeNull();
+    expect(decideFlow(lead({ ...flow('conversation', 30), lastWorkedAt: ago(31) }, 'sales_conversation'), now)?.kind).toBe('close');
     expect(decideFlow(lead(flow('conversation', 30, 2), 'sales_conversation'), now)).toBeNull(); // replied in this stage
     expect(decideFlow(lead(flow('conversion', 60), 'booking'), now)).toBeNull();
     expect(flowStatus(flow('conversion', 60), now).state).toBe('needs_attention');

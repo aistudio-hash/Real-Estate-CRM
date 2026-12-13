@@ -1,5 +1,5 @@
-import type { Lead, LeadTask, TimelineEvent } from '../types';
-import type { LeadRepository } from '../repositories';
+import type { FlowRunResult, Lead, LeadTask, TimelineEvent } from '../types';
+import type { FlowRepository, LeadRepository } from '../repositories';
 import { formatWhen } from '@/lib/format';
 import { query, type ApiFetch } from './client';
 
@@ -23,5 +23,13 @@ export function createApiLeadRepository(api: ApiFetch): LeadRepository {
     addTask: (id, input) => api<LeadTask>(`/leads/${id}/tasks`, { method: 'POST', body: input }),
     toggleTask: (taskId) => api<LeadTask>(`/tasks/${taskId}/toggle`, { method: 'POST' }),
     revealPhone: async (id) => (await api<{ phone: string }>(`/leads/${id}/phone`, { method: 'POST' })).phone,
+  };
+}
+
+/** The follow-up cycle on real data: the check runs in the database for the caller's business; nothing is sent (phase 3 sends). */
+export function createApiFlow(api: ApiFetch): FlowRepository {
+  return {
+    run: () => api<FlowRunResult>('/flow/run', { method: 'POST' }),
+    reopen: async (id) => show(await api<Lead>(`/leads/${id}/flow/reopen`, { method: 'POST' })),
   };
 }

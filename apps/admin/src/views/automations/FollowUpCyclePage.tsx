@@ -1,7 +1,7 @@
 /**
  * Follow-up cycle — the stage-by-stage message plan (adapted from the Sales Admin cycle).
  * Each cycle stage sends Day 1/3/7/15/21; the funnel stage moves leads on; silence after Day 21 closes them.
- * Simulated: moving and closing work in the demo, no message is ever sent.
+ * Demo: simulated. Real data: moving, closing and reopening are real (run in the database); no message is sent until phase 3.
  */
 import { useState } from 'react';
 import { Link, useNavigate } from '@/lib/router';
@@ -19,6 +19,8 @@ import { EmptyState, ErrorState, toast } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/page-header';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
 import { FlowBadge, flowNext } from '@/components/domain/FlowBadge';
+import { env } from '@/lib/env';
+import { actsAsBusinessAdmin, useSession } from '@/store/session';
 
 type Row = Lead & { flow: LeadFlow };
 const STEPS: { value: FlowStep | 'all'; label: string }[] = [
@@ -36,6 +38,9 @@ export function FollowUpCyclePage() {
   const run = useRunFlow();
   const reopen = useReopenFlow();
   const navigate = useNavigate();
+  const real = env.data === 'api';
+  // Real data: the check is for admins and managers (the server refuses others too).
+  const canRun = useSession((st) => !real || actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager');
   const [now, setNow] = useState(() => new Date());
   const [step, setStep] = useState<FlowStep | 'all'>('all');
   const [last, setLast] = useState<FlowRunResult | null>(null);
@@ -49,12 +54,12 @@ export function FollowUpCyclePage() {
   const check = () => run.mutate(undefined, {
     onSuccess: (r) => {
       setLast(r); setNow(new Date());
-      toast({ tone: 'success', title: r.moved.length + r.closed.length ? `${r.moved.length} moved · ${r.closed.length} closed` : 'Nothing to change', body: 'Simulated · no messages sent' });
+      toast({ tone: 'success', title: r.moved.length + r.closed.length ? `${r.moved.length} moved · ${r.closed.length} closed` : 'Nothing to change', body: real ? 'Nothing is sent yet: messages start with WhatsApp (phase 3)' : 'Simulated · no messages sent' });
     },
     onError: (e) => toast({ tone: 'error', title: 'Couldn’t run the check', body: e.message }),
   });
   const doReopen = (l: Lead) => reopen.mutate(l.id, {
-    onSuccess: (x) => { setNow(new Date()); toast({ tone: 'success', title: 'Follow-ups reopened', body: `${x.customerName} · ${flowLabel(x.flow!.stage)} Day 1 next` }); },
+    onSuccess: (x) => { setNow(new Date()); toast({ tone: 'success', title: 'Follow-ups reopened', body: `${x.customerName} · ${flowLabel(x.flow!.stage)} Day 1 next${real ? ' · not sent yet' : ''}` }); },
     onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }),
   });
 
@@ -70,8 +75,9 @@ export function FollowUpCyclePage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Follow-up cycle"
-        description={<>Five messages per stage — Day 1, 3, 7, 15 and 21. A reply or a booking moves a lead on; silence after Day 21 closes it. <SimulatedBadge label="Simulated · nothing is sent" /></>}
-        actions={<Button onClick={check} disabled={run.isPending}><RefreshCw />{run.isPending ? 'Checking…' : 'Check replies and bookings now'}</Button>} />
+        description={<>Five messages per stage — Day 1, 3, 7, 15 and 21. A reply or a booking moves a lead on; silence after Day 21 closes it. <SimulatedBadge label="Simulated · nothing is sent" />
+          {real && <span className="mt-1 block text-fg-muted">This tracks where each lead is. Messages are not sent yet: they start once WhatsApp is connected.</span>}</>}
+        actions={canRun && <Button onClick={check} disabled={run.isPending}><RefreshCw />{run.isPending ? 'Checking…' : real ? 'Check bookings and stages now' : 'Check replies and bookings now'}</Button>} />
 
       <section aria-labelledby="cycle-plan" className="flex flex-col gap-3">
         <h2 id="cycle-plan" className="text-base font-semibold text-fg">The plan</h2>
@@ -93,7 +99,7 @@ export function FollowUpCyclePage() {
             </Card>
           ))}
         </div>
-        <p className="text-xs text-fg-muted">Day 1 of a new stage goes out at 09:00 India time; the old stage’s remaining messages are dropped.</p>
+        <p className="text-xs text-fg-muted">Day 1 of a new stage {real ? 'is due' : 'goes out'} at 09:00 India time; the old stage’s remaining messages are dropped.</p>
       </section>
 
       {last && (last.moved.length + last.closed.length > 0) && (
@@ -109,7 +115,7 @@ export function FollowUpCyclePage() {
       )}
 
       <Card>
-        <CardHeader title="Leads in the cycle" description="A stage’s follow-up step holds leads whose Day 1 is already out." />
+        <CardHeader title="Leads in the cycle" description={`A stage’s follow-up step holds leads whose Day 1 is already ${real ? "due" : "out"}.`} />
         <div className="px-4 pb-3">
           <Segmented label="Cycle step" value={step} onChange={setStep}
             options={STEPS.map((s) => ({ value: s.value, label: <>{s.label} <span className="tabular text-fg-muted">{count(s.value)}</span></> }))} />

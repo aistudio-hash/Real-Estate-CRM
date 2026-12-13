@@ -13,7 +13,7 @@ const json = (body: unknown) => new Response(JSON.stringify({ success: true, dat
 
 describe('real-data mode never shows demo records', () => {
   const repos = createApiRepositories('/api/v1');
-  const notConnected = ['inbox', 'calls', 'agent', 'automations', 'flow', 'platform', 'reports', 'websites', 'siteVisits', 'publicSite'] as const;
+  const notConnected = ['inbox', 'calls', 'agent', 'automations', 'platform', 'reports', 'websites', 'siteVisits', 'publicSite'] as const;
 
   it.each(notConnected)('%s says "not connected yet" instead of answering', async (key) => {
     const fetch = vi.fn();
@@ -33,6 +33,16 @@ describe('real-data mode never shows demo records', () => {
     expect(String(fetch.mock.calls[0]![0])).toContain('/projects?detail=1');
     expect(await repos.team.list()).toEqual([{ id: 'u1', name: 'Asha Rao', initials: 'AR', role: 'sales_executive' }]);
     expect(await repos.workspace.team()).toMatchObject({ members: [{ id: 'u1', lastActive: 'never' }], openLeads: { u1: 3 } });
+  });
+
+  it('the follow-up check and reopen go to the server; nothing is sent', async () => {
+    const fetch = vi.fn().mockImplementation(async () => json({ moved: [], closed: [{ id: 'l1', name: 'Asha', reason: 'Marked “Not a fit”' }] }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await repos.flow.run()).toEqual({ moved: [], closed: [{ id: 'l1', name: 'Asha', reason: 'Marked “Not a fit”' }] });
+    expect(String(fetch.mock.calls[0]![0])).toContain('/flow/run');
+    expect(fetch.mock.calls[0]![1]).toMatchObject({ method: 'POST' });
+    await repos.flow.reopen('l1');
+    expect(String(fetch.mock.calls[1]![0])).toContain('/leads/l1/flow/reopen');
   });
 
   it('Home asks the server once for its numbers and what needs attention', async () => {

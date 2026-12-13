@@ -8,7 +8,7 @@ import { Link, useParams } from '@/lib/router';
 import { MessageCircle, Pencil, Phone, Plus, RotateCcw, UserRoundX } from 'lucide-react';
 import { repositories } from '@/data/repositories';
 import { env } from '@/lib/env';
-import { useSession } from '@/store/session';
+import { actsAsBusinessAdmin, useSession } from '@/store/session';
 import { useAddTask, useAssignLeads, useLead, useLeadTasks, useProjects, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
 import { QUALIFICATION_LABEL } from '@/data/stages';
 import type { Lead, Requirements } from '@/data/types';
@@ -38,6 +38,8 @@ export function Customer360Page() {
 
 function Profile({ lead }: { lead: Lead }) {
   const reopen = useReopenFlow();
+  // Real data: the server lets admins, managers and the lead's owner reopen; a Super Admin who is only viewing cannot.
+  const canReopen = useSession((st) => env.data !== 'api' || actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager' || (!!st.session && st.session.userId === lead.ownerId));
   const openEdit = useLeadForm((s) => s.openEdit);
   const { data: projects = [] } = useProjects();
   const project = projects.find((p) => p.id === lead.projectId);
@@ -50,7 +52,7 @@ function Profile({ lead }: { lead: Lead }) {
         description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <QualificationPill status={lead.qualification} /><AutomationPill status={lead.automation} />
           {lead.flow && <Link to="/follow-ups" className="rounded-full"><span className="sr-only">Follow-up cycle: </span><FlowBadge flow={lead.flow} /></Link>}
-          {env.data !== 'api' && lead.flow?.closedAt && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
+          {lead.flow?.closedAt && canReopen && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: env.data === 'api' ? 'Day 1 is due at 09:00 · messages are not sent yet' : 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
           <span>{project?.name ?? '—'} · {lead.source} · {lead.language ?? 'Language not detected'}</span>
         </span>}
         actions={<>
