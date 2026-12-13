@@ -19,7 +19,7 @@ export function report(range: ReportRange): ReportData {
   const weights = labels.map((_, i) => 1 + i * 0.08);
   const wsum = weights.reduce((a, b) => a + b, 0);
   return {
-    range, funnel, bookingValue: Math.round(dashboardSummary.bookingValue * k),
+    range, funnel, bookingValue: Math.round((dashboardSummary.bookingValue ?? 0) * k),
     trend: labels.map((label, i) => ({ label, leads: Math.round((funnel.acquisition * weights[i]) / wsum), bookings: Math.round((funnel.booking * weights[i]) / wsum) })),
     sources: leadSources.map((s) => ({ name: s.name, leads: Math.round(s.leads30d * k), qualifiedPct: s.qualifiedPct, bookings: Math.round(BOOKINGS_BY_SOURCE[s.name] * k), spend: s.costPerLead ? Math.round(s.costPerLead * s.leads30d * k) : undefined })),
     team: [

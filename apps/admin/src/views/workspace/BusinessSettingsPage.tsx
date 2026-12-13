@@ -11,12 +11,18 @@ import { ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { FormError, FormField, ToggleRow } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
+import { env } from '@/lib/env';
+import { actsAsBusinessAdmin, useSession } from '@/store/session';
+
+// Real data: only the business admin (or a Super Admin acting for them) changes these; no notification is sent yet.
+const real = env.data === 'api';
 
 const LANGS = ['English', 'Hindi', 'Marathi', 'Gujarati'] as const;
 
 export function BusinessSettingsPage() {
   const q = useBusinessSettings();
   const save = useSaveBusinessSettings();
+  const canEdit = useSession((st) => !real || actsAsBusinessAdmin(st));
   const { register, handleSubmit, control, reset, formState: { errors, isDirty } } = useForm<BusinessSettingsInput>({ resolver: zodResolver(businessSettingsSchema) });
   useEffect(() => { if (q.data) reset(q.data); }, [q.data, reset]);
   if (q.isError) return <ErrorState body={q.error.message} onRetry={() => q.refetch()} />;
@@ -27,8 +33,9 @@ export function BusinessSettingsPage() {
 
   return (
     <form noValidate onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: (s) => { reset(s); toast({ tone: 'success', title: 'Settings saved', body: 'Recorded in the audit log.' }); } }))} className="flex flex-col gap-4 pb-20">
-      <PageHeader title="Business settings" description="Details and rules for your business. Platform-wide rules are set by the Super Admin." />
+      <PageHeader title="Business settings" description={canEdit ? 'Details and rules for your business. Platform-wide rules are set by the Super Admin.' : 'Details and rules for your business. Only the business admin can change them.'} />
       <FormError message={save.error?.message} />
+      <fieldset disabled={!canEdit} className="contents">
       <div className="grid grid-cols-2 items-start gap-4 max-lg:grid-cols-1">
         <Card><CardHeader title="Business details" /><CardBody className="flex flex-col gap-4">
           <FormField label="Name shown to customers" error={errors.displayName?.message}>{(a) => <Input {...a} {...register('displayName')} />}</FormField>
@@ -57,12 +64,13 @@ export function BusinessSettingsPage() {
           </CardBody></Card>
         </div>
         <Card className="lg:col-span-2"><CardHeader title="Notifications" /><CardBody className="flex flex-col gap-2">
-          <Controller control={control} name="notifyNewLead" render={({ field }) => <ToggleRow id="n-lead" label="New lead assigned to me" hint="In-app and e-mail (simulated)" checked={!!field.value} onChange={field.onChange} />} />
+          <Controller control={control} name="notifyNewLead" render={({ field }) => <ToggleRow id="n-lead" label="New lead assigned to me" hint={real ? 'Saved now; sending starts when messaging is connected' : 'In-app and e-mail (simulated)'} checked={!!field.value} onChange={field.onChange} />} />
           <Controller control={control} name="notifyVisitBooked" render={({ field }) => <ToggleRow id="n-visit" label="Site visit booked or cancelled" hint="Owner of the lead is told straight away" checked={!!field.value} onChange={field.onChange} />} />
           <Controller control={control} name="dailySummary" render={({ field }) => <ToggleRow id="n-daily" label="Daily summary at 09:00" hint="Yesterday’s leads, visits and bookings" checked={!!field.value} onChange={field.onChange} />} />
         </CardBody></Card>
       </div>
-      {isDirty && (
+      </fieldset>
+      {isDirty && canEdit && (
         <div role="region" aria-label="Unsaved changes" className="fixed inset-x-0 bottom-0 z-20 border-t border-default bg-raised/95 px-4 py-3 shadow-lg backdrop-blur max-md:bottom-[60px]">
           <div className="mx-auto flex max-w-[var(--fms-content-max)] items-center justify-end gap-2">
             <span className="mr-auto text-sm text-fg-secondary">You have unsaved changes</span>

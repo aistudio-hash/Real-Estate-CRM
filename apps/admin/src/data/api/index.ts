@@ -1,6 +1,7 @@
 import type { Repositories } from '../repositories';
 import { createApiClient } from './client';
 import { createApiAuthRepository } from './auth';
+import { createApiDashboard } from './dashboard';
 import { createApiLeadRepository } from './leads';
 import { createApiTeam } from './lookups';
 import { notConnected } from './notConnected';
@@ -9,7 +10,7 @@ import { createApiProjects, createApiWorkspace } from './projects';
 
 /**
  * Real-data mode: built from scratch, never by patching the demo set, so no demo record can reach these screens.
- * Connected: sign-in, leads (with notes, tasks, history), projects, the team page and Super Admin. Everything else is
+ * Connected: sign-in, leads (with notes, tasks, history), projects, the team page, business settings, Home numbers and Super Admin. Everything else is
  * "not connected yet" until its backend plan lands (see data/connected.ts).
  */
 export function createApiRepositories(apiUrl: string): Repositories {
@@ -21,7 +22,7 @@ export function createApiRepositories(apiUrl: string): Repositories {
     projects: createApiProjects(api),
     team: createApiTeam(api),
     businesses: platform.businesses,
-    dashboard: notConnected('dashboard'),
+    dashboard: createApiDashboard(api),
     sources: notConnected('sources'),
     inbox: notConnected('inbox'),
     calls: notConnected('calling'),

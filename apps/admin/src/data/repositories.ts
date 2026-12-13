@@ -525,7 +525,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       },
     },
     team: { list: () => delay(db.executives) },
-    dashboard: { summary: () => delay(db.dashboardSummary), attention: () => delay(db.attention) },
+    dashboard: { summary: () => delay(db.dashboardSummary), attention: () => delay(db.attention.map((a) => ({ ...a, customerName: leads.find((l) => l.id === a.leadId)?.customerName }))) },
 
     auth: {
       signIn: (raw) => {

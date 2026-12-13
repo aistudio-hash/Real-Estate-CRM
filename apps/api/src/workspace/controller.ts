@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { teamSettingsSchema } from '@fms/shared/schemas';
+import { businessSettingsSchema, teamSettingsSchema } from '@fms/shared/schemas';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
@@ -41,5 +41,23 @@ export const workspaceController = {
     const { error } = await userDb(c.env, c.get('caller').token).rpc('save_team_settings', { p_rule: r.data.rule, p_max_open_leads: r.data.maxOpenLeads });
     if (error) { if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change team settings'); throw new Error(`team settings failed: ${error.code}`); }
     return ok(c, r.data);
+  },
+  settings: async (c: C) => {
+    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('business_settings');
+    if (error) { if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Business settings are for people in a business'); throw new Error(`settings read failed: ${error.code}`); }
+    return ok(c, data);
+  },
+  saveBusinessSettings: async (c: C) => {
+    const r = businessSettingsSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!r.success) { const issue = r.error.issues[0]!; throw new ApiError(422, 'INVALID', issue.message, issue.path.length ? String(issue.path[0]) : undefined); }
+    // The form allows a number with or without +91; the database keeps one form.
+    const supportPhone = r.data.supportPhone.startsWith('+91') ? r.data.supportPhone : `+91${r.data.supportPhone}`;
+    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('save_business_settings', { p: { ...r.data, supportPhone } });
+    if (error) {
+      if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change business settings');
+      if (error.code === '23514') throw new ApiError(422, 'INVALID', 'Check the hours and numbers and try again');
+      throw new Error(`settings save failed: ${error.code}`);
+    }
+    return ok(c, data);
   },
 };

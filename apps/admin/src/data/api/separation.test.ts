@@ -13,7 +13,7 @@ const json = (body: unknown) => new Response(JSON.stringify({ success: true, dat
 
 describe('real-data mode never shows demo records', () => {
   const repos = createApiRepositories('/api/v1');
-  const notConnected = ['dashboard', 'sources', 'inbox', 'calls', 'agent', 'automations', 'flow', 'platform', 'reports', 'websites', 'siteVisits', 'publicSite'] as const;
+  const notConnected = ['sources', 'inbox', 'calls', 'agent', 'automations', 'flow', 'platform', 'reports', 'websites', 'siteVisits', 'publicSite'] as const;
 
   it.each(notConnected)('%s says "not connected yet" instead of answering', async (key) => {
     const fetch = vi.fn();
@@ -35,6 +35,15 @@ describe('real-data mode never shows demo records', () => {
     expect(await repos.workspace.team()).toMatchObject({ members: [{ id: 'u1', lastActive: 'never' }], openLeads: { u1: 3 } });
   });
 
+  it('Home asks the server once for its numbers and what needs attention', async () => {
+    const fetch = vi.fn().mockImplementation(async () => json({ summary: { newLeads: 3 }, attention: [{ id: 't1', kind: 'task' }] }));
+    vi.stubGlobal('fetch', fetch);
+    const [s, a] = await Promise.all([repos.dashboard.summary(), repos.dashboard.attention()]);
+    expect(s).toEqual({ newLeads: 3 });
+    expect(a).toEqual([{ id: 't1', kind: 'task' }]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('sends a new project and team settings to the server as they are typed', async () => {
     const fetch = vi.fn().mockImplementation(async () => json({}));
     vi.stubGlobal('fetch', fetch);
@@ -44,10 +53,10 @@ describe('real-data mode never shows demo records', () => {
     expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({ rule: 'manual', maxOpenLeads: 40 });
   });
 
-  it('invites, business settings and system health say "not connected yet"', async () => {
+  it('invites and system health say "not connected yet"', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
-    for (const call of [() => repos.workspace.invite({} as never), () => repos.workspace.settings(), () => repos.workspace.health()]) await expect(call()).rejects.toBeInstanceOf(NotConnectedError);
+    for (const call of [() => repos.workspace.invite({} as never), () => repos.workspace.health()]) await expect(call()).rejects.toBeInstanceOf(NotConnectedError);
     expect(fetch).not.toHaveBeenCalled();
   });
 
