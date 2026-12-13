@@ -63,6 +63,13 @@ describe('real-data mode never shows demo records', () => {
     expect(String(fetch.mock.calls[0]![0])).toContain('/reports?range=90d');
   });
 
+  it('an invite is queued on the server', async () => {
+    const fetch = vi.fn().mockImplementation(async () => json({ id: 'i1', name: 'Neha', email: 'neha@example.com', role: 'sales_executive', status: 'invited', lastActive: null }));
+    vi.stubGlobal('fetch', fetch);
+    expect((await repos.workspace.invite({ name: 'Neha', email: 'neha@example.com', role: 'sales_executive' })).status).toBe('invited');
+    expect(String(fetch.mock.calls[0]![0])).toContain('/workspace/invites');
+  });
+
   it('Home asks the server once for its numbers and what needs attention', async () => {
     const fetch = vi.fn().mockImplementation(async () => json({ summary: { newLeads: 3 }, attention: [{ id: 't1', kind: 'task' }] }));
     vi.stubGlobal('fetch', fetch);
@@ -95,10 +102,10 @@ describe('real-data mode never shows demo records', () => {
     expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({ rule: 'manual', maxOpenLeads: 40 });
   });
 
-  it('invites and system health say "not connected yet"', async () => {
+  it('system health says "not connected yet"', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
-    for (const call of [() => repos.workspace.invite({} as never), () => repos.workspace.health()]) await expect(call()).rejects.toBeInstanceOf(NotConnectedError);
+    await expect(repos.workspace.health()).rejects.toBeInstanceOf(NotConnectedError);
     expect(fetch).not.toHaveBeenCalled();
   });
 

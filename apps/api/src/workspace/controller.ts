@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
-import { businessSettingsSchema, teamSettingsSchema } from '@fms/shared/schemas';
+import { businessSettingsSchema, inviteSchema, teamSettingsSchema } from '@fms/shared/schemas';
+import { parse } from '../leads/service';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
@@ -28,12 +29,33 @@ export const workspaceController = {
     const data = rows as MemberRow[];
     const { data: b, error: bError } = await db.from('businesses').select('assignment_rule, max_open_leads').eq('id', caller.businessId!).single();
     if (bError) throw new Error(`team settings read failed: ${bError.code}`);
+    const { data: invites, error: iError } = await db.from('team_invites').select('id, email, full_name, role, status').eq('business_id', caller.businessId!);
+    if (iError) throw new Error(`invites read failed: ${iError.code}`);
+    const invitedIds = new Set<string>();  // people added by an invite who have not signed in yet
+    const sentEmails = new Set((invites ?? []).filter((i) => i.status === 'sent').map((i) => i.email));
+    for (const m of data) if (m.email && sentEmails.has(m.email.toLowerCase()) && !m.last_sign_in_at) invitedIds.add(m.id);
     return ok(c, {
-      members: data.map((m) => ({ id: m.id, name: m.name, email: m.email ?? '', role: m.role, businessId: caller.businessId, status: m.status === 'active' ? 'active' : 'disabled',
-        mfaEnabled: m.mfa_enabled, lastActive: m.last_sign_in_at })),
+      members: [
+        ...data.map((m) => ({ id: m.id, name: m.name, email: m.email ?? '', role: m.role, businessId: caller.businessId,
+          status: m.status !== 'active' ? 'disabled' : invitedIds.has(m.id) ? 'invited' : 'active', mfaEnabled: m.mfa_enabled, lastActive: m.last_sign_in_at })),
+        ...(invites ?? []).filter((i) => i.status === 'queued' || i.status === 'sending').map((i) => ({ id: i.id, name: i.full_name, email: i.email, role: i.role, businessId: caller.businessId,
+          status: 'invited', mfaEnabled: false, lastActive: null })),
+      ],
       settings: { rule: b.assignment_rule, maxOpenLeads: b.max_open_leads },
       openLeads: Object.fromEntries(data.map((m) => [m.id, m.open_leads])),
     });
+  },
+  /** The business admin invites someone: queued here, sent by the background job (jobs/invites.ts). */
+  invite: async (c: C) => {
+    const caller = c.get('caller');
+    const i = parse(inviteSchema, await c.req.json().catch(() => null));
+    const { data, error } = await userDb(c.env, caller.token).rpc('invite_team_member', { p_name: i.name, p_email: i.email, p_role: i.role });
+    if (error) {
+      if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can invite people');
+      if (error.hint?.startsWith('FIELD:')) throw new ApiError(422, 'INVALID', error.message, error.hint.slice(6));
+      throw new Error(`invite failed: ${error.code}`);
+    }
+    return ok(c, { id: data as string, name: i.name.trim(), email: i.email.trim().toLowerCase(), role: i.role, businessId: caller.businessId, status: 'invited', mfaEnabled: false, lastActive: null }, 201);
   },
   saveSettings: async (c: C) => {
     const r = teamSettingsSchema.safeParse(await c.req.json().catch(() => ({})));

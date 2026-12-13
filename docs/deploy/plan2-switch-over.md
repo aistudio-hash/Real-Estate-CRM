@@ -117,3 +117,17 @@ stage and the three steps in its history. Delete the test lead afterwards (its v
 
 Apply `supabase/migrations/20261212001100_reports.sql` the same way, **before** deploying. It adds one read-only function that
 counts the reports. Check: open Reports as a business admin and switch between 30 days, 90 days and 12 months.
+
+## Team invites (after reports are live)
+
+1. Apply `supabase/migrations/20261212001200_invites.sql` the same way, **before** deploying.
+2. **Supabase → Authentication → Email Templates → Invite user (required):** change the link to
+   `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite` (the local copy is `supabase/templates/invite.html`).
+   Without this the link does not reach the set-password page.
+3. **SMTP (step 1.3):** invites to real addresses need your own sender.
+4. **Running the job:** it is a one-shot command that needs the service key, so it runs on a scheduler, never in the web app:
+   `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… APP_URL=https://<live-domain> npm run job:invites -w @fms/api`.
+   Until the owner picks where background jobs run, run it by hand after inviting someone.
+
+Check: as a business admin, invite a test address you can read, run the job, open the e-mail, set a password and sign in.
+Then remove the test person in Supabase → Authentication → Users.

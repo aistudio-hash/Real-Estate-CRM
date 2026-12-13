@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 12 December 2026, after reports on real data. Update this file in every pull request that changes
+Last updated: 12 December 2026, after team invites. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -37,6 +37,9 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Reports: for the last 30 days, 90 days or 12 months, the funnel (leads that reached each step), leads and bookings by week or
   month, each source's leads, share qualified and bookings, and each person's leads, completed visits and bookings, with CSV
   export. An executive sees their own leads only; the Super Admin sees the business they are viewing.
+- Team invites: the business admin invites someone by name, e-mail and role; they show as "Invited" on the team page. A
+  background job (`npm run job:invites -w @fms/api`) sends the e-mail through Supabase Auth and adds them to the business; the
+  link lets them set a password, then they sign in (with two-step verification if their role needs it).
 - Business settings: name, legal name, GSTIN, support number, office and quiet hours, languages, notification switches. The
   business admin saves them; everyone else can read them.
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
@@ -73,7 +76,7 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 ## Simulated (demo mode only; "not connected yet" in real-data mode)
 
 Project websites, platform settings, platform
-integrations, invites, inbox (WhatsApp, SMS, e-mail), automations, AI calling,
+integrations, inbox (WhatsApp, SMS, e-mail), automations, AI calling,
 system health, notifications.
 
 ## Known issues
@@ -81,11 +84,12 @@ system health, notifications.
 - Password reset links work only in the browser that asked for them until the e-mail template is changed
   (`docs/deploy/plan2-switch-over.md`, step 1.4).
 - Supabase's built-in e-mail sender is limited to a few messages an hour; real users need an SMTP provider.
-- People are still added by hand in Supabase until invites are built (waiting on the owner's choice of how invite e-mails are sent).
+- Invites wait in the queue until the invite job runs: it is not scheduled yet (where background jobs run is the owner's choice),
+  so run it by hand after inviting, and real addresses need an SMTP provider in Supabase.
 
 ## Pending from the owner
 
-- Apply plans 2 to 5, phase 2, the follow-up cycle, site visits and reports on the live project (`docs/deploy/plan2-switch-over.md`, then the later migrations in order) and switch the Vercel projects to the Next.js build
+- Apply plans 2 to 5, phase 2, the follow-up cycle, site visits, reports and invites on the live project (`docs/deploy/plan2-switch-over.md`, then the later migrations in order) and switch the Vercel projects to the Next.js build
   (`docs/deploy/nextjs-switch-over.md`).
 - An e-mail (SMTP) provider for password resets and invites.
 - The pilot business's ad and portal accounts, to point them at their capture addresses.
@@ -108,7 +112,8 @@ Backend phase 1 (core), in plans:
 | Phase 2 | Lead capture: private addresses per source, automatic assignment, real source numbers | Pull request open (#12) |
 | Phase 4 (part) | Follow-up cycle on real data, tracking only (nothing sent) | Pull request open (#13) |
 | Phase 6 (part) | Site visits on real data (no reminders sent) | Pull request open (#14) |
-| Phase 6 (part) | Reports on real data | Pull request open |
+| Phase 6 (part) | Reports on real data | Pull request open (#15) |
+| 3 / 4 (invites) | Team invites, sent by a queued job | Pull request open |
 
 **Next milestone:** messaging (phase 3) once the owner picks a WhatsApp provider, which also turns on sending for the follow-up
 cycle; a timed daily check once the owner picks where background jobs run; invites as soon as the owner picks how invite e-mails are sent.

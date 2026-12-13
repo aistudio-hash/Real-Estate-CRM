@@ -21,7 +21,7 @@ import { SimulatedBadge } from '@/components/domain/StatusPill';
 import { env } from '@/lib/env';
 import { actsAsBusinessAdmin, useSession } from '@/store/session';
 
-// Real data: invites wait for their backend; only the business admin changes how leads are shared.
+// Real data: only the business admin invites people and changes how leads are shared; invites are queued and sent by a background job.
 const real = env.data === 'api';
 
 const RULES: Record<AssignmentRule, { label: string; hint: string }> = {
@@ -35,10 +35,11 @@ const EXEC_BY_NAME: Record<string, string> = { 'Kavya Rao': 'e1', 'Siddharth Paw
 export function TeamPage() {
   const q = useTeamOverview();
   const [inviting, setInviting] = useState(false);
+  const canInvite = useSession((st) => !real || actsAsBusinessAdmin(st));
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Team" description={<>Who works on leads and how new leads are shared. <SimulatedBadge label="Invites not sent" /></>}
-        actions={<Button onClick={() => setInviting(true)} disabled={real} title={real ? 'Invites are not connected yet' : undefined}><UserPlus />Invite person{real && <span className="sr-only"> (not connected yet)</span>}</Button>} />
+        actions={canInvite && <Button onClick={() => setInviting(true)}><UserPlus />Invite person</Button>} />
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : !q.data ? <Skeleton className="h-96" /> : (
         <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-lg:grid-cols-1">
           <Members t={q.data} />
@@ -117,11 +118,11 @@ function InviteDialog({ onDone }: { onDone: () => void }) {
   const { register, handleSubmit, setError, formState: { errors } } = useForm<InviteInput>({ resolver: zodResolver(inviteSchema), defaultValues: { name: '', email: '', role: 'sales_executive' } });
   const onSubmit = handleSubmit(async (v) => {
     setFormError(null);
-    try { await invite.mutateAsync(v); toast({ tone: 'success', title: 'Invite ready', body: `${v.email} · simulated, no e-mail sent` }); onDone(); }
+    try { await invite.mutateAsync(v); toast({ tone: 'success', title: real ? 'Invite queued' : 'Invite ready', body: real ? `${v.email} · the e-mail goes out with the next invite run` : `${v.email} · simulated, no e-mail sent` }); onDone(); }
     catch (e) { if (e instanceof RepositoryError && e.field) setError(e.field as keyof InviteInput, { message: e.message }); else setFormError((e as Error).message); }
   });
   return (
-    <DialogContent title="Invite someone to the team" description="They get an e-mail link to set a password and two-step verification (simulated)."
+    <DialogContent title="Invite someone to the team" description={`They get an e-mail link to set a password and two-step verification${real ? '.' : ' (simulated).'}`}
       footer={<><Button variant="secondary" onClick={onDone}>Cancel</Button><Button type="submit" form="invite-form" loading={invite.isPending}>Send invite</Button></>}>
       <form id="invite-form" noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <FormError message={formError} />
