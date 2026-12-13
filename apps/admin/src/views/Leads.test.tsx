@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient } from '@/data/queries';
+import { memoryRouter } from '@/test/router';
+import { LeadsPage } from './Leads';
+
+function renderList(url = '/leads') {
+  memoryRouter.reset(url);
+  render(<QueryClientProvider client={createQueryClient()}><LeadsPage /></QueryClientProvider>);
+}
+
+describe('Lead work queues', () => {
+  it('clears bulk selection when narrowing the overdue queue', async () => {
+    renderList('/leads?due=overdue');
+    expect(screen.getByLabelText('Overdue only')).toBeChecked();
+    const table = within(await screen.findByRole('table'));
+    await userEvent.click(table.getByLabelText('Select all rows on this page'));
+    expect(screen.getByRole('button', { name: 'Assign' })).toBeDisabled();
+    await userEvent.selectOptions(screen.getByLabelText('Owner'), 'unassigned');
+    expect(screen.queryByLabelText('Assign to')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    expect(screen.getByLabelText('Overdue only')).not.toBeChecked();
+    expect(screen.getByLabelText('Owner')).toHaveValue('');
+  });
+
+  it('keeps drawer navigation in table sort order', async () => {
+    renderList();
+    const table = within(await screen.findByRole('table'));
+    await userEvent.click(table.getByRole('button', { name: 'Lead' }));
+    const rows = table.getAllByRole('row');
+    const next = within(rows[2]).getAllByRole('cell')[1].querySelector('.font-semibold')!.textContent!;
+    await userEvent.click(rows[1]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Next lead' }));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(next);
+  });
+});

@@ -4,6 +4,7 @@
  * first-reply time show as unknown until they exist. The CSV export is built in the browser; nothing leaves it.
  */
 import { useState } from 'react';
+import { Link } from '@/lib/router';
 import { Download } from 'lucide-react';
 import { useReport } from '@/data/queries';
 import { stepConversion, toCSV } from '@/data/reports';
@@ -51,7 +52,7 @@ function Report({ r }: { r: ReportData }) {
   const exportSources = () => download(`sources-${r.range}.csv`, toCSV(r.sources.map((s) => ({ Source: s.name, Leads: s.leads, 'Qualified %': s.qualifiedPct, Bookings: s.bookings, 'Spend (INR)': s.spend ?? '' }))));
   return (
     <>
-      <section className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3" aria-label="Headline numbers">
+      <section className="metric-strip" aria-label="Headline numbers">
         <MetricCard label="Leads" value={formatCount(r.funnel.acquisition)} hint={label} />
         <MetricCard label="Bookings" value={formatCount(r.funnel.booking)} hint={`${(share(r.funnel.booking, r.funnel.acquisition) * 100).toFixed(2)}% of ${real ? 'leads added in this period' : 'leads'}`} />
         <MetricCard label="Booking value" value={r.bookingValue === null ? '—' : formatINR(r.bookingValue)} hint={r.bookingValue === null ? 'Needs booking prices' : undefined} />
@@ -83,9 +84,9 @@ function Report({ r }: { r: ReportData }) {
       </div>
 
       <Card>
-        <CardHeader title="Lead sources" description="Quality and cost, not just volume" action={<Button size="sm" variant="secondary" onClick={exportSources}><Download />Export CSV</Button>} />
+        <CardHeader title="Lead sources" description="Select a source to see its leads across all dates." action={<Button size="sm" variant="secondary" onClick={exportSources}><Download />Export CSV</Button>} />
         <CardBody className="overflow-x-auto pt-3" tabIndex={0} role="region" aria-label="Lead sources table, scrolls horizontally">
-          <Table caption="Lead sources" head={['Source', 'Leads', 'Qualified', 'Bookings', 'Spend', 'Per booking']}
+          <Table sourceLinks caption="Lead sources" head={['Source', 'Leads', 'Qualified', 'Bookings', 'Spend', 'Per booking']}
             rows={r.sources.map((s) => [s.name, formatCount(s.leads), `${s.qualifiedPct}%`, formatCount(s.bookings), s.spend ? formatINR(s.spend) : real ? '—' : 'Free', s.spend && s.bookings ? formatINR(Math.round(s.spend / s.bookings)) : '—'])} />
         </CardBody>
       </Card>
@@ -101,14 +102,14 @@ function Report({ r }: { r: ReportData }) {
   );
 }
 
-function Table({ caption, head, rows }: { caption: string; head: string[]; rows: string[][] }) {
+function Table({ caption, head, rows, sourceLinks }: { sourceLinks?: boolean; caption: string; head: string[]; rows: string[][] }) {
   return (
     <table className="w-full min-w-[560px] text-sm">
       <caption className="sr-only">{caption}</caption>
       <thead><tr className="border-b border-default text-left text-xs text-fg-muted">{head.map((h, i) => <th key={h} scope="col" className={i ? 'py-2 pr-4 text-right font-semibold' : 'py-2 pr-4 font-semibold'}>{h}</th>)}</tr></thead>
       <tbody>{rows.map((row) => (
         <tr key={row[0]} className="border-b border-subtle last:border-0">
-          {row.map((c, i) => i === 0 ? <th key={i} scope="row" className="py-3 pr-4 text-left font-semibold text-fg">{c}</th> : <td key={i} className="tabular py-3 pr-4 text-right text-fg-secondary">{c}</td>)}
+          {row.map((c, i) => i === 0 ? <th key={i} scope="row" className="py-3 pr-4 text-left font-semibold text-fg">{sourceLinks ? <Link className="text-accent-subtle-fg underline underline-offset-4" to={`/leads?source=${encodeURIComponent(c)}`}>{c}</Link> : c}</th> : <td key={i} className="tabular py-3 pr-4 text-right text-fg-secondary">{c}</td>)}
         </tr>
       ))}</tbody>
     </table>

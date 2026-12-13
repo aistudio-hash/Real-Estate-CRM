@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from '@/lib/router';
 import type { ColumnDef } from '@tanstack/react-table';
 import * as D from '@radix-ui/react-dialog';
-import { ArrowUpRight, Pencil, Phone, MessageCircle, Plus, UserPlus, Users, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Phone, MessageCircle, Plus, UserPlus, Users, X } from 'lucide-react';
 import { STAGES } from '@/data/stages';
 import type { Lead, QualificationStatus } from '@/data/types';
 import { useAssignLeads, useLeads, useProjects, useTeam } from '@/data/queries';
 import { env } from '@/lib/env';
+import { useSession } from '@/store/session';
 import { useLeadForm } from '@/store/leadForm';
 import { formatINRRange } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -23,15 +24,15 @@ const stageLabel = (id: Lead['stage']) => STAGES.find((s) => s.id === id)!.label
 type Named = { id: string; name: string };
 const nameOf = (list: Named[], id: string | null) => list.find((e) => e.id === id)?.name;
 
-const makeColumns = (owner: (id: string | null) => string): ColumnDef<Lead, unknown>[] => [
+const makeColumns = (owner: (id: string | null) => string, projects: Named[]): ColumnDef<Lead, unknown>[] => [
   { id: 'name', header: 'Lead', accessorFn: (l) => l.customerName, cell: ({ row: { original: l } }) => (
     <span className="flex items-center gap-3"><Avatar name={l.customerName} size="sm" />
-      <span><span className="block font-semibold text-fg">{l.customerName}</span><span className="block text-xs text-fg-muted">{l.requirements.propertyType ?? '—'} · {l.source}</span></span></span>
+      <span><span className="block font-semibold text-fg">{l.customerName}</span><span className="block text-xs text-fg-muted">{nameOf(projects, l.projectId) ?? l.requirements.propertyType} · {l.source}</span></span></span>
   ) },
   { id: 'budget', header: 'Budget', accessorFn: (l) => l.requirements.budgetMax ?? 0, cell: ({ row: { original: l } }) => <span className="tabular text-fg-secondary">{formatINRRange(l.requirements.budgetMin, l.requirements.budgetMax)}</span> },
   { id: 'stage', header: 'Stage', accessorFn: (l) => STAGES.findIndex((s) => s.id === l.stage), cell: ({ row: { original: l } }) => <span className="text-fg-secondary">{stageLabel(l.stage)}</span> },
   { id: 'status', header: 'Status', accessorKey: 'qualification', cell: ({ row: { original: l } }) => <QualificationPill status={l.qualification} /> },
-  { id: 'next', header: 'Next step', accessorKey: 'nextStep', enableSorting: false, cell: ({ row: { original: l } }) => <span className={cn('text-sm', l.nextStepOverdue ? 'font-semibold text-error' : 'text-fg-secondary')}>{l.nextStep}</span> },
+  { id: 'next', header: 'Next step', accessorKey: 'nextStep', enableSorting: false, cell: ({ row: { original: l } }) => <span className={cn('text-sm', l.nextStepOverdue ? 'font-semibold text-error' : 'text-fg-secondary')}>{l.nextStep}<span className="block text-xs font-normal text-fg-muted">{l.lastActivity}</span></span> },
   { id: 'owner', header: 'Owner', accessorFn: (l) => owner(l.ownerId), cell: ({ getValue }) => <span className="whitespace-nowrap text-fg-secondary">{getValue() as string}</span> },
 ];
 
@@ -40,29 +41,57 @@ export function LeadsPage() {
   const [filter, setFilter] = useState<QualificationStatus | 'all'>('all');
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('lead') ?? undefined;
-  const filtered = useLeads({ search, qualification: filter });
+  const filtered = useLeads(search ? { search } : {});
   const { data: team = [] } = useTeam();
-  const { data: projects = [] } = useProjects();
-  const owner = (id: string | null) => nameOf(team, id) ?? 'Unassigned';
-  const columns = useMemo(() => makeColumns((id) => nameOf(team, id) ?? 'Unassigned'), [team]);
+  const businessId = useSession(s => s.activeBusinessId ?? s.session?.businessId);
+  const { data: projects = [] } = useProjects(businessId ?? undefined);
+  const project = params.get('project') ?? '';
+  const source = params.get('source') ?? '';
+  const assigned = params.get('owner') ?? '';
+  const stage = params.get('stage') ?? '';
+  const overdue = params.get('due') === 'overdue';
+  const owner = (id: string | null) => id ? nameOf(team, id) ?? 'Assigned' : 'Unassigned';
+  const columns = useMemo(() => makeColumns((id) => id ? nameOf(team, id) ?? 'Assigned' : 'Unassigned', projects), [team, projects]);
   const allQuery = useLeads();
   const all = allQuery.data;
+  const selected = all?.find((l) => l.id === selectedId);
+  const change = (key: string, value?: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    if (key !== 'lead') { next.delete('lead'); setPicked([]); setAssignTo('choose'); }
+    setParams(next, { replace: true });
+  };
+  const select = (id?: string) => change('lead', id);
+  const scoped = useMemo(() => (filtered.data ?? []).filter(l =>
+    (!project || l.projectId === project) && (!source || l.source === source) &&
+    (!stage || l.stage === stage) && (!overdue || l.nextStepOverdue) &&
+    (!assigned || (assigned === 'unassigned' ? !l.ownerId : l.ownerId === assigned))
+  ), [filtered.data, project, source, stage, overdue, assigned]);
   const counts = useMemo(() => {
-    const list = all ?? [];
+    const list = scoped;
     const c = (q: QualificationStatus) => list.filter((l) => l.qualification === q).length;
     return { all: list.length, new: c('new'), in_progress: c('in_progress'), qualified: c('qualified'), not_qualified: c('not_qualified') };
-  }, [all]);
-  const selected = all?.find((l) => l.id === selectedId);
-  const select = (id?: string) => setParams(id ? { lead: id } : {}, { replace: true });
+  }, [scoped]);
+  const visible = useMemo(() => filter === 'all' ? scoped : scoped.filter(l => l.qualification === filter), [filter, scoped]);
+  // Keep the drawer in the same order as the sorted table, including subsequent pages.
+  const [rowOrder, setRowOrder] = useState<string[]>([]);
+  const matches = useMemo(() => {
+    const ids = new Set(visible.map(l => l.id));
+    const ordered = rowOrder.filter(id => ids.delete(id));
+    return [...ordered, ...ids];
+  }, [visible, rowOrder]);
+  const index = selectedId ? matches.indexOf(selectedId) : -1;
+  const sources = Array.from(new Set((all ?? []).map(l => l.source))).sort();
+  const clear = () => { setPicked([]); setAssignTo('choose'); setSearch(''); setFilter('all'); setParams({}); };
   const { openCreate, openEdit } = useLeadForm();
   const [picked, setPicked] = useState<string[]>([]);
-  const [assignTo, setAssignTo] = useState('e2');
+  const [assignTo, setAssignTo] = useState('choose');
   const [tableKey, setTableKey] = useState(0);
   const assign = useAssignLeads();
   const doAssign = () => assign.mutate({ ids: picked, ownerId: assignTo || null }, {
     onSuccess: (changed) => {
       toast({ tone: 'success', title: `${changed.length} lead${changed.length === 1 ? '' : 's'} assigned`, body: `Now with ${owner(assignTo || null)}.` });
-      setPicked([]); setTableKey((k) => k + 1); // remount clears the table's internal selection
+      setPicked([]); setAssignTo('choose'); setTableKey((k) => k + 1); // remount clears the table's internal selection
     },
     onError: (e) => toast({ tone: 'error', title: 'Couldn’t assign', body: e.message }),
   });
@@ -70,15 +99,34 @@ export function LeadsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-xl font-semibold text-fg">Leads</h2><p className="text-sm text-fg-muted">{env.data === 'api' ? `${counts.all} in total` : <>2,480 in total · showing a sample of {counts.all} <SimulatedBadge label="Demo data" /></>}</p></div>
+        <div><h2 className="text-xl font-semibold text-fg">Leads</h2><p className="text-sm text-fg-muted">{env.data === 'api' ? `${all?.length ?? 0} in total` : <>2,480 in total · showing a sample of {all?.length ?? 0} <SimulatedBadge label="Demo data" /></>}</p></div>
         <Button onClick={openCreate}><Plus />Add lead</Button>
       </div>
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">
-          <SearchField aria-label="Search leads" placeholder="Search by name or phone" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />
+          <SearchField aria-label="Search leads" placeholder="Search by name or phone" value={search} onChange={(e) => { setPicked([]); setAssignTo('choose'); setSearch(e.target.value); }} className="w-full max-w-xs max-md:max-w-none" />
           <div className="min-w-0 max-w-full">
-            <Segmented label="Filter by status" value={filter} onChange={setFilter}
+            <Segmented label="Filter by status" value={filter} onChange={(v) => { if (v !== filter) { setPicked([]); setAssignTo('choose'); setFilter(v); } }}
               options={(['all', 'new', 'in_progress', 'qualified', 'not_qualified'] as const).map((k) => ({ value: k, label: <>{{ all: 'All', new: 'New', in_progress: 'In progress', qualified: 'Qualified', not_qualified: 'Not a fit' }[k]}<span className="tabular text-xs text-fg-secondary">{counts[k]}</span></> }))} />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 items-center gap-2 border-b border-default px-4 py-3 lg:grid-cols-4">
+          <Select aria-label="Project" value={project} onChange={e => change('project', e.target.value)}>
+            <option value="">All projects</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </Select>
+          <Select aria-label="Source" value={source} onChange={e => change('source', e.target.value)}>
+            <option value="">All sources</option>{source && !sources.some(s => s === source) && <option>{source}</option>}{sources.map(s => <option key={s}>{s}</option>)}
+          </Select>
+          <Select aria-label="Owner" value={assigned} onChange={e => change('owner', e.target.value)}>
+            <option value="">All owners</option><option value="unassigned">Unassigned</option>{team.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </Select>
+          <Select aria-label="Sales stage" value={stage} onChange={e => change('stage', e.target.value)}>
+            <option value="">All stages</option>{STAGES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </Select>
+          <div className="col-span-full flex flex-wrap items-center gap-3">
+            <label className="flex min-h-9 items-center gap-2 text-sm"><input className="size-4 accent-accent" type="checkbox" checked={overdue} onChange={() => change('due', overdue ? '' : 'overdue')} />Overdue only</label>
+            <span role="status" className="ml-auto text-xs text-fg-muted">{filtered.isFetching ? 'Updating…' : visible.length + ' matching'}</span>
+            <Button size="sm" variant="ghost" onClick={clear}>Reset filters</Button>
           </div>
         </div>
         {picked.length > 0 && (
@@ -87,22 +135,23 @@ export function LeadsPage() {
             <span className="flex-1" />
             <label htmlFor="bulk-owner" className="text-sm text-fg-secondary">Assign to</label>
             <Select id="bulk-owner" value={assignTo} onChange={(e) => setAssignTo(e.target.value)} className="w-44">
-              {team.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}<option value="">Unassigned</option>
+              <option value="choose" disabled>Choose an owner</option>{team.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}<option value="">Unassigned</option>
             </Select>
-            <Button size="sm" onClick={doAssign} loading={assign.isPending}><UserPlus />Assign</Button>
-            <Button size="icon-sm" variant="ghost" aria-label="Clear selection" onClick={() => { setPicked([]); setTableKey((k) => k + 1); }}><X /></Button>
+            <Button size="sm" disabled={assignTo === "choose" || picked.some(id => !visible.some(l => l.id === id))} onClick={doAssign} loading={assign.isPending}><UserPlus />Assign</Button>
+            <Button size="icon-sm" variant="ghost" aria-label="Clear selection" onClick={() => { setPicked([]); setAssignTo('choose'); setTableKey((k) => k + 1); }}><X /></Button>
           </div>
         )}
         {filtered.isError ? <div className="p-4"><ErrorState body={filtered.error.message} onRetry={() => filtered.refetch()} /></div> : (
-          <DataTable key={tableKey} data={filtered.data ?? []} loading={filtered.isPending} columns={columns} caption="Leads" selectable onSelectionChange={setPicked}
-            getRowId={(l) => l.id} selectedId={selectedId} onRowClick={(l) => select(l.id)}
-            empty={<EmptyState icon={<Users />} title="No leads match" body="Try a different name or clear the status filter." action={<Button variant="secondary" onClick={() => { setSearch(''); setFilter('all'); }}>Clear filters</Button>} />}
+          <DataTable key={JSON.stringify([tableKey, project, source, assigned, stage, overdue, filter, search])} data={visible} loading={filtered.isPending || filtered.isPlaceholderData} columns={columns} caption="Leads" selectable onSelectionChange={setPicked}
+            getRowId={(l) => l.id} selectedId={selectedId} onRowClick={(l, ids) => { setRowOrder(ids); select(l.id); }}
+            empty={<EmptyState icon={<Users />} title="No leads match" body="Try a different name or reset the filters." action={<Button variant="secondary" onClick={clear}>Clear filters</Button>} />}
             renderCard={(l) => (
               <span className="flex items-start gap-3">
                 <Avatar name={l.customerName} size="sm" className="mt-0.5" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2"><span className="truncate font-semibold text-fg">{l.customerName}</span><QualificationPill status={l.qualification} /></span>
                   <span className="mt-0.5 block text-xs text-fg-muted">{l.requirements.propertyType ?? '—'} · {formatINRRange(l.requirements.budgetMin, l.requirements.budgetMax)} · {stageLabel(l.stage)}</span>
+                  <span className="mt-1 block text-xs text-fg-muted">{owner(l.ownerId)} · {l.source}</span>
                   <span className={cn('mt-1 block text-xs', l.nextStepOverdue ? 'font-semibold text-error' : 'text-fg-secondary')}>{l.nextStep}</span>
                 </span>
               </span>
@@ -119,6 +168,11 @@ export function LeadsPage() {
                 <Button size="sm" variant="ghost" onClick={() => openEdit(selected)}><Pencil />Edit</Button>
                 <Link to={`/leads/${selected.id}`} className={buttonVariants({ size: 'sm', variant: 'secondary' })}>Open full profile<ArrowUpRight /></Link>
               </div>
+              {index >= 0 && <div className="flex items-center justify-between gap-2 border-y border-default py-2">
+                <Button variant="ghost" size="icon" aria-label="Previous lead" disabled={!index} onClick={() => select(matches[index - 1])}><ChevronLeft /></Button>
+                <span aria-live="polite" className="tabular text-sm">{index + 1} of {visible.length} matches</span>
+                <Button variant="ghost" size="icon" aria-label="Next lead" disabled={index === visible.length - 1} onClick={() => select(matches[index + 1])}><ChevronRight /></Button>
+              </div>}
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                 {([
                   ['Phone', selected.phoneMasked], ['Language', selected.language ?? 'Not detected'],

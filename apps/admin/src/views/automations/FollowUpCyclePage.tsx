@@ -43,6 +43,8 @@ export function FollowUpCyclePage() {
   const canRun = useSession((st) => !real || actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager');
   const [now, setNow] = useState(() => new Date());
   const [step, setStep] = useState<FlowStep | 'all'>('all');
+  const [phase, setPhase] = useState(0);
+  const plan = FLOW_STAGES[phase];
   const [last, setLast] = useState<FlowRunResult | null>(null);
 
   const rows = (leadsQ.data ?? []).filter((l): l is Row => !!l.flow);
@@ -75,31 +77,35 @@ export function FollowUpCyclePage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Follow-up cycle"
-        description={<>Five messages per stage — Day 1, 3, 7, 15 and 21. A reply or a booking moves a lead on; silence after Day 21 closes it. <SimulatedBadge label="Simulated · nothing is sent" />
-          {real && <span className="mt-1 block text-fg-muted">This tracks where each lead is. Messages are not sent yet: they start once WhatsApp is connected.</span>}</>}
+        description={real ? 'Tracking only · No messages are sent.' : <SimulatedBadge label="Simulated · nothing is sent" />}
         actions={canRun && <Button onClick={check} disabled={run.isPending}><RefreshCw />{run.isPending ? 'Checking…' : real ? 'Check bookings and stages now' : 'Check replies and bookings now'}</Button>} />
 
       <section aria-labelledby="cycle-plan" className="flex flex-col gap-3">
-        <h2 id="cycle-plan" className="text-base font-semibold text-fg">The plan</h2>
-        <div className="grid grid-cols-3 gap-4 max-lg:grid-cols-1">
+        <h2 id="cycle-plan" className="text-md font-semibold">Follow-up schedule</h2>
+        <div className="grid grid-cols-3 divide-x divide-default border-y border-default">
           {FLOW_STAGES.map((s, i) => (
-            <Card key={s.id}>
-              <CardHeader as="h3" title={`${i + 1}. ${s.label}`} description={s.who} />
-              <CardBody>
-                <ol className="flex flex-col gap-2 text-sm">
-                  {FLOW_DAYS.map((d) => (
-                    <li key={d} className="flex gap-3"><span className="tabular w-12 shrink-0 font-semibold text-fg">Day {d}</span><span className="text-fg-secondary">{s.days[d]}</span></li>
-                  ))}
-                </ol>
-                <p className="mt-3 border-t border-subtle pt-3 text-xs text-fg-muted">
-                  {s.id === 'conversion' ? 'Never closed: after Day 21 the lead is handed over to a person.'
-                    : `After Day 21 with no reply, the lead closes ${CLOSE_AFTER_DAYS} days later (it can be reopened).`}
-                </p>
-              </CardBody>
-            </Card>
+            <button key={s.id} type="button" aria-pressed={phase === i} onClick={() => setPhase(i)}
+              className="min-w-0 border-b-2 border-transparent p-4 text-left hover:bg-hover aria-pressed:border-accent aria-pressed:bg-selected max-sm:px-1">
+              <span className="ledger block text-xs text-fg-secondary">0{i + 1}</span>
+              <span className="block font-semibold max-sm:text-xs">{s.label}</span>
+              <span className="mt-1 block text-sm text-fg-secondary max-md:hidden">{s.who}</span>
+            </button>
           ))}
         </div>
-        <p className="text-xs text-fg-muted">Day 1 of a new stage {real ? 'is due' : 'goes out'} at 09:00 India time; the old stage’s remaining messages are dropped.</p>
+        <div aria-live="polite">
+          <p className="mb-3 text-sm text-fg-secondary md:hidden">{plan.who}</p>
+          <ol className="grid gap-2 sm:grid-cols-5">
+            {FLOW_DAYS.map(d => <li key={d} className="flex gap-2 bg-page p-3 text-sm sm:flex-col">
+              <span className="w-14 shrink-0 font-semibold text-accent-subtle-fg">Day {d}</span>
+              <span>{plan.days[d]}</span>
+            </li>)}
+          </ol>
+          <p className="mt-3 text-sm text-fg-secondary">
+            {plan.id === 'conversion' ? 'After Day 21 a person takes over. The lead stays open.'
+              : `A stage change cancels remaining steps. A silent lead closes ${CLOSE_AFTER_DAYS} days after Day 21 and can be reopened.`}
+          </p>
+          <p className="mt-1 text-xs text-fg-muted">Day 1 starts at 09:00 India time. Changing this preview does not move leads.</p>
+        </div>
       </section>
 
       {last && (last.moved.length + last.closed.length > 0) && (

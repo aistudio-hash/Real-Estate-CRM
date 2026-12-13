@@ -45,7 +45,7 @@ export function BusinessDetailPage() {
 
       {b.health !== 'healthy' && <div className="flex flex-wrap items-center gap-3 rounded-md border border-default bg-surface p-3 text-sm"><HealthPill health={b.health} /><span className="text-fg-secondary">{b.healthNote}</span></div>}
 
-      <section className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3" aria-label="Business numbers">
+      <section className="metric-strip" aria-label="Business numbers">
         <MetricCard label="Users" value={b.users} />
         <MetricCard label="Projects" value={b.projects} />
         <MetricCard label="Leads this month" value={formatCount(b.leadsThisMonth)} />

@@ -1,6 +1,6 @@
 /**
  * Customer 360° — everything about one lead on one screen.
- * Reading order (and DOM order) is the phone order: next step → requirements → activity → tasks → details.
+ * Reading order (and DOM order) is the phone order: next step → tasks → activity → requirements → details.
  * From lg up, activity takes the wide left column and the rest stacks on the right.
  */
 import { useState } from 'react';
@@ -71,12 +71,12 @@ function Profile({ lead }: { lead: Lead }) {
 
       <div className="grid grid-flow-row-dense grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
         <NextStep lead={lead} />
-        <RequirementsCard lead={lead} />
+        <TasksCard lead={lead} />
         <Card className="lg:col-start-1 lg:row-span-4 lg:row-start-1">
           <CardHeader title="Activity" description="Calls, messages, notes and changes — newest first." />
           <CardBody><LeadTimeline leadId={lead.id} /></CardBody>
         </Card>
-        <TasksCard lead={lead} />
+        <RequirementsCard lead={lead} />
         <DetailsCard lead={lead} projectName={project?.name} />
       </div>
     </div>
@@ -87,14 +87,15 @@ function NextStep({ lead }: { lead: Lead }) {
   const factors = scoreFactors(lead);
   return (
     <Card className="lg:col-start-2">
-      <CardBody className="space-y-4">
-        <div>
-          <p className="text-xs font-semibold text-fg-muted">Next step</p>
+      <CardBody className="space-y-3">
+        <div className="border-l-[3px] border-accent pl-3">
+          <p className="text-xs font-semibold text-accent-subtle-fg">{lead.nextStepOverdue ? 'Overdue · Next step' : 'Next step'}</p>
           <p className={cn('text-md font-semibold', lead.nextStepOverdue ? 'text-error' : 'text-fg')}>{lead.nextStep}</p>
           <p className="text-xs text-fg-muted">Last: {lead.lastActivity}</p>
         </div>
-        <div className="border-t border-subtle pt-4">
-          <div className="flex items-baseline justify-between gap-2">
+        <details className="border-t border-subtle pt-3">
+          <summary className="cursor-pointer text-sm font-semibold">Score breakdown</summary>
+          <div className="mt-3 flex items-baseline justify-between gap-2">
             <p className="text-xs font-semibold text-fg-muted">Lead score <SimulatedBadge label="AI · simulated" /></p>
             <p className="tabular text-2xl font-semibold text-fg">{lead.score}<span className="text-sm font-medium text-fg-muted">/100</span></p>
           </div>
@@ -103,7 +104,7 @@ function NextStep({ lead }: { lead: Lead }) {
               <li key={f.label} className="flex justify-between gap-2"><span className="text-fg-secondary">{f.label}</span><span className={cn('tabular font-semibold', f.points > 0 ? 'text-success' : 'text-fg-muted')}>{f.points > 0 ? '+' : ''}{f.points}</span></li>
             ))}
           </ul>
-        </div>
+        </details>
       </CardBody>
     </Card>
   );
