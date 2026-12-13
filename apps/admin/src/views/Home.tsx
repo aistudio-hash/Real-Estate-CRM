@@ -1,17 +1,18 @@
-/** Direction D Home: greeting → 4 numbers → pipeline → what needs you → AI calling line. */
+/** Business overview with assignment queues and project performance. */
 import { useState } from 'react';
 import { Link } from '@/lib/router';
 import { ArrowUpRight, Bot, CalendarCheck, Check, KeyRound, Phone, Plus, UserRoundCheck, UsersRound } from 'lucide-react';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage } from '@/data/types';
-import { useDashboard, useLeads, useToggleTask } from '@/data/queries';
+import { useDashboard, useLeads, useProjects, useToggleTask } from '@/data/queries';
 import { env } from '@/lib/env';
 import { formatCount, formatINR, formatINRRange } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { Architecture } from '@/components/ui/Architecture';
+import { useSession } from '@/store/session';
+import { SalesQueue } from '@/components/domain/SalesQueue';
 import { MetricCard } from '@/components/ui/metric-card';
 import { useLeadForm } from '@/store/leadForm';
 import { Avatar, EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
@@ -25,6 +26,7 @@ const today = () => new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'nu
 
 export function HomePage() {
   const { data, isError, error, refetch } = useDashboard();
+  const personal = useSession((state) => state.session?.role === 'sales_executive');
   const openCreate = useLeadForm((s) => s.openCreate);
   const [stage, setStage] = useState<FunnelStage>('site_visit');
   const [done, setDone] = useState<Set<string>>(new Set());
@@ -42,7 +44,8 @@ export function HomePage() {
     <div className="flex flex-col gap-6 max-sm:gap-4">
       <section className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-fg max-sm:text-xl">{real ? today() : 'Thursday, 11 December'}</h2>
+          <p className="text-xs font-medium text-fg-muted">{real ? today() : 'Thursday, 11 December'} · Business overview</p>
+          <h2 className="mt-1 text-xl font-semibold tracking-tight text-fg">{personal ? 'My sales desk' : 'Sales overview'}</h2>
           <p className="mt-1 text-sm text-fg-secondary">{!ready ? 'Loading your tasks…' : open > 0 ? `${open} ${open === 1 ? 'item needs' : 'items need'} your attention today.` : 'You’re all caught up.'}</p>
         </div>
         <div className="flex items-center gap-3">
@@ -51,9 +54,9 @@ export function HomePage() {
         </div>
       </section>
 
-      <section aria-label="Key numbers, last 30 days" className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3">
+      <section aria-label="Business numbers this month" className={cn("metric-strip", personal && "order-2")}>
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
-          <MetricCard icon={<UsersRound />} label="New leads" artwork={<Architecture className="absolute -right-5 bottom-0 w-1/2 opacity-30 max-sm:hidden" />} value={formatCount(s.newLeads)} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
+          <MetricCard icon={<UsersRound />} label="New leads" value={formatCount(s.newLeads)} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
             hint={s.newLeadsDeltaPct === null ? 'this month' : 'vs last month'} />
           <MetricCard icon={<UserRoundCheck />} label="Qualified" value={formatCount(s.qualified)} hint={`${s.newLeads ? Math.round((s.qualified / s.newLeads) * 100) : 0}% of new leads`} />
           <MetricCard icon={<CalendarCheck />} label="Site visits" value={s.siteVisits === null ? '—' : formatCount(s.siteVisits)} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
@@ -61,7 +64,11 @@ export function HomePage() {
         </>}
       </section>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(336px,1fr)] lg:grid-rows-[auto_1fr]">
+      <div className={cn(!personal && 'grid items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]')}>
+        <SalesQueue personal={personal} />
+        {!personal && <ProjectComparison />}
+      </div>
+      <div className="order-3 grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(336px,1fr)] lg:grid-rows-[auto_1fr]">
         <Card className="min-w-0 lg:row-span-2">
           <CardHeader title="Pipeline" description={<>Select a stage to see its leads<span className="max-sm:hidden">. Percentages compare each count with the previous stage.</span></>} action={<Link to="/pipeline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open<ArrowUpRight /></Link>} />
           <CardBody className="pt-3">
@@ -105,7 +112,7 @@ export function HomePage() {
                     if (real && a.kind === 'task') toggleTask.mutate({ taskId: a.id, leadId: a.leadId }, { onError: (e) => { flip(); toast({ tone: 'error', title: 'Couldn’t update the task', body: e.message }); } });
                   };
                   return (
-                    <li key={a.id} className={cn('flex items-center gap-3 py-3 transition-opacity transition-fms', isDone && 'bg-page')}>
+                    <li key={a.id} className={cn('flex items-center gap-3 py-3 transition-colors transition-fms', isDone && 'bg-page')}>
                       {real && a.kind === 'lead' ? <Link to={`/leads/${a.leadId}`} aria-label={`Open ${name} to assign an owner`} className="grid size-6 shrink-0 place-items-center rounded-full border-2 border-fg-muted hover:border-accent"><ArrowUpRight className="size-3.5" aria-hidden /></Link> : (
                       <button aria-pressed={isDone} aria-label={isDone ? `Mark ${name} as not done` : `Mark ${name} as done`}
                         onClick={tick}
@@ -144,5 +151,39 @@ export function HomePage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+function ProjectComparison() {
+  const businessId = useSession(s => s.activeBusinessId ?? s.session?.businessId);
+  const query = useProjects(businessId ?? undefined);
+  const projects = [...(query.data ?? [])].sort((a, b) => b.leads - a.leads).slice(0, 4);
+  return (
+    <section aria-labelledby="project-comparison" className="min-w-0">
+      <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
+        <h2 id="project-comparison" className="text-md font-semibold">Project performance</h2>
+        <Link to="/projects" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-subtle-fg hover:underline">All projects<ArrowUpRight className="size-4" aria-hidden /></Link>
+      </div>
+      {query.isError ? <ErrorState body={query.error.message} onRetry={() => query.refetch()} /> :
+        query.isPending ? <Skeleton className="h-32" /> :
+        projects.length === 0 ? <p className="text-sm text-fg-muted">No projects yet.</p> :
+          <table className="w-full text-right text-sm tabular max-sm:text-xs" aria-labelledby="project-comparison">
+            <thead className="text-xs text-fg-secondary"><tr>
+              <th scope="col" className="py-2 text-left">Project</th>
+              <th scope="col">Leads</th><th scope="col" className="px-2">Bookings</th><th scope="col">% of leads</th>
+            </tr></thead>
+            <tbody className="divide-y divide-subtle">
+              {projects.map(p => (
+                <tr key={p.id}>
+                  <th scope="row" className="max-w-32 text-left font-semibold">
+                    <Link className="block truncate py-2.5 pr-2 text-accent-subtle-fg hover:underline" to={`/projects/${p.id}`}>{p.name}</Link>
+                  </th>
+                  <td>{formatCount(p.leads)}</td><td className="px-2">{formatCount(p.bookings)}</td>
+                  <td>{p.leads ? (100 * p.bookings / p.leads).toFixed(1) + '%' : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>}
+    </section>
   );
 }

@@ -36,3 +36,15 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 - Sign-in and recovery share a new illustrated panel. On phones the form takes priority. The demo picker identifies the selected role and shows who needs MFA.
 - Business Home keeps the four metrics and stage list. Tasks and calling status share a desktop column. On smaller screens the order is metrics, tasks, pipeline, calling.
 - Platform and business navigation share the building mark and active state. Cards and buttons share typography and interaction feedback.
+
+## Precision workspace • local implementation
+
+| Screen | Review focus |
+| --- | --- |
+| Sign in | Short desktop viewports, mobile touch targets and inline validation. The role picker appears in demo mode only. |
+| Business Home | Project comparison for managers, assignment queues for executives, stage selection and existing task actions. |
+| Platform overview and business detail | Rank by monthly leads. Keep exceptions and the business switcher visible. |
+| Leads and customer profile | Filter by owner, stage, project, source or overdue status. Clear selection on scope changes. Traverse sorted matches in the drawer. Show tasks and next steps before secondary detail on phones. |
+| Projects and project detail | Gallery and table modes, available stock, bookings as a percentage of leads and a link to the project’s leads. |
+| Reports and site visits | Comparable metric groups and links from sources to leads across all dates. |
+| Follow-up cycle | Select Awareness, Conversation or Conversion to inspect the five scheduled steps and the exit conditions. This selection only changes the displayed schedule. |

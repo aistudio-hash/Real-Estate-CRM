@@ -8,7 +8,7 @@ export function MetricCard({ label, value, delta, hint, icon, artwork, className
 }) {
   const Trend = delta?.positive === false ? TrendingDown : TrendingUp;
   return (
-    <Card className={cn('flex flex-col gap-1.5 p-5 max-sm:p-4', artwork && 'relative isolate overflow-hidden border-transparent bg-[#073831] text-white', className)}>
+    <Card className={cn('metric flex flex-col gap-1.5 p-5 max-sm:p-4', artwork && 'relative isolate overflow-hidden border-transparent bg-[#073831] text-white', className)}>
       {artwork && <div className="pointer-events-none absolute inset-0 -z-10">{artwork}</div>}
       <div className="flex items-center justify-between gap-2">
         <p className={cn('text-sm font-medium', !artwork && 'text-fg-secondary')}>{label}</p>

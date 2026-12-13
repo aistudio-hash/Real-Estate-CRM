@@ -58,7 +58,7 @@ export function SiteVisitsPage() {
     <div className="flex flex-col gap-5">
       <PageHeader title="Site visits" description={<>Who is coming, what happened, and how visits turn into bookings. <SimulatedBadge label="Reminders not sent" />{real && ' No reminders are sent yet.'}</>}
         actions={<Button onClick={() => setScheduling(true)}><CalendarPlus />Schedule visit</Button>} />
-      <section className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3" aria-label="Visit numbers">
+      <section className="metric-strip" aria-label="Visit numbers">
         <MetricCard label="Next 7 days" value={week.length} hint={`${week.filter((v) => v.status === 'scheduled').length} not confirmed`} />
         <MetricCard label="Visited" value={conv.completed} hint={real ? "all time" : "in this sample"} />
         <MetricCard label="Showed up" value={`${conv.showRatePct}%`} hint="of visits that were due" />

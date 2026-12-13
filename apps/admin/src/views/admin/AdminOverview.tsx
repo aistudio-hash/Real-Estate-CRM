@@ -11,14 +11,14 @@ import { PageHeader } from '@/components/ui/page-header';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
 import { HealthPill, SeverityPill } from '@/components/domain/PlatformPills';
 import { TrendChart } from '@/components/domain/TrendChart';
-import { useSession } from '@/store/session';
+
 
 export function AdminOverview() {
   const stats = usePlatformStats();
   const businesses = useBusinesses();
   const audit = useAudit();
   const integrations = useIntegrations();
-  const name = useSession((s) => s.session?.name);
+
   if (stats.isError) return <ErrorState body={stats.error.message} onRetry={() => stats.refetch()} />;
   const s = stats.data;
   // Real-data mode: AI minutes, the monthly trend and system status have no backend yet, so they say so instead of showing numbers.
@@ -29,9 +29,9 @@ export function AdminOverview() {
 
   return (
     <div className="flex flex-col gap-6 max-sm:gap-4">
-      <PageHeader title="Platform overview" description={`Signed in as ${name ?? ''} · Super Admin. You own this platform and every business on it.`} actions={<SimulatedBadge label="Demo data" />} />
+      <PageHeader title="Platform overview" description="Super Admin · All businesses" actions={<SimulatedBadge label="Demo data" />} />
 
-      <section aria-label="Platform numbers" className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3">
+      <section aria-label="Platform numbers" className="metric-strip">
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
           <MetricCard label="Active businesses" value={s.activeBusinesses} hint={`${s.suspendedBusinesses} suspended`} />
           <MetricCard label="Users" value={formatCount(s.users)} hint="across all businesses" />
@@ -46,15 +46,35 @@ export function AdminOverview() {
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(300px,380px)] items-start gap-6 max-lg:grid-cols-1 max-sm:gap-4">
-        <Card>
+        <div className="min-w-0 space-y-5">
+          <Card>
+            <CardHeader title="Business performance" description="Monthly leads by business" />
+            <CardBody>
+              {businesses.isError ? <ErrorState body={businesses.error.message} onRetry={() => businesses.refetch()} /> : !businesses.data ? <Skeleton className="h-40" /> : !businesses.data.length ? <EmptyState title="No businesses yet" /> : (
+                <ul className="divide-y divide-default">
+                  {[...businesses.data].sort((a, b) => b.leadsThisMonth - a.leadsThisMonth).map(b => (
+                    <li key={b.id}>
+                      <Link to={`/admin/businesses/${b.id}`} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-3 hover:bg-hover">
+                        <span><span className="block text-sm font-semibold">{b.name}</span><span className="text-xs text-fg-muted">{b.city} · {b.users} users</span></span>
+                        <span className="tabular font-semibold">{formatCount(b.leadsThisMonth)} <span className="text-xs font-normal text-fg-muted">leads</span></span>
+                        <ArrowUpRight aria-hidden className="size-4 text-accent"/>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardBody>
+          </Card>
+          {!real && <Card>
           <CardHeader title="Leads across all businesses" description="Last 6 months · qualified = passed AI or human qualification" />
-          <CardBody>{real ? later('Monthly trend') : s ? <TrendChart label="Leads per month across all businesses" data={s.leadsTrend} xKey="month" series={[{ key: 'leads', label: 'Leads', color: 'var(--fms-chart-1)' }, { key: 'qualified', label: 'Qualified', color: 'var(--fms-chart-2)' }]} /> : <Skeleton className="h-72" />}</CardBody>
-        </Card>
+          <CardBody>{s ? <TrendChart label="Leads per month across all businesses" data={s.leadsTrend} xKey="month" series={[{ key: 'leads', label: 'Leads', color: 'var(--fms-chart-1)' }, { key: 'qualified', label: 'Qualified', color: 'var(--fms-chart-2)' }]} /> : <Skeleton className="h-72" />}</CardBody>
+          </Card>}
+        </div>
         <Card className="max-lg:order-first">
           <CardHeader title="Businesses needing attention" description={businesses.data ? `${attention.length} of ${businesses.data.length}` : 'Loading…'}
             action={<Link to="/admin/businesses" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>All<ArrowUpRight /></Link>} />
           <CardBody className="pt-3">
-            {!businesses.data ? <Skeleton className="h-48" /> : (
+            {businesses.isError ? <ErrorState body={businesses.error.message} onRetry={() => businesses.refetch()} /> : !businesses.data ? <Skeleton className="h-48" /> : !attention.length ? <EmptyState title="No issues reported" /> : (
               <ul className="flex flex-col gap-2">
                 {attention.map((b) => (
                   <li key={b.id}>

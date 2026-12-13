@@ -102,3 +102,71 @@
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 @keyframes fms-bar { from { transform: scaleX(0); } }
+
+/* Precision workspace. Keep authentication, public sites and portal overlays independent. */
+.precision {
+  --fms-bg-page: #f5f7f8;
+  --fms-bg-hover: #eaf0f3;
+  --fms-bg-sunken: #e9eff1;
+  --fms-bg-selected: #dff3ee;
+  --fms-text: #17232b;
+  --fms-text-secondary: #334650;
+  --fms-text-muted: #53646f;
+  --fms-border: #dce2e6;
+  --fms-border-subtle: #e6ebee;
+  --fms-accent: #00685b;
+  --fms-radius-lg: 8px;
+  --fms-radius-md: 6px;
+  --fms-shadow-xs: none;
+  color: var(--fms-text);
+}
+[data-theme="dark"] .precision {
+  --fms-bg-page: #10161b;
+  --fms-bg-surface: #171f25;
+  --fms-bg-hover: #233038;
+  --fms-bg-sunken: #28353d;
+  --fms-bg-selected: #163831;
+  --fms-text: #eff5f6;
+  --fms-text-secondary: #cdd7df;
+  --fms-text-muted: #abb8c1;
+  --fms-border: #334149;
+  --fms-border-subtle: #2b373f;
+  --fms-accent: #67dbc0;
+}
+.precision main { background: var(--fms-bg-surface); }
+.precision main h2 { letter-spacing: -.025em; }
+.precision table thead { background: var(--fms-bg-page); }
+.precision main table tbody tr:hover { background: var(--fms-bg-hover); }
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  border-block: 1px solid var(--fms-border);
+  padding-block: 16px;
+}
+.metric-strip > .metric {
+  padding: 0 clamp(14px,1.6vw,30px);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.metric-strip > .metric + .metric { border-inline-start: 1px solid var(--fms-border); }
+.metric-strip > .metric:first-child { padding-inline-start: 0; }
+.metric-strip > .metric:last-child .tabular { color: var(--fms-accent-subtle-text); }
+@media (max-width: 63.99rem) {
+  .metric-strip { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 20px; }
+  .metric-strip > .metric:nth-child(odd) { padding-inline-start: 0; border: none; }
+  .metric-strip > .metric:nth-child(even) { padding-inline-end: 0; }
+}
+.precision main tbody tr,
+.precision .sales-queue li a,
+.precision #cycle-plan + div button {
+  transition: background-color var(--fms-duration-hover) var(--fms-ease-out);
+}
+.precision .sales-queue li a svg {
+  transition: transform var(--fms-duration-hover) var(--fms-ease-out);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .precision .sales-queue li a:hover svg { transform: translate(2px,-2px); }
+}

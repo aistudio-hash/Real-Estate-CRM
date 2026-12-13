@@ -120,3 +120,20 @@ Owner decision (12 Dec): people stay signed in until they sign out.
 - Refined sign-in, Home, shared navigation, cards and buttons. The selected pipeline stage has a visible edge and a pressed state. Empty bars now have zero width.
 - Added tests for editing a demo email, zero counts and keyboard stage selection. The demo calling shortcut opens the existing simulated calling screen.
 - Preview the [sign-in screen](design-preview/workspace/login-1440-light.png), [desktop](design-preview/workspace/home-1440-light.png), [dark theme](design-preview/workspace/home-1440-dark.png) and [phone](design-preview/workspace/home-360-light.png) with simulated data.
+
+## Precision workspace • local implementation, 13 December 2026
+
+The signed-in workspace uses a shared metric layout, compact tables, a scrolling sidebar and light and dark themes. Business admins can compare the four projects with the most leads. Executives start with their own queue. Project figures describe the whole project, while the mock lead list contains a sample. Reports link to the selected source across all dates.
+
+The follow-up view uses the shared schedule. It introduces no additional sends, triggers or providers. The sign-in flow retains its existing validation and verification steps. No schema, API or role changes are required.
+
+The project gallery uses four labelled [Unsplash illustrations](https://unsplash.com/license) for fictional records only. Sources are [Aaranya](https://images.unsplash.com/photo-1460317442991-0ec209397118), [Crest](https://images.unsplash.com/photo-1545324418-cc1a3fa10c00), [Greens](https://images.unsplash.com/photo-1600585154340-be6161a56a0c) and [Skyline](https://images.unsplash.com/photo-1486406146926-c627a92ad1ab).
+
+Regression tests cover the assignment bar and drawer navigation after sorting. Before release, check actual permission profiles and representative data volumes in an authorised environment.
+
+### Local verification
+
+- TypeScript, lint, demo and API-mode builds and 155 unit tests passed. The API-mode login used local placeholder settings with no authenticated tenant.
+- The initial browser sweep covered 28 routes, 212 screenshots, five shell checks and 20 workflows. No horizontal overflow or console errors were recorded. Eight of 112 axe checks flagged the same pipeline label on Home and Design system. After using the visible stage and count for the accessible name, all 24 checks in a focused rerun passed, including all eight affected cases.
+- A separate check confirmed that the six personal and team queues opened matching records. Project and source links, sorted drawer navigation and all three follow-up phases worked in the demo.
+- The API-mode sign-in form fit 11 tested sizes. At 1920 × 884 the top and bottom margins were both 276 px. At 1280 × 590 required-field errors stayed in view. Pages can still scroll when content exceeds the available height.

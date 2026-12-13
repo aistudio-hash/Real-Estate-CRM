@@ -19,7 +19,7 @@ export interface DataTableProps<T> {
   caption: string;
   getRowId: (row: T) => string;
   renderCard: (row: T) => ReactNode;
-  onRowClick?: (row: T) => void;
+  onRowClick?: (row: T, orderedIds: string[]) => void;
   selectedId?: string;
   selectable?: boolean;
   loading?: boolean;
@@ -60,7 +60,7 @@ export function DataTable<T>({ data, columns, caption, getRowId, renderCard, onR
     notify.current?.(Object.keys(rowSelection).filter((k) => rowSelection[k]));
   }, [rowSelection]);
   const rows = table.getRowModel().rows;
-  const activate = (row: Row<T>) => onRowClick?.(row.original);
+  const activate = (row: Row<T>) => onRowClick?.(row.original, table.getPrePaginationRowModel().rows.map(r => r.id));
 
   if (loading) {
     return <div className="space-y-2 p-4" aria-busy="true" aria-label="Loading">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>;

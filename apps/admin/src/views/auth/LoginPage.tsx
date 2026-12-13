@@ -52,7 +52,7 @@ export function LoginPage() {
 
   return (
     <AuthLayout title="Sign in" subtitle="Welcome back to your workspace.">
-      <form noValidate onSubmit={handleSubmit((v) => m.mutate({ ...v, remember }))} className="flex flex-col gap-4">
+      <form noValidate onSubmit={handleSubmit((v) => m.mutate({ ...v, remember }))} className="flex flex-col gap-4 [@media(max-height:580px)]:gap-2">
         {notice && !m.error && (notice.tone === 'error' ? <FormError message={notice.text} /> : <p role="status" className="rounded-md border border-default bg-sunken px-3 py-2 text-sm text-fg-secondary">{notice.text}</p>)}
         <FormError message={m.error?.message} />
         <FormField label="Work email" error={errors.email?.message}>{(p) => <Input type="email" autoComplete="username" placeholder="name@company.com" {...p} {...register('email')} />}</FormField>
@@ -64,19 +64,19 @@ export function LoginPage() {
         <Button type="submit" size="lg" loading={m.isPending} className="mt-1 w-full lg:h-10">{m.isPending ? 'Signing in…' : 'Sign in'}{!m.isPending && <ArrowRight aria-hidden />}</Button>
       </form>
 
-      {env.data !== 'api' && <section aria-labelledby="demo-h" className="mt-7 border-t border-default pt-5">
+      {env.data !== 'api' && <section aria-labelledby="demo-h" className="mt-4 border-t border-default pt-3 [@media(max-height:580px)]:mt-2 [@media(max-height:580px)]:pt-1">
         <h2 id="demo-h" className="flex items-center gap-2 text-sm font-semibold text-fg"><KeyRound className="size-4 text-accent" aria-hidden />Demo accounts</h2>
         <p className="mt-1 text-xs text-fg-secondary">Select a role to fill in the form. Password <code className="font-semibold">{DEMO_PASSWORD}</code> · MFA code <code className="font-semibold">246810</code></p>
-        <ul className="mt-3 flex flex-col gap-1.5">
+        <ul className="mt-2 grid grid-cols-3 gap-1.5">
           {DEMO_ACCOUNTS.map((a) => (
             <li key={a.email}>
               <button type="button" onClick={() => { setValue('email', a.email, { shouldValidate: true }); setValue('password', DEMO_PASSWORD, { shouldValidate: true }); }}
-                className="flex w-full items-center gap-3 rounded-md border border-default bg-surface px-3 py-2 text-left text-sm transition-colors hover:bg-hover aria-pressed:border-accent aria-pressed:bg-selected"
+                title={a.email} className="relative flex h-full w-full flex-col items-center justify-center gap-1 rounded-md border border-default bg-surface px-1 py-2 text-center text-xs transition-colors hover:bg-hover aria-pressed:border-accent aria-pressed:bg-selected"
                 aria-pressed={email === a.email}>
-                <a.icon className="size-5 shrink-0 text-accent" aria-hidden />
-                <span className="min-w-0 flex-1"><span className="block font-semibold text-fg">{a.label}</span><span className="block truncate text-xs text-fg-muted">{a.email}</span></span>
-                <span className="text-right text-xs text-fg-secondary max-sm:max-w-24"><span className="max-sm:hidden">{a.note}</span><span className="sm:hidden">{a.note.endsWith("· MFA") ? "MFA" : "No MFA"}</span></span>
-                {email === a.email && <Check className="size-4 shrink-0 text-accent" aria-hidden />}
+                <a.icon className="size-4 shrink-0 text-accent" aria-hidden />
+                <span className="min-w-0 flex-1"><span className="block font-semibold text-fg">{a.label}</span><span className="sr-only">{a.email}</span></span>
+                <span className="text-xs text-fg-secondary"><span className="sr-only">{a.note}</span><span aria-hidden>{a.note.endsWith("· MFA") ? "MFA" : "No MFA"}</span></span>
+                {email === a.email && <Check className="absolute right-1 top-1 size-4 text-accent" aria-hidden />}
               </button>
             </li>
           ))}

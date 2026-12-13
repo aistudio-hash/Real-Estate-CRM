@@ -37,7 +37,7 @@ export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolea
   const title = mode === 'platform' ? 'FMS Platform' : business?.name ?? 'Workspace';
   const subtitle = mode === 'platform' ? 'Super Admin' : 'Funnel workspace';
   return (
-    <div className={cn('flex h-full flex-col bg-surface', className)}>
+    <div className={cn('flex h-full flex-col overflow-y-auto bg-page', className)}>
       <div className={cn('flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2.5', rail ? 'justify-center' : 'px-5')}>
         <span className={cn('grid size-8 place-items-center rounded-md text-sm font-semibold', mode === 'platform' ? 'bg-fg text-surface' : 'bg-accent text-on-accent')} aria-hidden><BrandMark /></span>
         {!rail && (
@@ -47,10 +47,11 @@ export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolea
           </span>
         )}
       </div>
-      <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-2">
+      <nav aria-label="Main" className="flex-1 px-3 py-3">
         <ul className="flex flex-col gap-1">{nav.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
       </nav>
-      <div className="border-t border-subtle px-3 py-3">
+      <div className="border-t border-default px-3 py-3">
+        {!rail && <p className="px-2.5 pb-2 text-xs font-semibold text-fg-muted">{mode === 'platform' ? 'Tools' : 'Management'}</p>}
         <ul className="flex flex-col gap-1">{secondary.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
         {!rail && <p className="px-2.5 pt-3 text-xs text-fg-muted">{env.data === 'api' ? 'Real data · some areas not connected yet' : 'Demo data · integrations simulated'}</p>}
       </div>

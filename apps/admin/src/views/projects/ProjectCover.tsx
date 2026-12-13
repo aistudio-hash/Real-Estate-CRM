@@ -1,11 +1,28 @@
 import { useId } from 'react';
+import { env } from '@/lib/env';
+
+import aaranya from '../../../public/demo-projects/aaranya.jpg';
+import crest from '../../../public/demo-projects/crest.jpg';
+import greens from '../../../public/demo-projects/greens.jpg';
+import skyline from '../../../public/demo-projects/skyline.jpg';
+
+// The illustrative photographs belong only to the four fictional projects.
+const covers: Record<string, string> = { p1: aaranya.src, p2: crest.src, p3: greens.src, p4: skyline.src };
 
 /**
- * Generated cover art (no stock photos in the prototype): an elevation drawing of the towers,
+ * Fallback cover art for projects without a verified photo: an elevation drawing of the towers,
  * like the front sheet of an architect's set, in one muted tone of the project's hue.
  */
-export function ProjectCover({ hue, name, className = 'h-32' }: { hue: number; name: string; className?: string }) {
+export function ProjectCover({ projectId, hue, name, className = 'h-32' }: { projectId?: string; hue: number; name: string; className?: string }) {
   const id = useId();
+  const cover = env.data !== 'api' && projectId ? covers[projectId] : undefined;
+  if (cover) return (
+    <div className={`flex items-end justify-between gap-2 bg-cover bg-center p-3 ${className}`}
+      style={{ backgroundImage: `url("${cover}")` }}>
+      <span className="rounded-sm bg-black/80 px-2 py-1 text-xs text-white">{name}</span>
+      <span className="rounded-sm bg-black/80 px-2 py-1 text-xs text-white">Illustrative</span>
+    </div>
+  );
   // [x, width, height] in a 260 × 80 drawing, drawn on the right so the label has calm space; ground line at y = 72.
   const towers = [[132, 16, 22], [152, 22, 38], [178, 18, 30], [200, 24, 46], [228, 16, 26]];
   return (

@@ -28,10 +28,10 @@ export function ProjectDetailPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} title={<span className="flex flex-wrap items-center gap-3">{p.name}<ProjectStatusPill status={p.status} /></span>}
+      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} actions={<Link className={buttonVariants({variant: 'secondary'})} to={`/leads?project=${encodeURIComponent(p.id)}`}>View project leads</Link>} title={<span className="flex flex-wrap items-center gap-3"><span className="font-serif text-2xl font-medium">{p.name}</span><ProjectStatusPill status={p.status} /></span>}
         description={`${p.locality}, ${p.city} · RERA ${p.reraId} · possession ${p.possession}`} />
-      <div className="overflow-hidden rounded-lg border border-default"><ProjectCover hue={p.hue} name={p.configurations.join(' · ')} className="h-40 max-sm:h-28" /></div>
-      <section className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:gap-3" aria-label="Project numbers">
+      <div className="overflow-hidden rounded-lg border border-default"><ProjectCover projectId={p.id} hue={p.hue} name={p.configurations.join(' · ')} className="h-52 max-sm:h-32" /></div>
+      <section className="metric-strip" aria-label="Project numbers">
         <MetricCard label="Leads" value={formatCount(p.leads)} />
         <MetricCard label="Site visits" value={real ? '—' : formatCount(p.siteVisits)} hint={real ? 'See Site visits' : undefined} />
         <MetricCard label="Bookings" value={formatCount(p.bookings)} />
