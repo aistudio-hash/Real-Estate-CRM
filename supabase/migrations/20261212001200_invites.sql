@@ -14,6 +14,7 @@ create table public.team_invites (
   user_id uuid references public.profiles on delete set null,
   invited_by uuid references public.profiles on delete set null,
   created_at timestamptz not null default now(),
+  claimed_at timestamptz,
   sent_at timestamptz
 );
 create unique index team_invites_one_open_idx on public.team_invites (email) where status in ('queued', 'sending');
@@ -36,23 +37,36 @@ begin
     raise exception 'Only a business admin can invite people' using errcode = '42501';
   end if;
   if p_role not in ('business_admin', 'sales_manager', 'sales_executive') then raise exception 'Pick a role' using hint = 'FIELD:role'; end if;
-  if exists (select 1 from auth.users u where lower(u.email) = e) then
-    raise exception 'This address already has an account' using hint = 'FIELD:email';
+  -- One account per address on the whole platform. The same words for "has an account" and "invited elsewhere", so an
+  -- admin can't use this to learn who is on the platform; and a daily cap so the sender can't be used to spam.
+  if exists (select 1 from auth.users u where lower(u.email) = e)
+     or exists (select 1 from public.team_invites i where i.email = e and i.status in ('queued', 'sending')) then
+    raise exception 'This address can''t be invited. If they already use the FMS, ask the FMS team to move them.' using hint = 'FIELD:email';
   end if;
-  if exists (select 1 from public.team_invites i where i.email = e and i.status in ('queued', 'sending')) then
-    raise exception 'This address is already invited' using hint = 'FIELD:email';
+  if (select count(*) from public.team_invites i where i.business_id = b and i.created_at > now() - interval '1 day') >= 50 then
+    raise exception 'That is 50 invites today. Try again tomorrow.' using hint = 'FIELD:email';
   end if;
   insert into public.team_invites (business_id, email, full_name, role, invited_by) values (b, e, trim(p_name), p_role, auth.uid()) returning id into new_id;
   insert into public.audit_events (business_id, actor_id, action, target) values (b, auth.uid(), 'Invited team member', e);
   return new_id;
 end $$;
 
--- The job: take up to n queued invites (each once, even with two jobs running), then report each one's result.
+-- The job: take up to n queued invites (each once, even with two jobs running; one stuck in 'sending' for 15 minutes is
+-- taken again), then report each one's result. Invites whose business or inviter is no longer active are not sent.
 create function public.claim_invites(p_limit int) returns table (id uuid, email text, full_name text)
-language sql volatile security definer set search_path = '' as $$
-  update public.team_invites t set status = 'sending', attempts = t.attempts + 1
-  where t.id in (select q.id from public.team_invites q where q.status = 'queued' order by q.created_at limit p_limit for update skip locked)
-  returning t.id, t.email, t.full_name $$;
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  update public.team_invites t set status = 'failed', last_error = 'The business or the person who invited is no longer active'
+  where t.status in ('queued', 'sending') and not exists (
+    select 1 from public.businesses bz join public.profiles p on p.business_id = bz.id
+    where bz.id = t.business_id and bz.status = 'active' and p.id = t.invited_by and p.status = 'active' and p.role = 'business_admin');
+  return query
+  update public.team_invites t set status = 'sending', attempts = t.attempts + 1, claimed_at = now()
+  where t.id in (select q.id from public.team_invites q
+                 where q.status = 'queued' or (q.status = 'sending' and q.claimed_at < now() - interval '15 minutes')
+                 order by q.created_at limit p_limit for update skip locked)
+  returning t.id, t.email, t.full_name;
+end $$;
 
 create function public.finish_invite(p_invite uuid, p_user uuid, p_error text) returns void
 language plpgsql volatile security definer set search_path = '' as $$
@@ -66,6 +80,10 @@ begin
   end if;
   insert into public.profiles (id, business_id, full_name, role) values (p_user, i.business_id, i.full_name, i.role)
   on conflict (id) do nothing;
+  if not found then  -- that account already belongs somewhere: never move it
+    update public.team_invites set status = 'failed', last_error = 'This account is already on the FMS' where id = p_invite;
+    return;
+  end if;
   update public.team_invites set status = 'sent', user_id = p_user, sent_at = now(), last_error = null where id = p_invite;
 end $$;
 

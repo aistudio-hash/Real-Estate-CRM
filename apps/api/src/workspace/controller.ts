@@ -38,7 +38,7 @@ export const workspaceController = {
       members: [
         ...data.map((m) => ({ id: m.id, name: m.name, email: m.email ?? '', role: m.role, businessId: caller.businessId,
           status: m.status !== 'active' ? 'disabled' : invitedIds.has(m.id) ? 'invited' : 'active', mfaEnabled: m.mfa_enabled, lastActive: m.last_sign_in_at })),
-        ...(invites ?? []).filter((i) => i.status !== 'sent').map((i) => ({ id: i.id, name: i.full_name, email: i.email, role: i.role, businessId: caller.businessId,
+        ...(invites ?? []).filter((i) => i.status === 'queued' || i.status === 'sending').map((i) => ({ id: i.id, name: i.full_name, email: i.email, role: i.role, businessId: caller.businessId,
           status: 'invited', mfaEnabled: false, lastActive: null })),
       ],
       settings: { rule: b.assignment_rule, maxOpenLeads: b.max_open_leads },

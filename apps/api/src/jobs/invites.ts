@@ -12,8 +12,8 @@ export async function sendQueuedInvites(service: SupabaseClient, appUrl: string,
   for (const i of data as { id: string; email: string; full_name: string }[]) {
     const r = await service.auth.admin.inviteUserByEmail(i.email, { redirectTo: `${appUrl}/auth/callback?next=/reset-password`, data: { full_name: i.full_name } });
     const { error: finishError } = await service.rpc('finish_invite', { p_invite: i.id, p_user: r.data.user?.id ?? null, p_error: r.error ? r.error.message : null });
-    if (finishError) throw new Error(`finish invite failed: ${finishError.code}`);
-    if (r.error) failed++; else sent++;
+    // Not recorded: the invite stays 'sending' and is picked up again in 15 minutes; carry on with the others.
+    if (r.error || finishError) failed++; else sent++;
   }
   return { sent, failed };
 }

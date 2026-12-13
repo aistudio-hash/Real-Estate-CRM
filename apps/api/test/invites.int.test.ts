@@ -42,7 +42,7 @@ describe('team invites (queued; sent by the background job)', () => {
     const again = await asAdmin('POST', '/workspace/invites', { name: 'Neha Joshi', email, role: 'sales_executive' });
     expect(again.json.error).toMatchObject({ field: 'email' });
     const taken = await asAdmin('POST', '/workspace/invites', { name: 'Arjun', email: 'exec1.a@demo.local', role: 'sales_executive' });
-    expect(taken.json.error?.message).toBe('This address already has an account');
+    expect(taken.json.error?.message).toMatch(/can’t be invited|can't be invited/);
     const team = await asAdmin('GET', '/workspace/team');
     expect(team.json.data.members).toContainEqual(expect.objectContaining({ email, status: 'invited' }));
   });
