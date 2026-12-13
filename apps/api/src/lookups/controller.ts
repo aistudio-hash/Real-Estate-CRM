@@ -10,14 +10,6 @@ type C = Context<AppEnv>;
  * gets the business they are looking at or acting for, and empty lists outside one.
  */
 export const lookupsController = {
-  projects: async (c: C) => {
-    const caller = c.get('caller');
-    const businessId = caller.businessId ?? caller.viewBusinessId;
-    if (!businessId) return ok(c, []);
-    const { data, error } = await userDb(c.env, caller.token).from('projects').select('id, name, locality, city').eq('business_id', businessId).order('name');
-    if (error) throw new Error(`projects lookup failed: ${error.code}`);
-    return ok(c, data);
-  },
   team: async (c: C) => {
     const caller = c.get('caller');
     const businessId = caller.businessId ?? caller.viewBusinessId;

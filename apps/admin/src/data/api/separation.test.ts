@@ -3,15 +3,17 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotConnectedError } from '../errors';
 import { createApiRepositories } from './index';
+import { useSession } from '@/store/session';
 
 vi.mock('@/server/auth-actions', () => ({}));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); useSession.setState({ session: null }); });
+const as = (role: 'super_admin' | 'business_admin') => useSession.setState({ session: { userId: 'u', name: 'U', email: 'u@x', role, businessId: role === 'super_admin' ? null : 'b1', issuedAt: '', simulated: false } });
 
 const json = (body: unknown) => new Response(JSON.stringify({ success: true, data: body }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 describe('real-data mode never shows demo records', () => {
   const repos = createApiRepositories('/api/v1');
-  const notConnected = ['dashboard', 'sources', 'inbox', 'calls', 'agent', 'automations', 'flow', 'platform', 'reports', 'workspace', 'websites', 'siteVisits', 'publicSite'] as const;
+  const notConnected = ['dashboard', 'sources', 'inbox', 'calls', 'agent', 'automations', 'flow', 'platform', 'reports', 'websites', 'siteVisits', 'publicSite'] as const;
 
   it.each(notConnected)('%s says "not connected yet" instead of answering', async (key) => {
     const fetch = vi.fn();
@@ -21,16 +23,44 @@ describe('real-data mode never shows demo records', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('project and team lists come from the server, with nothing invented', async () => {
-    vi.stubGlobal('fetch', vi.fn()
-      .mockResolvedValueOnce(json([{ id: 'p1', name: 'Real Towers', locality: 'Baner', city: 'Pune' }]))
-      .mockResolvedValueOnce(json([{ id: 'u1', name: 'Asha Rao', role: 'sales_executive', status: 'active' }, { id: 'u2', name: 'Gone', role: 'sales_executive', status: 'suspended' }])));
-    expect(await repos.projects.list()).toMatchObject([{ id: 'p1', name: 'Real Towers', startingPrice: 0, leads: 0 }]);
+  it('projects and the team come from the server, with nothing invented', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(json([{ id: 'p1', name: 'Real Towers', startingPrice: 8500000, leads: 2 }]))
+      .mockResolvedValueOnce(json([{ id: 'u1', name: 'Asha Rao', role: 'sales_executive', status: 'active' }, { id: 'u2', name: 'Gone', role: 'sales_executive', status: 'suspended' }]))
+      .mockResolvedValueOnce(json({ members: [{ id: 'u1', name: 'Asha Rao', lastActive: null }], settings: { rule: 'manual', maxOpenLeads: 50 }, openLeads: { u1: 3 } }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await repos.projects.list()).toEqual([{ id: 'p1', name: 'Real Towers', startingPrice: 8500000, leads: 2 }]);
+    expect(String(fetch.mock.calls[0]![0])).toContain('/projects?detail=1');
     expect(await repos.team.list()).toEqual([{ id: 'u1', name: 'Asha Rao', initials: 'AR', role: 'sales_executive' }]);
-    await expect(repos.projects.create({} as never, 'b1')).rejects.toBeInstanceOf(NotConnectedError);
+    expect(await repos.workspace.team()).toMatchObject({ members: [{ id: 'u1', lastActive: 'never' }], openLeads: { u1: 3 } });
+  });
+
+  it('sends a new project and team settings to the server as they are typed', async () => {
+    const fetch = vi.fn().mockImplementation(async () => json({}));
+    vi.stubGlobal('fetch', fetch);
+    await repos.projects.create({ name: 'Real Towers' } as never, 'b1');
+    await repos.workspace.saveTeamSettings({ rule: 'manual', maxOpenLeads: 40 });
+    expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual({ name: 'Real Towers' });
+    expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({ rule: 'manual', maxOpenLeads: 40 });
+  });
+
+  it('invites, business settings and system health say "not connected yet"', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    for (const call of [() => repos.workspace.invite({} as never), () => repos.workspace.settings(), () => repos.workspace.health()]) await expect(call()).rejects.toBeInstanceOf(NotConnectedError);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('a business sees only its own business, by name', async () => {
+    as('business_admin');
+    const fetch = vi.fn().mockResolvedValueOnce(json({ id: 'b1', name: 'Real Builders', city: 'Pune', status: 'active' }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await repos.businesses.list()).toMatchObject([{ id: 'b1', name: 'Real Builders' }]);
+    expect(String(fetch.mock.calls[0]![0])).toMatch(/\/business$/);
   });
 
   it('businesses and people come from the server; integrations and settings say "not connected yet"', async () => {
+    as('super_admin');
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce(json([{ id: 'b1', name: 'Real Builders', status: 'active', leadsThisMonth: 3 }]))
       .mockResolvedValueOnce(json([{ id: 'u1', name: 'A', lastActive: null }])));

@@ -1,6 +1,7 @@
 import type { BusinessRepository, PlatformRepository } from '../repositories';
 import type { AuditEvent, BusinessDetail, User } from '../types';
 import { formatWhen } from '@/lib/format';
+import { useSession } from '@/store/session';
 import type { ApiFetch } from './client';
 import { notConnected } from './notConnected';
 
@@ -9,7 +10,9 @@ import { notConnected } from './notConnected';
  * connected yet; the overview's AI minutes, trend and uptime stay at zero and the screen says "not connected yet".
  */
 export function createApiPlatform(api: ApiFetch): { businesses: BusinessRepository; platform: PlatformRepository } {
-  const list = () => api<BusinessDetail[]>('/platform/businesses');
+  // Everyone else sees only their own business, so the screens can name it.
+  const list = async () => useSession.getState().session?.role === 'super_admin' ? api<BusinessDetail[]>('/platform/businesses')
+    : [await api<BusinessDetail>('/business')];
   const users = async (businessId?: string) =>
     (await api<(Omit<User, 'lastActive'> & { lastActive: string | null })[]>(`/platform/users${businessId ? `?businessId=${businessId}` : ''}`))
       .map((u): User => ({ ...u, lastActive: u.lastActive ? formatWhen(u.lastActive) : 'Never' }));

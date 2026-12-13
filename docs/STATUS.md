@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 12 December 2026, at the end of backend phase 1, plan 3. Update this file in every pull request that changes
+Last updated: 12 December 2026, at the end of backend phase 1, plan 4. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -19,7 +19,10 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Account suspended and business suspended: signed out with a clear message, mid-session too.
 - Leads: list, search, filters, add (with duplicate check), edit, stage moves, assignment, notes, tasks, history.
 - Pipeline board.
-- Project and team names for the lead form and lead pages (read-only).
+- Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
+  adds a project with the four-step form (checked again on the server).
+- Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
+  new leads are shared and the per-person limit. Executives can't open it.
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.
 - Super Admin: every business with its people, projects and this month's leads; add a business; suspend (with a reason) and
   reactivate; every person on the platform; the audit log; platform numbers (businesses, people, leads this month).
@@ -29,12 +32,14 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 ## Partly connected
 
 - Customer 360: details, stage, notes, tasks and history are real; calling and WhatsApp say "not connected yet".
-- Lead form: real projects and team; the project list shows names only (details arrive with plan 4).
+- Project page: site visits and the project website say "not connected yet"; towers and amenities can't be edited yet.
+- Lead sharing: the setting is saved, but new leads are only shared automatically once lead capture is connected (phase 2);
+  until then the person adding a lead picks the owner.
 - Platform overview: AI minutes, the monthly trend and system status say "not connected yet".
 
 ## Simulated (demo mode only; "not connected yet" in real-data mode)
 
-Home dashboard numbers, projects and project websites, team management, business and platform settings, platform
+Home dashboard numbers, project websites, business and platform settings, platform
 integrations, invites, lead sources, inbox (WhatsApp, SMS, e-mail), follow-up cycle and automations, AI calling, site visits, reports,
 system health, notifications.
 
@@ -47,7 +52,7 @@ system health, notifications.
 
 ## Pending from the owner
 
-- Apply plans 2 and 3 on the live project (`docs/deploy/plan2-switch-over.md`, then the plan 3 migration) and switch the Vercel projects to the Next.js build
+- Apply plans 2, 3 and 4 on the live project (`docs/deploy/plan2-switch-over.md`, then the plan 3 and plan 4 migrations) and switch the Vercel projects to the Next.js build
   (`docs/deploy/nextjs-switch-over.md`).
 - An e-mail (SMTP) provider for password resets and invites.
 - The decisions in `docs/architecture/2026-12-12-architecture-review.md`: customer and opportunity model, default follow-up
@@ -62,8 +67,9 @@ Backend phase 1 (core), in plans:
 | 1 | Foundation and real leads | Merged (PR #6) |
 | — | Move the admin app to Next.js | Pull request open |
 | 2 | Sign-in, two-step verification, real-data mode | Pull request open (#8) |
-| 3 | Super Admin: businesses, people, acting for a business (invites pending a decision) | Pull request open |
-| 4 | Projects (towers, units) and team management | After plan 3 |
+| 3 | Super Admin: businesses, people, acting for a business (invites pending a decision) | Pull request open (#9) |
+| 4 | Projects (unit types) and the team page (invites pending a decision) | Pull request open |
 | 5 | Settings, dashboard numbers, lead import | After plan 4 |
 
-**Next milestone:** plan 4, projects (towers, units) and team management, so a business can set itself up without help.
+**Next milestone:** plan 5, business settings, real dashboard numbers and lead import; invites as soon as the owner picks how
+invite e-mails are sent.

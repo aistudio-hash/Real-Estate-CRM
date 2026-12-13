@@ -1,0 +1,45 @@
+import type { Context } from 'hono';
+import { teamSettingsSchema } from '@fms/shared/schemas';
+import type { AppEnv } from '../app';
+import { userDb } from '../db';
+import { ok } from '../http/envelope';
+import { ApiError } from '../http/errors';
+
+type C = Context<AppEnv>;
+type MemberRow = { id: string; name: string; email: string | null; role: string; status: string; mfa_enabled: boolean; last_sign_in_at: string | null; open_leads: number };
+
+const forbidden = () => new ApiError(403, 'FORBIDDEN', 'Only admins and managers can see team settings');
+
+/** The team page: people with their two-step status and open leads, and how new leads are shared. */
+export const workspaceController = {
+  /** The signed-in person's own business, so the screens can name it (the business list is Super Admin only). */
+  business: async (c: C) => {
+    const caller = c.get('caller');
+    if (!caller.businessId) throw new ApiError(404, 'NOT_FOUND', 'No business for this account');
+    const { data, error } = await userDb(c.env, caller.token).from('businesses').select('id, name, city, status').eq('id', caller.businessId).single();
+    if (error) throw new Error(`business read failed: ${error.code}`);
+    return ok(c, data);
+  },
+  team: async (c: C) => {
+    const caller = c.get('caller');
+    const db = userDb(c.env, caller.token);
+    const { data: rows, error } = await db.rpc('business_team');
+    if (error) { if (error.code === '42501') throw forbidden(); throw new Error(`team read failed: ${error.code}`); }
+    const data = rows as MemberRow[];
+    const { data: b, error: bError } = await db.from('businesses').select('assignment_rule, max_open_leads').eq('id', caller.businessId!).single();
+    if (bError) throw new Error(`team settings read failed: ${bError.code}`);
+    return ok(c, {
+      members: data.map((m) => ({ id: m.id, name: m.name, email: m.email ?? '', role: m.role, businessId: caller.businessId, status: m.status === 'active' ? 'active' : 'disabled',
+        mfaEnabled: m.mfa_enabled, lastActive: m.last_sign_in_at })),
+      settings: { rule: b.assignment_rule, maxOpenLeads: b.max_open_leads },
+      openLeads: Object.fromEntries(data.map((m) => [m.id, m.open_leads])),
+    });
+  },
+  saveSettings: async (c: C) => {
+    const r = teamSettingsSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!r.success) { const issue = r.error.issues[0]!; throw new ApiError(422, 'INVALID', issue.message, issue.path.length ? String(issue.path[0]) : undefined); }
+    const { error } = await userDb(c.env, c.get('caller').token).rpc('save_team_settings', { p_rule: r.data.rule, p_max_open_leads: r.data.maxOpenLeads });
+    if (error) { if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change team settings'); throw new Error(`team settings failed: ${error.code}`); }
+    return ok(c, r.data);
+  },
+};
