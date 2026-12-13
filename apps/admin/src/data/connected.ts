@@ -10,7 +10,7 @@ export const AREAS = {
   dashboard: { name: 'Dashboard numbers', arrives: '' },
   projects: { name: 'Projects', arrives: '' },
   team: { name: 'Team', arrives: '' },
-  invites: { name: 'Team invites', arrives: 'backend phase 1 (invites, plan 4 follow-up)' },
+  invites: { name: 'Team invites', arrives: '' },
   settings: { name: 'Business settings', arrives: '' },
   platform: { name: 'Platform administration', arrives: '' },
   platformSettings: { name: 'Integrations and platform settings', arrives: 'backend phase 6 (system health) and the settings plan' },

@@ -1,5 +1,5 @@
 /**
- * Where links in Supabase e-mails land: password reset and e-mail confirmation.
+ * Where links in Supabase e-mails land: password reset, team invites (set a first password) and e-mail confirmation.
  * Supports both link styles: ?code= (opened in the same browser that asked) and ?token_hash=&type= (any device).
  */
 import { NextResponse, type NextRequest } from 'next/server';
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     : tokenHash && type ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type }) : { error: new Error('no code') };
   if (error) return to('/login?link_invalid=1');
 
-  if (type === 'recovery' || next === '/reset-password') return to('/reset-password');
+  if (type === 'recovery' || type === 'invite' || next === '/reset-password') return to('/reset-password');
   // A confirmed address: sign in normally (two-step verification included) rather than riding the link's session.
   await supabase.auth.signOut({ scope: 'local' });
   return to('/login?confirmed=1');

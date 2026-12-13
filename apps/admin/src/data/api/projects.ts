@@ -17,13 +17,14 @@ export function createApiProjects(api: ApiFetch): ProjectRepository {
   };
 }
 
-/** The team page (plan 4) and business settings (plan 5). Invites and system health are not connected yet. */
+/** The team page (plan 4), invites (queued; a background job sends them) and business settings (plan 5). System health is not connected yet. */
 export function createApiWorkspace(api: ApiFetch): WorkspaceRepository {
-  return notConnected<WorkspaceRepository>('invites', {
+  return notConnected<WorkspaceRepository>('health', {
     team: async () => {
       const t = await api<Omit<TeamOverview, 'members'> & { members: (Omit<User, 'lastActive'> & { lastActive: string | null })[] }>('/workspace/team');
       return { ...t, members: t.members.map((m) => ({ ...m, lastActive: m.lastActive ? formatWhen(m.lastActive) : 'never' })) };
     },
+    invite: async (input) => ({ ...(await api<Omit<User, 'lastActive'>>('/workspace/invites', { method: 'POST', body: input })), lastActive: 'never' }),
     saveTeamSettings: (input) => api<TeamSettings>('/workspace/team/settings', { method: 'PUT', body: input }),
     settings: () => api<BusinessSettings>('/workspace/settings'),
     saveSettings: (input) => api<BusinessSettings>('/workspace/settings', { method: 'PUT', body: input }),
