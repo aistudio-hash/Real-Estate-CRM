@@ -102,11 +102,18 @@ describe('real-data mode never shows demo records', () => {
     expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({ rule: 'manual', maxOpenLeads: 40 });
   });
 
-  it('system health says "not connected yet"', async () => {
-    const fetch = vi.fn();
+  it('system health reads the real checks, with no demo message or AI minute numbers', async () => {
+    as('business_admin');
+    const fetch = vi.fn().mockResolvedValueOnce(json({
+      services: [{ id: 'messaging', name: 'WhatsApp, SMS and e-mail', kind: 'Messaging', status: 'off', at: null, note: 'Arrives with messaging (backend phase 3)' }],
+      incidents: [], captures: { created24h: 3, duplicates24h: 1, problems24h: 0 },
+    }));
     vi.stubGlobal('fetch', fetch);
-    await expect(repos.workspace.health()).rejects.toBeInstanceOf(NotConnectedError);
-    expect(fetch).not.toHaveBeenCalled();
+    const h = await repos.workspace.health();
+    expect(String(fetch.mock.calls[0]![0])).toMatch(/\/workspace\/health$/);
+    expect(h.services[0]).toMatchObject({ status: 'off', detail: 'Arrives with messaging (backend phase 3)' });
+    expect(h.messages).toBeUndefined();
+    expect(h.aiMinutes).toBeUndefined();
   });
 
   it('a business sees only its own business, by name', async () => {

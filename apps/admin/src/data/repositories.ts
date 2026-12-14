@@ -191,8 +191,15 @@ export interface WorkspaceRepository {
   /** AI calling step 1: the voice agent provider picked for phase 5 ('' = none yet). */
   callingProvider(): Promise<CallingProvider>;
   saveCallingProvider(provider: CallingProvider): Promise<CallingProvider>;
+  /** AI calling step 2: the saved account for the picked provider (null = not connected). The key itself is never returned. */
+  callingConnection(): Promise<CallingConnection | null>;
+  connectCalling(input: CallingConnectionInput): Promise<void>;
+  disconnectCalling(): Promise<void>;
 }
-export type CallingProvider = '' | 'bolna' | 'retell' | 'vapi';
+/** 'bolna', 'retell' or 'vapi' for the providers with a card; any other provider is saved by its name ('' = none yet). */
+export type CallingProvider = string;
+export interface CallingConnection { phone: string; keyHint: string; apiUrl: string; connectedAt: string }
+export interface CallingConnectionInput { key: string; phone: string; apiUrl: string }
 
 export interface Repositories {
   reports: ReportRepository; workspace: WorkspaceRepository;
@@ -230,6 +237,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   let teamSettings = { ...ws.teamSettings };
   let bizSettings = { ...ws.businessSettings };
   let callingProvider: CallingProvider = '';
+  let callingConnection: CallingConnection | null = null;
   const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true });
 
   const r: Repositories = {
@@ -265,7 +273,19 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         return delay(bizSettings);
       },
       callingProvider: () => delay(callingProvider),
-      saveCallingProvider: (p) => { callingProvider = p; return delay(p); },
+      saveCallingProvider: (p) => { if (p !== callingProvider) callingConnection = null; callingProvider = p; return delay(p); },
+      callingConnection: () => delay(callingConnection),
+      connectCalling: (i) => {
+        const phone = i.phone.replace(/[\s()-]/g, '');
+        if (!callingProvider) return fail('Pick a provider first');
+        if (i.key.trim().length < 8 || /\s/.test(i.key.trim())) return fail('Paste the API key from your provider’s dashboard', 'key');
+        if (!/^\+[1-9]\d{7,14}$/.test(phone)) return fail('Enter the number with its country code, like +919876543210', 'phone');
+        if (i.apiUrl && !/^https:\/\/\S{4,}$/.test(i.apiUrl)) return fail('The API address must start with https://', 'apiUrl');
+        callingConnection = { phone, keyHint: i.key.trim().slice(-4), apiUrl: i.apiUrl, connectedAt: new Date().toISOString() };
+        log('Kavya Rao', 'Connected the AI calling account', callingProvider, 'warning');
+        return delay(undefined);
+      },
+      disconnectCalling: () => { callingConnection = null; return delay(undefined); },
     },
 
     websites: {

@@ -83,14 +83,21 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   connected and messages are recorded.
 - Notification switches are saved, but nothing is sent until messaging is connected (phase 3).
 - Platform overview: AI minutes, the monthly trend and system status say "not connected yet".
-- AI calling: the business admin picks the voice agent provider (Bolna, Retell AI or Vapi); the pick is saved and audited. No
-  calls, keys or phone numbers yet: the real connection is backend phase 5. Call details and agent settings stay "not connected yet".
+- AI calling: setup in steps with Back and Next. Step 1, the business admin picks the voice agent provider: Bolna, Retell AI,
+  Vapi, or any other provider typed by name. Step 2, they save its API key (kept in Supabase Vault, shown only as its last
+  4 characters) and the phone number it calls from; picking another provider deletes the saved key. The key is not checked
+  with the provider and no call is made: live calls, step 3 (teach and test) and call details are backend phase 5.
+- System health (admins and managers): each active lead source (needs a look after 3 quiet days), Crocodial sync, team
+  invites, AI calling setup, and messaging marked "not set up"; leads captured, repeats and refused enquiries in the last
+  24 hours; incidents from refused enquiries, failed invites and Crocodial errors. No outside service is pinged.
+- Automations: lists the rules that already run by themselves (lead sharing, repeat enquiries, Crocodial sync, the
+  follow-up cycle check). Automations that send messages wait for messaging (phase 3).
 
 ## Simulated (demo mode only; "not connected yet" in real-data mode)
 
 Project websites, platform settings, platform
-integrations, inbox (WhatsApp, SMS, e-mail), automations, AI calling,
-system health, notifications.
+integrations, inbox (WhatsApp, SMS, e-mail), the automation builder, AI calls and call details,
+notifications.
 
 ## Known issues
 

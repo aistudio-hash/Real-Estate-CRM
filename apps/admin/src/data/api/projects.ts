@@ -1,8 +1,7 @@
-import { RepositoryError, type CallingProvider, type ProjectRepository, type WorkspaceRepository } from '../repositories';
-import type { BusinessSettings, ID, ProjectDetail, TeamOverview, TeamSettings, User } from '../types';
+import { RepositoryError, type CallingConnection, type CallingProvider, type ProjectRepository, type WorkspaceRepository } from '../repositories';
+import type { BusinessSettings, ID, ProjectDetail, ServiceHealth, SystemHealth, TeamOverview, TeamSettings, User } from '../types';
 import { formatWhen } from '@/lib/format';
 import type { ApiFetch } from './client';
-import { notConnected } from './notConnected';
 
 /** Projects with their unit types (plan 4). Row level security keeps them to the signed-in business. */
 export function createApiProjects(api: ApiFetch): ProjectRepository {
@@ -17,9 +16,9 @@ export function createApiProjects(api: ApiFetch): ProjectRepository {
   };
 }
 
-/** The team page (plan 4), invites (queued; a background job sends them) and business settings (plan 5). System health is not connected yet. */
+/** The team page (plan 4), invites (queued; a background job sends them), business settings (plan 5), AI calling setup and system health. */
 export function createApiWorkspace(api: ApiFetch): WorkspaceRepository {
-  return notConnected<WorkspaceRepository>('health', {
+  return {
     team: async () => {
       const t = await api<Omit<TeamOverview, 'members'> & { members: (Omit<User, 'lastActive'> & { lastActive: string | null })[] }>('/workspace/team');
       return { ...t, members: t.members.map((m) => ({ ...m, lastActive: m.lastActive ? formatWhen(m.lastActive) : 'never' })) };
@@ -30,5 +29,17 @@ export function createApiWorkspace(api: ApiFetch): WorkspaceRepository {
     saveSettings: (input) => api<BusinessSettings>('/workspace/settings', { method: 'PUT', body: input }),
     callingProvider: async () => (await api<{ provider: CallingProvider }>('/workspace/calling-provider')).provider,
     saveCallingProvider: async (provider) => (await api<{ provider: CallingProvider }>('/workspace/calling-provider', { method: 'PUT', body: { provider } })).provider,
-  });
+    callingConnection: () => api<CallingConnection | null>('/workspace/calling-connection'),
+    connectCalling: async (input) => { await api('/workspace/calling-connection', { method: 'PUT', body: input }); },
+    disconnectCalling: async () => { await api('/workspace/calling-connection', { method: 'DELETE' }); },
+    health: async () => {
+      type Raw = Omit<SystemHealth, 'services' | 'incidents'> & { services: (Omit<ServiceHealth, 'detail' | 'lastCheck'> & { note: string; at: string | null })[]; incidents: (Omit<SystemHealth['incidents'][number], 'at'> & { at: string })[] };
+      const h = await api<Raw>('/workspace/health');
+      return {
+        ...h,
+        services: h.services.map(({ note, at, ...s }) => ({ ...s, detail: at && /^(Last|Synced)/.test(note) ? `${note} ${formatWhen(at)}` : note, lastCheck: 'just now' })),
+        incidents: h.incidents.map((i) => ({ ...i, at: formatWhen(i.at) })),
+      };
+    },
+  };
 }

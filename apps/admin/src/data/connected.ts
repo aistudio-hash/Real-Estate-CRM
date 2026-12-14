@@ -22,7 +22,7 @@ export const AREAS = {
   websites: { name: 'Project websites', arrives: 'backend phase 6 (websites)' },
   siteVisits: { name: 'Site visits', arrives: '' },
   reports: { name: 'Reports', arrives: '' },
-  health: { name: 'System health', arrives: 'backend phase 6 (system health)' },
+  health: { name: 'System health', arrives: '' },
 } as const;
 export type Area = keyof typeof AREAS;
 
