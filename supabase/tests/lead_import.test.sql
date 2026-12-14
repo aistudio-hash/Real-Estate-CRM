@@ -29,7 +29,9 @@ select is((select source from public.leads where customer_name = 'Import One'), 
 select is(public.import_leads((select id from src), '[{"name":"Import One","phone":"9876500101"}]') ->> 'duplicate', '1',
   'importing the same file again creates nothing new');
 select throws_ok($$select public.import_leads((select id from src), '[]')$$, '22023', null, 'an empty file is refused');
+reset role;  -- the audit log is for admins; check it directly
 select ok(exists (select 1 from public.audit_events where action = 'Imported leads'), 'each import is in the audit log');
+set local role authenticated;
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b5', 'aal1');
 select throws_ok($$select public.import_leads((select id from src), '[{"name":"Sneaky","phone":"9876500199"}]')$$, '42501', null,
