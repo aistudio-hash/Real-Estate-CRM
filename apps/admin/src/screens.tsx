@@ -46,6 +46,7 @@ export const AutomationStudio = screen(() => import('@/views/automations/Automat
 export const FollowUps = screen(() => import('@/views/automations/FollowUpCyclePage').then((m) => m.FollowUpCyclePage), 'business', undefined, 'followUps');
 export const SiteVisits = screen(() => import('@/views/visits/SiteVisitsPage').then((m) => m.SiteVisitsPage), 'business', undefined, 'siteVisits');
 export const Reports = screen(() => import('@/views/reports/ReportsPage').then((m) => m.ReportsPage), 'business', undefined, 'reports');
+export const Performance = screen(() => import('@/views/performance/PerformancePage').then((m) => m.PerformancePage), 'business', undefined, 'reports');
 export const Team = screen(() => import('@/views/workspace/TeamPage').then((m) => m.TeamPage), 'business', undefined, 'team');
 export const SystemHealth = screen(() => import('@/views/workspace/SystemHealthPage').then((m) => m.SystemHealthPage), 'business', undefined, 'health');
 export const BusinessSettings = screen(() => import('@/views/workspace/BusinessSettingsPage').then((m) => m.BusinessSettingsPage), 'business', undefined, 'settings');

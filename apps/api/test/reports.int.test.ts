@@ -22,4 +22,14 @@ describe('reports (real data)', () => {
     const other = (await call('exec.b', 'GET', '/reports?range=30d')).json.data;
     expect(other.sources.map((s: { name: string }) => s.name)).not.toContain('99acres');
   });
+
+  it('gives the Performance page per-person rows and neglected leads; an executive gets their own row', async () => {
+    const r = await call('manager.a', 'GET', '/reports/performance?days=7');
+    expect(r.status).toBe(200);
+    expect(r.json.data).toMatchObject({ rows: expect.any(Array), unmatched: expect.any(Array), attention: expect.any(Array) });
+    expect(r.json.data.rows.map((x: { profileId: string }) => x.profileId)).toContain(IDS.exec1A);
+    const mine = (await call('exec1.a', 'GET', '/reports/performance?days=30')).json.data;
+    expect(mine.rows).toHaveLength(1);
+    expect((await call('exec1.a', 'GET', '/reports/performance?days=5')).status).toBe(422);
+  });
 });
