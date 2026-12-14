@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Check, Copy, Plug, Upload, Waypoints } from 'lucide-react';
+import { Check, Copy, Download, Plug, Upload, Waypoints } from 'lucide-react';
 import { useConnectSource, useDisconnectSource, useProjects, useSources } from '@/data/queries';
 import type { ConnectedSource } from '@/data/repositories';
 import { env } from '@/lib/env';
@@ -26,6 +26,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
 import { CrocodialCard } from './CrocodialCard';
 import { ImportLeadsDialog } from './ImportLeadsDialog';
+import { sheetScript } from '@/data/sheetScript';
 
 // Real data: sources are connected for real (a private address and a secret per source); cost per lead needs ad spend, not known yet.
 const real = env.data === 'api';
@@ -140,6 +141,14 @@ function ConnectSourceDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   );
 }
 
+function download(text: string, source: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = `fms-${source.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-sheet.gs`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 /** Real data: creates the source's private address and shows its secret this once (only a hash is kept). */
 function RealConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const connect = useConnectSource();
@@ -150,6 +159,7 @@ function RealConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   const [copied, setCopied] = useState<string | null>(null);
   const close = (o: boolean) => { onOpenChange(o); if (!o) { setMade(null); connect.reset(); } };
   const url = made ? `${window.location.origin}${made.address}` : '';
+  const script = made ? sheetScript(made.name, url, made.secret) : '';
   const copy = async (what: string, text: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(null), 1600); }
     catch { toast({ tone: 'error', title: 'Couldn’t copy', body: 'Select the text and copy it manually.' }); }
@@ -171,6 +181,14 @@ function RealConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             {field('url', 'Address (POST)', url)}
             {field('secret', 'Secret key (send as “Authorization: Bearer …”)', made.secret)}
             <p className="rounded-md border border-warning-border bg-warning-subtle p-3 text-sm text-fg">Copy the secret now. It is stored only in a form that can’t be read back; if it is lost, create a new address.</p>
+            <div className="rounded-md border border-border p-3">
+              <p className="text-sm font-semibold text-fg">Leads come into a Google Sheet?</p>
+              <p className="mt-1 text-sm text-fg-muted">This script is made for this source, with its address and secret already inside. In the sheet open Extensions, then Apps Script, paste it in place of everything, save, then run <span className="font-mono">setup</span> once. New rows then arrive here on their own.</p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" onClick={() => copy('script', script)}>{copied === 'script' ? <Check /> : <Copy />}{copied === 'script' ? 'Copied' : 'Copy script'}</Button>
+                <Button size="sm" variant="secondary" onClick={() => download(script, made.name)}><Download />Download .gs file</Button>
+              </div>
+            </div>
             <div><p className="mb-1.5 text-sm font-semibold text-fg">What to send</p>
               <pre tabIndex={0} aria-label="Sample payload" className="overflow-x-auto rounded-md bg-sunken p-3 font-mono text-xs leading-relaxed text-fg">{SAMPLE}</pre></div>
             <p className="sr-only" aria-live="polite">{copied ? 'Copied to clipboard' : ''}</p>
