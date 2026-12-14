@@ -36,7 +36,7 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Lead import: business admins and sales managers import a CSV or Excel file (a Google Sheet download, or Meta's Leads Center
   export as it is) into one of their connected sources, up to 2,000 rows; same checks as a capture address, known numbers are
   noted on the lead, not copied. A Google Sheet that keeps filling up sends each new row by itself through
-  `tools/google-sheets/send-new-leads.gs` (Apps Script, set up once in the sheet).
+  an Apps Script the dashboard generates for each source when it is connected (Copy script or Download .gs file), set up once in the sheet.
 - Lead sources: leads in the last 30 days, the share qualified and the last lead for every source, connected or entered by hand.
 - Follow-up cycle (tracking only): every lead knows its cycle stage (Awareness, Conversation, Conversion) and which of its
   Day 1/3/7/15/21 messages are due. "Check replies and bookings now" (admins and managers) moves leads whose stage moved on and

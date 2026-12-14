@@ -56,11 +56,15 @@ Crocodial isn't connected with an address. It has its own card on the Lead sourc
 
 Leads added to a Google Sheet reach the FMS on their own, within seconds, through a small Apps Script in that sheet:
 
-1. In the FMS, connect the source the sheet's leads come from (for example **Meta Ads**) and copy the address and key.
-2. In the sheet: **Extensions → Apps Script**. Paste `tools/google-sheets/send-new-leads.gs` in place of everything, then save.
-3. **Project Settings (gear) → Script Properties**: add `FMS_ADDRESS` (the full address, starting `https://`) and `FMS_SECRET` (the key).
-4. Pick **setup** in the function list and press **Run**, then allow access. It adds an "On change" trigger and a 1-minute
+1. In the FMS, **Lead sources → Connect a source**, pick where the sheet's leads come from (for example **Meta Ads**) and
+   press **Create address**. The next screen has **Copy script** and **Download .gs file**: the script is made for that
+   source, with its address and secret already inside, so there is nothing to fill in.
+2. In the sheet: **Extensions → Apps Script**. Paste the script in place of everything, then save.
+3. Pick **setup** in the function list and press **Run**, then allow access. It adds an "On change" trigger and a 1-minute
    safety net, and sends any rows already there.
+
+The script can only be made on that screen, because the secret is never shown again. For a new script later, turn the
+source off and connect it again.
 
 Each row gets a note in a new **Sent to FMS** column ("Sent 14 Dec, 12:40" or "Skipped … needs a name and a 10-digit Indian
 mobile"), so nothing is sent twice. Clear a note to send that row again. The first row must have the column names: a name
