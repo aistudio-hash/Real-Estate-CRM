@@ -4,6 +4,7 @@ import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
+import { fromGoogleAds } from './google';
 
 type C = Context<AppEnv>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,14 +24,18 @@ export const captureController = {
   /** Public: no session. The secret travels as a Bearer token and is checked (as a hash) by the database. */
   capture: async (c: C) => {
     const id = c.req.param('id') ?? '';
-    const secret = c.req.header('Authorization')?.match(/^Bearer (.+)$/)?.[1];
+    const raw: unknown = await c.req.json().catch(() => ({}));
+    const google = fromGoogleAds(raw);  // Google Ads sends its key in the body instead of the header
+    const secret = c.req.header('Authorization')?.match(/^Bearer (.+)$/)?.[1] ?? google?.secret;
     if (!UUID.test(id) || !secret) throw refused();
-    const body = capturePayload.safeParse(await c.req.json().catch(() => ({})));
-    const payload = body.success ? body.data : {};
+    const body = capturePayload.safeParse(google ? google.payload : raw);
+    // Google's "Send test data" only checks the address and key: an empty payload is checked, then refused as invalid, never saved as a lead.
+    const payload = google?.test || !body.success ? {} : body.data;
     const { data, error } = await userDb(c.env, c.env.SUPABASE_ANON_KEY).rpc('capture_lead', { p_source: id, p_secret: secret, p_payload: payload })
       .single<{ result: 'created' | 'duplicate' | 'refused' | 'invalid'; lead_id: string | null }>();
     if (error) throw new Error(`capture failed: ${error.code}`);
     if (data.result === 'refused') throw refused();
+    if (google) return c.json({ success: true as const, data: { accepted: true } }, 200);  // Google wants 200, also for its test
     if (data.result === 'invalid') throw new ApiError(422, 'INVALID', 'A name and a 10-digit Indian mobile number are needed');
     // New or already known: the same answer, so the address can't be used to test which numbers are customers.
     return c.json({ success: true as const, data: { accepted: true } }, 202);
