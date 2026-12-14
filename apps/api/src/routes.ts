@@ -10,6 +10,7 @@ import { dashboardController as dashboard } from './dashboard/controller';
 import { captureController as capture } from './capture/controller';
 import { visitsController as visits } from './visits/controller';
 import { reportsController as reports } from './reports/controller';
+import { crocodialController as crocodial } from './crocodial/controller';
 
 /** Every signed-in endpoint, in one table. */
 export function registerRoutes(app: Hono<AppEnv>) {
@@ -24,6 +25,10 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.get('/api/v1/sources', capture.list);
   app.post('/api/v1/sources', capture.create);
   app.delete('/api/v1/sources/:id', capture.deactivate);
+  app.get('/api/v1/integrations/crocodial', crocodial.status);
+  app.put('/api/v1/integrations/crocodial', crocodial.connect);
+  app.delete('/api/v1/integrations/crocodial', crocodial.disconnect);
+  app.put('/api/v1/integrations/crocodial/staff/:employeeId', crocodial.matchStaff);
   app.get('/api/v1/workspace/settings', workspace.settings);
   app.put('/api/v1/workspace/settings', workspace.saveBusinessSettings);
   app.get('/api/v1/workspace/team', workspace.team);

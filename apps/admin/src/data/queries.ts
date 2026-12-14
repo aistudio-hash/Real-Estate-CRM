@@ -86,6 +86,18 @@ export function useConnectSource() {
   return useMutation({ mutationFn: (v: { name: string; projectId?: ID }) => repo.sources.connect!(v), onSuccess: () => qc.invalidateQueries({ queryKey: ['sources'] }) });
 }
 
+// Crocodial (real data, business admin): refreshes every minute while a sync round is running.
+export const useCrocodial = () => useQuery({ queryKey: ['crocodial'], queryFn: () => repo.sources.crocodial!(), enabled: !!repo.sources.crocodial,
+  refetchInterval: (q) => (q.state.data?.syncing ? 60_000 : false) });
+function useCrocodialAction<V>(fn: (v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => { qc.invalidateQueries({ queryKey: ['crocodial'] }); qc.invalidateQueries({ queryKey: ['sources'] }); } });
+}
+export const useConnectCrocodial = () => useCrocodialAction((token: string) => repo.sources.connectCrocodial!(token));
+export const useDisconnectCrocodial = () => useCrocodialAction(() => repo.sources.disconnectCrocodial!());
+export const useMatchCrocodialStaff = () =>
+  useCrocodialAction((v: { employeeId: number; profileId: ID | null }) => repo.sources.matchCrocodialStaff!(v.employeeId, v.profileId));
+
 const invalidateLeads = (qc: QueryClient) => { qc.invalidateQueries({ queryKey: ['leads'] }); qc.invalidateQueries({ queryKey: qk.dashboard }); };
 
 /**

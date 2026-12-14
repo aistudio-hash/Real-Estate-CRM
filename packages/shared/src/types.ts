@@ -115,7 +115,7 @@ export interface ProjectDetail extends Project {
 export type TimelineKind = 'created' | 'stage' | 'ai_call' | 'call' | 'whatsapp' | 'note' | 'assignment' | 'site_visit' | 'edit';
 export interface TimelineEvent {
   id: ID; leadId: ID; at: string; kind: TimelineKind; actor: string; title: string; body?: string;
-  meta?: { from?: FunnelStage; to?: FunnelStage; durationSec?: number; language?: Language; outcome?: string; simulated?: boolean; extracted?: string[] };
+  meta?: { from?: FunnelStage; to?: FunnelStage; durationSec?: number; language?: Language; outcome?: string; simulated?: boolean; extracted?: string[]; recordingUrl?: string };
 }
 export interface LeadTask { id: ID; leadId: ID; title: string; due: string; done: boolean; ownerId: ID | null }
 export type SourceChannel = 'Portal' | 'Ads' | 'Website' | 'Offline' | 'Referral';
