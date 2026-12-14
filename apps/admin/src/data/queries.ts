@@ -10,6 +10,7 @@ import type { FunnelStage, ID, Lead, Thread } from './types';
 import type { ReportRange, WebsiteTone } from './types';
 import type { BusinessSettingsInput, InviteInput, TeamSettingsInput } from './schemas';
 import type { CallingProvider, LeadQuery, ThreadQuery } from './repositories';
+import type { ImportRow } from './importFile';
 
 export const createQueryClient = () => new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
@@ -86,6 +87,11 @@ export function useConnectSource() {
   return useMutation({ mutationFn: (v: { name: string; projectId?: ID }) => repo.sources.connect!(v), onSuccess: () => qc.invalidateQueries({ queryKey: ['sources'] }) });
 }
 
+export function useImportLeads() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { sourceId: ID; rows: ImportRow[] }) => repo.sources.importRows!(v.sourceId, v.rows),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sources'] }); invalidateLeads(qc); } });
+}
 // Crocodial (real data, business admin): refreshes every minute while a sync round is running.
 export const useCrocodial = () => useQuery({ queryKey: ['crocodial'], queryFn: () => repo.sources.crocodial!(), enabled: !!repo.sources.crocodial,
   refetchInterval: (q) => (q.state.data?.syncing ? 60_000 : false) });

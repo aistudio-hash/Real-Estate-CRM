@@ -53,6 +53,16 @@ describe('lead capture', () => {
     expect(again).toEqual(r);
   });
 
+  it('accepts Google Ads lead forms in Google\'s own format, with the secret as the form\'s key', async () => {
+    const google = (key: string, test = false) => request(`/capture/${source.id}`, { method: 'POST', body: { google_key: key, is_test: test, user_column_data: [
+      { column_id: 'FULL_NAME', string_value: 'Capture Google' }, { column_id: 'PHONE_NUMBER', string_value: '+91 98765 44444' }] } });
+    expect((await google('wrong')).status).toBe(401);
+    expect((await google(source.secret, true)).status).toBe(200);
+    expect((await admin.from('leads').select('id', { count: 'exact', head: true }).eq('customer_name', 'Capture Google')).count).toBe(0);
+    expect((await google(source.secret)).status).toBe(200);
+    expect((await admin.from('leads').select('id', { count: 'exact', head: true }).eq('customer_name', 'Capture Google')).count).toBe(1);
+  });
+
   it('refuses a wrong secret, a missing one and a bad phone without saying which', async () => {
     expect((await request(`/capture/${source.id}`, { method: 'POST', token: 'nope', body: { name: 'Capture X', phone: '9876522222' } })).status).toBe(401);
     expect((await request(`/capture/${source.id}`, { method: 'POST', body: { name: 'Capture X', phone: '9876522222' } })).status).toBe(401);
@@ -67,9 +77,10 @@ describe('lead capture', () => {
     expect((await request(`/capture/${source.id}`, { method: 'POST', token: source.secret, body: { name: 'Capture Z', phone: '9876533333' } })).status).toBe(401);
   });
 
+  // Two leads came in through the MagicBricks address: the portal one and the Google-format one.
   it('lists every source with real numbers for people in the business', async () => {
     const r = await callAs('exec1.a', 'GET', '/sources');
     expect(r.status).toBe(200);
-    expect(r.json.data).toContainEqual(expect.objectContaining({ name: 'MagicBricks', status: 'manual', channel: 'Portal', leads30d: 1 }));
+    expect(r.json.data).toContainEqual(expect.objectContaining({ name: 'MagicBricks', status: 'manual', channel: 'Portal', leads30d: 2 }));
   });
 });
