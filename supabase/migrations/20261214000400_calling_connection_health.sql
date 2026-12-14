@@ -20,7 +20,7 @@ create table public.calling_connections (
   secret_id uuid not null,                          -- Vault secret: the provider's API key
   key_hint text not null,                           -- last 4 characters, to tell keys apart on screen
   phone_e164 text not null check (phone_e164 ~ '^\+[1-9]\d{7,14}$'),
-  api_url text not null default '' check (api_url = '' or api_url ~ '^https://[^\s<>"]{4,300}$'),
+  api_url text not null default '' check (api_url = '' or (length(api_url) <= 300 and api_url ~ '^https://[^\s<>"]{4,}$')),
   connected_at timestamptz not null default now(),
   connected_by uuid references public.profiles on delete set null
 );
@@ -73,7 +73,7 @@ begin
   if p_phone is null or p_phone !~ '^\+[1-9]\d{7,14}$' then
     raise exception 'Enter the number with its country code, like +919876543210' using errcode = '22023';
   end if;
-  if coalesce(p_api_url, '') <> '' and p_api_url !~ '^https://[^\s<>"]{4,300}$' then
+  if coalesce(p_api_url, '') <> '' and (length(p_api_url) > 300 or p_api_url !~ '^https://[^\s<>"]{4,}$') then
     raise exception 'The API address must start with https://' using errcode = '22023';
   end if;
   select * into k from public.calling_connections where business_id = b;
