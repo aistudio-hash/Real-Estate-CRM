@@ -274,7 +274,7 @@ end $$;
 create function public.connect_crocodial(p_token text) returns void language plpgsql volatile security definer set search_path = '' as $$
 declare b uuid := private.require_business_admin(); k public.crocodial_links; capture text := encode(extensions.gen_random_bytes(32), 'hex'); src uuid;
 begin
-  if p_token is null or p_token !~ '^[A-Za-z0-9._|~+/=-]{10,512}$' then
+  if p_token is null or length(p_token) not between 10 and 512 or p_token !~ '^[A-Za-z0-9._|~+/=-]+$' then
     raise exception 'Paste the token from Crocodial (Setup, then Outbound API)' using errcode = '22023';
   end if;
   select * into k from public.crocodial_links where business_id = b;
