@@ -31,6 +31,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   copies each staff call onto the lead with that phone number (who called, when, how long, connected or not, "Play recording"),
   plus remarks and follow-ups as notes. Leads created in Crocodial arrive as new leads with source "Crocodial", held by the
   matched person. Staff are matched by e-mail, or by the admin on the card. Every call is also kept for the staff calling report.
+- Staff calls report (Reports, once Crocodial is connected): per Crocodial staff member, for today, 7 or 30 days: calls,
+  connected calls, talk time, leads called, and their open leads never called from Crocodial. An executive sees their own row.
 - Lead sources: leads in the last 30 days, the share qualified and the last lead for every source, connected or entered by hand.
 - Follow-up cycle (tracking only): every lead knows its cycle stage (Awareness, Conversation, Conversion) and which of its
   Day 1/3/7/15/21 messages are due. "Check replies and bookings now" (admins and managers) moves leads whose stage moved on and
@@ -121,7 +123,8 @@ Backend phase 1 (core), in plans:
 | Phase 6 (part) | Site visits on real data (no reminders sent) | Merged (PR #14) |
 | Phase 6 (part) | Reports on real data | Merged (PR #15) |
 | 3 / 4 (invites) | Team invites, sent by a queued job | Merged (PR #16) |
-| Crocodial | Staff calls, recordings, remarks and follow-ups from Crocodial, synced every 10 minutes | In review |
+| Crocodial | Staff calls, recordings, remarks and follow-ups from Crocodial, synced every 10 minutes | Merged (PR #22) |
+| Crocodial | Staff calls report | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

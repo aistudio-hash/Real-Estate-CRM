@@ -168,7 +168,14 @@ export interface SiteVisitRepository {
 export interface PublicSiteRepository { enquire(projectId: ID, input: EnquiryInput): Promise<{ lead: Lead; visit?: SiteVisit }> }
 
 // ── Sprint 8: analytics, team, system health, business settings ──
-export interface ReportRepository { get(range: ReportRange): Promise<ReportData> }
+export interface ReportRepository {
+  get(range: ReportRange): Promise<ReportData>;
+  /** Real data only: staff calls from Crocodial for today, 7 or 30 days (empty until Crocodial is connected). */
+  calls?(days: 1 | 7 | 30): Promise<StaffCallRow[]>;
+}
+export interface StaffCallRow {
+  employeeId: number; name: string; matched: boolean; calls: number; connected: number; talkSeconds: number; leadsCalled: number; notCalled: number | null;
+}
 /** The signed-in business's own workspace. Simulated: invites send no e-mail, health checks reach no service. */
 export interface WorkspaceRepository {
   team(): Promise<TeamOverview>;

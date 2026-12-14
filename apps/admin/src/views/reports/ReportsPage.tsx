@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { Link } from '@/lib/router';
 import { Download } from 'lucide-react';
-import { useReport } from '@/data/queries';
+import { useCallReport, useReport } from '@/data/queries';
 import { stepConversion, toCSV } from '@/data/reports';
 import type { ReportData, ReportRange } from '@/data/types';
 import { formatCount, formatINR } from '@/lib/format';
@@ -39,6 +39,7 @@ export function ReportsPage() {
       <PageHeader title="Reports" description={`Where leads come from, where they drop off, and who turns them into bookings.${!real ? ' Demo data.' : own ? ' Your own leads.' : ''}`}
         actions={<Segmented label="Period" value={range} onChange={setRange} options={RANGES} />} />
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : !q.data ? <Skeleton className="h-96" /> : <Report r={q.data} />}
+      {real && <StaffCalls />}
     </div>
   );
 }
@@ -99,6 +100,28 @@ function Report({ r }: { r: ReportData }) {
         </CardBody>
       </Card>
     </>
+  );
+}
+
+const CALL_DAYS: { value: '1' | '7' | '30'; label: string }[] = [{ value: '1', label: 'Today' }, { value: '7', label: '7 days' }, { value: '30', label: '30 days' }];
+const talk = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.floor(s / 60)} min`);
+
+/** Real data: staff calls from Crocodial. Hidden until Crocodial is connected and has staff. */
+function StaffCalls() {
+  const [days, setDays] = useState<'1' | '7' | '30'>('1');
+  const q = useCallReport(Number(days) as 1 | 7 | 30);
+  if (q.isError) return <ErrorState body={q.error.message} onRetry={() => q.refetch()} />;
+  if (!q.data?.length) return null;
+  return (
+    <Card>
+      <CardHeader title="Staff calls" description="From Crocodial. Not called yet = their open leads with no Crocodial call so far."
+        action={<Segmented label="Calls period" value={days} onChange={setDays} options={CALL_DAYS} />} />
+      <CardBody className="overflow-x-auto pt-3" tabIndex={0} role="region" aria-label="Staff calls table, scrolls horizontally">
+        <Table caption="Staff calls" head={['Person', 'Calls', 'Connected', 'Talk time', 'Leads called', 'Not called yet']}
+          rows={q.data.map((s) => [s.matched ? s.name : `${s.name} (not matched)`, formatCount(s.calls), formatCount(s.connected), talk(s.talkSeconds),
+            formatCount(s.leadsCalled), s.notCalled === null ? '—' : formatCount(s.notCalled)])} />
+      </CardBody>
+    </Card>
   );
 }
 

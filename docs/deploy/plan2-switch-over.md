@@ -149,3 +149,8 @@ where jobid = (select jobid from cron.job where jobname = 'crocodial-sync') orde
 
 To stop it: press Disconnect on the card (the token is deleted at once). To remove it completely:
 `select cron.unschedule('crocodial-sync');`.
+
+## Staff calls report (after Crocodial is live)
+
+Apply `supabase/migrations/20261214000200_crocodial_report.sql` the same way, **before** deploying. It adds one read-only
+function. Check: open Reports; under the usual tables, "Staff calls" lists each Crocodial staff member for Today, 7 and 30 days.
