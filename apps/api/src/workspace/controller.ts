@@ -10,7 +10,19 @@ import { ApiError } from '../http/errors';
 type C = Context<AppEnv>;
 type MemberRow = { id: string; name: string; email: string | null; role: string; status: string; mfa_enabled: boolean; last_sign_in_at: string | null; open_leads: number };
 
-const providerSchema = z.object({ provider: z.enum(['', 'bolna', 'retell', 'vapi']) });
+// Any provider: Bolna, Retell AI and Vapi have cards, anything else is typed by name ('' = none yet).
+const providerSchema = z.object({ provider: z.string().trim().max(60).refine((p) => p === '' || (p.length >= 2 && !/[<>\p{Cc}]/u.test(p)), 'Type the provider’s name') });
+const connectionSchema = z.object({
+  key: z.string().trim().min(8, 'Paste the API key from your provider’s dashboard').max(512).regex(/^\S+$/, 'The API key has no spaces'),
+  phone: z.string().transform((s) => s.replace(/[\s()-]/g, '')).pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, 'Enter the number with its country code, like +919876543210')),
+  apiUrl: z.string().trim().max(300).refine((u) => u === '' || /^https:\/\/[^\s<>"]{4,}$/.test(u), 'The API address must start with https://').default(''),
+});
+type ConnectionRow = { connected: boolean; phone: string | null; key_hint: string | null; api_url: string | null; connected_at: string | null };
+const callingError = (error: { code: string; message: string }, what: string, field?: string) => {
+  if (error.code === '42501') return new ApiError(403, 'FORBIDDEN', 'Only a business admin can set up AI calling');
+  if (error.code === '22023') return new ApiError(422, 'INVALID', error.message, field);
+  return new Error(`${what} failed: ${error.code}`);
+};
 
 const forbidden = () => new ApiError(403, 'FORBIDDEN', 'Only admins and managers can see team settings');
 
@@ -93,9 +105,33 @@ export const workspaceController = {
   },
   saveCallingProvider: async (c: C) => {
     const r = providerSchema.safeParse(await c.req.json().catch(() => ({})));
-    if (!r.success) throw new ApiError(422, 'INVALID', 'Pick Bolna, Retell or Vapi', 'provider');
+    if (!r.success) throw new ApiError(422, 'INVALID', r.error.issues[0]!.message, 'provider');
     const { data, error } = await userDb(c.env, c.get('caller').token).rpc('save_calling_provider', { p: r.data.provider });
     if (error) { if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can pick the calling provider'); throw new Error(`calling provider save failed: ${error.code}`); }
     return ok(c, { provider: data });
+  },
+  /** AI calling step 2: the provider's API key (kept in Vault, never returned) and the number to call from. Nothing calls out. */
+  callingConnection: async (c: C) => {
+    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('calling_connection').single<ConnectionRow>();
+    if (error) throw callingError(error, 'calling connection read');
+    return ok(c, data.connected ? { phone: data.phone, keyHint: data.key_hint, apiUrl: data.api_url, connectedAt: data.connected_at } : null);
+  },
+  connectCalling: async (c: C) => {
+    const r = connectionSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!r.success) throw new ApiError(422, 'INVALID', r.error.issues[0]!.message, String(r.error.issues[0]!.path[0] ?? ''));
+    const { error } = await userDb(c.env, c.get('caller').token).rpc('connect_calling', { p_key: r.data.key, p_phone: r.data.phone, p_api_url: r.data.apiUrl });
+    if (error) throw callingError(error, 'connect calling', 'key');
+    return ok(c, { connected: true });
+  },
+  disconnectCalling: async (c: C) => {
+    const { error } = await userDb(c.env, c.get('caller').token).rpc('disconnect_calling');
+    if (error) throw callingError(error, 'disconnect calling');
+    return ok(c, { connected: false });
+  },
+  /** System health: the checks the FMS can make today (admins and managers). */
+  health: async (c: C) => {
+    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('system_health');
+    if (error) { if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only admins and managers can see system health'); throw new Error(`system health failed: ${error.code}`); }
+    return ok(c, data);
   },
 };

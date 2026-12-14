@@ -38,6 +38,10 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.put('/api/v1/workspace/team/settings', workspace.saveSettings);
   app.get('/api/v1/workspace/calling-provider', workspace.callingProvider);
   app.put('/api/v1/workspace/calling-provider', workspace.saveCallingProvider);
+  app.get('/api/v1/workspace/calling-connection', workspace.callingConnection);
+  app.put('/api/v1/workspace/calling-connection', workspace.connectCalling);
+  app.delete('/api/v1/workspace/calling-connection', workspace.disconnectCalling);
+  app.get('/api/v1/workspace/health', workspace.health);
   app.get('/api/v1/team', lookups.team);
 
   app.get('/api/v1/platform/businesses', platform.businesses);

@@ -217,13 +217,17 @@ export type AssignmentRule = 'round_robin' | 'by_project' | 'manual';
 export interface TeamSettings { rule: AssignmentRule; maxOpenLeads: number }
 export interface TeamOverview { members: User[]; settings: TeamSettings; openLeads: Record<ID, number> }
 export interface ServiceHealth {
-  id: ID; name: string; kind: 'Messaging' | 'Telephony' | 'Lead source' | 'AI' | 'Website';
-  status: 'operational' | 'degraded' | 'down'; detail: string; lastCheck: string;
+  id: ID; name: string; kind: 'Messaging' | 'Telephony' | 'Lead source' | 'AI' | 'Website' | 'Staff calling' | 'Voice agent' | 'E-mail';
+  /** off = not set up or not built yet (nothing to check). */
+  status: 'operational' | 'degraded' | 'down' | 'off'; detail: string; lastCheck: string;
 }
 export interface SystemHealth {
   services: ServiceHealth[];
-  messages: { delivered24h: number; pending: number; failed24h: number };
-  aiMinutes: { used: number; limit: number };
+  /** Demo only until messaging (phase 3) and AI calling (phase 5) exist. */
+  messages?: { delivered24h: number; pending: number; failed24h: number };
+  aiMinutes?: { used: number; limit: number };
+  /** Real data: what the capture addresses received in the last 24 hours. */
+  captures?: { created24h: number; duplicates24h: number; problems24h: number };
   incidents: { id: ID; at: string; title: string; severity: 'info' | 'warning' | 'critical'; resolved: boolean }[];
 }
 export interface BusinessSettings {

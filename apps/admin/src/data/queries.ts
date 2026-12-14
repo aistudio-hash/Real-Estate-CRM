@@ -9,7 +9,7 @@ import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from '
 import type { FunnelStage, ID, Lead, Thread } from './types';
 import type { ReportRange, WebsiteTone } from './types';
 import type { BusinessSettingsInput, InviteInput, TeamSettingsInput } from './schemas';
-import type { CallingProvider, LeadQuery, ThreadQuery } from './repositories';
+import type { CallingConnectionInput, CallingProvider, LeadQuery, ThreadQuery } from './repositories';
 import type { ImportRow } from './importFile';
 
 export const createQueryClient = () => new QueryClient({
@@ -256,7 +256,20 @@ export function useInvite() {
 export const useCallingProvider = () => useQuery({ queryKey: ['workspace', 'calling-provider'], queryFn: repo.workspace.callingProvider });
 export function useSaveCallingProvider() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (p: CallingProvider) => repo.workspace.saveCallingProvider(p), onSuccess: (p) => qc.setQueryData(['workspace', 'calling-provider'], p) });
+  return useMutation({ mutationFn: (p: CallingProvider) => repo.workspace.saveCallingProvider(p), onSuccess: (p) => {
+    qc.setQueryData(['workspace', 'calling-provider'], p);
+    qc.invalidateQueries({ queryKey: ['workspace', 'calling-connection'] });  // another provider drops the saved account
+  } });
+}
+/* AI calling step 2: the provider account (key in Vault, never returned) and the number to call from. */
+export const useCallingConnection = () => useQuery({ queryKey: ['workspace', 'calling-connection'], queryFn: repo.workspace.callingConnection });
+export function useConnectCalling() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (input: CallingConnectionInput) => repo.workspace.connectCalling(input), onSuccess: () => qc.invalidateQueries({ queryKey: ['workspace', 'calling-connection'] }) });
+}
+export function useDisconnectCalling() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: () => repo.workspace.disconnectCalling(), onSuccess: () => qc.invalidateQueries({ queryKey: ['workspace', 'calling-connection'] }) });
 }
 export function useSaveBusinessSettings() {
   const qc = useQueryClient();
