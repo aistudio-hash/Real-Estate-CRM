@@ -77,9 +77,10 @@ describe('lead capture', () => {
     expect((await request(`/capture/${source.id}`, { method: 'POST', token: source.secret, body: { name: 'Capture Z', phone: '9876533333' } })).status).toBe(401);
   });
 
+  // Two leads came in through the MagicBricks address: the portal one and the Google-format one.
   it('lists every source with real numbers for people in the business', async () => {
     const r = await callAs('exec1.a', 'GET', '/sources');
     expect(r.status).toBe(200);
-    expect(r.json.data).toContainEqual(expect.objectContaining({ name: 'MagicBricks', status: 'manual', channel: 'Portal', leads30d: 1 }));
+    expect(r.json.data).toContainEqual(expect.objectContaining({ name: 'MagicBricks', status: 'manual', channel: 'Portal', leads30d: 2 }));
   });
 });
