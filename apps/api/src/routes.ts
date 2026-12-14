@@ -26,6 +26,7 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.get('/api/v1/sources', capture.list);
   app.post('/api/v1/sources', capture.create);
   app.delete('/api/v1/sources/:id', capture.deactivate);
+  app.post('/api/v1/sources/:id/import', capture.importRows);
   app.get('/api/v1/integrations/crocodial', crocodial.status);
   app.put('/api/v1/integrations/crocodial', crocodial.connect);
   app.delete('/api/v1/integrations/crocodial', crocodial.disconnect);

@@ -33,6 +33,10 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   matched person. Staff are matched by e-mail, or by the admin on the card. Every call is also kept for the staff calling report.
 - Staff calls report (Reports, once Crocodial is connected): per Crocodial staff member, for today, 7 or 30 days: calls,
   connected calls, talk time, leads called, and their open leads never called from Crocodial. An executive sees their own row.
+- Lead import: business admins and sales managers import a CSV or Excel file (a Google Sheet download, or Meta's Leads Center
+  export as it is) into one of their connected sources, up to 2,000 rows; same checks as a capture address, known numbers are
+  noted on the lead, not copied. A Google Sheet that keeps filling up sends each new row by itself through
+  `tools/google-sheets/send-new-leads.gs` (Apps Script, set up once in the sheet).
 - Lead sources: leads in the last 30 days, the share qualified and the last lead for every source, connected or entered by hand.
 - Follow-up cycle (tracking only): every lead knows its cycle stage (Awareness, Conversation, Conversion) and which of its
   Day 1/3/7/15/21 messages are due. "Check replies and bookings now" (admins and managers) moves leads whose stage moved on and
@@ -102,7 +106,6 @@ system health, notifications.
   (`docs/deploy/nextjs-switch-over.md`).
 - An e-mail (SMTP) provider for password resets and invites.
 - The pilot business's ad and portal accounts, to point them at their capture addresses.
-- A screen design for importing leads from a spreadsheet (CSV), before it is built.
 - The decisions in `docs/architecture/2026-12-12-architecture-review.md`: customer and opportunity model, default follow-up
   schedule, n8n website path, where background jobs run.
 

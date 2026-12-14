@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Check, Copy, Plug, Waypoints } from 'lucide-react';
+import { Check, Copy, Plug, Upload, Waypoints } from 'lucide-react';
 import { useConnectSource, useDisconnectSource, useProjects, useSources } from '@/data/queries';
 import type { ConnectedSource } from '@/data/repositories';
 import { env } from '@/lib/env';
@@ -25,6 +25,7 @@ import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
 import { CrocodialCard } from './CrocodialCard';
+import { ImportLeadsDialog } from './ImportLeadsDialog';
 
 // Real data: sources are connected for real (a private address and a secret per source); cost per lead needs ad spend, not known yet.
 const real = env.data === 'api';
@@ -44,6 +45,8 @@ function VolumeBar({ value, max }: { value: number; max: number }) {
 export function LeadSourcesPage() {
   const q = useSources();
   const [connect, setConnect] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const canImport = useSession((st) => real && (actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager'));
   const canConnect = useSession((st) => !real || actsAsBusinessAdmin(st));
   const disconnect = useDisconnectSource();
   const data = q.data ?? [];
@@ -66,7 +69,8 @@ export function LeadSourcesPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Lead sources" description={<>Portals, ads and your website feed leads into the funnel. <SimulatedBadge label="All connections simulated" /></>}
-        actions={canConnect && <Button onClick={() => setConnect(true)}><Plug />Connect a source</Button>} />
+        actions={<>{canImport && <Button variant="secondary" onClick={() => setImporting(true)}><Upload />Import from file</Button>}
+          {canConnect && <Button onClick={() => setConnect(true)}><Plug />Connect a source</Button>}</>} />
       <div className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
         <MetricCard label="Leads · last 30 days" value={formatCount(total)} hint={`from ${data.length} sources`} />
         <MetricCard label="Best qualifying source" value={best?.name ?? '—'} hint={best ? `${best.qualifiedPct}% qualified (50+ leads)` : undefined} />
@@ -86,6 +90,7 @@ export function LeadSourcesPage() {
         )}
       </Card>
       {real && canConnect && <CrocodialCard />}
+      {canImport && <ImportLeadsDialog open={importing} onOpenChange={setImporting} />}
       {real ? <RealConnectDialog open={connect} onOpenChange={setConnect} /> : <ConnectSourceDialog open={connect} onOpenChange={setConnect} />}
     </div>
   );

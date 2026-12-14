@@ -32,6 +32,7 @@ import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
+import type { ImportRow } from './importFile';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
@@ -67,11 +68,14 @@ export interface SourceRepository {
   /** Real data only: turns a source off; its secret stops working at once. */
   disconnect?(id: ID): Promise<void>;
   /** Real data only (business admin): the Crocodial calling app connection; the token itself is never returned. */
+  /** Real data only (admin or manager): rows read from a CSV/Excel file become leads of a connected source. */
+  importRows?(sourceId: ID, rows: ImportRow[]): Promise<ImportResult>;
   crocodial?(): Promise<CrocodialStatus>;
   connectCrocodial?(token: string): Promise<void>;
   disconnectCrocodial?(): Promise<void>;
   matchCrocodialStaff?(employeeId: number, profileId: ID | null): Promise<void>;
 }
+export interface ImportResult { created: number; duplicate: number; invalid: number; invalidRows: number[] }
 export interface CrocodialStatus {
   connected: boolean; connectedAt: string | null; lastSyncedAt: string | null; lastError: string | null; syncing: boolean;
   staff: { employeeId: number; name: string; email: string | null; profileId: ID | null }[];

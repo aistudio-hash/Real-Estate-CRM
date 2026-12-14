@@ -51,3 +51,24 @@ anyone could read it there.
 
 Crocodial isn't connected with an address. It has its own card on the Lead sources page (see "Crocodial staff calls" in
 `plan2-switch-over.md`).
+
+## Google Sheet that keeps filling up (Meta's sheet integration, Zapier, or by hand): automatic
+
+Leads added to a Google Sheet reach the FMS on their own, within seconds, through a small Apps Script in that sheet:
+
+1. In the FMS, connect the source the sheet's leads come from (for example **Meta Ads**) and copy the address and key.
+2. In the sheet: **Extensions → Apps Script**. Paste `tools/google-sheets/send-new-leads.gs` in place of everything, then save.
+3. **Project Settings (gear) → Script Properties**: add `FMS_ADDRESS` (the full address, starting `https://`) and `FMS_SECRET` (the key).
+4. Pick **setup** in the function list and press **Run**, then allow access. It adds an "On change" trigger and a 1-minute
+   safety net, and sends any rows already there.
+
+Each row gets a note in a new **Sent to FMS** column ("Sent 14 Dec, 12:40" or "Skipped … needs a name and a 10-digit Indian
+mobile"), so nothing is sent twice. Clear a note to send that row again. The first row must have the column names: a name
+column (or first and last name) and a phone column; email, project and message are optional. Remove any older timer
+(for example one that ran another sync function) so two scripts don't send the same rows.
+
+## A file, once (CSV, Excel, a Google Sheet download, Meta's Leads Center export)
+
+**Lead sources → Import from file** (business admin or sales manager). Pick the source, choose the file, check the preview,
+and press Import. Up to 2,000 rows at a time. Meta's Leads Center "Download CSV" works as it is. For a Google Sheet use
+**File → Download → CSV** or **Microsoft Excel (.xlsx)**. Rows already in the FMS are added to the lead's history, not copied.
