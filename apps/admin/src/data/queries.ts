@@ -233,6 +233,8 @@ export function useEnquire() {
 }
 
 // ── Sprint 8: analytics, team, system health, business settings ──
+export const useCallReport = (days: 1 | 7 | 30) =>
+  useQuery({ queryKey: ['reports', 'calls', days], queryFn: () => repo.reports.calls!(days), enabled: !!repo.reports.calls, placeholderData: keepPreviousData });
 export const useReport = (range: ReportRange) => useQuery({ queryKey: ['reports', range], queryFn: () => repo.reports.get(range), placeholderData: keepPreviousData });
 export const useTeamOverview = () => useQuery({ queryKey: ['workspace', 'team'], queryFn: repo.workspace.team });
 export const useSystemHealth = () => useQuery({ queryKey: ['workspace', 'health'], queryFn: repo.workspace.health });
