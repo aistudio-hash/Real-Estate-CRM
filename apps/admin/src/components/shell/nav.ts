@@ -1,8 +1,8 @@
-import { Activity, Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, Palette, Plug, Repeat, ScrollText, Settings, SquareKanban, Store, UserCog, Users, Waypoints, Workflow, type LucideIcon } from 'lucide-react';
+import { Activity, Bot, Building2, CalendarCheck, ChartColumn, Gauge, House, Inbox, LayoutDashboard, Palette, Plug, Repeat, ScrollText, Settings, SquareKanban, Store, UserCog, Users, Waypoints, Workflow, type LucideIcon } from 'lucide-react';
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean }
 
-/** Business workspace — eight destinations (direction D: simplified), in order of daily use. */
+/** Business workspace — nine destinations (direction D: simplified), in order of daily use. */
 export const BUSINESS_NAV: NavItem[] = [
   { to: '/', label: 'Home', icon: House, mobileTab: true, end: true },
   { to: '/leads', label: 'Leads', icon: Users, badge: '2,480', mobileTab: true },
@@ -12,6 +12,7 @@ export const BUSINESS_NAV: NavItem[] = [
   { to: '/projects', label: 'Projects', icon: Building2, mobileTab: true },
   { to: '/site-visits', label: 'Site visits', icon: CalendarCheck },
   { to: '/reports', label: 'Reports', icon: ChartColumn },
+  { to: '/performance', label: 'Performance', icon: Gauge },
 ];
 
 /** Platform (Super Admin — the client who owns the platform). */
@@ -25,7 +26,7 @@ export const PLATFORM_NAV: NavItem[] = [
 ];
 
 export const SECONDARY_NAV: NavItem[] = [{ to: '/design-system', label: 'Design system', icon: Palette }];
-/** Set-up pages a business visits occasionally — kept out of the eight daily destinations. */
+/** Set-up pages a business visits occasionally — kept out of the nine daily destinations. */
 export const BUSINESS_SECONDARY_NAV: NavItem[] = [
   { to: '/follow-ups', label: 'Follow-up cycle', icon: Repeat },
   { to: '/automations', label: 'Automations', icon: Workflow },

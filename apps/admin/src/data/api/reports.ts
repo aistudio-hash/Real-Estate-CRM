@@ -1,4 +1,4 @@
-import type { ReportRepository, StaffCallRow } from '../repositories';
+import type { PerformanceReport, ReportRepository, StaffCallRow } from '../repositories';
 import type { ReportData } from '../types';
 import { query, type ApiFetch } from './client';
 
@@ -6,4 +6,5 @@ import { query, type ApiFetch } from './client';
 export const createApiReports = (api: ApiFetch): ReportRepository => ({
   get: (range) => api<ReportData>(`/reports${query({ range })}`),
   calls: (days) => api<StaffCallRow[]>(`/reports/calls${query({ days: String(days) })}`),
+  performance: (days) => api<PerformanceReport>(`/reports/performance${query({ days: String(days) })}`),
 });

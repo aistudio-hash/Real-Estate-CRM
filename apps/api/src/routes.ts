@@ -12,6 +12,7 @@ import { visitsController as visits } from './visits/controller';
 import { reportsController as reports } from './reports/controller';
 import { crocodialController as crocodial } from './crocodial/controller';
 import { callReport } from './reports/calls';
+import { performanceReport } from './reports/performance';
 
 /** Every signed-in endpoint, in one table. */
 export function registerRoutes(app: Hono<AppEnv>) {
@@ -69,6 +70,7 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/flow/run', leads.runFlow);
   app.get('/api/v1/reports', reports.get);
   app.get('/api/v1/reports/calls', callReport);
+  app.get('/api/v1/reports/performance', performanceReport);
   app.get('/api/v1/site-visits', visits.list);
   app.post('/api/v1/site-visits', visits.schedule);
   app.post('/api/v1/site-visits/:id/status', visits.setStatus);

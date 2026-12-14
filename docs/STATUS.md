@@ -33,6 +33,12 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   matched person. Staff are matched by e-mail, or by the admin on the card. Every call is also kept for the staff calling report.
 - Staff calls report (Reports, once Crocodial is connected): per Crocodial staff member, for today, 7 or 30 days: calls,
   connected calls, talk time, leads called, and their open leads never called from Crocodial. An executive sees their own row.
+- Performance page (menu: Performance): per team member, for today, 7 or 30 days: leads followed up out of their open leads,
+  new leads, connected calls and call attempts from Crocodial, notes, stage moves forward, completed site visits (and how many
+  the AI booked) and bookings made. A "Needs attention" list names leads not contacted within 24 hours of arriving, or untouched
+  for 7 days (3 in negotiation). AI calls, edits and "follow-up set for" lines don't count; calls from personal phones and
+  WhatsApp outside the FMS can't be seen, and WhatsApp counts 0 until messaging (phase 3). No score or ranking. An executive
+  sees their own row and leads. Design: docs/designs/sales_performance.md.
 - Lead import: business admins and sales managers import a CSV or Excel file (a Google Sheet download, or Meta's Leads Center
   export as it is) into one of their connected sources, up to 2,000 rows; same checks as a capture address, known numbers are
   noted on the lead, not copied. A Google Sheet that keeps filling up sends each new row by itself through

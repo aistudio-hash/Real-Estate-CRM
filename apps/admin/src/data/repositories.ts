@@ -21,6 +21,7 @@ import * as pf from './mock/platform';
 import * as act from './mock/activity';
 import * as eng from './mock/engagement';
 import { seedFlow } from './mock/flow';
+import { performanceDemo } from './mock/performance';
 import { decideFlow, flowLabel, flowStageOf, startStage } from './flow';
 import * as web from './mock/website';
 import { draftCopy, ALL_SECTIONS } from './website';
@@ -176,10 +177,24 @@ export interface ReportRepository {
   get(range: ReportRange): Promise<ReportData>;
   /** Real data only: staff calls from Crocodial for today, 7 or 30 days (empty until Crocodial is connected). */
   calls?(days: 1 | 7 | 30): Promise<StaffCallRow[]>;
+  /** Performance page: per person, how they worked their leads, and the leads clearly neglected. */
+  performance?(days: 1 | 7 | 30): Promise<PerformanceReport>;
 }
 export interface StaffCallRow {
   employeeId: number; name: string; matched: boolean; calls: number; connected: number; talkSeconds: number; leadsCalled: number; notCalled: number | null;
 }
+// ── Performance page (docs/designs/sales_performance.md) ──
+export interface PerformanceRow {
+  profileId: ID; name: string; role: Executive['role'];
+  newLeads: number; openLeads: number; followedUp: number; connected: number; attempts: number; notes: number;
+  movedForward: number; visits: number; aiVisits: number; bookings: number;
+}
+export interface UnmatchedStaffRow { employeeId: number; name: string; calls: number; connected: number }
+export interface AttentionLead {
+  leadId: ID; customerName: string; ownerId: ID; ownerName: string; stage: FunnelStage; daysUntouched: number;
+  reason: 'new_not_contacted' | 'untouched';
+}
+export interface PerformanceReport { rows: PerformanceRow[]; unmatched: UnmatchedStaffRow[]; attention: AttentionLead[] }
 /** The signed-in business's own workspace. Simulated: invites send no e-mail, health checks reach no service. */
 export interface WorkspaceRepository {
   team(): Promise<TeamOverview>;
@@ -209,6 +224,8 @@ export interface Repositories {
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
 }
 
+
+const DEMO_TODAY = new Date('2026-12-11T18:00:00+05:30');
 
 export function createMockRepositories({ latency = 120 }: { latency?: number } = {}): Repositories {
   const delay = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), latency));
@@ -241,7 +258,12 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true });
 
   const r: Repositories = {
-    reports: { get: (range) => delay(ws.report(range)) },
+    reports: {
+      get: (range) => delay(ws.report(range)),
+      // shortcut: counted at the demo history's fixed "today" (11 Dec 2026, see mock/activity.ts) with the seed visits, so
+      // edits made in the demo don't show here; build from live demo state if the demo's dates ever move.
+      performance: (days) => delay(performanceDemo({ days, now: DEMO_TODAY, leads, timeline, visits: web.seedVisits(DEMO_TODAY), people: db.executives })),
+    },
 
     workspace: {
       team: () => {

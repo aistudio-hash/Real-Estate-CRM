@@ -47,4 +47,5 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Leads and customer profile | Filter by owner, stage, project, source or overdue status. Clear selection on scope changes. Traverse sorted matches in the drawer. Show tasks and next steps before secondary detail on phones. |
 | Projects and project detail | Gallery and table modes, available stock, bookings as a percentage of leads and a link to the project’s leads. |
 | Reports and site visits | Comparable metric groups and links from sources to leads across all dates. |
+| Performance | One row per person in name order, no score, ranking or colour scale. Followed-up count against that person's open leads. Neglected leads link to the lead. An executive sees only their own row. |
 | Follow-up cycle | Select Awareness, Conversation or Conversion to inspect the five scheduled steps and the exit conditions. This selection only changes the displayed schedule. |
