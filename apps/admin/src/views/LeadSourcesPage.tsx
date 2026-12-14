@@ -24,6 +24,7 @@ import { ErrorState, toast } from '@/components/ui/feedback';
 import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
+import { CrocodialCard } from './CrocodialCard';
 
 // Real data: sources are connected for real (a private address and a secret per source); cost per lead needs ad spend, not known yet.
 const real = env.data === 'api';
@@ -84,6 +85,7 @@ export function LeadSourcesPage() {
             )} />
         )}
       </Card>
+      {real && canConnect && <CrocodialCard />}
       {real ? <RealConnectDialog open={connect} onOpenChange={setConnect} /> : <ConnectSourceDialog open={connect} onOpenChange={setConnect} />}
     </div>
   );

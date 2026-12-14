@@ -66,6 +66,15 @@ export interface SourceRepository {
   connect?(input: { name: string; projectId?: ID }): Promise<ConnectedSource>;
   /** Real data only: turns a source off; its secret stops working at once. */
   disconnect?(id: ID): Promise<void>;
+  /** Real data only (business admin): the Crocodial calling app connection; the token itself is never returned. */
+  crocodial?(): Promise<CrocodialStatus>;
+  connectCrocodial?(token: string): Promise<void>;
+  disconnectCrocodial?(): Promise<void>;
+  matchCrocodialStaff?(employeeId: number, profileId: ID | null): Promise<void>;
+}
+export interface CrocodialStatus {
+  connected: boolean; connectedAt: string | null; lastSyncedAt: string | null; lastError: string | null; syncing: boolean;
+  staff: { employeeId: number; name: string; email: string | null; profileId: ID | null }[];
 }
 
 /** Stage-by-stage follow-up cycle. Simulated: moving and closing are real in the demo, nothing is sent. */

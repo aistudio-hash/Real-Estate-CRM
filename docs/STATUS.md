@@ -26,6 +26,11 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   a private address and secret key (shown once). Enquiries posted there become leads within seconds, with a clean phone number;
   a repeat enquiry is added to the existing lead's history instead of creating a second lead. With "take turns", each captured
   lead goes to the sales executive with the fewest open leads under the limit.
+- Crocodial (staff calling app): the business admin pastes Crocodial's Outbound API token on the Lead sources page. Every
+  10 minutes the database itself (Supabase Cron with pg_net; the token stays in Supabase Vault) reads Crocodial, read only, and
+  copies each staff call onto the lead with that phone number (who called, when, how long, connected or not, "Play recording"),
+  plus remarks and follow-ups as notes. Leads created in Crocodial arrive as new leads with source "Crocodial", held by the
+  matched person. Staff are matched by e-mail, or by the admin on the card. Every call is also kept for the staff calling report.
 - Lead sources: leads in the last 30 days, the share qualified and the last lead for every source, connected or entered by hand.
 - Follow-up cycle (tracking only): every lead knows its cycle stage (Awareness, Conversation, Conversion) and which of its
   Day 1/3/7/15/21 messages are due. "Check replies and bookings now" (admins and managers) moves leads whose stage moved on and
@@ -116,6 +121,7 @@ Backend phase 1 (core), in plans:
 | Phase 6 (part) | Site visits on real data (no reminders sent) | Merged (PR #14) |
 | Phase 6 (part) | Reports on real data | Merged (PR #15) |
 | 3 / 4 (invites) | Team invites, sent by a queued job | Merged (PR #16) |
+| Crocodial | Staff calls, recordings, remarks and follow-ups from Crocodial, synced every 10 minutes | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

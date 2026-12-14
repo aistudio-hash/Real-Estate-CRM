@@ -61,6 +61,9 @@ function TimelineItem({ e, last }: { e: TimelineEvent; last: boolean }) {
         <p className="text-xs text-fg-muted">{e.actor}{e.meta?.language && ` · ${e.meta.language}`}{e.meta?.outcome && ` · ${e.meta.outcome}`}</p>
         {e.meta?.from && e.meta.to && <p className="mt-1 text-xs text-fg-secondary">{label(e.meta.from)} → {label(e.meta.to)}</p>}
         {e.body && <p className={cn('mt-1.5 text-sm text-fg-secondary', (e.kind === 'note' || e.kind === 'ai_call') && 'rounded-md bg-page p-3')}>{e.body}</p>}
+        {e.meta?.recordingUrl?.startsWith('https://') && (
+          <a href={e.meta.recordingUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-medium text-accent underline-offset-2 hover:underline">Play recording</a>
+        )}
         {e.meta?.extracted && (
           <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="What the AI captured">
             {e.meta.extracted.map((x) => <li key={x} className="rounded-full border border-ai-border bg-ai-subtle px-2 py-0.5 text-xs font-medium text-ai">{x}</li>)}

@@ -134,3 +134,18 @@ counts the reports. Check: open Reports as a business admin and switch between 3
 
 Check: as a business admin, invite a test address you can read, run the job, open the e-mail, set a password and sign in.
 Then remove the test person in Supabase → Authentication → Users.
+
+## Crocodial staff calls (after the AI calling provider step is live)
+
+1. Apply `supabase/migrations/20261214000100_crocodial.sql` the same way, **before** deploying. It switches on three Supabase
+   extensions (pg_net for web requests, pg_cron for the every-minute run, Vault for the token) and schedules the job
+   `crocodial-sync`. If the SQL Editor refuses an extension, switch it on under **Database → Extensions** and run the file again.
+2. In Crocodial: **Setup → Outbound API**, create the token and leave **Allow changes off**.
+3. In the FMS, as the business admin: **Lead sources → Crocodial staff calls**, paste the token, press Connect.
+
+Check: within a few minutes the card says "Last synced …" and lists the Crocodial staff; match anyone the e-mail didn't. Open a
+lead someone called from Crocodial: the call is in its history. To see the job itself: `select * from cron.job_run_details
+where jobid = (select jobid from cron.job where jobname = 'crocodial-sync') order by start_time desc limit 5;`.
+
+To stop it: press Disconnect on the card (the token is deleted at once). To remove it completely:
+`select cron.unschedule('crocodial-sync');`.
