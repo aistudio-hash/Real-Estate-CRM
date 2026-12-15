@@ -9,7 +9,7 @@ export const Dialog = D.Root;
 export const DialogTrigger = D.Trigger;
 export const DialogClose = D.Close;
 
-const Backdrop = () => <D.Overlay className="fixed inset-0 z-40 bg-black/40 data-[state=open]:animate-[fms-fade_var(--fms-duration-modal)_var(--fms-ease-out)]" />;
+const Backdrop = () => <D.Overlay className="fixed inset-0 z-40 bg-overlay backdrop-blur-[2px] data-[state=open]:animate-[fms-fade_var(--fms-duration-modal)_var(--fms-ease-out)] data-[state=closed]:animate-[fms-fade-out_var(--fms-duration-state)_var(--fms-ease-in-out)]" />;
 
 export function DialogContent({ title, description, children, footer, size = 'md', className }: {
   title: string; description?: string; children?: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg'; className?: string;
@@ -19,7 +19,7 @@ export function DialogContent({ title, description, children, footer, size = 'md
     <D.Portal>
       <Backdrop />
       <D.Content style={{ maxWidth: w }}
-        className={cn('fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-default bg-raised shadow-lg data-[state=open]:animate-[fms-pop_var(--fms-duration-modal)_var(--fms-ease-out)]', className)}>
+        className={cn('fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-default bg-raised shadow-lg data-[state=open]:animate-[fms-pop_var(--fms-duration-modal)_var(--fms-ease-spring)] data-[state=closed]:animate-[fms-pop-out_var(--fms-duration-state)_var(--fms-ease-in-out)]', className)}>
         <div className="flex items-start justify-between gap-4 border-b border-subtle p-5">
           <div>
             <D.Title className="text-lg font-semibold text-fg">{title}</D.Title>
@@ -45,8 +45,8 @@ export function SheetContent({ side = 'right', title, hideTitle, children, class
       <Backdrop />
       <D.Content style={{ width: `min(${width}, calc(100vw - 48px))` }}
         className={cn('fixed inset-y-0 z-50 flex flex-col bg-raised shadow-lg focus:outline-none',
-          side === 'left' ? 'left-0 border-r border-default data-[state=open]:animate-[fms-in-left_var(--fms-duration-panel)_var(--fms-ease-out)]'
-            : 'right-0 border-l border-default data-[state=open]:animate-[fms-in-right_var(--fms-duration-panel)_var(--fms-ease-out)]', className)}>
+          side === 'left' ? 'left-0 border-r border-default data-[state=open]:animate-[fms-in-left_var(--fms-duration-panel)_var(--fms-ease-out)] data-[state=closed]:animate-[fms-out-left_var(--fms-duration-state)_var(--fms-ease-in-out)]'
+            : 'right-0 border-l border-default data-[state=open]:animate-[fms-in-right_var(--fms-duration-panel)_var(--fms-ease-out)] data-[state=closed]:animate-[fms-out-right_var(--fms-duration-state)_var(--fms-ease-in-out)]', className)}>
         <D.Title className={hideTitle ? 'sr-only' : 'border-b border-subtle p-5 text-lg font-semibold'}>{title}</D.Title>
         <D.Description className="sr-only">{title}</D.Description>
         {children}
@@ -60,11 +60,11 @@ export const DropdownMenuTrigger = M.Trigger;
 export const DropdownMenuContent = ({ className, align = 'end', ...p }: ComponentProps<typeof M.Content>) => (
   <M.Portal>
     <M.Content align={align} sideOffset={6}
-      className={cn('z-50 min-w-48 rounded-md border border-default bg-raised p-1 shadow-lg data-[state=open]:animate-[fms-fade_var(--fms-duration-state)_var(--fms-ease-out)]', className)} {...p} />
+      className={cn('z-50 min-w-48 origin-[var(--radix-dropdown-menu-content-transform-origin)] rounded-lg border border-default bg-raised p-1 shadow-lg data-[state=open]:animate-[fms-menu-in_var(--fms-duration-panel)_var(--fms-ease-out)] data-[state=closed]:animate-[fms-fade-out_var(--fms-duration-hover)_var(--fms-ease-in-out)]', className)} {...p} />
   </M.Portal>
 );
 export const DropdownMenuItem = ({ className, ...p }: ComponentProps<typeof M.Item>) => (
-  <M.Item className={cn('flex h-9 cursor-pointer select-none items-center gap-2 rounded-sm px-2.5 text-sm text-fg outline-none data-[highlighted]:bg-hover data-[disabled]:text-fg-disabled [&_svg]:size-4 [&_svg]:text-fg-muted', className)} {...p} />
+  <M.Item className={cn('flex h-9 cursor-pointer select-none items-center gap-2 rounded-md px-2.5 text-sm text-fg outline-none transition-colors transition-fms data-[highlighted]:bg-hover data-[disabled]:text-fg-disabled [&_svg]:size-4 [&_svg]:text-fg-muted', className)} {...p} />
 );
 export const DropdownMenuLabel = ({ className, ...p }: ComponentProps<typeof M.Label>) => (
   <M.Label className={cn('px-2.5 py-1.5 text-xs font-semibold text-fg-muted', className)} {...p} />

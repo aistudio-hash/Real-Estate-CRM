@@ -101,66 +101,73 @@
 @keyframes fms-in-left { from { transform: translateX(-100%); } }
 @keyframes fms-in-right { from { transform: translateX(100%); } }
 @keyframes fms-wave { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-}
 @keyframes fms-bar { from { transform: scaleX(0); } }
+@keyframes fms-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes fms-pop-out { to { opacity: 0; transform: translateY(2px) scale(.98); } }
+@keyframes fms-fade-out { to { opacity: 0; } }
+@keyframes fms-out-left { to { transform: translateX(-100%); } }
+@keyframes fms-out-right { to { transform: translateX(100%); } }
+@keyframes fms-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+@keyframes fms-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes fms-ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(12deg); } 20%, 40% { transform: rotate(-10deg); } }
+@keyframes fms-ping { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(2.4); opacity: 0; } }
 
-/* Precision workspace. Keep authentication, public sites and portal overlays independent. */
-.precision {
-  --fms-bg-page: #f5f7f8;
-  --fms-bg-hover: #eaf0f3;
-  --fms-bg-sunken: #e9eff1;
-  --fms-bg-selected: #dff3ee;
-  --fms-text: #17232b;
-  --fms-text-secondary: #334650;
-  --fms-text-muted: #53646f;
-  --fms-border: #dce2e6;
-  --fms-border-subtle: #e6ebee;
-  --fms-accent: #00685b;
-  --fms-radius-lg: 8px;
-  --fms-radius-md: 6px;
-  --fms-shadow-xs: none;
-  color: var(--fms-text);
+/* Shared motion vocabulary: entrance, staggered children, page change. GPU-only properties (opacity, transform). */
+.fms-enter { animation: fms-rise var(--fms-duration-enter) var(--fms-ease-out) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+.fms-stagger > * { animation: fms-rise var(--fms-duration-enter) var(--fms-ease-out) backwards; }
+.fms-stagger > :nth-child(2) { animation-delay: 50ms; }
+.fms-stagger > :nth-child(3) { animation-delay: 100ms; }
+.fms-stagger > :nth-child(4) { animation-delay: 150ms; }
+.fms-stagger > :nth-child(5) { animation-delay: 200ms; }
+.fms-stagger > :nth-child(n+6) { animation-delay: 240ms; }
+.fms-page { animation: fms-rise var(--fms-duration-page) var(--fms-ease-out) backwards; }
+/* Cards that link somewhere lift a little; property photos zoom inside their frame. */
+.fms-lift { transition: transform var(--fms-duration-panel) var(--fms-ease-out), box-shadow var(--fms-duration-panel) var(--fms-ease-out), border-color var(--fms-duration-panel) var(--fms-ease-out); }
+.fms-zoom { transition: transform 600ms var(--fms-ease-out); }
+@media (hover: hover) {
+  .fms-lift:hover { transform: translateY(-3px); box-shadow: var(--fms-shadow-md); border-color: var(--fms-border-strong); }
+  .group:hover .fms-zoom { transform: scale(1.05); }
 }
-[data-theme="dark"] .precision {
-  --fms-bg-page: #10161b;
-  --fms-bg-surface: #171f25;
-  --fms-bg-hover: #233038;
-  --fms-bg-sunken: #28353d;
-  --fms-bg-selected: #163831;
-  --fms-text: #eff5f6;
-  --fms-text-secondary: #cdd7df;
-  --fms-text-muted: #abb8c1;
-  --fms-border: #334149;
-  --fms-border-subtle: #2b373f;
-  --fms-accent: #67dbc0;
+.fms-skeleton {
+  background: linear-gradient(90deg, var(--fms-bg-sunken) 0%, var(--fms-bg-hover) 40%, var(--fms-bg-sunken) 80%) var(--fms-bg-sunken);
+  background-size: 200% 100%;
+  animation: fms-shimmer 1.4s ease-in-out infinite;
 }
-.precision main { background: var(--fms-bg-surface); }
+/* Notification bell: one gentle ring on arrival, a soft ping around the unread dot three times. */
+.fms-bell svg { transform-origin: 50% 10%; animation: fms-ring 1.2s var(--fms-ease-out) 900ms 1; }
+.fms-bell .fms-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: fms-ping 1.6s var(--fms-ease-out) 3; }
+/* Glass: translucent surfaces where content scrolls beneath them. */
+.fms-glass { background: color-mix(in srgb, var(--fms-bg-surface) 82%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); }
+/* Welcome banner: navy into electric blue, with two soft light pools. */
+.fms-banner {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgb(91 157 255 / .35) 0%, transparent 55%),
+    radial-gradient(80% 120% at 0% 100%, rgb(37 99 235 / .28) 0%, transparent 60%),
+    linear-gradient(120deg, var(--fms-navy) 0%, var(--fms-navy-2) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+  .fms-skeleton { animation: none; }
+}
+
+/* Precision workspace: white panels on a soft blue-grey page, electric-blue accent (from tokens). Auth and public sites stay independent. */
+.precision { color: var(--fms-text); }
 .precision main h2 { letter-spacing: -.025em; }
 .precision table thead { background: var(--fms-bg-page); }
 .precision main table tbody tr:hover { background: var(--fms-bg-hover); }
+/* KPI row: four white cards with an icon chip; the row enters with a short stagger. */
 .metric-strip {
   display: grid;
   grid-template-columns: repeat(4,minmax(0,1fr));
-  border-block: 1px solid var(--fms-border);
-  padding-block: 16px;
+  gap: 16px;
 }
-.metric-strip > .metric {
-  padding: 0 clamp(14px,1.6vw,30px);
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  overflow-wrap: anywhere;
-}
-.metric-strip > .metric + .metric { border-inline-start: 1px solid var(--fms-border); }
-.metric-strip > .metric:first-child { padding-inline-start: 0; }
-.metric-strip > .metric:last-child .tabular { color: var(--fms-accent-subtle-text); }
+.metric-strip > .metric { overflow-wrap: anywhere; animation: fms-rise var(--fms-duration-enter) var(--fms-ease-out) backwards; }
+.metric-strip > .metric:nth-child(2) { animation-delay: 60ms; }
+.metric-strip > .metric:nth-child(3) { animation-delay: 120ms; }
+.metric-strip > .metric:nth-child(4) { animation-delay: 180ms; }
 @media (max-width: 63.99rem) {
-  .metric-strip { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 20px; }
-  .metric-strip > .metric:nth-child(odd) { padding-inline-start: 0; border: none; }
-  .metric-strip > .metric:nth-child(even) { padding-inline-end: 0; }
+  .metric-strip { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 }
 .precision main tbody tr,
 .precision .sales-queue li a,

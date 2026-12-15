@@ -1,5 +1,6 @@
 /** Radix-based toggles: Switch, Checkbox, Tabs, Tooltip. */
-import type { ComponentProps, ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import * as SwitchP from '@radix-ui/react-switch';
 import * as CheckboxP from '@radix-ui/react-checkbox';
 import * as TabsP from '@radix-ui/react-tabs';
@@ -44,7 +45,7 @@ export function Tooltip({ content, children, side = 'right', disabled }: { conte
     <TooltipP.Root>
       <TooltipP.Trigger asChild>{children}</TooltipP.Trigger>
       <TooltipP.Portal>
-        <TooltipP.Content side={side} sideOffset={8} className="z-50 rounded-sm bg-fg px-2 py-1 text-xs font-semibold text-surface shadow-md">
+        <TooltipP.Content side={side} sideOffset={8} className="z-50 origin-[var(--radix-tooltip-content-transform-origin)] rounded-md bg-fg px-2 py-1 text-xs font-semibold text-surface shadow-md data-[state=delayed-open]:animate-[fms-menu-in_var(--fms-duration-state)_var(--fms-ease-out)] data-[state=instant-open]:animate-[fms-fade_var(--fms-duration-hover)_var(--fms-ease-out)]">
           {content}
         </TooltipP.Content>
       </TooltipP.Portal>
@@ -59,6 +60,8 @@ export function Tooltip({ content, children, side = 'right', disabled }: { conte
 export function Segmented<T extends string>({ value, onChange, options, label, className }: {
   value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string; className?: string;
 }) {
+  const group = useId();
+  const still = useReducedMotion();
   const move = (dir: 1 | -1, el: HTMLElement) => {
     const i = options.findIndex((o) => o.value === value);
     const next = options[(i + dir + options.length) % options.length];
@@ -66,6 +69,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
     (el.parentElement?.querySelector(`[data-value="${next.value}"]`) as HTMLElement | null)?.focus();
   };
   return (
+    <LayoutGroup id={group}>
     <div role="radiogroup" aria-label={label} className={cn('inline-flex max-w-full gap-1 overflow-x-auto rounded-md bg-sunken p-1', className)}>
       {options.map((o) => {
         const on = o.value === value;
@@ -73,12 +77,16 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
           <button key={o.value} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} data-value={o.value}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); move(1, e.currentTarget); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(-1, e.currentTarget); } }}
-            className={cn('inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-3 text-sm font-semibold transition-colors transition-fms',
-              on ? 'bg-surface text-fg shadow-xs' : 'text-fg-secondary hover:text-fg')}>
+            className={cn('relative isolate inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-3 text-sm font-semibold transition-colors transition-fms',
+              on ? 'text-fg' : 'text-fg-secondary hover:text-fg')}>
+            {/* The white thumb slides to the chosen option. */}
+            {on && <motion.span layoutId="thumb" aria-hidden className="absolute inset-0 -z-10 rounded-sm bg-surface shadow-xs"
+              transition={still ? { duration: 0 } : { type: 'spring', stiffness: 560, damping: 42 }} />}
             {o.label}
           </button>
         );
       })}
     </div>
+    </LayoutGroup>
   );
 }
