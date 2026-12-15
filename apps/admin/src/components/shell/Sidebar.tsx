@@ -51,7 +51,7 @@ export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolea
         <ul className="flex flex-col gap-1">{nav.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
       </nav>
       <div className="border-t border-default px-3 py-3">
-        {!rail && <p className="px-2.5 pb-2 text-xs font-semibold text-fg-muted">{mode === 'platform' ? 'Tools' : 'Management'}</p>}
+        {!rail && secondary.length > 0 && <p className="px-2.5 pb-2 text-xs font-semibold text-fg-muted">{mode === 'platform' ? 'Tools' : 'Management'}</p>}
         <ul className="flex flex-col gap-1">{secondary.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
         {!rail && <p className="px-2.5 pt-3 text-xs text-fg-muted">{env.data === 'api' ? 'Real data · some areas not connected yet' : 'Demo data · integrations simulated'}</p>}
       </div>

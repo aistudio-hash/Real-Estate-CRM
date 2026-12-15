@@ -50,5 +50,4 @@ export const Performance = screen(() => import('@/views/performance/PerformanceP
 export const Team = screen(() => import('@/views/workspace/TeamPage').then((m) => m.TeamPage), 'business', undefined, 'team');
 export const SystemHealth = screen(() => import('@/views/workspace/SystemHealthPage').then((m) => m.SystemHealthPage), 'business', undefined, 'health');
 export const BusinessSettings = screen(() => import('@/views/workspace/BusinessSettingsPage').then((m) => m.BusinessSettingsPage), 'business', undefined, 'settings');
-export const DesignSystem = screen(() => import('@/views/DesignSystem').then((m) => m.DesignSystemPage));
 export const NotFound = screen(() => import('@/views/Placeholder').then((m) => m.PlaceholderPage), 'none', { title: 'This page', sprint: 'a later sprint' });
