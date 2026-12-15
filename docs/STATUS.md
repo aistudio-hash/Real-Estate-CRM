@@ -141,6 +141,7 @@ Backend phase 1 (core), in plans:
 | 3 / 4 (invites) | Team invites, sent by a queued job | Merged (PR #16) |
 | Crocodial | Staff calls, recordings, remarks and follow-ups from Crocodial, synced every 10 minutes | Merged (PR #22) |
 | Crocodial | Staff calls report | In review |
+| Pitch demo | Live AI calls with Bolify: sending mode (Simulated or Test with test numbers), call requests, Bolify's end-of-call report, outcome rules, no-result check. API only, no screens yet | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

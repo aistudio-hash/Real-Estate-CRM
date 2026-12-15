@@ -50,4 +50,11 @@ describe('API skeleton', () => {
     const bad = await createApp().request('/api/v1/health', { headers: { Origin: 'https://evil.example' } }, env);
     expect(bad.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
+
+  it('refuses a Bolify report without a valid address or secret, before reaching the database', async () => {
+    const noSecret = await createApp().request('/api/v1/hooks/bolify/00000000-0000-0000-0000-000000000001', { method: 'POST', body: '{}' }, env);
+    expect(noSecret.status).toBe(401);
+    const badId = await createApp().request('/api/v1/hooks/bolify/nope', { method: 'POST', body: '{}', headers: { Authorization: 'Bearer x' } }, env);
+    expect(badId.status).toBe(401);
+  });
 });
