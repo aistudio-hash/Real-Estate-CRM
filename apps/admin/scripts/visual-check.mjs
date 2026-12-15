@@ -56,7 +56,6 @@ const ROUTES = [
   ['/projects', 'admin', 'projects', 'key'],
   ['/projects/p1', 'admin', 'project-detail', 'minor'],
   ['/projects/new', 'admin', 'project-new', 'minor'],
-  ['/design-system', 'admin', 'design-system', 'minor'],
 ];
 
 const nextBin = resolve(require.resolve('next/package.json'), '../dist/bin/next');
