@@ -137,3 +137,10 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 - The initial browser sweep covered 28 routes, 212 screenshots, five shell checks and 20 workflows. No horizontal overflow or console errors were recorded. Eight of 112 axe checks flagged the same pipeline label on Home and Design system. After using the visible stage and count for the accessible name, all 24 checks in a focused rerun passed, including all eight affected cases.
 - A separate check confirmed that the six personal and team queues opened matching records. Project and source links, sorted drawer navigation and all three follow-up phases worked in the demo.
 - The API-mode sign-in form fit 11 tested sizes. At 1920 × 884 the top and bottom margins were both 276 px. At 1280 × 590 required-field errors stayed in view. Pages can still scroll when content exceeds the available height.
+
+## Navy + electric-blue re-skin and motion pass · open PR, 15 December 2026
+
+* Tokens re-skinned (D58); Home rebuilt around the reference sections: welcome banner, four KPIs (Total properties, New leads, Site visits, Bookings), Sales performance (bookings per period from Reports), Lead conversion (the pipeline), Needs your attention, Recent activities (latest leads), AI calling, Featured properties, then team queue and project performance. All from existing queries; no new data.
+* Motion system in `src/styles/index.css` (`fms-enter`, `fms-stagger`, `fms-page`, `fms-lift`, `fms-zoom`, `fms-skeleton`, `fms-bell`, `fms-glass`) and `components/ui/count-up.tsx` (D59).
+* "Active leads" from the reference is shown as **New leads**: there is no active-lead count in the data yet.
+* Second pass (same PR): warm light theme and navy/royal-blue/cyan dark theme (D60), grouped sidebar (D61), KPI share bars (units sold, qualified share), sales chart highlights the latest period with a dashed average line, theme cross-fade via view transitions.

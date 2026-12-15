@@ -13,7 +13,7 @@ export function Avatar({ name, size = 'md', tone = 'neutral', className }: { nam
 }
 
 export const Skeleton = ({ className }: { className?: string }) => (
-  <div aria-hidden className={cn('animate-pulse rounded-md bg-sunken motion-reduce:animate-none', className)} />
+  <div aria-hidden className={cn('fms-skeleton rounded-md', className)} />
 );
 
 export function EmptyState({ icon, title, body, action, className }: { icon?: ReactNode; title: string; body?: string; action?: ReactNode; className?: string }) {

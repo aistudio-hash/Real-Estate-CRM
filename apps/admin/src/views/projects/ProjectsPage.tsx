@@ -70,11 +70,11 @@ export function ProjectsPage() {
         <Card><DataTable data={rows} columns={columns} caption="Projects" getRowId={(p) => p.id} onRowClick={(p) => navigate(`/projects/${p.id}`)} empty={empty}
           renderCard={(p) => <span className="block"><span className="flex justify-between gap-2"><span className="font-semibold text-fg">{p.name}</span><ProjectStatusPill status={p.status} /></span><span className="block text-xs text-fg-muted">{p.locality} · from {from(p.startingPrice)}</span><span className="mt-2 block text-sm">{formatCount(p.leads)} leads · {formatCount(p.bookings)} bookings</span></span>} /></Card>
       ) : rows.length === 0 ? <Card>{empty}</Card> : (
-        <ul className="grid grid-cols-3 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1" aria-label="Projects">
+        <ul className="fms-stagger grid grid-cols-3 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1" aria-label="Projects">
           {rows.map((p) => (
             <li key={p.id}>
-              <Link to={`/projects/${p.id}`} className="group block overflow-hidden rounded-lg border border-default bg-surface shadow-xs transition-shadow transition-fms hover:shadow-md">
-                <ProjectCover projectId={p.id} hue={p.hue} name={p.configurations.join(' · ')} />
+              <Link to={`/projects/${p.id}`} className="fms-lift group block overflow-hidden rounded-lg border border-default bg-surface shadow-xs">
+                <div className="overflow-hidden"><ProjectCover projectId={p.id} hue={p.hue} name={p.configurations.join(' · ')} className="fms-zoom h-32" /></div>
                 <div className="flex flex-col gap-3 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0"><h3 className="truncate font-serif text-lg font-medium text-fg group-hover:underline">{p.name}</h3><p className="truncate text-xs text-fg-muted">{p.locality}, {p.city}</p></div>

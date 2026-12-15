@@ -3,6 +3,7 @@
  * 2 px lines, recessive grid, crosshair tooltip, legend + direct end labels, and a table view.
  */
 import { useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatCount } from '@/lib/format';
 import { Segmented } from '@/components/ui/controls';
@@ -26,6 +27,7 @@ function ChartTooltip({ active, payload, label, series }: { active?: boolean; pa
 type Datum = Record<string, string | number>;
 export function TrendChart({ data, xKey, series, label }: { data: Datum[]; xKey: string; series: Series[]; label: string }) {
   const [view, setView] = useState<'chart' | 'table'>('chart');
+  const still = useReducedMotion();
   const last = data[data.length - 1];
   return (
     <div className="flex flex-col gap-3">
@@ -45,7 +47,7 @@ export function TrendChart({ data, xKey, series, label }: { data: Datum[]; xKey:
               <Tooltip cursor={{ stroke: 'var(--fms-border-strong)', strokeWidth: 1 }} content={(p) => <ChartTooltip active={p.active} payload={p.payload as readonly TipEntry[] | undefined} label={p.label} series={series} />} />
               {series.map((s) => (
                 <Line key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} dot={false}
-                  activeDot={{ r: 4.5, stroke: 'var(--fms-bg-surface)', strokeWidth: 2 }} isAnimationActive={false}
+                  activeDot={{ r: 4.5, stroke: 'var(--fms-bg-surface)', strokeWidth: 2 }} isAnimationActive={!still} animationDuration={900} animationEasing="ease-out"
                   label={(props: { index?: number; x?: number | string; y?: number | string }) => props.index === data.length - 1
                     ? <text key={s.key} x={Number(props.x) + 8} y={Number(props.y) + 4} fontSize={12} fill="var(--fms-text-secondary)">{s.label}</text> : <g key={`${s.key}-${props.index}`} />} />
               ))}

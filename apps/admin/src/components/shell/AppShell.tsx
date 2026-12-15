@@ -55,7 +55,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Topbar viewport={viewport} title={title} onOpenSearch={() => setSearchOpen(true)} />
           <ActingBanner />
           <main id="main" tabIndex={-1} className={cn('mx-auto w-full max-w-[var(--fms-content-max)] flex-1 p-6 focus:outline-none max-lg:p-5 max-sm:px-3 max-sm:py-4', viewport === 'mobile' && 'pb-24')}>
-            {children}
+            {/* Each page eases in when you arrive; nothing moves while you work on it. */}
+            <div key={pathname} className="fms-page">{children}</div>
           </main>
         </div>
       </div>
@@ -76,11 +77,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function MobileTabBar({ onMore }: { onMore: () => void }) {
   const tabs = useWorkspace().nav.filter((n) => n.mobileTab);
-  const cls = 'flex min-h-[var(--fms-touch-target)] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium';
+  const cls = 'relative flex min-h-[var(--fms-touch-target)] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors transition-fms motion-safe:active:scale-95 [&>svg]:transition-transform [&>svg]:transition-fms';
   return (
-    <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-default bg-surface px-1 pb-[env(safe-area-inset-bottom)]" data-testid="tabbar">
+    <nav aria-label="Quick" className="fms-glass fixed inset-x-0 bottom-0 z-30 flex border-t border-default px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-18px_rgb(15_27_45/.35)]" data-testid="tabbar">
       {tabs.map((t) => (
-        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cn(cls, isActive ? 'text-fg [&>svg]:text-accent' : 'text-fg-muted')}>
+        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cn(cls, isActive ? 'text-fg [&>svg]:-translate-y-px [&>svg]:text-accent before:absolute before:inset-x-5 before:top-0 before:h-0.5 before:rounded-b-full before:bg-accent motion-safe:before:animate-[fms-fade_var(--fms-duration-state)_var(--fms-ease-out)]' : 'text-fg-muted')}>
           <t.icon className="size-5" aria-hidden />{t.label}
         </NavLink>
       ))}

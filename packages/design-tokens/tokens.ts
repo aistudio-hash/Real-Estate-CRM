@@ -13,11 +13,12 @@ export const layout = {
 } as const;
 
 export const motion = {
-  hover: 0.12,
-  state: 0.18,
-  panel: 0.22,
-  modal: 0.26,
-  page: 0.3,
+  hover: 0.16,
+  state: 0.2,
+  panel: 0.26,
+  modal: 0.28,
+  page: 0.32,
+  enter: 0.44,
   easeOut: [0.2, 0.8, 0.2, 1] as const,
 } as const;
 

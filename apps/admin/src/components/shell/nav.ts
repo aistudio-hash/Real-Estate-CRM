@@ -1,18 +1,20 @@
 import { Activity, Bot, Building2, CalendarCheck, ChartColumn, Gauge, House, Inbox, LayoutDashboard, Plug, Repeat, ScrollText, Settings, SquareKanban, Store, UserCog, Users, Waypoints, Workflow, type LucideIcon } from 'lucide-react';
 
-export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean }
+export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean;
+  /** Sidebar section heading; consecutive items with the same group are shown together. */
+  group?: string }
 
-/** Business workspace — nine destinations (direction D: simplified), in order of daily use. */
+/** Business workspace — nine destinations (direction D: simplified), grouped into sections, in order of daily use within each. */
 export const BUSINESS_NAV: NavItem[] = [
-  { to: '/', label: 'Home', icon: House, mobileTab: true, end: true },
-  { to: '/leads', label: 'Leads', icon: Users, badge: '2,480', mobileTab: true },
-  { to: '/pipeline', label: 'Pipeline', icon: SquareKanban },
-  { to: '/inbox', label: 'Inbox', icon: Inbox, badge: '5', mobileTab: true },
-  { to: '/ai-calling', label: 'AI calling', icon: Bot, badge: '3 live', badgeTone: 'ai' },
-  { to: '/projects', label: 'Projects', icon: Building2, mobileTab: true },
-  { to: '/site-visits', label: 'Site visits', icon: CalendarCheck },
-  { to: '/reports', label: 'Reports', icon: ChartColumn },
-  { to: '/performance', label: 'Performance', icon: Gauge },
+  { to: '/', label: 'Home', icon: House, mobileTab: true, end: true, group: 'Sales' },
+  { to: '/leads', label: 'Leads', icon: Users, badge: '2,480', mobileTab: true, group: 'Sales' },
+  { to: '/pipeline', label: 'Pipeline', icon: SquareKanban, group: 'Sales' },
+  { to: '/site-visits', label: 'Site visits', icon: CalendarCheck, group: 'Sales' },
+  { to: '/inbox', label: 'Inbox', icon: Inbox, badge: '5', mobileTab: true, group: 'Engagement' },
+  { to: '/ai-calling', label: 'AI calling', icon: Bot, badge: '3 live', badgeTone: 'ai', group: 'Engagement' },
+  { to: '/projects', label: 'Projects', icon: Building2, mobileTab: true, group: 'Portfolio' },
+  { to: '/reports', label: 'Reports', icon: ChartColumn, group: 'Insights' },
+  { to: '/performance', label: 'Performance', icon: Gauge, group: 'Insights' },
 ];
 
 /** Platform (Super Admin — the client who owns the platform). */

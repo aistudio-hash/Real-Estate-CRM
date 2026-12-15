@@ -21,7 +21,7 @@ export function Pipeline({ counts, selected, onSelect }: { counts: Record<Funnel
                 active && 'bg-selected shadow-[inset_3px_0_var(--fms-accent)]')}>
               <span className={cn('truncate font-medium', active ? 'font-semibold text-accent-subtle-fg' : 'text-fg-secondary')} title={s.formal}>{s.label}</span>{' '}
               <span className="h-3 overflow-hidden rounded-full bg-sunken" aria-hidden>
-                <span className="motion-safe:animate-[fms-bar_400ms_ease-out] origin-left block h-full rounded-full transition-[width] duration-500" style={{ width: `${max ? (n / max) * 100 : 0}%`, background: stageVar(i) }} />
+                <span className="motion-safe:animate-[fms-bar_700ms_var(--fms-ease-out)_backwards] origin-left block h-full rounded-full transition-[width] duration-500" style={{ width: `${max ? (n / max) * 100 : 0}%`, background: stageVar(i), animationDelay: `${120 + i * 60}ms` }} />
               </span>
               <span className="tabular flex min-w-28 max-sm:min-w-12 justify-end items-center text-right">
                 <span className="font-semibold text-fg">{formatCount(n)}</span>{' '}
