@@ -22,11 +22,11 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
   const hamburgerLabel = desktop ? (sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar') : 'Open navigation';
   const HamburgerIcon = desktop ? (sidebarCollapsed ? PanelLeftOpen : PanelLeftClose) : Menu;
   const name = session?.name ?? '';
-  // Icon buttons on the navy bar: light icons, a soft white wash on hover.
-  const onNavy = 'text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-white';
+  // Icon buttons on the app chrome (cream in light, midnight navy in dark).
+  const onNavy = 'text-[var(--fms-chrome-muted)] hover:bg-[var(--fms-chrome-hover)] hover:text-[var(--fms-chrome-fg)]';
 
   return (
-    <header className="sticky top-0 z-30 flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2 border-b border-white/10 bg-[var(--fms-navy)] px-4 text-white shadow-[0_1px_0_rgb(255_255_255/.04),0_8px_24px_-16px_rgb(11_27_58/.6)] max-sm:px-2 sm:gap-3">
+    <header className="sticky top-0 z-30 flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2 border-b border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)]/90 px-4 text-[var(--fms-chrome-fg)] backdrop-blur-md max-sm:px-2 sm:gap-3">
       <Tooltip content={hamburgerLabel} side="bottom">
         <Button variant="ghost" size="icon" className={onNavy} aria-label={hamburgerLabel} data-testid="hamburger"
           aria-expanded={desktop ? !sidebarCollapsed : navOpen} aria-controls={desktop ? 'app-sidebar' : 'app-nav-drawer'}
@@ -35,12 +35,12 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
         </Button>
       </Tooltip>
 
-      <h1 key={title} className="min-w-0 flex-1 truncate text-md font-semibold text-white motion-safe:animate-[fms-fade_var(--fms-duration-page)_var(--fms-ease-out)] lg:flex-none">{title}</h1>
+      <h1 key={title} className="min-w-0 flex-1 truncate text-md font-semibold motion-safe:animate-[fms-fade_var(--fms-duration-page)_var(--fms-ease-out)] lg:flex-none">{title}</h1>
 
       <button onClick={onOpenSearch}
-        className="mx-auto hidden h-9 w-full max-w-sm items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 text-sm text-white/75 transition-colors transition-fms hover:border-white/30 hover:bg-white/15 hover:text-white focus-visible:outline-white lg:flex">
-        <Search className="size-4" aria-hidden /><span className="flex-1 text-left">Search</span>
-        <kbd className="rounded-sm border border-white/20 bg-white/10 px-1.5 font-mono text-[11px] text-white/80">⌘K</kbd>
+        className="mx-auto hidden h-9 w-full max-w-sm items-center gap-2 rounded-full border border-[var(--fms-chrome-border)] bg-[var(--fms-chrome-field)] px-3.5 text-sm text-[var(--fms-chrome-muted)] transition-[color,border-color,box-shadow] transition-fms hover:border-strong hover:text-[var(--fms-chrome-fg)] hover:shadow-xs lg:flex">
+        <Search className="size-4" aria-hidden /><span className="flex-1 text-left">Search leads, projects, pages…</span>
+        <kbd className="rounded-sm border border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)] px-1.5 font-mono text-[11px]">⌘K</kbd>
       </button>
       <Button variant="ghost" size="icon" className={`lg:hidden ${onNavy}`} aria-label="Search" onClick={onOpenSearch}><Search className="!size-5" /></Button>
 
@@ -48,8 +48,8 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
       {isSuper && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="border border-white/15 bg-white/10 text-white hover:bg-white/15 hover:text-white focus-visible:outline-white max-md:hidden" data-testid="workspace-switcher">
-              <span className="max-w-44 truncate">{mode === 'platform' ? 'Platform' : business?.name}</span><ChevronsUpDown className="text-white/70" />
+            <Button variant="ghost" className="border border-[var(--fms-chrome-border)] bg-[var(--fms-chrome-field)] text-[var(--fms-chrome-fg)] hover:bg-[var(--fms-chrome-hover)] hover:text-[var(--fms-chrome-fg)] max-md:hidden" data-testid="workspace-switcher">
+              <span className="max-w-44 truncate">{mode === 'platform' ? 'Platform' : business?.name}</span><ChevronsUpDown className="text-[var(--fms-chrome-muted)]" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-64">
@@ -73,11 +73,11 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
         </Button>
       </Tooltip>
       <Button variant="ghost" size="icon" aria-label={env.data === 'api' ? 'Notifications (not connected yet)' : 'Notifications, 4 unread'} className={`relative max-[359px]:hidden ${onNavy} ${env.data !== 'api' ? 'fms-bell' : ''}`}>
-        <Bell className="!size-5" />{env.data !== 'api' && <span className="fms-dot absolute right-2.5 top-2.5 size-2 rounded-full bg-[#ff6b5e] ring-2 ring-[var(--fms-navy)]" aria-hidden />}
+        <Bell className="!size-5" />{env.data !== 'api' && <span className="fms-dot absolute right-2.5 top-2.5 size-2 rounded-full bg-[#ef5a4c] ring-2 ring-[var(--fms-chrome)]" aria-hidden />}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="rounded-full ring-2 ring-white/15 transition-shadow transition-fms hover:ring-white/40 focus-visible:outline-white" aria-label={`${initials(name)} — ${name}, account menu`} data-testid="account-menu">
+          <button className="rounded-full ring-2 ring-[var(--fms-chrome-border)] transition-shadow transition-fms hover:ring-accent" aria-label={`${initials(name)} — ${name}, account menu`} data-testid="account-menu">
             <Avatar name={name || '?'} tone={isSuper ? 'neutral' : 'accent'} />
           </button>
         </DropdownMenuTrigger>

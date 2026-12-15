@@ -42,6 +42,13 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
   );
 }
 
+/** Consecutive items that share a group become one titled section. */
+const sections = (items: NavItem[]) => items.reduce<[string | undefined, NavItem[]][]>((out, i) => {
+  const last = out[out.length - 1];
+  if (last && last[0] === i.group) last[1].push(i); else out.push([i.group, [i]]);
+  return out;
+}, []);
+
 /** One sidebar, two densities: full (248 px, labels) and rail (72 px, icons + tooltips). */
 export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolean; onNavigate?: () => void; className?: string }) {
   const { mode, business, nav, secondary } = useWorkspace();
@@ -52,21 +59,26 @@ export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolea
   return (
     <LayoutGroup id={group}>
     <div className={cn('flex h-full flex-col overflow-y-auto bg-surface', className)}>
-      {/* Brand block continues the navy top bar across the sidebar. */}
-      <div className={cn('flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2.5 bg-[var(--fms-navy)] text-white', rail ? 'justify-center' : 'px-5')}>
-        <span className={cn('grid size-8 place-items-center rounded-md text-sm font-semibold shadow-[0_4px_14px_-4px_rgb(37_99_235/.7)]', mode === 'platform' ? 'bg-white text-[var(--fms-navy)]' : 'bg-accent text-on-accent')} aria-hidden><BrandMark /></span>
+      {/* Brand block shares the top bar's chrome colour, so the two read as one header. */}
+      <div className={cn('flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2.5 border-b border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)] text-[var(--fms-chrome-fg)]', rail ? 'justify-center' : 'px-5')}>
+        <span className={cn('grid size-8 place-items-center rounded-md text-sm font-semibold shadow-[0_6px_16px_-6px_var(--fms-accent)]', mode === 'platform' ? 'bg-fg text-surface' : 'bg-gradient-to-br from-accent to-[var(--fms-accent-hover)] text-on-accent')} aria-hidden><BrandMark /></span>
         {!rail && (
           <span className="min-w-0 leading-tight motion-safe:animate-[fms-fade_var(--fms-duration-panel)_var(--fms-ease-out)]">
             <span className="block truncate text-sm font-semibold">{title}</span>
-            <span className="block text-xs text-white/70">{subtitle}</span>
+            <span className="block text-xs text-[var(--fms-chrome-muted)]">{subtitle}</span>
           </span>
         )}
       </div>
       <nav aria-label="Main" className="flex-1 px-3 py-3">
-        <ul className="flex flex-col gap-1">{nav.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
+        {sections(nav).map(([heading, items], n) => (
+          <div key={heading ?? n} className={cn(n > 0 && (rail ? 'mt-2 border-t border-subtle pt-2' : 'mt-4'))}>
+            {heading && !rail && <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-muted">{heading}</p>}
+            <ul className="flex flex-col gap-1">{items.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
+          </div>
+        ))}
       </nav>
       <div className="border-t border-default px-3 py-3">
-        {!rail && secondary.length > 0 && <p className="px-2.5 pb-2 text-xs font-semibold text-fg-muted">{mode === 'platform' ? 'Tools' : 'Management'}</p>}
+        {!rail && secondary.length > 0 && <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-muted">{mode === 'platform' ? 'Tools' : 'Management'}</p>}
         <ul className="flex flex-col gap-1">{secondary.map((i) => <Item key={i.to} item={i} rail={rail} onNavigate={onNavigate} />)}</ul>
         {!rail && <p className="px-2.5 pt-3 text-xs text-fg-muted">{env.data === 'api' ? 'Real data · some areas not connected yet' : 'Demo data · integrations simulated'}</p>}
       </div>

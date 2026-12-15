@@ -157,7 +157,10 @@ await flow('Business admin cannot open Super Admin pages', async () => {
 await flow('Super Admin enters a business workspace from the switcher', async () => {
   const { ctx, page } = await open(1440, 'light', '/admin', 'super');
   await page.getByTestId('workspace-switcher').click(); await page.getByRole('menuitem', { name: 'Sahyadri Developers' }).click();
-  await page.waitForURL(`${BASE}/`); must(await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Leads/ }).isVisible(), 'business nav not shown'); await ctx.close();
+  // The business workspace mounts just after the URL changes, so wait (up to 5 s) for its nav instead of sampling once.
+  await page.waitForURL(`${BASE}/`);
+  const shown = await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Leads/ }).waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+  must(shown, 'business nav not shown'); await ctx.close();
 });
 await flow('Project wizard validates each step and creates the project', async () => {
   const { ctx, page } = await open(390, 'light', '/projects/new', 'admin');

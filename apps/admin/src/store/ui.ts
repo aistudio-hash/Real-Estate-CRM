@@ -23,7 +23,9 @@ export const useUI = create<UIState>()(
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setNavOpen: (navOpen) => set({ navOpen }),
       setTheme: (theme) => {
-        document.documentElement.dataset.theme = theme;
+        // Cross-fade the whole page between themes where the browser supports view transitions.
+        const apply = () => { document.documentElement.dataset.theme = theme; };
+        if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply); else apply();
         try { localStorage.setItem('fms-theme', theme); } catch { /* private mode */ }
         set({ theme });
       },

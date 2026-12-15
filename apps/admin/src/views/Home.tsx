@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Link } from '@/lib/router';
 import { ArrowUpRight, Bot, Building2, CalendarCheck, Check, KeyRound, Phone, Plus, UsersRound } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useReducedMotion } from 'motion/react';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage, ProjectDetail, ReportRange } from '@/data/types';
@@ -90,10 +90,15 @@ export function HomePage() {
 
       <section aria-label="Business numbers this month" className="metric-strip">
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
-          <MetricCard icon={<Building2 />} label="Total properties"
-            value={projects.data ? <CountUp value={projects.data.length} /> : '—'}
-            hint={projects.data ? (() => { const u = projects.data.reduce((a, p) => { const x = units(p); return { total: a.total + x.total, available: a.available + x.available }; }, { total: 0, available: 0 }); return u.total ? `${formatCount(u.available)} of ${formatCount(u.total)} units available` : 'projects in this workspace'; })() : 'Loading projects…'} />
+          {(() => {
+            const u = projects.data?.reduce((a, p) => { const x = units(p); return { total: a.total + x.total, available: a.available + x.available }; }, { total: 0, available: 0 });
+            return <MetricCard icon={<Building2 />} label="Total properties"
+              value={projects.data ? <CountUp value={projects.data.length} /> : '—'}
+              progress={u?.total ? ((u.total - u.available) / u.total) * 100 : undefined}
+              hint={!u ? 'Loading projects…' : u.total ? `${formatCount(u.available)} of ${formatCount(u.total)} units available` : 'projects in this workspace'} />;
+          })()}
           <MetricCard icon={<UsersRound />} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
+            progress={s.newLeads ? (s.qualified / s.newLeads) * 100 : undefined}
             hint={`${formatCount(s.qualified)} qualified (${s.newLeads ? Math.round((s.qualified / s.newLeads) * 100) : 0}%)`} />
           <MetricCard icon={<CalendarCheck />} label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
           <MetricCard icon={<KeyRound />} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
@@ -284,12 +289,18 @@ function SalesPerformance() {
                       </div>
                     ) : null;
                   }} />
-                  <Bar dataKey="bookings" name="Bookings" fill="url(#fms-bar-fill)" radius={[6, 6, 0, 0]} maxBarSize={36}
-                    isAnimationActive={!still} animationDuration={800} animationEasing="ease-out" />
+                  <ReferenceLine y={totals.bookings / r.trend.length} stroke="var(--fms-text-muted)" strokeDasharray="4 4" strokeOpacity={0.6}
+                    label={{ value: 'Average', position: 'insideTopLeft', fill: 'var(--fms-text-muted)', fontSize: 11 }} />
+                  <Bar dataKey="bookings" name="Bookings" radius={[6, 6, 0, 0]} maxBarSize={36}
+                    isAnimationActive={!still} animationDuration={800} animationEasing="ease-out">
+                    {/* The latest period stands out; earlier ones step back. */}
+                    {r.trend.map((t, i) => <Cell key={t.label} fill="url(#fms-bar-fill)" fillOpacity={i === r.trend.length - 1 ? 1 : 0.45} />)}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
+          {totals.leads > 0 && <p className="mt-2 text-xs text-fg-muted">Latest period highlighted · dashed line is the average.</p>}
           <Link to="/reports" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent-subtle-fg hover:underline">Full report<ArrowUpRight className="size-4" aria-hidden /></Link>
         </>}
       </CardBody>

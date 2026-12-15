@@ -138,11 +138,11 @@
 .fms-bell .fms-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: fms-ping 1.6s var(--fms-ease-out) 3; }
 /* Glass: translucent surfaces where content scrolls beneath them. */
 .fms-glass { background: color-mix(in srgb, var(--fms-bg-surface) 82%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); }
-/* Welcome banner: navy into electric blue, with two soft light pools. */
+/* Welcome banner: midnight navy, lit by the theme's accent and highlight (warm in light, blue and cyan in dark). */
 .fms-banner {
   background:
-    radial-gradient(120% 140% at 100% 0%, rgb(91 157 255 / .35) 0%, transparent 55%),
-    radial-gradient(80% 120% at 0% 100%, rgb(37 99 235 / .28) 0%, transparent 60%),
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--fms-highlight) 30%, transparent) 0%, transparent 55%),
+    radial-gradient(80% 120% at 0% 100%, color-mix(in srgb, var(--fms-accent) 30%, transparent) 0%, transparent 60%),
     linear-gradient(120deg, var(--fms-navy) 0%, var(--fms-navy-2) 100%);
 }
 
@@ -180,3 +180,6 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .precision .sales-queue li a:hover svg { transform: translate(2px,-2px); }
 }
+
+/* Theme switch: a short cross-fade (view transitions; browsers without them switch instantly). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 280ms; animation-timing-function: var(--fms-ease-in-out); }
