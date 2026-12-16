@@ -1,11 +1,12 @@
-import { Bot, Clock, GitBranch, MessageCircle, MoveRight, UserPlus, type LucideIcon } from 'lucide-react';
+import { GitBranch, MoveRight } from 'lucide-react';
+import { Bot, Clock, MessageCircle, UserPlus, type IconComponent } from '@/components/ui/icons';
 import { STAGES } from '@/data/stages';
 import type { AutomationStep, AutomationTrigger, Executive, MessageTemplate } from '@/data/types';
 
 export const TRIGGER_LABEL: Record<AutomationTrigger, string> = {
   lead_created: 'A new lead arrives', stage_changed: 'A lead moves to a stage', no_reply: 'A lead stops replying', site_visit_booked: 'A site visit is booked',
 };
-export const STEP_META: Record<AutomationStep['kind'], { label: string; icon: LucideIcon; tone: string }> = {
+export const STEP_META: Record<AutomationStep['kind'], { label: string; icon: IconComponent; tone: string }> = {
   wait: { label: 'Wait', icon: Clock, tone: 'bg-sunken text-fg-secondary' },
   whatsapp: { label: 'Send WhatsApp', icon: MessageCircle, tone: 'bg-success-subtle text-success' },
   ai_call: { label: 'AI call', icon: Bot, tone: 'bg-ai-subtle text-ai' },

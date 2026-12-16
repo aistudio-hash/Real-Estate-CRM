@@ -3,7 +3,7 @@
  * database then copies calls, recordings, remarks and follow-ups onto each lead every 10 minutes. The token is never shown again.
  */
 import { useState } from 'react';
-import { PhoneCall } from 'lucide-react';
+import { PhoneCall } from '@/components/ui/icons';
 import { useConnectCrocodial, useCrocodial, useDisconnectCrocodial, useMatchCrocodialStaff, useTeam } from '@/data/queries';
 import { formatWhen } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';

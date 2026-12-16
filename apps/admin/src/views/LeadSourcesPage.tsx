@@ -5,7 +5,8 @@
  */
 import { useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import {Check, Copy, Download, Inbox, IndianRupee, Plug, Trophy, Upload, Waypoints } from 'lucide-react';
+import { Check, Copy, Download, Upload } from 'lucide-react';
+import { Inbox, IndianRupee, Plug, Trophy, Waypoints } from '@/components/ui/icons';
 import { useConnectSource, useDisconnectSource, useProjects, useSources } from '@/data/queries';
 import type { ConnectedSource } from '@/data/repositories';
 import { env } from '@/lib/env';

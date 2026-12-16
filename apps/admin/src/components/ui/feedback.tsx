@@ -1,7 +1,8 @@
 /** Avatar, Skeleton, EmptyState, ErrorState, Pagination, Toast. */
 import { create } from 'zustand';
 import { useEffect, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Info, PackageOpen, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Info, X } from 'lucide-react';
+import { PackageOpen } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { initials } from '@/lib/format';
 import { Button } from './button';
@@ -20,7 +21,7 @@ export function EmptyState({ icon, title, body, action, className }: { icon?: Re
   return (
     <div className={cn('flex flex-col items-center px-6 py-10 text-center', className)}>
       {/* Every empty state gets an icon; a soft ring of the accent keeps it light rather than grey. */}
-      <div className="mb-3 grid size-12 place-items-center rounded-full bg-accent-subtle text-accent ring-8 ring-[color-mix(in_srgb,var(--fms-accent-subtle)_45%,transparent)] motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)] [&_svg]:size-5" aria-hidden>{icon ?? <PackageOpen />}</div>
+      <div className="mb-3 grid size-16 place-items-center rounded-full bg-accent-subtle text-accent ring-8 ring-[color-mix(in_srgb,var(--fms-accent-subtle)_45%,transparent)] motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)] [&_svg]:size-10" aria-hidden>{icon ?? <PackageOpen />}</div>
       <p className="text-md font-medium text-fg">{title}</p>
       {body && <p className="mt-1 max-w-sm text-sm text-fg-muted">{body}</p>}
       {action && <div className="mt-4">{action}</div>}

@@ -11,7 +11,8 @@ import {
   type Announcements, type CollisionDetection, type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Plus, SquareKanban } from 'lucide-react';
+import { GripVertical, Plus } from 'lucide-react';
+import { SquareKanban } from '@/components/ui/icons';
 import type { ReactNode, SyntheticEvent } from 'react';
 import { stageVar } from '@fms/design-tokens';
 import { useLeads, useProjects, useTeam } from '@/data/queries';

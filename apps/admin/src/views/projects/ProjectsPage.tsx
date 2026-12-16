@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from '@/lib/router';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Building2, LayoutGrid, List, Plus } from 'lucide-react';
+import { LayoutGrid, List, Plus } from 'lucide-react';
+import { Building2 } from '@/components/ui/icons';
 import { useProjects } from '@/data/queries';
 import type { ProjectDetail, ProjectStatus } from '@/data/types';
 import { formatCount, formatINR } from '@/lib/format';

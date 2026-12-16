@@ -1,6 +1,6 @@
-import { Activity, Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, MessageCircle, Network, ScrollText, Settings, SquareKanban, TrendingUp, UserCog, UserPlus, Users, Waypoints, Workflow, type LucideIcon } from 'lucide-react';
+import { Activity, Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, MessageCircle, Network, ScrollText, Settings, SquareKanban, TrendingUp, UserCog, UserPlus, Users, Waypoints, Workflow, type IconComponent } from '@/components/ui/icons';
 
-export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean;
+export interface NavItem { to: string; label: string; icon: IconComponent; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean;
   /** Sidebar section heading; consecutive items with the same group are shown together. */
   group?: string }
 

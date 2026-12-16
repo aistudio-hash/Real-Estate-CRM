@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from '@/lib/router';
 import * as D from '@radix-ui/react-dialog';
-import { CornerDownLeft, User } from 'lucide-react';
+import { CornerDownLeft } from 'lucide-react';
+import { User, type IconComponent } from '@/components/ui/icons';
 import { SearchField } from '@/components/ui/input';
 import { useLeads } from '@/data/queries';
 import { cn } from '@/lib/cn';
 import { useWorkspace } from './useWorkspace';
 
-type Result = { id: string; label: string; hint: string; to: string; icon: typeof User };
+type Result = { id: string; label: string; hint: string; to: string; icon: IconComponent };
 
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const [q, setQ] = useState('');
@@ -43,7 +44,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
             {results.map((r, i) => (
               <li key={r.id} id={'cmd-' + r.id} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => go(r)}
                 className={cn('flex h-11 cursor-pointer items-center gap-3 rounded-md px-3 text-sm', i === active && 'bg-hover')}>
-                <r.icon className="size-4 text-fg-muted" aria-hidden /><span className="flex-1 font-medium text-fg">{r.label}</span>
+                <r.icon className="size-5 text-fg-muted" aria-hidden /><span className="flex-1 font-medium text-fg">{r.label}</span>
                 <span className="text-xs text-fg-muted">{r.hint}</span>{i === active && <CornerDownLeft className="size-3.5 text-fg-muted" aria-hidden />}
               </li>
             ))}

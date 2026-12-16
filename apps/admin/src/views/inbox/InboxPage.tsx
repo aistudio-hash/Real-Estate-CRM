@@ -8,7 +8,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from '@/lib/router';
 import * as D from '@radix-ui/react-dialog';
-import { ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Inbox, Info, Languages, Phone, Send, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, Info, Languages, Sparkles, X } from 'lucide-react';
+import { Bot, Clock, FileText, Inbox, Phone, Send } from '@/components/ui/icons';
 import { useLeads, useMessages, useProjects, useSendReply, useTeam, useTemplates, useThreadAction, useThreads } from '@/data/queries';
 import type { ThreadQuery } from '@/data/repositories';
 import { RepositoryError } from '@/data/repositories';

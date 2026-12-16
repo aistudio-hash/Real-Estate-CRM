@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { stopActingIfAny } from '@/components/shell/ActingBanner';
 import { Link, useNavigate, useParams } from '@/lib/router';
-import {ArrowRightLeft, Bot, House, Lock, LockOpen, UserPlus, Users } from 'lucide-react';
+import { ArrowRightLeft, Lock, LockOpen } from 'lucide-react';
+import { Bot, House, UserPlus, Users } from '@/components/ui/icons';
 import { useBusiness, useProjects, useSetBusinessStatus, useUsers } from '@/data/queries';
 import { formatCount, formatINR } from '@/lib/format';
 import { useSession } from '@/store/session';

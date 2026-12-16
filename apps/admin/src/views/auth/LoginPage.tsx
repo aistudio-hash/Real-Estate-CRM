@@ -3,7 +3,8 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from '@/lib
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { ArrowRight, KeyRound, ShieldCheck, UserRound, Building2, Check } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
+import { KeyRound, ShieldCheck, UserRound, Building2 } from '@/components/ui/icons';
 import { repositories } from '@/data/repositories';
 import { signInSchema, type SignInInput } from '@/data/schemas';
 import { DEMO_PASSWORD } from '@/data/mock/platform';

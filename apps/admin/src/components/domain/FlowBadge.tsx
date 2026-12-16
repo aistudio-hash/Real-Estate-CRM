@@ -1,5 +1,6 @@
 /** Where a lead is in the follow-up cycle: glyph + text, never colour alone. */
-import { CircleAlert, CircleCheck, CircleX, Clock, Hourglass } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleX } from 'lucide-react';
+import { Clock, Hourglass } from '@/components/ui/icons';
 import { Badge } from '@/components/ui/badge';
 import { flowLabel, flowStatus } from '@/data/flow';
 import type { LeadFlow } from '@/data/types';

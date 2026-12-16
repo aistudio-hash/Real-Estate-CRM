@@ -30,7 +30,7 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
               {!rail && <span className="absolute inset-y-2 -left-3 w-[3px] rounded-r-full bg-accent" />}
             </motion.span>
           )}
-          <Icon className="size-[18px] shrink-0 text-fg-muted transition-[transform,color] transition-fms motion-safe:group-hover:scale-110" aria-hidden />
+          <Icon className="size-[22px] shrink-0 text-fg-muted transition-[transform,color] transition-fms motion-safe:group-hover:scale-110" aria-hidden />
           {!rail && <span className="flex-1 truncate transition-transform transition-fms motion-safe:group-hover:translate-x-0.5">{item.label}</span>}
           {!rail && item.badge && env.data !== 'api' && (
             <span className={cn('tabular text-xs', item.badgeTone === 'ai' ? 'text-ai' : 'text-fg-muted')}>{item.badge}</span>

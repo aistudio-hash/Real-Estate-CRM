@@ -149,3 +149,8 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 
 * Chart parts (D62) and icon rules (D63). Home: units-sold ring, leads and bookings sparklines, attention ring, Property status donut. Pipeline: stage funnel above the board. Leads: status and stage bars. Site visits: week-ahead calendar strip, show-up and visit-to-booking rings, visits by status. Reports: lead-source donut, team comparison bars. Performance: follow-up rings and comparison bars per person. Lead sources: source donut. AI calling, project detail, website studio, system health and admin pages: icons, tones and rings on their existing cards.
 * No new data, routes or calculations. Employees, Branches, Attendance, Meetings, Tasks and Transactions modules do not exist in this CRM, so nothing was drawn for them.
+
+## Illustrated pictogram icons · open PR, 16 December 2026
+
+* 29 custom SVG pictograms (D64) replace the Lucide feature icons in the sidebar, mobile tabs, command palette, top bar bell, metric cards (now 28 px), empty states (40 px), card headers, buttons and menus that carry a feature meaning. Utility glyphs and status-pill icons stay as simple line glyphs.
+* No functionality, routes, layouts or data changed. Drawn from the written brief: the MakeMyTrip reference screenshot was not uploaded to the project.

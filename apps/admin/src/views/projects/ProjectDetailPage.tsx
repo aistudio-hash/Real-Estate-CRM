@@ -1,5 +1,6 @@
 import { Link, useParams } from '@/lib/router';
-import {CalendarCheck, Globe, House, KeyRound, Sparkles, UserPlus } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { CalendarCheck, Globe, House, KeyRound, UserPlus } from '@/components/ui/icons';
 import { useProject } from '@/data/queries';
 import { formatCount, formatINR } from '@/lib/format';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';

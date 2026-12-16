@@ -1,7 +1,8 @@
 /** AI calling dashboard: today's numbers, calls happening now, and recent calls. Every call is simulated. */
 import { Link, useNavigate } from '@/lib/router';
 import type { ColumnDef } from '@tanstack/react-table';
-import {BadgeCheck, Headphones, PhoneCall, Settings2, Timer } from 'lucide-react';
+import { Headphones } from 'lucide-react';
+import { BadgeCheck, PhoneCall, Settings2, Timer } from '@/components/ui/icons';
 import { useCallStats, useCalls, useLeads } from '@/data/queries';
 import type { AICall, Lead } from '@/data/types';
 import { formatCount, formatWhen } from '@/lib/format';

@@ -5,7 +5,8 @@
  */
 import { useState } from 'react';
 import { Link } from '@/lib/router';
-import { Download, IndianRupee, KeyRound, Megaphone, UsersRound } from 'lucide-react';
+import { Download } from 'lucide-react';
+import { IndianRupee, KeyRound, Megaphone, UsersRound } from '@/components/ui/icons';
 import { useCallReport, useReport } from '@/data/queries';
 import { stepConversion, toCSV } from '@/data/reports';
 import type { ReportData, ReportRange } from '@/data/types';

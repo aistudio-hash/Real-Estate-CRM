@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlaskConical, Plug, ShieldCheck } from 'lucide-react';
+import { FlaskConical } from 'lucide-react';
+import { Plug, ShieldCheck } from '@/components/ui/icons';
 import { useIntegrations } from '@/data/queries';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
