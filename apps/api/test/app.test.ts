@@ -57,4 +57,11 @@ describe('API skeleton', () => {
     const badId = await createApp().request('/api/v1/hooks/bolify/nope', { method: 'POST', body: '{}', headers: { Authorization: 'Bearer x' } }, env);
     expect(badId.status).toBe(401);
   });
+
+  it('echoes the WhatsApp platform challenge and refuses events without a valid secret', async () => {
+    const verify = await createApp().request('/api/v1/hooks/whatsapp/00000000-0000-0000-0000-000000000001/x?challange=abc123', {}, env);
+    expect(await verify.text()).toBe('abc123');
+    const bad = await createApp().request('/api/v1/hooks/whatsapp/00000000-0000-0000-0000-000000000001/short', { method: 'POST', body: '{}' }, env);
+    expect(bad.status).toBe(401);
+  });
 });
