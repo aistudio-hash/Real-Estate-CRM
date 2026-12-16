@@ -38,12 +38,8 @@
   --fms-navy-2: #22426b;
   /* Highlight for small indicators (soft yellow in light, cyan in dark) */
   --fms-highlight: #c5a46d;
-  /* Illustrated pictograms: black outline, paper and grey fills, warm accent. */
-  --fms-picto-ink: #1b2433;
-  --fms-picto-paper: #ffffff;
-  --fms-picto-grey: #e8ebf0;
-  --fms-picto-shade: #c4cbd6;
-  --fms-picto-accent: #c5a46d;
+  /* Metallic gold pictograms: deep bronze outline (gold finishes live in pictograms.tsx). */
+  --fms-picto-ink: #5c4216;
   /* App chrome (top bar, sidebar brand): airy cream-white in light, midnight navy in dark */
   --fms-chrome: #ffffff;
   --fms-chrome-fg: #202938;
@@ -174,11 +170,7 @@
   --fms-navy: #07101f;
   --fms-navy-2: #183256;
   --fms-highlight: #c5a46d;
-  --fms-picto-ink: #0b1220;
-  --fms-picto-paper: #f3f5f9;
-  --fms-picto-grey: #d4dae4;
-  --fms-picto-shade: #a8b1c1;
-  --fms-picto-accent: #c5a46d;
+  --fms-picto-ink: #4a3410;
   --fms-chrome: #0a1424;
   --fms-chrome-fg: #eef1f6;
   --fms-chrome-muted: #a7b3c6;

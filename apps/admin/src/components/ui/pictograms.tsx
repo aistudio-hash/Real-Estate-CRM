@@ -1,21 +1,41 @@
 /**
- * Illustrated pictograms: bold ink outline, paper and grey fills, a shade band for depth and one theme accent
- * (warm orange in light, blue in dark). Drawn on a 48-unit grid; colours come from the --fms-picto-* tokens.
+ * Metallic champagne-gold pictograms: each fill class is a gold gradient (light catches the top-left, shade falls
+ * bottom-right), a deep bronze outline and a soft drop shadow give an embossed, slightly 3D finish.
+ * Drawn on a 48-unit grid; same artwork in both themes, so it reads on white and on navy.
  * Each one takes the same props as a Lucide icon (className, aria-*), so it drops into the same places.
  */
-import type { FC, ReactNode, SVGProps } from 'react';
+import { useId, type CSSProperties, type FC, type ReactNode, type SVGProps } from 'react';
 import { cn } from '@/lib/cn';
 
 type Props = SVGProps<SVGSVGElement>;
 
+/** Gold finishes, lightest to deepest: [id suffix, stops]. */
+const FINISH: [string, string[]][] = [
+  ['w', ['#fff6dc', '#f0d9a4', '#d2ad6a']], // main surface: bright champagne
+  ['g', ['#f3dfae', '#d7b273', '#ad8445']], // secondary parts
+  ['s', ['#b48a4b', '#8a6530']],            // shaded side
+  ['a', ['#fbe7a8', '#dcad52', '#a8782c']], // rich accent gold
+];
+
 function make(name: string, body: ReactNode, floor = true) {
-  const Pictogram: FC<Props> = ({ className, ...rest }) => (
-    <svg viewBox="0 0 48 48" fill="none" stroke="var(--fms-picto-ink)" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden className={cn('fms-picto shrink-0', className)} {...rest}>
-      {floor && <ellipse cx="24" cy="44" rx="14" ry="2" className="s ns" opacity={0.7} />}
-      {body}
-    </svg>
-  );
+  const Pictogram: FC<Props> = ({ className, style, ...rest }) => {
+    const id = useId().replace(/:/g, '');
+    const vars = Object.fromEntries(FINISH.map(([k]) => [`--pg-${k}`, `url(#${id}${k})`])) as CSSProperties;
+    return (
+      <svg viewBox="0 0 48 48" fill="none" stroke="var(--fms-picto-ink)" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"
+        aria-hidden className={cn('fms-picto shrink-0', className)} style={{ ...vars, ...style }} {...rest}>
+        <defs>
+          {FINISH.map(([k, stops]) => (
+            <linearGradient key={k} id={`${id}${k}`} x1="0" y1="0" x2="0.9" y2="1">
+              {stops.map((c, i) => <stop key={c} offset={i / (stops.length - 1)} stopColor={c} />)}
+            </linearGradient>
+          ))}
+        </defs>
+        {floor && <ellipse cx="24" cy="44" rx="14" ry="2" className="floor ns" />}
+        {body}
+      </svg>
+    );
+  };
   Pictogram.displayName = name;
   return Pictogram;
 }
