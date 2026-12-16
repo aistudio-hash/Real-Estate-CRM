@@ -154,3 +154,7 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 
 * 29 custom SVG pictograms (D64) replace the Lucide feature icons in the sidebar, mobile tabs, command palette, top bar bell, metric cards (now 28 px), empty states (40 px), card headers, buttons and menus that carry a feature meaning. Utility glyphs and status-pill icons stay as simple line glyphs.
 * No functionality, routes, layouts or data changed. Drawn from the written brief: the MakeMyTrip reference screenshot was not uploaded to the project.
+
+## Platform row and Hot leads · open PR, 16 December 2026
+
+* Platform row and Hot leads carousel at the top of Home (D65). No new data: hot leads are picked by the existing lead score.
