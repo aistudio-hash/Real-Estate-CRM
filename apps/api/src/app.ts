@@ -10,6 +10,7 @@ import { accessLog, ipRateLimit } from './http/middleware';
 import { authenticate, type Caller } from './auth/authenticate';
 import { registerRoutes } from './routes';
 import { captureController } from './capture/controller';
+import { callingController } from './calling/controller';
 
 export type AppEnv = { Bindings: Env; Variables: { requestId: string; caller: Caller } };
 
@@ -31,6 +32,8 @@ export function createApp() {
 
   // Lead capture is called by portals and ads, not people: no session, its own secret, a tighter limit. Before authenticate.
   app.post('/api/v1/capture/:id', ipRateLimit(120), captureController.capture);
+  // Bolify's end-of-call report: same idea, its own secret per business.
+  app.post('/api/v1/hooks/bolify/:id', ipRateLimit(120), callingController.report);
 
   app.use('/api/v1/*', authenticate);
   registerRoutes(app);

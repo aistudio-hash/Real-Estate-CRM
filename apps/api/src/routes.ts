@@ -11,6 +11,7 @@ import { captureController as capture } from './capture/controller';
 import { visitsController as visits } from './visits/controller';
 import { reportsController as reports } from './reports/controller';
 import { crocodialController as crocodial } from './crocodial/controller';
+import { callingController as calling } from './calling/controller';
 import { callReport } from './reports/calls';
 import { performanceReport } from './reports/performance';
 
@@ -43,6 +44,9 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.put('/api/v1/workspace/calling-connection', workspace.connectCalling);
   app.delete('/api/v1/workspace/calling-connection', workspace.disconnectCalling);
   app.get('/api/v1/workspace/health', workspace.health);
+  app.put('/api/v1/workspace/calling-agent', calling.setAgent);
+  app.get('/api/v1/workspace/sending', calling.sending);
+  app.put('/api/v1/workspace/sending', calling.saveSending);
   app.get('/api/v1/team', lookups.team);
 
   app.get('/api/v1/platform/businesses', platform.businesses);
@@ -76,4 +80,7 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/site-visits/:id/status', visits.setStatus);
   app.post('/api/v1/site-visits/:id/outcome', visits.recordOutcome);
   app.post('/api/v1/leads/:id/flow/reopen', leads.reopenFlow);
+  app.get('/api/v1/leads/:id/ai-calls', calling.list);
+  app.post('/api/v1/leads/:id/ai-calls', calling.request);
+  app.post('/api/v1/ai-calls/:id/outcome', calling.recordOutcome);
 }
