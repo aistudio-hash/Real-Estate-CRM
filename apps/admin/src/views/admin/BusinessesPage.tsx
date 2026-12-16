@@ -41,7 +41,7 @@ export function BusinessesPage() {
   const count = (s: 'active' | 'suspended') => (q.data ?? []).filter((b) => b.status === s).length;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="fms-page">
       <PageHeader title="Businesses" description="Every developer or agency running on your platform." actions={<Button onClick={() => setOpen(true)}><Plus />New business</Button>} />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">

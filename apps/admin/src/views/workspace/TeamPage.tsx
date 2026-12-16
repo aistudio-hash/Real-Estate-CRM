@@ -37,7 +37,7 @@ export function TeamPage() {
   const [inviting, setInviting] = useState(false);
   const canInvite = useSession((st) => !real || actsAsBusinessAdmin(st));
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader title="Team" description={<>Who works on leads and how new leads are shared. <SimulatedBadge label="Invites not sent" /></>}
         actions={canInvite && <Button onClick={() => setInviting(true)}><UserPlus />Invite person</Button>} />
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : !q.data ? <Skeleton className="h-96" /> : (

@@ -32,7 +32,7 @@ export function BusinessSettingsPage() {
   );
 
   return (
-    <form noValidate onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: (s) => { reset(s); toast({ tone: 'success', title: 'Settings saved', body: 'Recorded in the audit log.' }); } }))} className="flex flex-col gap-4 pb-20">
+    <form noValidate onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: (s) => { reset(s); toast({ tone: 'success', title: 'Settings saved', body: 'Recorded in the audit log.' }); } }))} className="fms-page pb-20">
       <PageHeader title="Business settings" description={canEdit ? 'Details and rules for your business. Platform-wide rules are set by the Super Admin.' : 'Details and rules for your business. Only the business admin can change them.'} />
       <FormError message={save.error?.message} />
       <fieldset disabled={!canEdit} className="contents">

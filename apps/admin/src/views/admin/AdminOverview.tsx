@@ -29,7 +29,7 @@ export function AdminOverview() {
   const quotaPct = s ? Math.round((s.aiMinutes / s.aiMinutesQuota) * 100) : 0;
 
   return (
-    <div className="flex flex-col gap-6 max-sm:gap-4">
+    <div className="fms-page">
       <PageHeader title="Platform overview" description="Super Admin · All businesses" actions={<SimulatedBadge label="Demo data" />} />
 
       <section aria-label="Platform numbers" className="metric-strip">

@@ -36,7 +36,7 @@ export function AiCallingPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader title="AI calling" description={<>Your AI agent qualifies new leads by phone in their language. <SimulatedBadge label="All calls simulated" /></>}
         actions={<Link to="/ai-calling/agent" className={buttonVariants({ variant: 'secondary' })}><Settings2 />Agent settings</Link>} />
 

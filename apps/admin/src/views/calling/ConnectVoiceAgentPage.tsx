@@ -51,7 +51,7 @@ export function ConnectVoiceAgentPage() {
   const reachable = (i: number) => i === 0 || (i === 1 && picked !== '') || (i === 2 && connected !== null);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader title="AI calling" description="Set up the voice agent that will call your leads. Live calls are built next (backend phase 5), so no calls are made yet." />
 
       <ol className="grid grid-cols-4 gap-3 max-xl:grid-cols-2 max-sm:grid-cols-1" aria-label="Steps to live AI calls">

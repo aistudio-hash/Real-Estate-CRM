@@ -200,3 +200,7 @@
 .fms-picto .sw { stroke: #fff6dc; }
 [data-theme="dark"] .fms-picto { filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / 0.5)); }
 [data-theme="dark"] .fms-picto .floor { fill: rgb(0 0 0 / 0.3); }
+
+/* One page rhythm everywhere: 24 px between page sections, 16 px on phones (luxury simplification plan). */
+.fms-page { display: flex; flex-direction: column; gap: 1.5rem; }
+@media (max-width: 639px) { .fms-page { gap: 1rem; } }

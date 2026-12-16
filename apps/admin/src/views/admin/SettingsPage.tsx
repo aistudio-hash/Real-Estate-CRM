@@ -19,7 +19,7 @@ export function SettingsPage() {
   if (!q.data) return <Skeleton className="h-96" />;
 
   return (
-    <form noValidate onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: (s) => { reset(s); toast({ tone: 'success', title: 'Settings saved', body: 'Recorded in the audit log.' }); } }))} className="flex flex-col gap-4 pb-20">
+    <form noValidate onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: (s) => { reset(s); toast({ tone: 'success', title: 'Settings saved', body: 'Recorded in the audit log.' }); } }))} className="fms-page pb-20">
       <PageHeader title="Platform settings" description="Defaults that apply to every business on the platform." />
       <FormError message={save.error?.message} />
       <div className="grid grid-cols-2 items-start gap-4 max-lg:grid-cols-1">

@@ -51,7 +51,7 @@ export function PipelinePage() {
   const filtered = !!(search || ownerId || projectId);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="fms-page">
       <PageHeader title="Pipeline" description={<>Drag a card to change its stage, or use its menu. <SimulatedBadge label="Demo data" /></>}
         actions={<Button onClick={openCreate}><Plus />Add lead</Button>} />
       <div className="flex flex-wrap items-center gap-3">

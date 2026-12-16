@@ -99,7 +99,7 @@ export function DataTable<T>({ data, columns, caption, getRowId, renderCard, onR
               <tr key={row.id} onClick={() => activate(row)} aria-selected={row.id === selectedId || row.getIsSelected() || undefined}
                 className={cn('border-b border-subtle transition-colors transition-fms last:border-0', onRowClick && 'cursor-pointer hover:bg-hover', (row.id === selectedId || row.getIsSelected()) && 'bg-selected')}>
                 {row.getVisibleCells().map((c, i) => (
-                  <td key={c.id} className="h-14 px-4 align-middle first:pl-5 last:pr-5">
+                  <td key={c.id} className="h-13 px-4 align-middle first:pl-5 last:pr-5">
                     {/* First data cell carries a real button so rows are keyboard-reachable without making <tr> focusable. */}
                     {i === (selectable ? 1 : 0) && onRowClick ? (
                       <button className="text-left outline-offset-4" onClick={(e) => { e.stopPropagation(); activate(row); }}>

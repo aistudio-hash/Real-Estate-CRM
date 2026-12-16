@@ -35,7 +35,7 @@ export function BusinessDetailPage() {
   const suspending = b.status === 'active';
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader crumbs={[{ label: 'Businesses', to: '/admin/businesses' }]}
         title={<span className="flex flex-wrap items-center gap-3">{b.name}<BusinessStatusPill status={b.status} /></span>}
         description={`${b.legalName} · ${b.city} · ${b.plan} plan`}

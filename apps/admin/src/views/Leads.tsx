@@ -13,6 +13,7 @@ import { useLeadForm } from '@/store/leadForm';
 import { formatINRRange } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { SearchField, Select } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/controls';
@@ -101,11 +102,9 @@ export function LeadsPage() {
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-xl font-semibold text-fg">Leads</h2><p className="text-sm text-fg-muted">{env.data === 'api' ? `${all?.length ?? 0} in total` : <>2,480 in total · showing a sample of {all?.length ?? 0} <SimulatedBadge label="Demo data" /></>}</p></div>
-        <Button onClick={openCreate}><Plus />Add lead</Button>
-      </div>
+    <div className="fms-page">
+      <PageHeader title="Leads" description={env.data === 'api' ? `${all?.length ?? 0} in total` : <>2,480 in total · showing a sample of {all?.length ?? 0} <SimulatedBadge label="Demo data" /></>}
+        actions={<Button onClick={openCreate}><Plus />Add lead</Button>} />
       {/* Lead distribution for the current filters (search and status tab excluded), drawn from the same counts as the tabs.
           Clicking a status sets the status tab; clicking a stage sets the existing Sales stage filter. Pressing the active one again clears it. */}
       {counts.all > 0 && (

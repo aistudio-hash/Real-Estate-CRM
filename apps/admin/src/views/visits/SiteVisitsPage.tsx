@@ -58,7 +58,7 @@ export function SiteVisitsPage() {
   const week = visits.filter((v) => v.status !== 'cancelled' && visitDay(v) >= todayIST() && visitDay(v) <= todayIST(new Date(Date.now() + 6 * 864e5)));
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader title="Site visits" description={<>Who is coming, what happened, and how visits turn into bookings. <SimulatedBadge label="Reminders not sent" />{real && ' No reminders are sent yet.'}</>}
         actions={<Button onClick={() => setScheduling(true)}><CalendarPlus />Schedule visit</Button>} />
       <section className="metric-strip" aria-label="Visit numbers">

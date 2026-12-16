@@ -30,7 +30,7 @@ export function SystemHealthPage() {
   const problems = h?.services.filter((s) => s.status === 'degraded' || s.status === 'down') ?? [];
   const checked = h?.services.filter((s) => s.status !== 'off') ?? [];
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader title="System health" description={<>Is everything that brings in and follows up leads working?{env.data !== 'api' && <> <SimulatedBadge label="Simulated checks" /></>}</>} />
       {!h ? <Skeleton className="h-96" /> : <>
         <p role="status" className={problems.length ? 'rounded-md border border-warning-border bg-warning-subtle px-4 py-3 text-sm font-medium text-warning' : 'rounded-md bg-success-subtle px-4 py-3 text-sm font-medium text-success'}>
