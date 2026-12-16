@@ -68,7 +68,7 @@ export const SERIES = ['var(--fms-chart-1)', 'var(--fms-chart-2)', 'var(--fms-ch
 export interface Slice { label: string; value: number; color?: string }
 
 /** Donut with a centre total and a legend that lists every value, so the chart is never the only way to read it. */
-export function Donut({ data, label, centre, size = 160 }: { data: Slice[]; label: string; centre?: ReactNode; size?: number }) {
+export function Donut({ data, label, centre, size = 160, onSelect, active }: { data: Slice[]; label: string; centre?: ReactNode; size?: number; onSelect?: (i: number) => void; active?: number }) {
   const still = useReducedMotion();
   const total = data.reduce((a, d) => a + d.value, 0);
   const slices = data.map((d, i) => ({ ...d, color: d.color ?? SERIES[i % SERIES.length] }));
@@ -80,7 +80,10 @@ export function Donut({ data, label, centre, size = 160 }: { data: Slice[]; labe
             <Pie data={total ? slices : [{ label: 'None', value: 1, color: 'var(--fms-bg-sunken)' }]} dataKey="value" nameKey="label" innerRadius="68%" outerRadius="100%"
               paddingAngle={total && slices.filter((s) => s.value).length > 1 ? 2 : 0} stroke="none" cornerRadius={4}
               isAnimationActive={!still} animationDuration={800} animationEasing="ease-out">
-              {(total ? slices : [{ color: 'var(--fms-bg-sunken)' }]).map((s, i) => <Cell key={i} fill={s.color} />)}
+              {(total ? slices : [{ color: 'var(--fms-bg-sunken)' }]).map((s, i) => (
+                <Cell key={i} fill={s.color} opacity={active === undefined || active === i ? 1 : 0.35}
+                  className={onSelect && total ? 'cursor-pointer outline-none' : undefined} onClick={onSelect && total ? () => onSelect(i) : undefined} />
+              ))}
             </Pie>
             {total > 0 && <Tooltip content={(p) => {
               const d = p.payload?.[0];
@@ -90,15 +93,23 @@ export function Donut({ data, label, centre, size = 160 }: { data: Slice[]; labe
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center" aria-hidden>{centre ?? <span><span className="block text-lg font-semibold tabular text-fg">{formatCount(total)}</span><span className="text-[11px] text-fg-muted">total</span></span>}</div>
       </div>
-      <ul className="min-w-[150px] flex-1 space-y-1.5 text-sm" aria-hidden>
-        {slices.map((s) => (
-          <li key={s.label} className="flex items-center gap-2">
+      <ul className="min-w-[180px] flex-1 space-y-1.5 text-sm" aria-hidden={!onSelect}>
+        {slices.map((s, i) => {
+          const row = <>
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-            <span className="min-w-0 flex-1 truncate text-fg-secondary">{s.label}</span>
+            <span className="min-w-0 flex-1 truncate text-left text-fg-secondary">{s.label}</span>
             <span className="tabular font-semibold text-fg">{formatCount(s.value)}</span>
             <span className="w-10 text-right tabular text-xs text-fg-muted">{total ? Math.round((s.value / total) * 100) : 0}%</span>
-          </li>
-        ))}
+          </>;
+          return (
+            <li key={s.label}>
+              {onSelect
+                ? <button type="button" aria-pressed={active === i} onClick={() => onSelect(i)}
+                    className={cn('flex w-full items-center gap-2 rounded-md px-1.5 py-0.5 transition-colors transition-fms hover:bg-sunken', active === i && 'bg-sunken', active !== undefined && active !== i && 'opacity-60')}>{row}</button>
+                : <span className="flex items-center gap-2">{row}</span>}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -120,6 +131,41 @@ export function DistributionBar({ data, label, className }: { data: Slice[]; lab
         {slices.map((s) => <li key={s.label} className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ background: s.color }} />{s.label}<span className="tabular font-semibold text-fg">{formatCount(s.value)}</span></li>)}
       </ul>
     </div>
+  );
+}
+
+/**
+ * Horizontal bars, one per category, each as long as its count against the largest; count and share are printed.
+ * With onSelect every row is a button (pressing the active one again clears it).
+ */
+export function HBars({ data, label, onSelect, active }: { data: Slice[]; label: string; onSelect?: (i: number) => void; active?: number }) {
+  const total = data.reduce((a, d) => a + d.value, 0);
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <ul aria-label={label} className="flex flex-col gap-1">
+      {data.map((d, i) => {
+        const pct = total ? Math.round((d.value / total) * 100) : 0;
+        const row = <>
+          <span className="truncate text-left text-fg-secondary">{d.label}</span>
+          <span className="h-2.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
+            <span className="block h-full origin-left rounded-full motion-safe:animate-[fms-bar_800ms_var(--fms-ease-out)_150ms_backwards]"
+              style={{ width: `${(d.value / max) * 100}%`, background: d.color ?? SERIES[i % SERIES.length] }} />
+          </span>
+          <span className="text-right tabular font-semibold text-fg">{formatCount(d.value)}</span>
+          <span className="text-right tabular text-xs text-fg-muted">{pct}%</span>
+        </>;
+        const grid = 'grid w-full grid-cols-[minmax(76px,104px)_minmax(0,1fr)_40px_36px] items-center gap-2 rounded-md px-1.5 py-1 text-sm';
+        const tip = `${d.label}: ${formatCount(d.value)} lead${d.value === 1 ? '' : 's'} · ${pct}%`;
+        return (
+          <li key={d.label}>
+            {onSelect
+              ? <button type="button" title={tip} aria-pressed={active === i} onClick={() => onSelect(i)}
+                  className={cn(grid, 'transition-colors transition-fms hover:bg-sunken', active === i && 'bg-sunken', active !== undefined && active !== i && 'opacity-60')}>{row}</button>
+              : <span title={tip} className={grid}>{row}</span>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

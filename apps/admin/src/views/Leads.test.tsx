@@ -36,4 +36,19 @@ describe('Lead work queues', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Next lead' }));
     expect(screen.getByRole('dialog')).toHaveAccessibleName(next);
   });
+
+  it('filters by status and stage from the overview charts, and clears on a second press', async () => {
+    renderList();
+    await screen.findByRole('table');
+    const status = within(screen.getByText('By status').parentElement!);
+    await userEvent.click(status.getByRole('button', { name: /Qualified/ }));
+    expect(screen.getByRole('radio', { name: /Qualified/ })).toBeChecked();
+    await userEvent.click(status.getByRole('button', { name: /Qualified/ }));
+    expect(screen.getByRole('radio', { name: /All/ })).toBeChecked();
+    const stage = within(screen.getByRole('list', { name: 'Leads by stage' }));
+    await userEvent.click(stage.getByRole('button', { name: /Negotiation/ }));
+    expect(screen.getByLabelText('Sales stage')).toHaveValue('negotiation');
+    await userEvent.click(stage.getByRole('button', { name: /Negotiation/ }));
+    expect(screen.getByLabelText('Sales stage')).toHaveValue('');
+  });
 });
