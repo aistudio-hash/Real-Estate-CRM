@@ -163,3 +163,8 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 
 * New palette in `packages/design-tokens/tokens.css` (D66), both themes: every page, chart, badge, input and table follows it. Section titles get a short gold rule; the welcome banner, login artwork and pictogram accents move to navy and gold; chart series use a third distinct colour.
 * No functionality, data, routes, permissions or calculations changed.
+
+## Metallic gold pictograms · open PR, 16 December 2026
+
+* All 29 pictograms restyled as champagne-gold 3D icons (D67): gold gradients, bronze outline, soft shadow, readable on light and dark. Every place that used a pictogram follows.
+* No functionality, routes, layouts or data changed. Drawn from the written brief: the reference image was not uploaded to the project.
