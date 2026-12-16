@@ -78,7 +78,7 @@ export function ProjectsPage() {
                 <div className="overflow-hidden"><ProjectCover projectId={p.id} hue={p.hue} name={p.configurations.join(' · ')} className="fms-zoom h-32" /></div>
                 <div className="flex flex-col gap-3 p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0"><h3 className="truncate font-serif text-lg font-medium text-fg group-hover:underline">{p.name}</h3><p className="truncate text-xs text-fg-muted">{p.locality}, {p.city}</p></div>
+                    <div className="min-w-0"><h3 className="truncate text-md font-semibold text-fg group-hover:underline">{p.name}</h3><p className="truncate text-xs text-fg-muted">{p.locality}, {p.city}</p></div>
                     <ProjectStatusPill status={p.status} />
                   </div>
                   <dl className="grid grid-cols-3 gap-2 text-xs">

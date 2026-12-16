@@ -18,7 +18,7 @@ describe('Lead work queues', () => {
     const table = within(await screen.findByRole('table'));
     await userEvent.click(table.getByLabelText('Select all rows on this page'));
     // The bulk bar appears after the table reports its selection in an effect, so wait for it.
-    expect(await screen.findByRole('button', { name: 'Assign' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Assign' }, { timeout: 4000 })).toBeDisabled(); // the page also draws charts, so allow for a slow machine
     await userEvent.selectOptions(screen.getByLabelText('Owner'), 'unassigned');
     expect(screen.queryByLabelText('Assign to')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }));

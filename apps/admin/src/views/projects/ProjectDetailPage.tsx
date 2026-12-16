@@ -29,7 +29,7 @@ export function ProjectDetailPage() {
 
   return (
     <div className="fms-page">
-      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} actions={<Link className={buttonVariants({variant: 'secondary'})} to={`/leads?project=${encodeURIComponent(p.id)}`}>View project leads</Link>} title={<span className="flex flex-wrap items-center gap-3"><span className="font-serif text-2xl font-medium">{p.name}</span><ProjectStatusPill status={p.status} /></span>}
+      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} actions={<Link className={buttonVariants({variant: 'secondary'})} to={`/leads?project=${encodeURIComponent(p.id)}`}>View project leads</Link>} title={<span className="flex flex-wrap items-center gap-3"><span>{p.name}</span><ProjectStatusPill status={p.status} /></span>}
         description={`${p.locality}, ${p.city} · RERA ${p.reraId} · possession ${p.possession}`} />
       <div className="overflow-hidden rounded-lg border border-default"><ProjectCover projectId={p.id} hue={p.hue} name={p.configurations.join(' · ')} className="h-52 max-sm:h-32" /></div>
       <section className="metric-strip" aria-label="Project numbers">
