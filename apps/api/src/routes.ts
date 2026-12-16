@@ -47,6 +47,11 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.put('/api/v1/workspace/calling-agent', calling.setAgent);
   app.get('/api/v1/workspace/sending', calling.sending);
   app.put('/api/v1/workspace/sending', calling.saveSending);
+  app.get('/api/v1/workspace/messaging', calling.messaging);
+  app.put('/api/v1/workspace/messaging/whatsapp', calling.connectWhatsapp);
+  app.put('/api/v1/workspace/messaging/email', calling.connectEmail);
+  app.put('/api/v1/workspace/messaging/test-emails', calling.saveTestEmails);
+  app.delete('/api/v1/workspace/messaging/:channel', calling.disconnectMessaging);
   app.get('/api/v1/team', lookups.team);
 
   app.get('/api/v1/platform/businesses', platform.businesses);

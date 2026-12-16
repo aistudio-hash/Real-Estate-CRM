@@ -112,7 +112,7 @@ export interface ProjectDetail extends Project {
 }
 
 /* ---------- Sprint 4: Customer 360°, pipeline, sources ---------- */
-export type TimelineKind = 'created' | 'stage' | 'ai_call' | 'call' | 'whatsapp' | 'note' | 'assignment' | 'site_visit' | 'edit';
+export type TimelineKind = 'created' | 'stage' | 'ai_call' | 'call' | 'whatsapp' | 'email' | 'note' | 'assignment' | 'site_visit' | 'edit';
 export interface TimelineEvent {
   id: ID; leadId: ID; at: string; kind: TimelineKind; actor: string; title: string; body?: string;
   meta?: { from?: FunnelStage; to?: FunnelStage; durationSec?: number; language?: Language; outcome?: string; simulated?: boolean; extracted?: string[]; recordingUrl?: string };

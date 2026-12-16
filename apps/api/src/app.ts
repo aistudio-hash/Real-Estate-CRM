@@ -34,6 +34,8 @@ export function createApp() {
   app.post('/api/v1/capture/:id', ipRateLimit(120), captureController.capture);
   // Bolify's end-of-call report: same idea, its own secret per business.
   app.post('/api/v1/hooks/bolify/:id', ipRateLimit(120), callingController.report);
+  app.get('/api/v1/hooks/whatsapp/:id/:secret', ipRateLimit(120), callingController.whatsappVerify);
+  app.post('/api/v1/hooks/whatsapp/:id/:secret', ipRateLimit(600), callingController.whatsappEvent);
 
   app.use('/api/v1/*', authenticate);
   registerRoutes(app);

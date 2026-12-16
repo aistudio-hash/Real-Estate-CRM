@@ -1,6 +1,6 @@
 /** Customer 360° activity timeline: filter, note composer and the event list. */
 import { useState } from 'react';
-import { ArrowRight, Bot, CalendarCheck, MessageCircle, NotebookPen, Pencil, Phone, Sparkles, UserPlus } from 'lucide-react';
+import { ArrowRight, Bot, CalendarCheck, Mail, MessageCircle, NotebookPen, Pencil, Phone, Sparkles, UserPlus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAddNote, useLeadTimeline } from '@/data/queries';
 import { STAGES } from '@/data/stages';
@@ -14,12 +14,12 @@ import { EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedbac
 import { SimulatedBadge } from './StatusPill';
 
 const ICON: Record<TimelineKind, LucideIcon> = {
-  created: Sparkles, stage: ArrowRight, ai_call: Bot, call: Phone, whatsapp: MessageCircle, note: NotebookPen, assignment: UserPlus, site_visit: CalendarCheck, edit: Pencil,
+  created: Sparkles, stage: ArrowRight, ai_call: Bot, call: Phone, whatsapp: MessageCircle, email: Mail, note: NotebookPen, assignment: UserPlus, site_visit: CalendarCheck, edit: Pencil,
 };
 const TONE: Partial<Record<TimelineKind, string>> = { ai_call: 'bg-ai-subtle text-ai', note: 'bg-warning-subtle text-warning', stage: 'bg-accent-subtle text-accent-subtle-fg' };
 type Filter = 'all' | 'calls' | 'messages' | 'notes' | 'changes';
 const MATCH: Record<Filter, TimelineKind[] | null> = {
-  all: null, calls: ['ai_call', 'call'], messages: ['whatsapp'], notes: ['note'], changes: ['stage', 'assignment', 'edit', 'created', 'site_visit'],
+  all: null, calls: ['ai_call', 'call'], messages: ['whatsapp', 'email'], notes: ['note'], changes: ['stage', 'assignment', 'edit', 'created', 'site_visit'],
 };
 const label = (s?: string) => STAGES.find((x) => x.id === s)?.label ?? s;
 
