@@ -103,7 +103,7 @@ export function InboxPage() {
           </section>
         )}
         {showThread && (selected
-          ? <ThreadView key={selected.id} thread={selected} lead={leadOf(selected)} wide={viewport === 'desktop'} back={viewport === 'mobile'} />
+          ? <ThreadView key={selected.id} thread={selected} lead={leadOf(selected)} back={viewport === 'mobile'} />
           : <div className="grid flex-1 place-items-center p-6"><EmptyState icon={<Inbox />} title="Pick a conversation" body="Messages from every channel land here." /></div>)}
       </Card>
     </div>
@@ -134,7 +134,7 @@ function ThreadRow({ t, lead, active }: { t: Thread; lead?: Lead; active: boolea
   );
 }
 
-function ThreadView({ thread, lead, wide, back }: { thread: Thread; lead?: Lead; wide: boolean; back: boolean }) {
+function ThreadView({ thread, lead, back }: { thread: Thread; lead?: Lead; back: boolean }) {
   const msgs = useMessages(thread.id);
   const action = useThreadAction();
   const { data: team = [] } = useTeam();
@@ -174,7 +174,7 @@ function ThreadView({ thread, lead, wide, back }: { thread: Thread; lead?: Lead;
             <Button size="sm" variant="secondary" onClick={() => action.mutate({ threadId: thread.id, action: 'status', status: thread.status === 'closed' ? 'open' : 'closed' }, { onSuccess: () => toast({ tone: 'success', title: thread.status === 'closed' ? 'Reopened' : 'Marked done' }) })}>
               {thread.status === 'closed' ? 'Reopen' : <><Check />Done</>}
             </Button>
-            {!wide && lead && <Button size="sm" variant="ghost" onClick={() => setContextOpen(true)}><Info />Lead</Button>}
+            {lead && <Button size="sm" variant="ghost" onClick={() => setContextOpen(true)}><Info />Lead</Button>}
           </div>
         </header>
 
@@ -188,7 +188,6 @@ function ThreadView({ thread, lead, wide, back }: { thread: Thread; lead?: Lead;
         </div>
         <Composer thread={thread} lead={lead} windowOpen={left === null || left > 0} />
       </div>
-      {wide && lead && <aside aria-label="Lead details" className="w-[300px] shrink-0 overflow-y-auto border-l border-subtle p-4"><LeadContext lead={lead} /></aside>}
       <D.Root open={contextOpen} onOpenChange={setContextOpen}>
         {contextOpen && lead && <SheetContent title={lead.customerName}><div className="overflow-y-auto p-5"><LeadContext lead={lead} hideName /></div></SheetContent>}
       </D.Root>
