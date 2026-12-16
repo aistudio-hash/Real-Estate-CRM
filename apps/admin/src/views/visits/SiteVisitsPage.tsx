@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Link } from '@/lib/router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarCheck, CalendarPlus, Check, CircleCheck, CircleX, Clock, Flame, Snowflake, ThermometerSun, UserX } from 'lucide-react';
+import { CalendarCheck, CalendarDays, CalendarPlus, Check, CircleCheck, CircleX, Clock, Flame, KeyRound, Snowflake, ThermometerSun, UserCheck, UserX } from 'lucide-react';
 import { useLeads, useProjects, useScheduleVisit, useSiteVisits, useTeam, useVisitOutcome, useVisitStatus } from '@/data/queries';
 import { visitOutcomeSchema, visitSchema, type VisitInput, type VisitOutcomeInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
@@ -24,6 +24,8 @@ import { MetricCard } from '@/components/ui/metric-card';
 import { Dialog, DialogContent } from '@/components/ui/overlay';
 import { PageHeader } from '@/components/ui/page-header';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
+import { DistributionBar } from '@/components/ui/viz';
+import { cn } from '@/lib/cn';
 import { env } from '@/lib/env';
 import { useSession } from '@/store/session';
 
@@ -59,11 +61,12 @@ export function SiteVisitsPage() {
       <PageHeader title="Site visits" description={<>Who is coming, what happened, and how visits turn into bookings. <SimulatedBadge label="Reminders not sent" />{real && ' No reminders are sent yet.'}</>}
         actions={<Button onClick={() => setScheduling(true)}><CalendarPlus />Schedule visit</Button>} />
       <section className="metric-strip" aria-label="Visit numbers">
-        <MetricCard label="Next 7 days" value={week.length} hint={`${week.filter((v) => v.status === 'scheduled').length} not confirmed`} />
-        <MetricCard label="Visited" value={conv.completed} hint={real ? "all time" : "in this sample"} />
-        <MetricCard label="Showed up" value={`${conv.showRatePct}%`} hint="of visits that were due" />
-        <MetricCard label="Visit → booking" value={`${conv.pct}%`} hint={`${conv.booked} of ${conv.completed} visited`} />
+        <MetricCard icon={<CalendarDays />} label="Next 7 days" value={week.length} hint={`${week.filter((v) => v.status === 'scheduled').length} not confirmed`} />
+        <MetricCard icon={<CircleCheck />} tone="success" label="Visited" value={conv.completed} hint={real ? "all time" : "in this sample"} />
+        <MetricCard icon={<UserCheck />} tone="info" ring={{ value: conv.showRatePct, label: 'Showed up' }} label="Showed up" value={`${conv.showRatePct}%`} hint="of visits that were due" />
+        <MetricCard icon={<KeyRound />} tone="warning" ring={{ value: conv.pct, label: 'Visit to booking' }} label="Visit → booking" value={`${conv.pct}%`} hint={`${conv.booked} of ${conv.completed} visited`} />
       </section>
+      {visits.length > 0 && <WeekGlance visits={visits} />}
       <Segmented label="Which visits" value={view} onChange={setView} options={[
         { value: 'today', label: `Today · ${count('today')}` }, { value: 'upcoming', label: `Upcoming · ${count('upcoming')}` }, { value: 'past', label: `Past · ${count('past')}` },
       ]} />
@@ -75,6 +78,46 @@ export function SiteVisitsPage() {
       <Dialog open={scheduling} onOpenChange={setScheduling}>{scheduling && <ScheduleDialog leads={leads} onDone={() => setScheduling(false)} />}</Dialog>
       <Dialog open={!!outcomeFor} onOpenChange={(o) => !o && setOutcomeFor(null)}>{outcomeFor && <OutcomeDialog v={outcomeFor} name={leads.find((l) => l.id === outcomeFor.leadId)?.customerName ?? ''} onDone={() => setOutcomeFor(null)} />}</Dialog>
     </div>
+  );
+}
+
+/** The next seven days as a calendar strip (confirmed vs not), plus every visit by status. */
+function WeekGlance({ visits }: { visits: SiteVisit[] }) {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.now() + i * 864e5);
+    const key = todayIST(d);
+    const list = visits.filter((v) => v.status !== 'cancelled' && visitDay(v) === key);
+    return { key, d, total: list.length, confirmed: list.filter((v) => v.status === 'confirmed' || v.status === 'completed').length };
+  });
+  const max = Math.max(1, ...days.map((d) => d.total));
+  const byStatus = (Object.keys(STATUS) as VisitStatus[]).map((k) => ({ label: STATUS[k].label, value: visits.filter((v) => v.status === k).length,
+    color: { scheduled: 'var(--fms-warning)', confirmed: 'var(--fms-accent)', completed: 'var(--fms-success)', no_show: 'var(--fms-error)', cancelled: 'var(--fms-text-muted)' }[k] }));
+  return (
+    <Card className="fms-enter grid gap-6 p-5 max-sm:p-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div>
+        <h2 className="text-md font-semibold">The week ahead</h2>
+        <p className="text-sm text-fg-muted">Visits per day · darker part is confirmed</p>
+        <ol className="mt-4 grid grid-cols-7 gap-2" aria-label="Visits in the next seven days">
+          {days.map((d, i) => (
+            <li key={d.key} className={cn('flex flex-col items-center gap-1.5 rounded-lg border p-2 text-center transition-colors transition-fms', i === 0 ? 'border-accent bg-accent-subtle' : 'border-subtle hover:border-default')}
+              aria-label={`${d.d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'short' })}: ${d.total} visits, ${d.confirmed} confirmed`}>
+              <span className="text-[11px] font-medium uppercase text-fg-muted">{d.d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short' })}</span>
+              <span className="text-sm font-semibold tabular text-fg">{d.d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric' })}</span>
+              <span className="relative flex h-14 w-3 items-end overflow-hidden rounded-full bg-sunken" aria-hidden>
+                <span className="absolute inset-x-0 bottom-0 origin-bottom rounded-full bg-[color-mix(in_srgb,var(--fms-accent)_35%,transparent)] motion-safe:animate-[fms-grow_700ms_var(--fms-ease-out)_backwards]" style={{ height: `${(d.total / max) * 100}%`, animationDelay: `${i * 50}ms` }} />
+                <span className="absolute inset-x-0 bottom-0 origin-bottom rounded-full bg-accent motion-safe:animate-[fms-grow_700ms_var(--fms-ease-out)_backwards]" style={{ height: `${(d.confirmed / max) * 100}%`, animationDelay: `${i * 50}ms` }} />
+              </span>
+              <span className="text-xs font-semibold tabular text-fg-secondary">{d.total}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div>
+        <h2 className="text-md font-semibold">All visits by status</h2>
+        <p className="text-sm text-fg-muted">{real ? 'All time' : 'In this sample'}</p>
+        <DistributionBar className="mt-4" label="Visits by status" data={byStatus} />
+      </div>
+    </Card>
   );
 }
 

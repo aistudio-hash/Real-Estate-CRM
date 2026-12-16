@@ -183,3 +183,7 @@
 
 /* Theme switch: a short cross-fade (view transitions; browsers without them switch instantly). */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 280ms; animation-timing-function: var(--fms-ease-in-out); }
+/* Data graphics draw in once: rings sweep, sparklines trace (both stop under reduced motion). */
+@keyframes fms-ring-draw { from { stroke-dashoffset: var(--fms-ring-c); } }
+@keyframes fms-draw { from { stroke-dashoffset: 1; } }
+@keyframes fms-grow { from { transform: scaleY(0); } }

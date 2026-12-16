@@ -19,6 +19,8 @@ import { DataTable } from '@/components/ui/data-table';
 import { SheetContent } from '@/components/ui/overlay';
 import { Avatar, EmptyState, ErrorState, toast } from '@/components/ui/feedback';
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
+import { DistributionBar } from '@/components/ui/viz';
+import { stageVar } from '@fms/design-tokens';
 
 const stageLabel = (id: Lead['stage']) => STAGES.find((s) => s.id === id)!.label;
 type Named = { id: string; name: string };
@@ -102,6 +104,21 @@ export function LeadsPage() {
         <div><h2 className="text-xl font-semibold text-fg">Leads</h2><p className="text-sm text-fg-muted">{env.data === 'api' ? `${all?.length ?? 0} in total` : <>2,480 in total · showing a sample of {all?.length ?? 0} <SimulatedBadge label="Demo data" /></>}</p></div>
         <Button onClick={openCreate}><Plus />Add lead</Button>
       </div>
+      {/* Lead distribution for the current filters (search and status tab excluded), drawn from the same counts as the tabs. */}
+      {counts.all > 0 && (
+        <Card className="fms-enter grid gap-5 p-4 md:grid-cols-2">
+          <div>
+            <p className="mb-2 text-xs font-semibold text-fg-secondary">By status</p>
+            <DistributionBar label="Leads by status" data={[
+              { label: 'New', value: counts.new, color: 'var(--fms-info)' }, { label: 'In progress', value: counts.in_progress, color: 'var(--fms-highlight)' },
+              { label: 'Qualified', value: counts.qualified, color: 'var(--fms-success)' }, { label: 'Not a fit', value: counts.not_qualified, color: 'var(--fms-text-muted)' }]} />
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-semibold text-fg-secondary">By stage</p>
+            <DistributionBar label="Leads by stage" data={STAGES.map((st, i) => ({ label: st.label, value: scoped.filter((l) => l.stage === st.id).length, color: stageVar(i) }))} />
+          </div>
+        </Card>
+      )}
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">
           <SearchField aria-label="Search leads" placeholder="Search by name or phone" value={search} onChange={(e) => { setPicked([]); setAssignTo('choose'); setSearch(e.target.value); }} className="w-full max-w-xs max-md:max-w-none" />
