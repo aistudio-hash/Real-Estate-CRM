@@ -20,9 +20,10 @@ import { DataTable } from '@/components/ui/data-table';
 import { SheetContent } from '@/components/ui/overlay';
 import { Avatar, EmptyState, ErrorState, toast } from '@/components/ui/feedback';
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
-import { DistributionBar } from '@/components/ui/viz';
+import { Donut, HBars } from '@/components/ui/viz';
 import { stageVar } from '@fms/design-tokens';
 
+const STATUS_KEYS: QualificationStatus[] = ['new', 'in_progress', 'qualified', 'not_qualified'];
 const stageLabel = (id: Lead['stage']) => STAGES.find((s) => s.id === id)!.label;
 type Named = { id: string; name: string };
 const nameOf = (list: Named[], id: string | null) => list.find((e) => e.id === id)?.name;
@@ -105,18 +106,23 @@ export function LeadsPage() {
         <div><h2 className="text-xl font-semibold text-fg">Leads</h2><p className="text-sm text-fg-muted">{env.data === 'api' ? `${all?.length ?? 0} in total` : <>2,480 in total · showing a sample of {all?.length ?? 0} <SimulatedBadge label="Demo data" /></>}</p></div>
         <Button onClick={openCreate}><Plus />Add lead</Button>
       </div>
-      {/* Lead distribution for the current filters (search and status tab excluded), drawn from the same counts as the tabs. */}
+      {/* Lead distribution for the current filters (search and status tab excluded), drawn from the same counts as the tabs.
+          Clicking a status sets the status tab; clicking a stage sets the existing Sales stage filter. Pressing the active one again clears it. */}
       {counts.all > 0 && (
-        <Card className="fms-enter grid gap-5 p-4 md:grid-cols-2">
-          <div>
-            <p className="mb-2 text-xs font-semibold text-fg-secondary">By status</p>
-            <DistributionBar label="Leads by status" data={[
-              { label: 'New', value: counts.new, color: 'var(--fms-info)' }, { label: 'In progress', value: counts.in_progress, color: 'var(--fms-highlight)' },
-              { label: 'Qualified', value: counts.qualified, color: 'var(--fms-success)' }, { label: 'Not a fit', value: counts.not_qualified, color: 'var(--fms-text-muted)' }]} />
+        <Card className="fms-enter grid gap-6 p-4 md:grid-cols-2 md:p-5">
+          <div className="min-w-0">
+            <p className="mb-3 text-xs font-semibold text-fg-secondary">By status</p>
+            <Donut label="Leads by status" size={150} active={filter === 'all' ? undefined : STATUS_KEYS.indexOf(filter)}
+              onSelect={(i) => { const v = filter === STATUS_KEYS[i] ? 'all' : STATUS_KEYS[i]; setPicked([]); setAssignTo('choose'); setFilter(v); }}
+              data={[
+                { label: 'New', value: counts.new, color: 'var(--fms-info)' }, { label: 'In progress', value: counts.in_progress, color: 'var(--fms-highlight)' },
+                { label: 'Qualified', value: counts.qualified, color: 'var(--fms-success)' }, { label: 'Not a fit', value: counts.not_qualified, color: 'var(--fms-text-muted)' }]} />
           </div>
-          <div>
-            <p className="mb-2 text-xs font-semibold text-fg-secondary">By stage</p>
-            <DistributionBar label="Leads by stage" data={STAGES.map((st, i) => ({ label: st.label, value: scoped.filter((l) => l.stage === st.id).length, color: stageVar(i) }))} />
+          <div className="min-w-0">
+            <p className="mb-3 text-xs font-semibold text-fg-secondary">By stage</p>
+            <HBars label="Leads by stage" active={stage ? STAGES.findIndex((st) => st.id === stage) : undefined}
+              onSelect={(i) => change('stage', STAGES[i].id === stage ? undefined : STAGES[i].id)}
+              data={STAGES.map((st, i) => ({ label: st.label, value: scoped.filter((l) => l.stage === st.id).length, color: stageVar(i) }))} />
           </div>
         </Card>
       )}
