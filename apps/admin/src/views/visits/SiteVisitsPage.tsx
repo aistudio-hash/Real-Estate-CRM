@@ -92,7 +92,7 @@ function WeekGlance({ visits }: { visits: SiteVisit[] }) {
   });
   const max = Math.max(1, ...days.map((d) => d.total));
   const byStatus = (Object.keys(STATUS) as VisitStatus[]).map((k) => ({ label: STATUS[k].label, value: visits.filter((v) => v.status === k).length,
-    color: { scheduled: 'var(--fms-warning)', confirmed: 'var(--fms-accent)', completed: 'var(--fms-success)', no_show: 'var(--fms-error)', cancelled: 'var(--fms-text-muted)' }[k] }));
+    color: { scheduled: 'var(--fms-warning)', confirmed: 'var(--fms-info)', completed: 'var(--fms-success)', no_show: 'var(--fms-error)', cancelled: 'var(--fms-text-muted)' }[k] }));
   return (
     <Card className="fms-enter grid gap-6 p-5 max-sm:p-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div>

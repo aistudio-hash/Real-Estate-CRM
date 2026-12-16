@@ -63,7 +63,7 @@ export function Sparkline({ data, label, className, width = 96, height = 32 }: {
 }
 
 /** Categorical colours that work on both themes: accent, highlight, then the status hues. */
-export const SERIES = ['var(--fms-accent)', 'var(--fms-chart-2)', 'var(--fms-highlight)', 'var(--fms-ai)', 'var(--fms-info)', 'var(--fms-warning)', 'var(--fms-success)', 'var(--fms-text-muted)'];
+export const SERIES = ['var(--fms-chart-1)', 'var(--fms-chart-2)', 'var(--fms-chart-3)', 'var(--fms-ai)', 'var(--fms-info)', 'var(--fms-warning)', 'var(--fms-success)', 'var(--fms-text-muted)'];
 
 export interface Slice { label: string; value: number; color?: string }
 
