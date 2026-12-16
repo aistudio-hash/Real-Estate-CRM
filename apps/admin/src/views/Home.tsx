@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Link } from '@/lib/router';
 import { ArrowUpRight, Check, Plus } from 'lucide-react';
-import { Bot, Building2, CalendarCheck, KeyRound, Phone, UsersRound } from '@/components/ui/icons';
+import { Building2, CalendarCheck, KeyRound, UsersRound } from '@/components/ui/icons';
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useReducedMotion } from 'motion/react';
 import { STAGES } from '@/data/stages';
@@ -25,13 +25,11 @@ import { useLeadForm } from '@/store/leadForm';
 import { Avatar, EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { Pipeline } from '@/components/domain/Pipeline';
 import { QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
-import { Waveform } from '@/components/domain/LiveCall';
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { Segmented } from '@/components/ui/controls';
 import { CountUp } from '@/components/ui/count-up';
 import { Architecture } from '@/components/ui/Architecture';
-import { Donut, DistributionBar, ProgressRing } from '@/components/ui/viz';
-import { PROJECT_STATUS_LABEL } from '@/components/domain/PlatformPills';
+import { ProgressRing } from '@/components/ui/viz';
 import { ProjectCover } from './projects/ProjectCover';
 
 // Real data: AI calling arrives with a later phase; the header shows today's date.
@@ -114,8 +112,38 @@ export function HomePage() {
       </section>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(336px,1fr)]">
+        <Card className="fms-enter min-w-0">
+          <CardHeader title="Lead conversion" description={<>Select a stage to see its leads<span className="max-sm:hidden">. Percentages compare each count with the previous stage.</span></>}
+            action={<span className="flex items-center gap-2">{s && <Badge tone="accent">{s.conversionPct}% booked</Badge>}<Link to="/pipeline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open<ArrowUpRight /></Link></span>} />
+          <CardBody className="pt-3">
+            {s ? <Pipeline counts={s.stageCounts} selected={stage} onSelect={setStage} /> : <Skeleton className="h-64" />}
+            <div className="mt-4 rounded-md border border-default">
+              <p aria-live="polite" className="rounded-t-md border-b border-subtle bg-page px-4 py-2.5 text-xs font-medium text-fg-secondary">{stageLabel} · {real ? `${(sample.data?.length ?? 0) > 6 ? 'first 6' : stageLeads.length} in this stage` : `sample of ${stageLeads.length} from demo data`}</p>
+              {sample.isPending || sample.isPlaceholderData ? <Skeleton className="h-32" /> : sample.isError ? <ErrorState body={sample.error.message} onRetry={() => sample.refetch()} /> : stageLeads.length === 0 ? <EmptyState title={real ? `No leads in ${stageLabel}` : `No sample leads in ${stageLabel}`} className="py-6" /> : (
+                <ul key={stage} className="fms-stagger divide-y divide-subtle">
+                  {stageLeads.map((l) => (
+                    <li key={l.id}>
+                      <Link to={`/leads/${l.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors transition-fms hover:bg-hover">
+                        <Avatar name={l.customerName} size="sm" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-fg">{l.customerName}</span>
+                          <span className="block truncate text-xs text-fg-muted">{[l.requirements.propertyType, (l.requirements.budgetMin || l.requirements.budgetMax) && formatINRRange(l.requirements.budgetMin, l.requirements.budgetMax)].filter(Boolean).join(' · ') || l.nextStep}</span>
+                        </span>
+                        <span className="text-right text-xs max-sm:hidden"><span className={cn('block font-medium', l.nextStepOverdue ? 'text-error' : 'text-fg-secondary')}>{l.nextStep}</span></span>
+                        <QualificationPill status={l.qualification} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </CardBody>
+        </Card>
         <SalesPerformance />
-        {/* Tasks come first on tablet/phone: what needs you beats the overview. */}
+      </div>
+
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(336px,1fr)]">
+        {/* Tasks come first on tablet/phone: what needs you beats the activity feed. */}
         <Card className="fms-enter min-w-0 max-lg:order-first">
           <CardHeader title="Needs your attention" action={<span className="flex items-center gap-2">
             {ready && attention.length > 0 && <ProgressRing value={((attention.length - open) / attention.length) * 100} label="Ticked off today" size={34} stroke={4}>{attention.length - open}/{attention.length}</ProgressRing>}
@@ -153,108 +181,17 @@ export function HomePage() {
             )}
           </CardBody>
         </Card>
-
-      </div>
-
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(336px,1fr)]">
-        <Card className="fms-enter min-w-0">
-          <CardHeader title="Lead conversion" description={<>Select a stage to see its leads<span className="max-sm:hidden">. Percentages compare each count with the previous stage.</span></>}
-            action={<span className="flex items-center gap-2">{s && <Badge tone="accent">{s.conversionPct}% booked</Badge>}<Link to="/pipeline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open<ArrowUpRight /></Link></span>} />
-          <CardBody className="pt-3">
-            {s ? <Pipeline counts={s.stageCounts} selected={stage} onSelect={setStage} /> : <Skeleton className="h-64" />}
-            <div className="mt-4 rounded-md border border-default">
-              <p aria-live="polite" className="rounded-t-md border-b border-subtle bg-page px-4 py-2.5 text-xs font-medium text-fg-secondary">{stageLabel} · {real ? `${(sample.data?.length ?? 0) > 6 ? 'first 6' : stageLeads.length} in this stage` : `sample of ${stageLeads.length} from demo data`}</p>
-              {sample.isPending || sample.isPlaceholderData ? <Skeleton className="h-32" /> : sample.isError ? <ErrorState body={sample.error.message} onRetry={() => sample.refetch()} /> : stageLeads.length === 0 ? <EmptyState title={real ? `No leads in ${stageLabel}` : `No sample leads in ${stageLabel}`} className="py-6" /> : (
-                <ul key={stage} className="fms-stagger divide-y divide-subtle">
-                  {stageLeads.map((l) => (
-                    <li key={l.id}>
-                      <Link to={`/leads/${l.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors transition-fms hover:bg-hover">
-                        <Avatar name={l.customerName} size="sm" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-fg">{l.customerName}</span>
-                          <span className="block truncate text-xs text-fg-muted">{[l.requirements.propertyType, (l.requirements.budgetMin || l.requirements.budgetMax) && formatINRRange(l.requirements.budgetMin, l.requirements.budgetMax)].filter(Boolean).join(' · ') || l.nextStep}</span>
-                        </span>
-                        <span className="text-right text-xs max-sm:hidden"><span className={cn('block font-medium', l.nextStepOverdue ? 'text-error' : 'text-fg-secondary')}>{l.nextStep}</span></span>
-                        <QualificationPill status={l.qualification} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </CardBody>
-        </Card>
-
-        <div className="flex min-w-0 flex-col gap-5">
-          <RecentActivity />
-          <PropertyStatus projects={projects} />
-        <Card className="fms-enter min-w-0 p-5 max-sm:p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-md font-semibold"><Bot className="size-5 text-ai" aria-hidden />AI calling</h2>
-            <SimulatedBadge />
-          </div>
-          {real ? <p className="mt-3 text-sm text-fg-muted">Not connected yet.</p> : !s ? <Skeleton className="mt-3 h-20" /> : s.aiCalls ? (
-            <>
-              <p className="mt-4 text-sm text-fg-secondary"><strong className="tabular text-lg text-fg">{formatCount(s.aiCalls.placed)}</strong> calls this month</p>
-              <p className="text-sm text-fg-secondary">{s.aiCalls.qualifiedPct}% qualified ({s.aiCalls.qualifiedDeltaPts > 0 && '+'}{s.aiCalls.qualifiedDeltaPts} pts)</p>
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-subtle pt-4">
-                <Waveform bars={22} active={s.aiCalls.liveNow > 0} />
-                <Link to="/ai-calling" className={buttonVariants({ variant: 'ai', size: 'sm' })}><Phone aria-hidden />{s.aiCalls.liveNow} live now<ArrowUpRight aria-hidden /></Link>
-              </div>
-            </>
-          ) : <p className="mt-3 text-sm text-fg-muted">No calls this month.</p>}
-        </Card>
-        </div>
+        <RecentActivity />
       </div>
 
       <FeaturedProperties projects={projects} />
-      {!personal && <QueueRow personal={false} />}
     </div>
   );
 }
 
-function ProjectComparison() {
-  const businessId = useSession(s => s.activeBusinessId ?? s.session?.businessId);
-  const query = useProjects(businessId ?? undefined);
-  const projects = [...(query.data ?? [])].sort((a, b) => b.leads - a.leads).slice(0, 4);
-  return (
-    <section aria-labelledby="project-comparison" className="min-w-0">
-      <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
-        <h2 id="project-comparison" className="text-md font-semibold">Project performance</h2>
-        <Link to="/projects" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-subtle-fg hover:underline">All projects<ArrowUpRight className="size-4" aria-hidden /></Link>
-      </div>
-      {query.isError ? <ErrorState body={query.error.message} onRetry={() => query.refetch()} /> :
-        query.isPending ? <Skeleton className="h-32" /> :
-        projects.length === 0 ? <p className="text-sm text-fg-muted">No projects yet.</p> :
-          <table className="w-full text-right text-sm tabular max-sm:text-xs" aria-labelledby="project-comparison">
-            <thead className="text-xs text-fg-secondary"><tr>
-              <th scope="col" className="py-2 text-left">Project</th>
-              <th scope="col">Leads</th><th scope="col" className="px-2">Bookings</th><th scope="col">% of leads</th>
-            </tr></thead>
-            <tbody className="divide-y divide-subtle">
-              {projects.map(p => (
-                <tr key={p.id}>
-                  <th scope="row" className="max-w-32 text-left font-semibold">
-                    <Link className="block truncate py-2.5 pr-2 text-accent-subtle-fg hover:underline" to={`/projects/${p.id}`}>{p.name}</Link>
-                  </th>
-                  <td>{formatCount(p.leads)}</td><td className="px-2">{formatCount(p.bookings)}</td>
-                  <td>{p.leads ? (100 * p.bookings / p.leads).toFixed(1) + '%' : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>}
-    </section>
-  );
-}
-
-/** Team (or personal) queue beside the project comparison, each on its own panel. */
+/** A sales rep's own queue (overdue, today, unassigned) at the top of their desk. */
 function QueueRow({ personal }: { personal: boolean }) {
-  return (
-    <div className={cn('grid items-start gap-5', !personal && 'xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]')}>
-      <Card className="fms-enter min-w-0 px-5 pb-3 pt-4 max-sm:px-4"><SalesQueue personal={personal} /></Card>
-      {!personal && <Card className="fms-enter min-w-0 px-5 pb-3 pt-4 max-sm:px-4" style={{ ['--i' as string]: 1 }}><ProjectComparison /></Card>}
-    </div>
-  );
+  return <Card className="fms-enter min-w-0 px-5 pb-3 pt-4 max-sm:px-4"><SalesQueue personal={personal} /></Card>;
 }
 
 type Tip = readonly { payload?: { label: string; leads: number; bookings: number } }[];
@@ -392,25 +329,5 @@ function FeaturedProperties({ projects: q }: { projects: ReturnType<typeof usePr
         </ul>
       )}
     </section>
-  );
-}
-
-/** Projects by sales status, and how many of their units are still available. */
-function PropertyStatus({ projects: q }: { projects: ReturnType<typeof useProjects> }) {
-  if (!q.data?.length) return null;
-  const statuses = (['selling', 'pre_launch', 'sold_out', 'paused'] as const).map((st) => ({ label: PROJECT_STATUS_LABEL[st], value: q.data.filter((p) => p.status === st).length }));
-  const u = q.data.reduce((a, p) => { const x = units(p); return { total: a.total + x.total, available: a.available + x.available }; }, { total: 0, available: 0 });
-  return (
-    <Card className="fms-enter min-w-0">
-      <CardHeader title="Property status" description="Projects by sales status" action={<Link to="/projects" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Projects<ArrowUpRight /></Link>} />
-      <CardBody className="flex flex-col gap-5 pt-4">
-        <Donut data={statuses.filter((x) => x.value > 0)} label="Projects by sales status" size={120}
-          centre={<span><span className="block text-lg font-semibold tabular text-fg">{q.data.length}</span><span className="text-[11px] text-fg-muted">projects</span></span>} />
-        {u.total > 0 && <div>
-          <p className="mb-2 text-xs font-medium text-fg-secondary">Units across all projects</p>
-          <DistributionBar label="Units across all projects" data={[{ label: 'Available', value: u.available, color: 'var(--fms-chart-2)' }, { label: 'Sold', value: u.total - u.available, color: 'var(--fms-accent)' }]} />
-        </div>}
-      </CardBody>
-    </Card>
   );
 }
