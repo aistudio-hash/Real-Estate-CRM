@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Check, Copy, Download, Plug, Upload, Waypoints } from 'lucide-react';
+import {Check, Copy, Download, Inbox, IndianRupee, Plug, Trophy, Upload, Waypoints } from 'lucide-react';
 import { useConnectSource, useDisconnectSource, useProjects, useSources } from '@/data/queries';
 import type { ConnectedSource } from '@/data/repositories';
 import { env } from '@/lib/env';
@@ -14,13 +14,14 @@ import type { LeadSourceStat, SourceChannel } from '@/data/types';
 import { formatCount, formatINR } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/controls';
 import { FormError, FormField } from '@/components/ui/form';
 import { Select } from '@/components/ui/input';
 import { DataTable } from '@/components/ui/data-table';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/overlay';
 import { ErrorState, toast } from '@/components/ui/feedback';
+import { Donut } from '@/components/ui/viz';
 import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
@@ -73,10 +74,16 @@ export function LeadSourcesPage() {
         actions={<>{canImport && <Button variant="secondary" onClick={() => setImporting(true)}><Upload />Import from file</Button>}
           {canConnect && <Button onClick={() => setConnect(true)}><Plug />Connect a source</Button>}</>} />
       <div className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
-        <MetricCard label="Leads · last 30 days" value={formatCount(total)} hint={`from ${data.length} sources`} />
-        <MetricCard label="Best qualifying source" value={best?.name ?? '—'} hint={best ? `${best.qualifiedPct}% qualified (50+ leads)` : undefined} />
-        <MetricCard label="Blended cost per lead" value={blendedCpl ? formatINR(blendedCpl, { compact: false }) : '—'} hint={real ? 'needs ad spend from the ad accounts' : 'paid sources only'} className="max-lg:col-span-2 max-sm:col-span-1" />
+        <MetricCard icon={<Inbox />} label="Leads · last 30 days" value={formatCount(total)} hint={`from ${data.length} sources`} />
+        <MetricCard icon={<Trophy />} tone="success" ring={best ? { value: best.qualifiedPct, label: `${best.name} qualified` } : undefined} label="Best qualifying source" value={best?.name ?? '—'} hint={best ? `${best.qualifiedPct}% qualified (50+ leads)` : undefined} />
+        <MetricCard icon={<IndianRupee />} tone="warning" label="Blended cost per lead" value={blendedCpl ? formatINR(blendedCpl, { compact: false }) : '—'} hint={real ? 'needs ad spend from the ad accounts' : 'paid sources only'} className="max-lg:col-span-2 max-sm:col-span-1" />
       </div>
+      {total > 0 && (
+        <Card className="fms-enter">
+          <CardHeader title="Where leads come from" description="Leads in the last 30 days, by source" />
+          <CardBody className="pt-4"><Donut label="Leads in the last 30 days by source" size={150} data={[...data].sort((a, b) => b.leads30d - a.leads30d).map((x) => ({ label: x.name, value: x.leads30d }))} /></CardBody>
+        </Card>
+      )}
       <Card>
         <CardHeader title="All sources" description={real ? 'Sorted by volume. Qualified = marked qualified by the team.' : 'Sorted by volume. Qualified = passed the AI qualification call.'} />
         {q.isError ? <div className="p-4"><ErrorState body={q.error.message} onRetry={() => q.refetch()} /></div> : (

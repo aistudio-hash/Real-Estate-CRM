@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from '@/lib/router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, ExternalLink, Globe, LoaderCircle, Sparkles } from 'lucide-react';
+import {Check, ExternalLink, Eye, Globe, History, LoaderCircle, MessageSquareText, Sparkles } from 'lucide-react';
 import { useGenerateWebsite, useProject, usePublishWebsite, useSaveWebsite, useWebsite } from '@/data/queries';
 import { websiteSchema, type WebsiteInput } from '@/data/schemas';
 import { ALL_SECTIONS, SECTION_LABEL } from '@/data/website';
@@ -74,9 +74,9 @@ function Studio({ p, site }: { p: ProjectDetail; site: ProjectWebsite | null }) 
 
       {site && (
         <section className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:gap-3" aria-label="Website numbers">
-          <MetricCard label="Visits, last 30 days" value={formatCount(site.visits30d)} />
-          <MetricCard label="Enquiries, last 30 days" value={formatCount(site.enquiries30d)} hint={site.visits30d ? `${((site.enquiries30d / site.visits30d) * 100).toFixed(1)}% of visits` : undefined} />
-          <MetricCard label="Last changed" value={<span className="text-lg">{formatWhen(site.updatedAt)}</span>} className="max-lg:col-span-2" />
+          <MetricCard icon={<Eye />} tone="info" label="Visits, last 30 days" value={formatCount(site.visits30d)} />
+          <MetricCard icon={<MessageSquareText />} tone="success" ring={site.visits30d ? { value: (site.enquiries30d / site.visits30d) * 100, label: "Visits that enquired" } : undefined} label="Enquiries, last 30 days" value={formatCount(site.enquiries30d)} hint={site.visits30d ? `${((site.enquiries30d / site.visits30d) * 100).toFixed(1)}% of visits` : undefined} />
+          <MetricCard icon={<History />} label="Last changed" value={<span className="text-lg">{formatWhen(site.updatedAt)}</span>} className="max-lg:col-span-2" />
         </section>
       )}
 

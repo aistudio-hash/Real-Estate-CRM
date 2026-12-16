@@ -66,8 +66,32 @@ export function PipelinePage() {
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} />
         : q.isPending ? <div className="flex gap-3 overflow-hidden">{STAGES.slice(0, 4).map((s) => <Skeleton key={s.id} className="h-80 w-[272px] shrink-0" />)}</div>
         : viewport === 'mobile' ? <StageList byStage={byStage} />
-        : <Board byStage={byStage} />}
+        : <><StageFunnel byStage={byStage} /><Board byStage={byStage} /></>}
     </div>
+  );
+}
+
+/** Funnel silhouette of the board: one bar per stage, its width the stage's share of the busiest stage. */
+function StageFunnel({ byStage }: { byStage: Record<FunnelStage, Lead[]> }) {
+  const max = Math.max(1, ...STAGES.map((s) => byStage[s.id].length));
+  return (
+    <Card className="fms-enter overflow-x-auto p-4">
+      <ol aria-label="Leads per stage" className="grid min-w-[640px] gap-2" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(0, 1fr))` }}>
+        {STAGES.map((s, i) => {
+          const n = byStage[s.id].length;
+          return (
+            <li key={s.id} className="flex flex-col items-center gap-1.5 text-center">
+              <span className="tabular text-lg font-semibold text-fg">{n}</span>
+              <span className="flex h-3 w-full items-center justify-center" aria-hidden>
+                <span className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(n ? 8 : 4, (n / max) * 100)}%`, background: stageVar(i), opacity: n ? 1 : 0.3 }} />
+              </span>
+              <span className="truncate text-xs text-fg-muted" title={s.label}>{s.label}</span>
+              <span className="sr-only">{n} leads</span>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
   );
 }
 

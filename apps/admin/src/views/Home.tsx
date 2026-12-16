@@ -28,6 +28,8 @@ import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { Segmented } from '@/components/ui/controls';
 import { CountUp } from '@/components/ui/count-up';
 import { Architecture } from '@/components/ui/Architecture';
+import { Donut, DistributionBar, ProgressRing } from '@/components/ui/viz';
+import { PROJECT_STATUS_LABEL } from '@/components/domain/PlatformPills';
 import { ProjectCover } from './projects/ProjectCover';
 
 // Real data: AI calling arrives with a later phase; the header shows today's date.
@@ -55,6 +57,8 @@ export function HomePage() {
   const firstName = useSession((state) => state.session?.name.split(' ')[0] ?? '');
   const businessId = useSession((st) => st.activeBusinessId ?? st.session?.businessId);
   const projects = useProjects(businessId ?? undefined);
+  // Same cached query as the sales chart's default period: feeds the KPI sparklines.
+  const trend = useReport('12m').data?.trend;
   const openCreate = useLeadForm((s) => s.openCreate);
   const [stage, setStage] = useState<FunnelStage>('site_visit');
   const [done, setDone] = useState<Set<string>>(new Set());
@@ -94,14 +98,14 @@ export function HomePage() {
             const u = projects.data?.reduce((a, p) => { const x = units(p); return { total: a.total + x.total, available: a.available + x.available }; }, { total: 0, available: 0 });
             return <MetricCard icon={<Building2 />} label="Total properties"
               value={projects.data ? <CountUp value={projects.data.length} /> : '—'}
-              progress={u?.total ? ((u.total - u.available) / u.total) * 100 : undefined}
+              ring={u?.total ? { value: ((u.total - u.available) / u.total) * 100, label: 'Units sold' } : undefined}
               hint={!u ? 'Loading projects…' : u.total ? `${formatCount(u.available)} of ${formatCount(u.total)} units available` : 'projects in this workspace'} />;
           })()}
-          <MetricCard icon={<UsersRound />} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
+          <MetricCard icon={<UsersRound />} tone="info" spark={trend && { data: trend.map((t) => t.leads), label: 'Leads per month, last 12 months' }} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
             progress={s.newLeads ? (s.qualified / s.newLeads) * 100 : undefined}
             hint={`${formatCount(s.qualified)} qualified (${s.newLeads ? Math.round((s.qualified / s.newLeads) * 100) : 0}%)`} />
-          <MetricCard icon={<CalendarCheck />} label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
-          <MetricCard icon={<KeyRound />} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
+          <MetricCard icon={<CalendarCheck />} tone="success" label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
+          <MetricCard icon={<KeyRound />} tone="warning" spark={trend && { data: trend.map((t) => t.bookings), label: 'Bookings per month, last 12 months' }} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
         </>}
       </section>
 
@@ -109,7 +113,9 @@ export function HomePage() {
         <SalesPerformance />
         {/* Tasks come first on tablet/phone: what needs you beats the overview. */}
         <Card className="fms-enter min-w-0 max-lg:order-first">
-          <CardHeader title="Needs your attention" action={<Badge tone={open ? 'accent' : 'neutral'}>{ready ? `${open} open` : 'Loading…'}</Badge>} />
+          <CardHeader title="Needs your attention" action={<span className="flex items-center gap-2">
+            {ready && attention.length > 0 && <ProgressRing value={((attention.length - open) / attention.length) * 100} label="Ticked off today" size={34} stroke={4}>{attention.length - open}/{attention.length}</ProgressRing>}
+            <Badge tone={open ? 'accent' : 'neutral'}>{ready ? `${open} open` : 'Loading…'}</Badge></span>} />
           <CardBody className="pt-5">
             {!ready ? <Skeleton className="h-64" /> : attention.length === 0 ? <EmptyState icon={<Check />} title="Nothing needs you right now" body="Overdue tasks, today’s tasks and new leads without an owner show up here." className="py-6" /> : (
               <ul className="fms-stagger -my-3 flex flex-col divide-y divide-subtle">
@@ -177,6 +183,7 @@ export function HomePage() {
 
         <div className="flex min-w-0 flex-col gap-5">
           <RecentActivity />
+          <PropertyStatus projects={projects} />
         <Card className="fms-enter min-w-0 p-5 max-sm:p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-md font-semibold"><Bot className="size-5 text-ai" aria-hidden />AI calling</h2>
@@ -381,5 +388,25 @@ function FeaturedProperties({ projects: q }: { projects: ReturnType<typeof usePr
         </ul>
       )}
     </section>
+  );
+}
+
+/** Projects by sales status, and how many of their units are still available. */
+function PropertyStatus({ projects: q }: { projects: ReturnType<typeof useProjects> }) {
+  if (!q.data?.length) return null;
+  const statuses = (['selling', 'pre_launch', 'sold_out', 'paused'] as const).map((st) => ({ label: PROJECT_STATUS_LABEL[st], value: q.data.filter((p) => p.status === st).length }));
+  const u = q.data.reduce((a, p) => { const x = units(p); return { total: a.total + x.total, available: a.available + x.available }; }, { total: 0, available: 0 });
+  return (
+    <Card className="fms-enter min-w-0">
+      <CardHeader title="Property status" description="Projects by sales status" action={<Link to="/projects" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Projects<ArrowUpRight /></Link>} />
+      <CardBody className="flex flex-col gap-5 pt-4">
+        <Donut data={statuses.filter((x) => x.value > 0)} label="Projects by sales status" size={120}
+          centre={<span><span className="block text-lg font-semibold tabular text-fg">{q.data.length}</span><span className="text-[11px] text-fg-muted">projects</span></span>} />
+        {u.total > 0 && <div>
+          <p className="mb-2 text-xs font-medium text-fg-secondary">Units across all projects</p>
+          <DistributionBar label="Units across all projects" data={[{ label: 'Available', value: u.available, color: 'var(--fms-chart-2)' }, { label: 'Sold', value: u.total - u.available, color: 'var(--fms-accent)' }]} />
+        </div>}
+      </CardBody>
+    </Card>
   );
 }

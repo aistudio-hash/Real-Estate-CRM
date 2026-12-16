@@ -1,5 +1,5 @@
 import { Link, useParams } from '@/lib/router';
-import { Globe, Sparkles } from 'lucide-react';
+import {CalendarCheck, Globe, House, KeyRound, Sparkles, UserPlus } from 'lucide-react';
 import { useProject } from '@/data/queries';
 import { formatCount, formatINR } from '@/lib/format';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -32,10 +32,10 @@ export function ProjectDetailPage() {
         description={`${p.locality}, ${p.city} · RERA ${p.reraId} · possession ${p.possession}`} />
       <div className="overflow-hidden rounded-lg border border-default"><ProjectCover projectId={p.id} hue={p.hue} name={p.configurations.join(' · ')} className="h-52 max-sm:h-32" /></div>
       <section className="metric-strip" aria-label="Project numbers">
-        <MetricCard label="Leads" value={formatCount(p.leads)} />
-        <MetricCard label="Site visits" value={real ? '—' : formatCount(p.siteVisits)} hint={real ? 'See Site visits' : undefined} />
-        <MetricCard label="Bookings" value={formatCount(p.bookings)} />
-        <MetricCard label="Units available" value={`${formatCount(available)} / ${formatCount(total)}`} />
+        <MetricCard icon={<UserPlus />} tone="info" label="Leads" value={formatCount(p.leads)} />
+        <MetricCard icon={<CalendarCheck />} tone="success" label="Site visits" value={real ? '—' : formatCount(p.siteVisits)} hint={real ? 'See Site visits' : undefined} />
+        <MetricCard icon={<KeyRound />} tone="warning" ring={p.leads ? { value: (p.bookings / p.leads) * 100, label: "Bookings as a share of leads" } : undefined} label="Bookings" value={formatCount(p.bookings)} hint={p.leads ? `${((p.bookings / p.leads) * 100).toFixed(1)}% of leads` : undefined} />
+        <MetricCard icon={<House />} ring={total ? { value: ((total - available) / total) * 100, label: "Units sold" } : undefined} label="Units available" value={`${formatCount(available)} / ${formatCount(total)}`} />
       </section>
       <Tabs defaultValue="inventory">
         <TabsList aria-label="Project sections"><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>

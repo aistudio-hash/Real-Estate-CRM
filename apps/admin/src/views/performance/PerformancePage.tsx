@@ -10,6 +10,7 @@ import type { AttentionLead, PerformanceReport } from '@/data/repositories';
 import { STAGES } from '@/data/stages';
 import { formatCount } from '@/lib/format';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { CompareBars, ProgressRing } from '@/components/ui/viz';
 import { Segmented } from '@/components/ui/controls';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/page-header';
@@ -37,6 +38,23 @@ export function PerformancePage() {
 function Report({ r }: { r: PerformanceReport }) {
   return (
     <>
+      {r.rows.length > 0 && (
+        <Card className="fms-enter">
+          <CardHeader title="At a glance" description="Ring = share of their open leads followed up. Bars compare people on each measure." />
+          <CardBody className="flex flex-col gap-6 pt-4">
+            <ul className="fms-stagger flex flex-wrap gap-x-6 gap-y-4" aria-label="Follow-up coverage by person">
+              {r.rows.map((p) => (
+                <li key={p.profileId} className="flex items-center gap-3">
+                  <ProgressRing value={p.openLeads ? (p.followedUp / p.openLeads) * 100 : 0} label={`${p.name}, open leads followed up`} size={52} />
+                  <span className="text-sm"><span className="block font-semibold text-fg">{p.name}</span><span className="text-xs text-fg-muted">{formatCount(p.followedUp)} of {formatCount(p.openLeads)} open</span></span>
+                </li>
+              ))}
+            </ul>
+            <CompareBars label="People compared" series={['Connected calls', 'Moved forward', 'Site visits', 'Bookings']}
+              rows={r.rows.map((p) => ({ label: p.name, values: [p.connected, p.movedForward, p.visits, p.bookings] }))} />
+          </CardBody>
+        </Card>
+      )}
       <Card>
         <CardHeader title="People" description="Followed up = leads with a connected call, note or message by this person. AI calls don't count." />
         <CardBody className="overflow-x-auto pt-3" tabIndex={0} role="region" aria-label="People table, scrolls horizontally">

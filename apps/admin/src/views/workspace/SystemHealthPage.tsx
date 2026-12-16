@@ -2,7 +2,7 @@
  * System health for one business: each service, the numbers that show it working, and recent incidents. Simulated in the demo;
  * in real data the checks are the ones the FMS can make today (lead sources, Crocodial, invites, AI calling setup).
  */
-import { CircleAlert, CircleCheck, CircleDashed, CircleX } from 'lucide-react';
+import {Bot, CircleAlert, CircleCheck, CircleDashed, CircleX, MessageSquareX, Repeat, Send, ShieldX, UserPlus } from 'lucide-react';
 import { useSystemHealth } from '@/data/queries';
 import type { ServiceHealth } from '@/data/types';
 import { formatCount } from '@/lib/format';
@@ -37,15 +37,15 @@ export function SystemHealthPage() {
         </p>
         {h.captures && (
           <section className="grid grid-cols-3 gap-4 max-lg:grid-cols-1 max-sm:gap-3" aria-label="Lead capture numbers">
-            <MetricCard label="New leads captured, 24 h" value={formatCount(h.captures.created24h)} hint="through your capture addresses" />
-            <MetricCard label="Repeat enquiries, 24 h" value={formatCount(h.captures.duplicates24h)} hint="added to the existing lead" />
-            <MetricCard label="Enquiries refused, 24 h" value={formatCount(h.captures.problems24h)} hint="wrong key or unreadable details" />
+            <MetricCard icon={<UserPlus />} tone="success" label="New leads captured, 24 h" value={formatCount(h.captures.created24h)} hint="through your capture addresses" />
+            <MetricCard icon={<Repeat />} tone="info" label="Repeat enquiries, 24 h" value={formatCount(h.captures.duplicates24h)} hint="added to the existing lead" />
+            <MetricCard icon={<ShieldX />} tone="error" label="Enquiries refused, 24 h" value={formatCount(h.captures.problems24h)} hint="wrong key or unreadable details" />
           </section>
         )}
         {h.messages && h.aiMinutes && <section className="grid grid-cols-3 gap-4 max-lg:grid-cols-1 max-sm:gap-3" aria-label="Delivery numbers">
-          <MetricCard label="Messages delivered, 24 h" value={formatCount(h.messages.delivered24h)} hint={`${h.messages.pending} waiting to send`} />
-          <MetricCard label="Messages failed, 24 h" value={formatCount(h.messages.failed24h)} hint={`${((h.messages.failed24h / (h.messages.delivered24h + h.messages.failed24h)) * 100).toFixed(1)}% of attempts`} />
-          <MetricCard label="AI calling minutes this month" value={`${formatCount(h.aiMinutes.used)} / ${formatCount(h.aiMinutes.limit)}`}
+          <MetricCard icon={<Send />} tone="success" label="Messages delivered, 24 h" value={formatCount(h.messages.delivered24h)} hint={`${h.messages.pending} waiting to send`} />
+          <MetricCard icon={<MessageSquareX />} tone="error" label="Messages failed, 24 h" value={formatCount(h.messages.failed24h)} hint={`${((h.messages.failed24h / (h.messages.delivered24h + h.messages.failed24h)) * 100).toFixed(1)}% of attempts`} />
+          <MetricCard icon={<Bot />} tone="ai" ring={{ value: (h.aiMinutes.used / h.aiMinutes.limit) * 100, label: "AI minutes used" }} label="AI calling minutes this month" value={`${formatCount(h.aiMinutes.used)} / ${formatCount(h.aiMinutes.limit)}`}
             hint={<span className="flex w-full items-center gap-2"><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken" aria-hidden><span className="block h-full rounded-full bg-accent" style={{ width: `${(h.aiMinutes.used / h.aiMinutes.limit) * 100}%` }} /></span>{Math.round((h.aiMinutes.used / h.aiMinutes.limit) * 100)}%</span>} />
         </section>}
         <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-lg:grid-cols-1">

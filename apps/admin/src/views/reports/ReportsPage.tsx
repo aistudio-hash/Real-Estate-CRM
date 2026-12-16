@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { Link } from '@/lib/router';
-import { Download } from 'lucide-react';
+import { Download, IndianRupee, KeyRound, Megaphone, UsersRound } from 'lucide-react';
 import { useCallReport, useReport } from '@/data/queries';
 import { stepConversion, toCSV } from '@/data/reports';
 import type { ReportData, ReportRange } from '@/data/types';
@@ -17,6 +17,7 @@ import { ErrorState, Skeleton } from '@/components/ui/feedback';
 import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { TrendChart } from '@/components/domain/TrendChart';
+import { CompareBars, Donut } from '@/components/ui/viz';
 import { env } from '@/lib/env';
 import { useSession } from '@/store/session';
 
@@ -54,10 +55,10 @@ function Report({ r }: { r: ReportData }) {
   return (
     <>
       <section className="metric-strip" aria-label="Headline numbers">
-        <MetricCard label="Leads" value={formatCount(r.funnel.acquisition)} hint={label} />
-        <MetricCard label="Bookings" value={formatCount(r.funnel.booking)} hint={`${(share(r.funnel.booking, r.funnel.acquisition) * 100).toFixed(2)}% of ${real ? 'leads added in this period' : 'leads'}`} />
-        <MetricCard label="Booking value" value={r.bookingValue === null ? '—' : formatINR(r.bookingValue)} hint={r.bookingValue === null ? 'Needs booking prices' : undefined} />
-        <MetricCard label="Ad spend per booking" value={paidBookings ? formatINR(Math.round(spend / paidBookings)) : '—'} hint={real && !spend ? 'Needs ad spend from the ad accounts' : 'paid sources only'} />
+        <MetricCard icon={<UsersRound />} tone="info" spark={{ data: r.trend.map((t) => t.leads), label: `Leads per period, ${label}` }} label="Leads" value={formatCount(r.funnel.acquisition)} hint={label} />
+        <MetricCard icon={<KeyRound />} tone="warning" spark={{ data: r.trend.map((t) => t.bookings), label: `Bookings per period, ${label}` }} label="Bookings" value={formatCount(r.funnel.booking)} hint={`${(share(r.funnel.booking, r.funnel.acquisition) * 100).toFixed(2)}% of ${real ? 'leads added in this period' : 'leads'}`} />
+        <MetricCard icon={<IndianRupee />} tone="success" label="Booking value" value={r.bookingValue === null ? '—' : formatINR(r.bookingValue)} hint={r.bookingValue === null ? 'Needs booking prices' : undefined} />
+        <MetricCard icon={<Megaphone />} label="Ad spend per booking" value={paidBookings ? formatINR(Math.round(spend / paidBookings)) : '—'} hint={real && !spend ? 'Needs ad spend from the ad accounts' : 'paid sources only'} />
       </section>
 
       <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,4fr)] gap-5 max-lg:grid-cols-1">
@@ -86,6 +87,13 @@ function Report({ r }: { r: ReportData }) {
 
       <Card>
         <CardHeader title="Lead sources" description="Select a source to see its leads across all dates." action={<Button size="sm" variant="secondary" onClick={exportSources}><Download />Export CSV</Button>} />
+        {r.sources.length > 0 && <CardBody className="pb-0 pt-4"><Donut label={`Leads by source, ${label}`} size={150} data={(() => {
+          // Six largest sources by name; the rest are summed as "Other" so the ring stays readable.
+          const sorted = [...r.sources].sort((a, b) => b.leads - a.leads);
+          const top = sorted.slice(0, 6).map((x) => ({ label: x.name as string, value: x.leads }));
+          const rest = sorted.slice(6).reduce((a, x) => a + x.leads, 0);
+          return rest ? [...top, { label: 'Other', value: rest }] : top;
+        })()} /></CardBody>}
         <CardBody className="overflow-x-auto pt-3" tabIndex={0} role="region" aria-label="Lead sources table, scrolls horizontally">
           <Table sourceLinks caption="Lead sources" head={['Source', 'Leads', 'Qualified', 'Bookings', 'Spend', 'Per booking']}
             rows={r.sources.map((s) => [s.name, formatCount(s.leads), `${s.qualifiedPct}%`, formatCount(s.bookings), s.spend ? formatINR(s.spend) : real ? '—' : 'Free', s.spend && s.bookings ? formatINR(Math.round(s.spend / s.bookings)) : '—'])} />
@@ -94,6 +102,7 @@ function Report({ r }: { r: ReportData }) {
 
       <Card>
         <CardHeader title="Team" description={real ? 'Leads added in this period, their visits and bookings · first reply appears once messages are recorded' : 'First reply = median minutes from a new lead to its first human reply'} />
+        {r.team.length > 0 && <CardBody className="pb-0 pt-4"><CompareBars label={`Team comparison, ${label}`} series={['Leads', 'Site visits', 'Bookings']} rows={r.team.map((t) => ({ label: t.name, values: [t.leads, t.visits, t.bookings] }))} /></CardBody>}
         <CardBody className="overflow-x-auto pt-3" tabIndex={0} role="region" aria-label="Team table, scrolls horizontally">
           <Table caption="Team performance" head={['Person', 'Leads', 'Site visits', 'Bookings', 'Visit → booking', 'First reply']}
             rows={r.team.map((t) => [t.name, formatCount(t.leads), formatCount(t.visits), formatCount(t.bookings), t.visits ? `${Math.round(share(t.bookings, t.visits) * 100)}%` : '—', t.firstReplyMins === null ? '—' : `${t.firstReplyMins} min`])} />
