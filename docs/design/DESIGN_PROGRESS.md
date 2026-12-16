@@ -158,3 +158,8 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 ## Platform row and Hot leads · open PR, 16 December 2026
 
 * Platform row and Hot leads carousel at the top of Home (D65). No new data: hot leads are picked by the existing lead score.
+
+## Navy and champagne-gold redesign · open PR, 16 December 2026
+
+* New palette in `packages/design-tokens/tokens.css` (D66), both themes: every page, chart, badge, input and table follows it. Section titles get a short gold rule; the welcome banner, login artwork and pictogram accents move to navy and gold; chart series use a third distinct colour.
+* No functionality, data, routes, permissions or calculations changed.
