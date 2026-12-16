@@ -31,7 +31,7 @@ export function MetricCard({ label, value, delta, hint, icon, tone = 'accent', a
       {artwork && <div className="pointer-events-none absolute inset-0 -z-10">{artwork}</div>}
       <div className="flex items-center justify-between gap-2">
         <p className={cn('text-sm font-medium', !artwork && 'text-fg-secondary')}>{label}</p>
-        {icon && <span className={cn('grid size-9 shrink-0 place-items-center rounded-md [&_svg]:size-[18px]', artwork ? 'bg-white/10 text-white' : TONE[tone], 'transition-transform transition-fms group-hover/metric:scale-110')} aria-hidden>{icon}</span>}
+        {icon && <span className={cn('grid size-11 shrink-0 place-items-center rounded-lg [&_svg]:size-7', artwork ? 'bg-white/10 text-white' : TONE[tone], 'transition-transform transition-fms group-hover/metric:scale-110')} aria-hidden>{icon}</span>}
       </div>
       <div className="flex items-end justify-between gap-3">
         <p className="tabular min-w-0 text-2xl font-semibold tracking-[-0.04em] max-sm:text-xl">{value}</p>

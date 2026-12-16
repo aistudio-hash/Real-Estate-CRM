@@ -1,4 +1,4 @@
-import { PlugZap } from 'lucide-react';
+import { PlugZap } from '@/components/ui/icons';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { buttonVariants } from '@/components/ui/button';

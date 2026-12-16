@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { UserPlus } from 'lucide-react';
+import { UserPlus } from '@/components/ui/icons';
 import { useInvite, useSaveTeamSettings, useTeamOverview } from '@/data/queries';
 import { inviteSchema, teamSettingsSchema, type InviteInput, type TeamSettingsInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';

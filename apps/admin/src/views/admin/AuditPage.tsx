@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollText } from 'lucide-react';
+import { ScrollText } from '@/components/ui/icons';
 import { useAudit } from '@/data/queries';
 import type { AuditEvent } from '@/data/types';
 import { Card } from '@/components/ui/card';

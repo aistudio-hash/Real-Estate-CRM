@@ -2,15 +2,15 @@
  * Real-data Automations, until messaging (phase 3) lets automations send: the rules that already run by themselves today,
  * each with where to change or see it. Nothing here sends a message.
  */
-import { ArrowRight, Clock, Copy, PhoneCall, Repeat, Share2, Workflow } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ArrowRight, Copy, Repeat, Share2 } from 'lucide-react';
+import { Clock, PhoneCall, Workflow, type IconComponent } from '@/components/ui/icons';
 import { Link } from '@/lib/router';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 
-type Rule = { name: string; Icon: LucideIcon; when: string; does: string; runs: 'On its own' | 'When you press the button'; to: string; link: string };
+type Rule = { name: string; Icon: IconComponent; when: string; does: string; runs: 'On its own' | 'When you press the button'; to: string; link: string };
 
 const RULES: Rule[] = [
   { name: 'Share new leads', Icon: Share2, when: 'A lead arrives from a connected source', does: 'With “take turns”, gives it to the sales executive with the fewest open leads, under the limit you set.',

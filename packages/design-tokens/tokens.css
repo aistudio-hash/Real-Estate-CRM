@@ -37,6 +37,12 @@
   --fms-navy-2: #1c2f57;
   /* Highlight for small indicators (soft yellow in light, cyan in dark) */
   --fms-highlight: #f5b83d;
+  /* Illustrated pictograms: black outline, paper and grey fills, warm accent. */
+  --fms-picto-ink: #1b1d23;
+  --fms-picto-paper: #ffffff;
+  --fms-picto-grey: #e7e9ee;
+  --fms-picto-shade: #c3c8d1;
+  --fms-picto-accent: #f28c28;
   /* App chrome (top bar, sidebar brand): airy cream-white in light, midnight navy in dark */
   --fms-chrome: #fffdf8;
   --fms-chrome-fg: #1f1a14;
@@ -166,6 +172,11 @@
   --fms-navy: #060b17;
   --fms-navy-2: #12244d;
   --fms-highlight: #22d3ee;
+  --fms-picto-ink: #0b0f1a;
+  --fms-picto-paper: #f4f6fb;
+  --fms-picto-grey: #d5dae4;
+  --fms-picto-shade: #a9b1c0;
+  --fms-picto-accent: #4f7cff;
   --fms-chrome: #070d1a;
   --fms-chrome-fg: #f1f5fb;
   --fms-chrome-muted: #a9b5c9;

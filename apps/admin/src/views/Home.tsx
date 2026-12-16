@@ -4,7 +4,8 @@
  */
 import { useState } from 'react';
 import { Link } from '@/lib/router';
-import { ArrowUpRight, Bot, Building2, CalendarCheck, Check, KeyRound, Phone, Plus, UsersRound } from 'lucide-react';
+import { ArrowUpRight, Check, Plus } from 'lucide-react';
+import { Bot, Building2, CalendarCheck, KeyRound, Phone, UsersRound } from '@/components/ui/icons';
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useReducedMotion } from 'motion/react';
 import { STAGES } from '@/data/stages';

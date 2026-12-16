@@ -82,7 +82,7 @@ function MobileTabBar({ onMore }: { onMore: () => void }) {
     <nav aria-label="Quick" className="fms-glass fixed inset-x-0 bottom-0 z-30 flex border-t border-default px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-18px_rgb(15_27_45/.35)]" data-testid="tabbar">
       {tabs.map((t) => (
         <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cn(cls, isActive ? 'text-fg [&>svg]:-translate-y-px [&>svg]:text-accent before:absolute before:inset-x-5 before:top-0 before:h-0.5 before:rounded-b-full before:bg-accent motion-safe:before:animate-[fms-fade_var(--fms-duration-state)_var(--fms-ease-out)]' : 'text-fg-muted')}>
-          <t.icon className="size-5" aria-hidden />{t.label}
+          <t.icon className="size-6" aria-hidden />{t.label}
         </NavLink>
       ))}
       <button onClick={onMore} className={cn(cls, 'text-fg-muted')}><Ellipsis className="size-5" aria-hidden />More</button>

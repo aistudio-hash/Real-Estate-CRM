@@ -1,5 +1,6 @@
 import { Link } from '@/lib/router';
-import {Activity, ArrowUpRight, Bot, Building2, Plug, PlugZap, UserPlus, Users } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import { Activity, Bot, Building2, Plug, PlugZap, UserPlus, Users } from '@/components/ui/icons';
 import { env } from '@/lib/env';
 import { useAudit, useBusinesses, useIntegrations, usePlatformStats } from '@/data/queries';
 import { formatCount } from '@/lib/format';

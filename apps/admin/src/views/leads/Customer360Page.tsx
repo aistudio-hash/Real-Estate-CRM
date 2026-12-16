@@ -5,7 +5,8 @@
  */
 import { useState } from 'react';
 import { Link, useParams } from '@/lib/router';
-import { MessageCircle, Pencil, Phone, Plus, RotateCcw, UserRoundX } from 'lucide-react';
+import { Pencil, Plus, RotateCcw, UserRoundX } from 'lucide-react';
+import { MessageCircle, Phone } from '@/components/ui/icons';
 import { repositories } from '@/data/repositories';
 import { env } from '@/lib/env';
 import { actsAsBusinessAdmin, useSession } from '@/store/session';

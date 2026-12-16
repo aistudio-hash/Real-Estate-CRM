@@ -2,7 +2,8 @@
  * System health for one business: each service, the numbers that show it working, and recent incidents. Simulated in the demo;
  * in real data the checks are the ones the FMS can make today (lead sources, Crocodial, invites, AI calling setup).
  */
-import {Bot, CircleAlert, CircleCheck, CircleDashed, CircleX, MessageSquareX, Repeat, Send, ShieldX, UserPlus } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleDashed, CircleX, MessageSquareX, Repeat, ShieldX } from 'lucide-react';
+import { Bot, Send, UserPlus } from '@/components/ui/icons';
 import { useSystemHealth } from '@/data/queries';
 import type { ServiceHealth } from '@/data/types';
 import { formatCount } from '@/lib/format';

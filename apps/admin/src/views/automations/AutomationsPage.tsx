@@ -1,6 +1,7 @@
 /** Automations list: each workflow's trigger, steps, on/off and how many leads it's handling. Simulated — nothing is sent. */
 import { Link, useNavigate } from '@/lib/router';
-import { Plus, Workflow } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { Workflow } from '@/components/ui/icons';
 import { useAutomations, useCreateAutomation, useToggleAutomation } from '@/data/queries';
 import type { Automation } from '@/data/types';
 import { formatCount } from '@/lib/format';

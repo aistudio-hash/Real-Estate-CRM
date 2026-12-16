@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { UserPlus, Users } from 'lucide-react';
+import { UserPlus, Users } from '@/components/ui/icons';
 import { useBusinesses, useUsers } from '@/data/queries';
 import type { Role, User } from '@/data/types';
 import { Card } from '@/components/ui/card';

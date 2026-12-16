@@ -1,7 +1,8 @@
 import { repositories } from '@/data/repositories';
 import { useNavigate } from '@/lib/router';
 import { env } from '@/lib/env';
-import { Bell, Check, ChevronsUpDown, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
+import { Check, ChevronsUpDown, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
+import { Bell, LayoutDashboard } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/controls';
 import { Avatar, toast } from '@/components/ui/feedback';
@@ -73,7 +74,7 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
         </Button>
       </Tooltip>
       <Button variant="ghost" size="icon" aria-label={env.data === 'api' ? 'Notifications (not connected yet)' : 'Notifications, 4 unread'} className={`relative max-[359px]:hidden ${onNavy} ${env.data !== 'api' ? 'fms-bell' : ''}`}>
-        <Bell className="!size-5" />{env.data !== 'api' && <span className="fms-dot absolute right-2.5 top-2.5 size-2 rounded-full bg-[#ef5a4c] ring-2 ring-[var(--fms-chrome)]" aria-hidden />}
+        <Bell className="!size-6" />{env.data !== 'api' && <span className="fms-dot absolute right-2.5 top-2.5 size-2 rounded-full bg-[#ef5a4c] ring-2 ring-[var(--fms-chrome)]" aria-hidden />}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

@@ -4,7 +4,8 @@
  * and 4 are backend phase 5: nothing calls out from here.
  */
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ExternalLink, KeyRound, PhoneCall, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ExternalLink, Plus } from 'lucide-react';
+import { KeyRound, PhoneCall } from '@/components/ui/icons';
 import { useCallingConnection, useCallingProvider, useConnectCalling, useDisconnectCalling, useSaveCallingProvider } from '@/data/queries';
 import { RepositoryError, type CallingConnection } from '@/data/repositories';
 import { formatWhen } from '@/lib/format';

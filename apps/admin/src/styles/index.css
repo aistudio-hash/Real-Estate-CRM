@@ -187,3 +187,15 @@
 @keyframes fms-ring-draw { from { stroke-dashoffset: var(--fms-ring-c); } }
 @keyframes fms-draw { from { stroke-dashoffset: 1; } }
 @keyframes fms-grow { from { transform: scaleY(0); } }
+
+/* Illustrated pictograms (components/ui/pictograms.tsx): fills come from the theme, never from currentColor. */
+.fms-picto .w { fill: var(--fms-picto-paper); }
+.fms-picto .g { fill: var(--fms-picto-grey); }
+.fms-picto .s { fill: var(--fms-picto-shade); }
+.fms-picto .a { fill: var(--fms-picto-accent); }
+.fms-picto .ns { stroke: none; }
+.fms-picto .sa { stroke: var(--fms-picto-accent); }
+.fms-picto .sw { stroke: var(--fms-picto-paper); }
+/* On navy the ink outline would vanish: a hairline paper edge keeps the black-outline sticker look readable. */
+[data-theme="dark"] .fms-picto { filter: drop-shadow(0 0 0.6px rgb(244 246 251 / 0.95)) drop-shadow(0 0 0.4px rgb(244 246 251 / 0.8)); }
+[data-theme="dark"] .fms-picto ellipse.s { opacity: 0.35; }
