@@ -25,7 +25,7 @@ const RULES: Rule[] = [
 
 export function RunningRulesPage() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader title="Automations" description="The rules that already run for you. Automations that send WhatsApp, SMS or e-mail arrive with messaging (backend phase 3)." />
       <ul className="grid gap-4 md:grid-cols-2">
         {RULES.map((r) => (

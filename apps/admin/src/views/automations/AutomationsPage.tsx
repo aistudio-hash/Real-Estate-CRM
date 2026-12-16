@@ -18,7 +18,7 @@ export function AutomationsPage() {
   const create = useCreateAutomation();
   const navigate = useNavigate();
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader title="Automations" description={<>Follow-ups that run by themselves: messages, AI calls, assignment. <SimulatedBadge label="Nothing is sent" /></>}
         actions={<Button loading={create.isPending} onClick={() => create.mutate(undefined, { onSuccess: (a) => navigate(`/automations/${a.id}`) })}><Plus />New automation</Button>} />
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} />

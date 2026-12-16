@@ -48,7 +48,7 @@ function AgentForm({ initial }: { initial: AgentInput }) {
   }, () => setFormError('Some settings need attention — see the highlighted fields.'));
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-5 pb-24" aria-label="AI agent settings">
+    <form noValidate onSubmit={submit} className="fms-page pb-24" aria-label="AI agent settings">
       <PageHeader crumbs={[{ label: 'AI calling', to: '/ai-calling' }]} title="Agent settings"
         description={<>How your AI agent introduces itself, what it asks and when it hands over. <SimulatedBadge label="No real calls" /></>} />
       <FormError message={formError} />

@@ -37,7 +37,7 @@ export function ReportsPage() {
   const q = useReport(range);
   const own = useSession((st) => real && st.session?.role === 'sales_executive');
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader title="Reports" description={`Where leads come from, where they drop off, and who turns them into bookings.${!real ? ' Demo data.' : own ? ' Your own leads.' : ''}`}
         actions={<Segmented label="Period" value={range} onChange={setRange} options={RANGES} />} />
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : !q.data ? <Skeleton className="h-96" /> : <Report r={q.data} />}

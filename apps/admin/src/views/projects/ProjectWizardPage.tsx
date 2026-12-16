@@ -45,7 +45,7 @@ export function ProjectWizardPage() {
   const v = getValues();
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="mx-auto w-full max-w-3xl fms-page">
       <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} title="New project" description={`Adds a project to ${business?.name ?? 'this business'}.`} />
 
       <ol className="grid grid-cols-4 gap-2" aria-label="Steps">

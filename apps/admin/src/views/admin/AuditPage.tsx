@@ -15,7 +15,7 @@ export function AuditPage() {
   const [search, setSearch] = useState('');
   const rows = useMemo(() => (q.data ?? []).filter((e) => (sev === 'all' || e.severity === sev) && `${e.actor} ${e.action} ${e.target}`.toLowerCase().includes(search.trim().toLowerCase())), [q.data, sev, search]);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="fms-page">
       <PageHeader title="Audit log" description="Security-relevant actions across the platform. Entries can’t be edited or deleted." />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">

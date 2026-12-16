@@ -186,6 +186,7 @@ await flow('Suspending a business needs a reason and updates its status', async 
 });
 
 async function drag(page, from, to) {
+  await page.getByTestId(from).scrollIntoViewIfNeeded(); // the grab point must be on screen, wherever the layout puts the card
   const a = await page.getByTestId(from).boundingBox(); const b = await page.getByTestId(to).boundingBox();
   await page.mouse.move(a.x + a.width / 2, a.y + a.height - 12); await page.mouse.down(); // grab by the next-step line: the name link and menu don't start drags
   await page.mouse.move(a.x + a.width / 2 + 10, a.y + a.height - 8, { steps: 3 });

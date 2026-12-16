@@ -47,7 +47,7 @@ function Profile({ lead }: { lead: Lead }) {
   const simulated = (what: string) => toast({ tone: 'info', title: `Simulated ${what}`, body: `Demo only — no ${what} was sent or placed.` });
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader crumbs={[{ label: 'Leads', to: '/leads' }]}
         title={<span className="flex flex-wrap items-center gap-3"><Avatar name={lead.customerName} size="lg" />{lead.customerName}</span>}
         description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">

@@ -26,7 +26,7 @@ export function PerformancePage() {
   const q = usePerformance(Number(days) as 1 | 7 | 30);
   const own = useSession((st) => st.session?.role === 'sales_executive');
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader title="Performance"
         description={`How each person is working their leads. Counts calls through Crocodial and notes and messages recorded in the FMS; calls from personal phones aren't seen.${!real ? ' Demo data.' : own ? ' Your own leads.' : ''}`}
         actions={<Segmented label="Period" value={days} onChange={setDays} options={DAYS} />} />

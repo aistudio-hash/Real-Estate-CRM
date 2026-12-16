@@ -17,7 +17,7 @@ export function IntegrationsPage() {
     setTimeout(() => { setTesting(null); toast({ tone: 'success', title: `${name}: simulated check passed`, body: 'No request left the browser.' }); }, 700);
   };
   return (
-    <div className="flex flex-col gap-4">
+    <div className="fms-page">
       <PageHeader title="Integrations" description="Messaging, telephony, lead sources and AI providers used by every business." />
       <div role="note" className="flex items-start gap-3 rounded-md border border-warning-border bg-warning-subtle p-3.5 text-sm">
         <FlaskConical className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />

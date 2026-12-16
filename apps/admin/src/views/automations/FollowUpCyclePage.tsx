@@ -75,7 +75,7 @@ export function FollowUpCyclePage() {
   ];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="fms-page">
       <PageHeader title="Follow-up cycle"
         description={real ? 'Tracking only · No messages are sent.' : <SimulatedBadge label="Simulated · nothing is sent" />}
         actions={canRun && <Button onClick={check} disabled={run.isPending}><RefreshCw />{run.isPending ? 'Checking…' : real ? 'Check bookings and stages now' : 'Check replies and bookings now'}</Button>} />

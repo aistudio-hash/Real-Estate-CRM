@@ -36,7 +36,7 @@ export function UsersPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="fms-page">
       <PageHeader title="Users & roles" description="Everyone with access to the platform, across all businesses."
         actions={<Button onClick={() => toast({ tone: 'info', title: 'Invite user (simulated)', body: 'Each business invites its own people from Team. A platform-wide invite comes with the build phase.' })}><UserPlus />Invite user</Button>} />
       <ul className="grid grid-cols-4 gap-3 max-xl:grid-cols-2 max-sm:grid-cols-1" aria-label="What each role can do">
