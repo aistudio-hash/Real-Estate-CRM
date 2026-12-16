@@ -168,3 +168,7 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 
 * All 29 pictograms restyled as champagne-gold 3D icons (D67): gold gradients, bronze outline, soft shadow, readable on light and dark. Every place that used a pictogram follows.
 * No functionality, routes, layouts or data changed. Drawn from the written brief: the reference image was not uploaded to the project.
+
+## Home order · open PR, 16 December 2026
+
+* Welcome banner moved above Hot leads and the Platform row removed (D68). No data, routes or features changed.

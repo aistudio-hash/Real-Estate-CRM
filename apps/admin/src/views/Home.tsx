@@ -10,7 +10,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer,
 import { useReducedMotion } from 'motion/react';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage, ProjectDetail, ReportRange } from '@/data/types';
-import { HotLeads, PlatformRow } from './home/Showcase';
+import { HotLeads } from './home/Showcase';
 import { useDashboard, useLeads, useProjects, useReport, useToggleTask } from '@/data/queries';
 import { env } from '@/lib/env';
 import { formatCount, formatINR, formatINRRange } from '@/lib/format';
@@ -76,8 +76,6 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col gap-6 max-sm:gap-4">
-      <PlatformRow />
-      <HotLeads />
       <section aria-labelledby="welcome" className="fms-banner fms-enter relative isolate overflow-hidden rounded-xl p-6 text-white shadow-lg max-sm:p-5">
         <Architecture className="pointer-events-none absolute -bottom-10 right-0 -z-10 w-[420px] opacity-25 max-md:hidden" />
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -93,6 +91,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <HotLeads />
 
       {personal && <QueueRow personal />}
 
