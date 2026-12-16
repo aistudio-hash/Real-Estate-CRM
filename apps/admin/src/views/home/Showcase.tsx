@@ -1,11 +1,10 @@
 /**
- * Two dashboard rows above the existing Home content:
- *   Platform  — every module of this workspace as a large illustrated tile, scrolled sideways.
+ * A dashboard row on Home:
  *   Hot leads — open leads with the highest lead score (the score the CRM already keeps), as picture cards.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Flame } from 'lucide-react';
-import { Link, useLocation } from '@/lib/router';
+import { Link } from '@/lib/router';
 import { useLeads, useProjects, useTeam } from '@/data/queries';
 import { STAGES } from '@/data/stages';
 import type { Lead } from '@/data/types';
@@ -13,7 +12,6 @@ import { formatINRRange } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Phone } from '@/components/ui/icons';
 import { Avatar, Skeleton } from '@/components/ui/feedback';
-import { useWorkspace } from '@/components/shell/useWorkspace';
 import { ProjectCover } from '../projects/ProjectCover';
 
 /** A lead counts as hot from this score up, while it is still open and not ruled out. */
@@ -54,32 +52,6 @@ const Heading = ({ id, title, sub, action }: { id: string; title: string; sub?: 
     {action}
   </div>
 );
-
-export function PlatformRow() {
-  const { nav, secondary } = useWorkspace();
-  const { pathname } = useLocation();
-  const items = [...nav, ...secondary];
-  return (
-    <section aria-labelledby="platform" className="fms-enter">
-      <Heading id="platform" title="Platform" />
-      <Scroller label="Platform modules">
-        {items.map((n) => {
-          const active = n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + '/');
-          return (
-            <li key={n.to} className="snap-start">
-              <Link to={n.to} aria-current={active ? 'page' : undefined}
-                className={cn('group flex w-[104px] flex-col items-center gap-2 rounded-xl border px-2 pb-3 pt-4 text-center transition-[transform,box-shadow,border-color,background-color] transition-fms hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0',
-                  active ? 'border-accent bg-accent-subtle shadow-sm' : 'border-default bg-surface shadow-xs hover:border-strong')}>
-                <n.icon className="size-11 transition-transform transition-fms group-hover:scale-110 motion-reduce:group-hover:scale-100" aria-hidden />
-                <span className={cn('text-xs font-medium leading-tight', active ? 'text-accent-subtle-fg' : 'text-fg')}>{n.label}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </Scroller>
-    </section>
-  );
-}
 
 const stageLabel = (id: Lead['stage']) => STAGES.find((s) => s.id === id)?.label ?? id;
 
