@@ -177,6 +177,16 @@ export const callingController = {
     return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', status: r.status,
       createdAt: r.created_at, outcome: r.outcome, summary: r.summary, durationSec: r.duration_sec })));
   },
+  /** The Inbox on real data: the WhatsApp and e-mail lines of every lead the caller may see (sent, and WhatsApp replies). */
+  inbox: async (c: C) => {
+    const { data, error } = await userDb(c.env, c.get('caller').token).from('timeline_events')
+      .select('id, lead_id, kind, title, body, created_at, leads(customer_name)')
+      .in('kind', ['whatsapp', 'email']).order('created_at', { ascending: false }).limit(300);
+    if (error) throw new Error(`inbox read failed: ${error.code}`);
+    type Row = { id: string; lead_id: string; kind: 'whatsapp' | 'email'; title: string; body: string | null; created_at: string; leads: { customer_name: string } | null };
+    return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', channel: r.kind,
+      title: r.title, body: r.body, at: r.created_at, inbound: r.title.startsWith('Replied') })));
+  },
   recordOutcome: async (c: C) => {
     const id = c.req.param('id') ?? '';
     if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Call not found');
