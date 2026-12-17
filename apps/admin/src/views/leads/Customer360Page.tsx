@@ -4,13 +4,13 @@
  * From lg up, activity takes the wide left column and the rest stacks on the right.
  */
 import { useState } from 'react';
-import { Link, useParams } from '@/lib/router';
-import { Pencil, Plus, RotateCcw, UserRoundX } from 'lucide-react';
+import { Link, useNavigate, useParams } from '@/lib/router';
+import { Pencil, Plus, RotateCcw, Trash2, UserRoundX } from 'lucide-react';
 import { MessageCircle, Phone } from '@/components/ui/icons';
 import { repositories } from '@/data/repositories';
 import { env } from '@/lib/env';
 import { actsAsBusinessAdmin, useSession } from '@/store/session';
-import { useAddTask, useAssignLeads, useLead, useLeadTasks, useProjects, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
+import { useAddTask, useAssignLeads, useLead, useLeadTasks, useProjects, useRemoveLead, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
 import { QUALIFICATION_LABEL } from '@/data/stages';
 import type { Lead, Requirements } from '@/data/types';
 import { formatDue, formatINRRange, todayIST } from '@/lib/format';
@@ -66,6 +66,7 @@ function Profile({ lead }: { lead: Lead }) {
           </>}
           <Button variant="ghost" onClick={() => openEdit(lead)}><Pencil />Edit</Button>
           <MoveStageMenu lead={lead} />
+          {env.data === 'api' && canReopen && <RemoveLead lead={lead} />}
         </>} />
 
       <Card><CardBody><StageStepper stage={lead.stage} /></CardBody></Card>
@@ -220,6 +221,19 @@ function DetailsCard({ lead, projectName }: { lead: Lead; projectName?: string }
  * Real-data mode: the lead's owner already has the full number; a manager or admin asks for it (the server checks
  * and records each look). Anyone else sees only the masked number in the details.
  */
+/** Removes a lead (e.g. one added while pitching), after the person confirms; allowed to the same people who may edit it. */
+function RemoveLead({ lead }: { lead: Lead }) {
+  const remove = useRemoveLead();
+  const navigate = useNavigate();
+  return <Button variant="ghost" loading={remove.isPending} onClick={() => {
+    if (!window.confirm(`Remove ${lead.customerName}? Their history, tasks and messages are removed too. This can't be undone.`)) return;
+    remove.mutate(lead.id, {
+      onSuccess: () => { toast({ tone: 'success', title: 'Lead removed' }); navigate('/leads'); },
+      onError: (e) => toast({ tone: 'error', title: 'Couldn’t remove the lead', body: e.message }),
+    });
+  }}><Trash2 />Remove</Button>;
+}
+
 function ShowNumber({ lead }: { lead: Lead }) {
   const canAsk = useSession((s) => s.session?.role === 'business_admin' || s.session?.role === 'sales_manager');
   const [phone, setPhone] = useState(lead.phone);

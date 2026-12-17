@@ -119,6 +119,13 @@ export async function claim(db: SupabaseClient, caller: Caller, id: string): Pro
   return getLead(db, id);
 }
 
+/** Removes the lead with its history; the database allows the owner, a manager or the admin and audits it. */
+export async function remove(db: SupabaseClient, caller: Caller, id: string): Promise<{ id: string }> {
+  businessOf(caller);
+  try { await repo.rpc<null>(db, 'delete_lead', { p_lead: id }); } catch (e) { fromDb(e); }
+  return { id };
+}
+
 export async function revealPhone(db: SupabaseClient, caller: Caller, id: string): Promise<{ phone: string }> {
   businessOf(caller);
   try { return { phone: await repo.rpc<string>(db, 'reveal_lead_phone', { p_lead: id }) }; } catch (e) { return fromDb(e); }

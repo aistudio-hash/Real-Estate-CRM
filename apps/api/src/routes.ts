@@ -68,6 +68,7 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/leads', leads.create);
   app.get('/api/v1/leads/:id', leads.get);
   app.patch('/api/v1/leads/:id', leads.update);
+  app.delete('/api/v1/leads/:id', leads.remove);
   app.post('/api/v1/leads/:id/stage', leads.moveStage);
   app.post('/api/v1/leads/:id/claim', leads.claim);
   app.post('/api/v1/leads/:id/phone', leads.revealPhone);
