@@ -6,6 +6,7 @@ import { KeyRound, PackageOpen } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { initials } from '@/lib/format';
 import { Button } from './button';
+import { Dialog, DialogClose, DialogContent } from './overlay';
 
 export function Avatar({ name, size = 'md', tone = 'neutral', className }: { name: string; size?: 'sm' | 'md' | 'lg'; tone?: 'neutral' | 'ai' | 'accent'; className?: string }) {
   const s = { sm: 'size-7 text-[11px]', md: 'size-9 text-xs', lg: 'size-11 text-sm' }[size];
@@ -112,5 +113,28 @@ export function Toaster() {
     <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(380px,calc(100vw-32px))] flex-col gap-2 max-md:bottom-20 max-md:left-4 max-md:right-4 max-md:w-auto">
       {items.map((t) => <ToastItem key={t.id} t={t} />)}
     </div>
+  );
+}
+
+/* ---------- Confirm ---------- */
+/** The app's own "are you sure?" box, instead of the browser's confirm() pop-up. Resolves true only on the confirm button. */
+interface Ask { title: string; body?: string; confirmLabel: string; resolve: (ok: boolean) => void }
+// The last question stays in the store after answering, so the box can play its closing animation.
+const useAsk = create<{ ask: Ask | null; open: boolean }>(() => ({ ask: null, open: false }));
+export const confirmAction = (a: Omit<Ask, 'resolve'>) => new Promise<boolean>((resolve) => {
+  const prev = useAsk.getState();
+  if (prev.open) prev.ask?.resolve(false);
+  useAsk.setState({ ask: { ...a, resolve }, open: true });
+});
+
+export function Confirmer() {
+  const { ask, open } = useAsk();
+  const answer = (ok: boolean) => { if (open) ask?.resolve(ok); useAsk.setState({ open: false }); };
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o) answer(false); }}>
+      {ask && <DialogContent title={ask.title} description={ask.body} size="sm"
+        footer={<><DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+          <Button variant="destructive" onClick={() => answer(true)}>{ask.confirmLabel}</Button></>} />}
+    </Dialog>
   );
 }

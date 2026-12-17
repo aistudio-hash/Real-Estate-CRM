@@ -19,7 +19,7 @@ import { SearchField, Select } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/controls';
 import { DataTable } from '@/components/ui/data-table';
 import { SheetContent } from '@/components/ui/overlay';
-import { Avatar, EmptyState, ErrorState, toast } from '@/components/ui/feedback';
+import { Avatar, EmptyState, ErrorState, confirmAction, toast } from '@/components/ui/feedback';
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
 import { Donut, HBars } from '@/components/ui/viz';
 import { stageVar } from '@fms/design-tokens';
@@ -94,9 +94,10 @@ export function LeadsPage() {
   const [tableKey, setTableKey] = useState(0);
   const assign = useAssignLeads();
   const removeLeads = useRemoveLeads();
-  const doRemove = () => {
+  const doRemove = async () => {
     const n = picked.length;
-    if (!window.confirm(`Remove ${n} lead${n === 1 ? '' : 's'}? Their history, tasks and messages are removed too. This can't be undone.`)) return;
+    const what = `${n} lead${n === 1 ? '' : 's'}`;
+    if (!(await confirmAction({ title: `Remove ${what}?`, body: 'Their history, tasks and messages are removed too. This can’t be undone.', confirmLabel: `Remove ${what}` }))) return;
     removeLeads.mutate(picked, {
       onSuccess: () => { toast({ tone: 'success', title: `${n} lead${n === 1 ? '' : 's'} removed` }); setPicked([]); setTableKey((k) => k + 1); },
       onError: (e) => { toast({ tone: 'error', title: 'Couldn’t remove every lead', body: e.message }); setPicked([]); setTableKey((k) => k + 1); },
