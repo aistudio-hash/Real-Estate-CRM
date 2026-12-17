@@ -57,10 +57,7 @@ function Profile({ lead }: { lead: Lead }) {
           <span>{project?.name ?? '—'} · {lead.source} · {lead.language ?? 'Language not detected'}</span>
         </span>}
         actions={<>
-          {env.data === 'api' ? <>
-            <ShowNumber lead={lead} />
-            <Button variant="secondary" disabled title="WhatsApp is not connected yet"><MessageCircle />WhatsApp · not connected yet</Button>
-          </> : <>
+          {env.data === 'api' ? <ShowNumber lead={lead} /> : <>
             <Button variant="secondary" onClick={() => simulated('call')}><Phone />Call</Button>
             <Button variant="secondary" onClick={() => simulated('WhatsApp message')}><MessageCircle />WhatsApp</Button>
           </>}
