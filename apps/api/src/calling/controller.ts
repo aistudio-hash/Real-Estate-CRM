@@ -24,6 +24,9 @@ const outcomeBody = z.object({
 const text = (max: number) => z.union([z.string(), z.number().transform(String)]).transform((s) => s.slice(0, max)).optional();
 const reportBody = z.object({
   phone_number: text(40), call_outcome: text(120), call_summary: text(2000), sentiment_analysis: text(40), recording_url: text(500), call_duration: text(12),
+  // The customer's answers (receive_ai_call_report trims them again and fills the lead's requirements).
+  property_type: text(80), budget_min_lakh: text(12), budget_max_lakh: text(12), preferred_location: text(80), purchase_purpose: text(80),
+  buying_timeline: text(80), home_loan: text(80), site_visit_time: text(80), callback_time: text(80),
 });
 const whatsappBody = z.object({
   token: z.string().trim().min(8, 'Paste the access token from the WhatsApp platform').max(2048).regex(/^\S+$/, 'The token has no spaces'),
