@@ -88,5 +88,6 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/leads/:id/flow/reopen', leads.reopenFlow);
   app.get('/api/v1/leads/:id/ai-calls', calling.list);
   app.post('/api/v1/leads/:id/ai-calls', calling.request);
+  app.get('/api/v1/ai-calls', calling.listAll);
   app.post('/api/v1/ai-calls/:id/outcome', calling.recordOutcome);
 }

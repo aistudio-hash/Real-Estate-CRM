@@ -154,6 +154,17 @@ export const callingController = {
     return ok(c, (data as CallRow[]).map((r) => ({ id: r.id, status: r.status, createdAt: r.created_at, outcome: r.outcome, summary: r.summary,
       sentiment: r.sentiment, recordingUrl: r.recording_url, durationSec: r.duration_sec, error: r.error, finishedAt: r.finished_at })));
   },
+  /** The business's newest AI calls with the lead's name (row security limits them to leads the caller can see). */
+  listAll: async (c: C) => {
+    const { data, error } = await userDb(c.env, c.get('caller').token).from('ai_calls')
+      .select('id, lead_id, status, created_at, outcome, summary, duration_sec, leads(customer_name)')
+      .order('created_at', { ascending: false }).limit(50);
+    if (error) throw new Error(`ai calls read failed: ${error.code}`);
+    type Row = { id: string; lead_id: string; status: string; created_at: string; outcome: string | null; summary: string | null; duration_sec: number | null;
+      leads: { customer_name: string } | null };
+    return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', status: r.status,
+      createdAt: r.created_at, outcome: r.outcome, summary: r.summary, durationSec: r.duration_sec })));
+  },
   recordOutcome: async (c: C) => {
     const id = c.req.param('id') ?? '';
     if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Call not found');

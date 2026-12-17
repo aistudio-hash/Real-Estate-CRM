@@ -149,6 +149,7 @@ Backend phase 1 (core), in plans:
 | Pitch demo | Sign-in with e-mail and password only, no authenticator code for anyone | Merged (PR #45) |
 | Pitch demo | Remove a lead (owner, manager or admin) with its history, from the lead page; audited | Merged (PR #46) |
 | Pitch demo | Live AI call panel: Bolify's agent sends answers during the call (an answers-only report keeps the call open), and the lead page fills them in every 3 s; a report without a number goes to the only open call; the API now passes the answers on | In review (PR #48) |
+| Pitch demo | AI calling page on real data: calls going on now and recent calls (result, summary, length), each opening its lead; replaces the old setup placeholder | In review (PR #48) |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.
