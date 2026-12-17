@@ -32,9 +32,9 @@ export const ProjectDetail = screen(() => import('@/views/projects/ProjectDetail
 export const WebsiteStudio = screen(() => import('@/views/website/WebsiteStudioPage').then((m) => m.WebsiteStudioPage), 'business', undefined, 'websites');
 export const Pipeline = screen(() => import('@/views/PipelinePage').then((m) => m.PipelinePage), 'business');
 export const Inbox = screen(() => import('@/views/inbox/InboxPage').then((m) => m.InboxPage), 'business', undefined, 'inbox');
-// Real data: AI calling isn't connected yet, so its page is where the business admin picks the voice agent provider (step 1 of phase 5).
+// Real data: the AI calls placed through Bolify (set up with pitch-demo/setup-demo.sql), live and recent.
 export const AiCalling = env.data === 'api'
-  ? screen(() => import('@/views/calling/ConnectVoiceAgentPage').then((m) => m.ConnectVoiceAgentPage), 'business')
+  ? screen(() => import('@/views/calling/LiveAiCallsPage').then((m) => m.LiveAiCallsPage), 'business')
   : screen(() => import('@/views/calling/AiCallingPage').then((m) => m.AiCallingPage), 'business', undefined, 'calling');
 export const CallDetail = screen(() => import('@/views/calling/CallDetailPage').then((m) => m.CallDetailPage), 'business', undefined, 'calling');
 export const AgentSettings = screen(() => import('@/views/calling/AgentSettingsPage').then((m) => m.AgentSettingsPage), 'business', undefined, 'calling');

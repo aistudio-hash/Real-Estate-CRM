@@ -10,7 +10,7 @@ import { MessageCircle, Phone } from '@/components/ui/icons';
 import { repositories } from '@/data/repositories';
 import { env } from '@/lib/env';
 import { actsAsBusinessAdmin, useSession } from '@/store/session';
-import { useAddTask, useAssignLeads, useLead, useLeadTasks, useProjects, useRemoveLead, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
+import { useAddTask, useAssignLeads, useCallLive, useLead, useLeadTasks, useProjects, useRemoveLead, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
 import { QUALIFICATION_LABEL } from '@/data/stages';
 import type { Lead, Requirements } from '@/data/types';
 import { formatDue, formatINRRange, todayIST } from '@/lib/format';
@@ -24,20 +24,22 @@ import { Avatar, EmptyState, Skeleton, toast } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/page-header';
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
 import { FlowBadge } from '@/components/domain/FlowBadge';
-import { ExtractionField } from '@/components/domain/LiveCall';
+import { ExtractionField, Waveform } from '@/components/domain/LiveCall';
 import { StageStepper } from '@/components/domain/StageStepper';
 import { LeadTimeline } from '@/components/domain/LeadTimeline';
 import { MoveStageMenu } from '@/components/domain/MoveStageMenu';
 
 export function Customer360Page() {
   const { id = '' } = useParams();
-  const { data: lead, isPending } = useLead(id);
+  const live = useCallLive(id);
+  // During an AI call the lead is reloaded every 3 s, so the customer's answers appear as Bolify sends them.
+  const { data: lead, isPending } = useLead(id, live ? 3000 : false);
   if (isPending) return <div className="space-y-4" aria-busy="true" aria-label="Loading lead"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
   if (!lead) return <EmptyState icon={<UserRoundX />} title="Lead not found" body="It may have been removed, or the link is wrong." action={<Link to="/leads" className={buttonVariants({ variant: 'secondary' })}>Back to leads</Link>} />;
-  return <Profile lead={lead} />;
+  return <Profile lead={lead} live={live} />;
 }
 
-function Profile({ lead }: { lead: Lead }) {
+function Profile({ lead, live }: { lead: Lead; live: boolean }) {
   const reopen = useReopenFlow();
   // Real data: the server lets admins, managers and the lead's owner reopen; a Super Admin who is only viewing cannot.
   const canReopen = useSession((st) => env.data !== 'api' || actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager' || (!!st.session && st.session.userId === lead.ownerId));
@@ -75,7 +77,7 @@ function Profile({ lead }: { lead: Lead }) {
           <CardHeader title="Activity" description="Calls, messages, notes and changes — newest first." />
           <CardBody><LeadTimeline leadId={lead.id} /></CardBody>
         </Card>
-        <RequirementsCard lead={lead} />
+        <RequirementsCard lead={lead} live={live} />
         <DetailsCard lead={lead} projectName={project?.name} />
       </div>
     </div>
@@ -125,16 +127,19 @@ const REQ: { key: keyof Requirements; label: string }[] = [
   { key: 'propertyType', label: 'Looking for' }, { key: 'budgetMax', label: 'Budget' }, { key: 'location', label: 'Location' },
   { key: 'purpose', label: 'Purpose' }, { key: 'timeline', label: 'Timeline' }, { key: 'financing', label: 'Financing' }, { key: 'siteVisit', label: 'Site visit' },
 ];
-function RequirementsCard({ lead }: { lead: Lead }) {
+function RequirementsCard({ lead, live }: { lead: Lead; live: boolean }) {
   const r = lead.requirements; const st = lead.requirementsState ?? {};
   const value = (k: keyof Requirements) => (k === 'budgetMax' ? (r.budgetMin || r.budgetMax ? formatINRRange(r.budgetMin, r.budgetMax) : undefined) : (r[k] as string | undefined));
   const state = (k: keyof Requirements) => (!value(k) ? 'pending' : (k === 'budgetMax' ? st.budgetMax ?? st.budgetMin : st[k]) ?? 'confirmed');
   const heard = REQ.filter((x) => state(x.key) === 'provisional').length;
+  const captured = REQ.filter((x) => value(x.key)).length;
   return (
-    <Card className="lg:col-start-2">
-      <CardHeader title="Requirements" description={heard ? `${heard} heard on an AI call — confirm with the customer.` : 'Captured from calls and forms.'} />
-      <CardBody className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-        {REQ.map((x) => <ExtractionField key={x.key} label={x.label} value={value(x.key)} state={state(x.key)} emptyText="Not captured yet" />)}
+    <Card className={cn('lg:col-start-2', live && 'border-ai-border')}>
+      <CardHeader title={live ? 'Live AI call' : 'Requirements'}
+        description={live ? `Listening · ${captured} of ${REQ.length} captured` : heard ? `${heard} heard on an AI call — confirm with the customer.` : 'Captured from calls and forms.'}
+        action={live && <Waveform bars={12} />} />
+      <CardBody className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1" aria-live={live ? 'polite' : undefined}>
+        {REQ.map((x) => <ExtractionField key={x.key} label={x.label} value={value(x.key)} state={state(x.key)} emptyText={live ? 'Listening…' : 'Not captured yet'} />)}
       </CardBody>
     </Card>
   );

@@ -1,5 +1,5 @@
 import type { FlowRunResult, Lead, LeadTask, TimelineEvent } from '../types';
-import type { FlowRepository, LeadRepository } from '../repositories';
+import type { FlowRepository, LeadRepository, LiveAiCall } from '../repositories';
 import { formatWhen } from '@/lib/format';
 import { query, type ApiFetch } from './client';
 
@@ -24,6 +24,8 @@ export function createApiLeadRepository(api: ApiFetch): LeadRepository {
     toggleTask: (taskId) => api<LeadTask>(`/tasks/${taskId}/toggle`, { method: 'POST' }),
     revealPhone: async (id) => (await api<{ phone: string }>(`/leads/${id}/phone`, { method: 'POST' })).phone,
     remove: async (id) => { await api(`/leads/${id}`, { method: 'DELETE' }); },
+    recentAiCalls: () => api<LiveAiCall[]>('/ai-calls'),
+    callLive: async (id) => ['placing', 'placed'].includes((await api<{ status: string }[]>(`/leads/${id}/ai-calls`))[0]?.status ?? ''),
   };
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
 
@@ -56,6 +56,23 @@ describe('API skeleton', () => {
     expect(noSecret.status).toBe(401);
     const badId = await createApp().request('/api/v1/hooks/bolify/nope', { method: 'POST', body: '{}', headers: { Authorization: 'Bearer x' } }, env);
     expect(badId.status).toBe(401);
+  });
+
+  it('passes the customer\'s answers from a Bolify report on to the database', async () => {
+    let sent: { p_payload?: Record<string, unknown> } = {};
+    const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      sent = JSON.parse(String(init?.body));
+      return new Response(JSON.stringify('applied'), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const res = await createApp().request('/api/v1/hooks/bolify/00000000-0000-0000-0000-000000000001', {
+        method: 'POST', headers: { Authorization: 'Bearer s3cret', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone_number: '9876543210', call_outcome: 'interested', property_type: '2 BHK', budget_max_lakh: 90, site_visit_time: 'Saturday 11 AM', junk: 'x' }),
+      }, env);
+      expect(res.status).toBe(200);
+      expect(sent.p_payload).toEqual({ phone_number: '9876543210', call_outcome: 'interested', property_type: '2 BHK', budget_max_lakh: '90', site_visit_time: 'Saturday 11 AM' });
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('echoes the WhatsApp platform challenge and refuses events without a valid secret', async () => {
