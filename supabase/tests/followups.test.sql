@@ -1,7 +1,7 @@
 -- Follow-up cycle on real data: each lead knows its cycle stage; a manager's check moves and closes leads; nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(22);
 
 create function pg_temp.act_as(uid uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text, true) $$;
@@ -38,8 +38,6 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
 select throws_ok($$select * from public.run_follow_up_cycle()$$, '42501', null, 'an executive cannot run the check');
 select throws_ok($$update public.leads set flow_stage = 'conversion' where id = '00000000-0000-0000-0000-00000000f003'$$, '42501', null,
   'nobody writes the cycle columns directly');
-select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3', 'aal1');
-select throws_ok($$select * from public.run_follow_up_cycle()$$, '42501', null, 'an admin without the second sign-in step cannot run it');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
 insert into ran select * from public.run_follow_up_cycle();

@@ -2,7 +2,7 @@
 -- behalf, under their own name, for a limited time.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(27);
 
 create function pg_temp.act_as(uid uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text, true) $$;
@@ -42,8 +42,6 @@ select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select throws_ok($$insert into public.leads (business_id, project_id, customer_name, phone_e164, source)
   values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Not yet', '+919833300001', 'Walk-in')$$,
   '42501', null, 'without acting, the Super Admin cannot change a business''s data');
-select pg_temp.act_as('00000000-0000-0000-0000-000000000001', 'aal1');
-select throws_ok($$select public.start_acting('00000000-0000-0000-0000-0000000000a1', 'Help with setup')$$, '42501', null, 'acting needs two-step verification');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select throws_ok($$select public.start_acting('00000000-0000-0000-0000-0000000000a1', '')$$, '22023', null, 'acting needs a reason');
 select lives_ok($$select public.start_acting('00000000-0000-0000-0000-0000000000a1', 'Help with setup')$$, 'acting starts with a reason');

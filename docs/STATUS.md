@@ -13,8 +13,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 ## Complete (real in real-data mode)
 
 - Sign-in with e-mail and password; the session survives reloads and new tabs, refreshes itself, and ends on the server at sign-out.
-- Two-step verification with an authenticator app: required for business admins and the Super Admin and enforced by the database;
-  QR setup, 6-digit check, 10 one-time recovery codes.
+- Sign-in is email and password only for everyone (owner's decision, 17 Dec 2026): the authenticator code is no longer asked
+  for, admins included. The authenticator screens are still there but unused.
 - Forgot password, reset link, new password (asks for the authenticator code when the person has one).
 - Account suspended and business suspended: signed out with a clear message, mid-session too.
 - Leads: list, search, filters, add (with duplicate check), edit, stage moves, assignment, notes, tasks, history.
@@ -144,7 +144,8 @@ Backend phase 1 (core), in plans:
 | Pitch demo | Live AI calls with Bolify: sending mode (Simulated or Test with test numbers), call requests, Bolify's end-of-call report, outcome rules, no-result check. API only, no screens yet | Merged (PR #31) |
 | Pitch demo | WhatsApp (company platform) and e-mail (Resend) along the journey: welcome, project details, missed call, site visit, booking; automatic AI call on a new lead; WhatsApp replies and delivery updates on the lead's history. API only | Merged (PR #33) |
 | Pitch demo | What the customer says on the AI call (property type, budget, location, purpose, timeline, home loan, site visit and call-back time) fills the lead's requirements, from extra fields in Bolify's end-of-call report | Merged (PR #36) |
-| Pitch demo | WhatsApp through the company's automation webhook: each message is posted there as simple JSON (template, variables, number); replies and delivery updates come back in Meta's format or a simple one | In review |
+| Pitch demo | WhatsApp through the company's automation webhook: each message is posted there as simple JSON (template, variables, number); replies and delivery updates come back in Meta's format or a simple one | Merged (PR #44) |
+| Pitch demo | Real AI call, WhatsApp and e-mails for leads a person types into the FMS (a switch for the business admin, off by default); leads from the website, ads and imports stay test-only | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

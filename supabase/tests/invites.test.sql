@@ -1,7 +1,7 @@
 -- Team invites: the business admin queues an invite; a background job (service role) sends it and creates the profile.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(16);
 
 create function pg_temp.act_as(uid uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text, true) $$;
@@ -11,8 +11,6 @@ grant all on inv to authenticated, service_role;
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
 select throws_ok($$select public.invite_team_member('Neha Joshi', 'neha@example.com', 'sales_executive')$$, '42501', null, 'a manager cannot invite');
-select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3', 'aal1');
-select throws_ok($$select public.invite_team_member('Neha Joshi', 'neha@example.com', 'sales_executive')$$, '42501', null, 'nor an admin without the second step');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
 insert into inv select public.invite_team_member('Neha Joshi', ' Neha@Example.com ', 'sales_executive');

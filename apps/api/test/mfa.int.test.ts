@@ -29,16 +29,16 @@ describe('two-step verification on the API', () => {
   let s: Awaited<ReturnType<typeof adminSessions>>;
   beforeAll(async () => { s = await adminSessions(); });
 
-  it('refuses business data to an admin who has only given a password', async () => {
+  // Sign-in is password-only since 20261217000300 (owner's decision): the code is no longer asked for, even with one set up.
+  it('lets an admin with only a password read business data', async () => {
     const r = await callWith(s.aal1, 'GET', '/leads');
-    expect(r.status).toBe(403);
-    expect(r.json.error?.code).toBe('MFA_REQUIRED');
+    expect(r.status).toBe(200);
   });
 
-  it('still tells that admin who they are and what is missing', async () => {
+  it('tells that admin the password is enough', async () => {
     const r = await callWith(s.aal1, 'GET', '/me');
     expect(r.status).toBe(200);
-    expect(r.json.data).toMatchObject({ role: 'business_admin', aal: 'aal1', mfaRequired: true, mfaSatisfied: false, email: 'admin.a@demo.local' });
+    expect(r.json.data).toMatchObject({ role: 'business_admin', aal: 'aal1', mfaSatisfied: true, email: 'admin.a@demo.local' });
   });
 
   it('lets the admin in after the authenticator code', async () => {
@@ -61,7 +61,7 @@ describe('two-step verification on the API', () => {
     expect(r.json.data.codes).toHaveLength(10);
   });
 
-  it('a recovery code removes the authenticator but never opens data by itself', async () => {
+  it('a recovery code removes the authenticator', async () => {
     const codes: string[] = (await callWith(s.aal2, 'POST', '/auth/recovery-codes')).json.data.codes;
     const bad = await callWith(s.aal1, 'POST', '/auth/recovery-codes/redeem', { code: 'aaaaa-bbbbb-ccccc-ddddd' });
     expect(bad.status).toBe(400);
@@ -69,8 +69,7 @@ describe('two-step verification on the API', () => {
     const good = await callWith(s.aal1, 'POST', '/auth/recovery-codes/redeem', { code: codes[0] });
     expect(good.status).toBe(200);
     const me = await callWith(s.aal1, 'GET', '/me');
-    expect(me.json.data).toMatchObject({ hasFactor: false, mfaSatisfied: false });
-    expect((await callWith(s.aal1, 'GET', '/leads')).status).toBe(403);
+    expect(me.json.data).toMatchObject({ hasFactor: false, mfaSatisfied: true });
   });
 });
 
