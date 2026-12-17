@@ -3,6 +3,7 @@
  * so caching, loading/error states and invalidation behave like a real API client.
  */
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
 import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, SettingsInput } from './schemas';
 import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
@@ -73,7 +74,17 @@ export function useCreateProject() {
 }
 
 /* ---------- Sprint 4: leads workspace ---------- */
-export const useLead = (id: ID) => useQuery({ queryKey: ['leads', 'detail', id], queryFn: () => repo.leads.get(id) });
+export const useLead = (id: ID, refetchInterval: number | false = false) => useQuery({ queryKey: ['leads', 'detail', id], queryFn: () => repo.leads.get(id), refetchInterval });
+/** Real data: whether an AI call to the lead is on. Checks every 3 s during a call and every 10 s otherwise, so a new call shows up;
+ *  when the call ends, everything about the lead is reloaded (its outcome, stage and history line). */
+export function useCallLive(id: ID) {
+  const qc = useQueryClient();
+  const live = useQuery({ queryKey: ['leads', 'call-live', id], queryFn: () => repo.leads.callLive!(id), enabled: !!repo.leads.callLive,
+    refetchInterval: (q) => (q.state.data ? 3000 : 10000) }).data ?? false;
+  const was = useRef(live);
+  useEffect(() => { if (was.current && !live) void qc.invalidateQueries({ queryKey: ['leads'] }); was.current = live; }, [live, qc]);
+  return live;
+}
 export const useLeadTimeline = (id: ID) => useQuery({ queryKey: ['leads', 'timeline', id], queryFn: () => repo.leads.timeline(id) });
 export const useLeadTasks = (id: ID) => useQuery({ queryKey: ['leads', 'tasks', id], queryFn: () => repo.leads.tasks(id) });
 export const useTeam = () => useQuery({ queryKey: ['team'], queryFn: repo.team.list, staleTime: Infinity });

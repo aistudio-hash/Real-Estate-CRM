@@ -62,6 +62,8 @@ export interface LeadRepository {
   revealPhone?(id: ID): Promise<string>;
   /** Real-data mode only: removes the lead and its history (owner, manager or admin; the server checks and audits). */
   remove?(id: ID): Promise<void>;
+  /** Real-data mode only: whether an AI call to this lead is going on right now. */
+  callLive?(id: ID): Promise<boolean>;
 }
 export interface ConnectedSource { id: ID; name: string; secret: string; address: string }
 export interface SourceRepository {
