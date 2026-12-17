@@ -1,19 +1,20 @@
 /**
  * Follow-up cycle — the stage-by-stage message plan (adapted from the Sales Admin cycle).
  * Each cycle stage sends Day 1/3/7/15/21; the funnel stage moves leads on; silence after Day 21 closes them.
- * Demo: simulated. Real data: moving, closing and reopening are real (run in the database); no message is sent until phase 3.
+ * Demo: simulated. Real data: the database moves, closes and sends every minute (flow_tick); demo speed makes a day a minute.
  */
 import { useState } from 'react';
 import { Link, useNavigate } from '@/lib/router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { RefreshCw, RotateCcw } from 'lucide-react';
-import { useLeads, useProjects, useReopenFlow, useRunFlow } from '@/data/queries';
+import { useFlowSpeed, useLeads, useProjects, useReopenFlow, useRunFlow, useSetFlowSpeed } from '@/data/queries';
 import { FLOW_DAYS, FLOW_STAGES, CLOSE_AFTER_DAYS, flowLabel, flowStep, type FlowStep } from '@/data/flow';
 import { STAGES } from '@/data/stages';
 import type { FlowRunResult, Lead, LeadFlow } from '@/data/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/controls';
+import { ToggleRow } from '@/components/ui/form';
 import { DataTable } from '@/components/ui/data-table';
 import { EmptyState, ErrorState, toast } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/page-header';
@@ -41,6 +42,10 @@ export function FollowUpCyclePage() {
   const real = env.data === 'api';
   // Real data: the check is for admins and managers (the server refuses others too).
   const canRun = useSession((st) => !real || actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager');
+  const isAdmin = useSession((st) => real && actsAsBusinessAdmin(st));
+  const speedQ = useFlowSpeed(real && canRun);
+  const setSpeed = useSetFlowSpeed();
+  const demoSpeed = !!speedQ.data?.demoSpeed;
   const [now, setNow] = useState(() => new Date());
   const [step, setStep] = useState<FlowStep | 'all'>('all');
   const [phase, setPhase] = useState(0);
@@ -56,12 +61,12 @@ export function FollowUpCyclePage() {
   const check = () => run.mutate(undefined, {
     onSuccess: (r) => {
       setLast(r); setNow(new Date());
-      toast({ tone: 'success', title: r.moved.length + r.closed.length ? `${r.moved.length} moved · ${r.closed.length} closed` : 'Nothing to change', body: real ? 'Nothing is sent yet: messages start with WhatsApp (phase 3)' : 'Simulated · no messages sent' });
+      toast({ tone: 'success', title: r.moved.length + r.closed.length ? `${r.moved.length} moved · ${r.closed.length} closed` : 'Nothing to change', body: real ? 'Each day’s message goes out by itself, through the sending mode' : 'Simulated · no messages sent' });
     },
     onError: (e) => toast({ tone: 'error', title: 'Couldn’t run the check', body: e.message }),
   });
   const doReopen = (l: Lead) => reopen.mutate(l.id, {
-    onSuccess: (x) => { setNow(new Date()); toast({ tone: 'success', title: 'Follow-ups reopened', body: `${x.customerName} · ${flowLabel(x.flow!.stage)} Day 1 next${real ? ' · not sent yet' : ''}` }); },
+    onSuccess: (x) => { setNow(new Date()); toast({ tone: 'success', title: 'Follow-ups reopened', body: `${x.customerName} · ${flowLabel(x.flow!.stage)} Day 1 next` }); },
     onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }),
   });
 
@@ -77,7 +82,7 @@ export function FollowUpCyclePage() {
   return (
     <div className="fms-page">
       <PageHeader title="Follow-up cycle"
-        description={real ? 'Tracking only · No messages are sent.' : <SimulatedBadge label="Simulated · nothing is sent" />}
+        description={real ? 'Live · each day’s message goes out on WhatsApp and e-mail through the sending mode. Checked every minute.' : <SimulatedBadge label="Simulated · nothing is sent" />}
         actions={canRun && <Button onClick={check} disabled={run.isPending}><RefreshCw />{run.isPending ? 'Checking…' : real ? 'Check bookings and stages now' : 'Check replies and bookings now'}</Button>} />
 
       <section aria-labelledby="cycle-plan" className="flex flex-col gap-3">
@@ -104,9 +109,24 @@ export function FollowUpCyclePage() {
             {plan.id === 'conversion' ? 'After Day 21 a person takes over. The lead stays open.'
               : `A stage change cancels remaining steps. A silent lead closes ${CLOSE_AFTER_DAYS} days after Day 21 and can be reopened.`}
           </p>
-          <p className="mt-1 text-xs text-fg-muted">Day 1 starts at 09:00 India time. Changing this preview does not move leads.</p>
+          <p className="mt-1 text-xs text-fg-muted">{demoSpeed
+            ? 'Demo speed is on: one day is one minute, and Day 1 starts a minute after a lead is added. The dates below still count real days.'
+            : 'Day 1 starts at 09:00 India time.'} Changing this preview does not move leads.</p>
         </div>
       </section>
+
+      {isAdmin && speedQ.data && (
+        <Card>
+          <CardBody>
+            <ToggleRow id="flow-demo-speed" label="Demo speed" checked={demoSpeed}
+              hint="For pitches: one cycle day becomes one minute, so the whole cycle plays out in about 20 minutes. Applies to leads added or moved after you switch it. Turn it off after the demo."
+              onChange={(on) => setSpeed.mutate(on, {
+                onSuccess: () => toast({ tone: 'success', title: on ? 'Demo speed on' : 'Demo speed off', body: on ? 'One day is now one minute for new leads' : 'Back to one message a day at 09:00' }),
+                onError: (e) => toast({ tone: 'error', title: 'Couldn’t change the speed', body: e.message }),
+              })} />
+          </CardBody>
+        </Card>
+      )}
 
       {last && (last.moved.length + last.closed.length > 0) && (
         <Card>

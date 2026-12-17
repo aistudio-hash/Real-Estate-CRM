@@ -29,10 +29,12 @@ export function createApiLeadRepository(api: ApiFetch): LeadRepository {
   };
 }
 
-/** The follow-up cycle on real data: the check runs in the database for the caller's business; nothing is sent (phase 3 sends). */
+/** The follow-up cycle on real data: the rules and the sending run in the database every minute; the check runs them now. */
 export function createApiFlow(api: ApiFetch): FlowRepository {
   return {
     run: () => api<FlowRunResult>('/flow/run', { method: 'POST' }),
     reopen: async (id) => show(await api<Lead>(`/leads/${id}/flow/reopen`, { method: 'POST' })),
+    speed: () => api<{ demoSpeed: boolean }>('/flow/speed'),
+    setSpeed: (demoSpeed) => api<{ demoSpeed: boolean }>('/flow/speed', { method: 'PUT', body: { demoSpeed } }),
   };
 }

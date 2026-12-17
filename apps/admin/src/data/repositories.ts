@@ -96,6 +96,9 @@ export interface FlowRepository {
   run(now?: Date): Promise<FlowRunResult>;
   /** Restarts a closed lead's cycle at its funnel stage. Refused for a lead marked "Not a fit". */
   reopen(id: ID): Promise<Lead>;
+  /** Real data only: demo speed (one cycle day = one minute). */
+  speed?(): Promise<{ demoSpeed: boolean }>;
+  setSpeed?(demoSpeed: boolean): Promise<{ demoSpeed: boolean }>;
 }
 
 export interface ThreadQuery { view?: 'all' | 'unread' | 'mine' | 'unassigned'; channel?: Channel | 'all'; search?: string; me?: ID }
