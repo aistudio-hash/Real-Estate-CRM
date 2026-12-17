@@ -62,7 +62,13 @@ export interface LeadRepository {
   revealPhone?(id: ID): Promise<string>;
   /** Real-data mode only: removes the lead and its history (owner, manager or admin; the server checks and audits). */
   remove?(id: ID): Promise<void>;
+  /** Real-data mode only: whether an AI call to this lead is going on right now. */
+  callLive?(id: ID): Promise<boolean>;
+  /** Real-data mode only: the business's newest AI calls (up to 50). */
+  recentAiCalls?(): Promise<LiveAiCall[]>;
 }
+export interface LiveAiCall { id: ID; leadId: ID; customerName: string; status: 'simulated' | 'placing' | 'placed' | 'completed' | 'no_result' | 'failed';
+  createdAt: string; outcome: 'interested' | 'call_back' | 'not_interested' | 'unknown' | null; summary: string | null; durationSec: number | null }
 export interface ConnectedSource { id: ID; name: string; secret: string; address: string }
 export interface SourceRepository {
   list(): Promise<LeadSourceStat[]>;

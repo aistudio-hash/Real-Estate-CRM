@@ -27,6 +27,15 @@ describe('API lead repository', () => {
     expect((f.mock.calls[0][1] as RequestInit).headers).toMatchObject({ Authorization: 'Bearer tok' });
   });
 
+  it('says a call is live only while the newest AI call is being placed or is on', async () => {
+    vi.stubGlobal('fetch', reply(200, { success: true, data: [{ status: 'placed' }, { status: 'completed' }] }));
+    expect(await repo.callLive!('L1')).toBe(true);
+    vi.stubGlobal('fetch', reply(200, { success: true, data: [{ status: 'completed' }, { status: 'placed' }] }));
+    expect(await repo.callLive!('L1')).toBe(false);
+    vi.stubGlobal('fetch', reply(200, { success: true, data: [] }));
+    expect(await repo.callLive!('L1')).toBe(false);
+  });
+
   it('shows the last activity time the way the timeline does', async () => {
     vi.stubGlobal('fetch', reply(200, { success: true, data: [{ ...row, lastActivity: new Date(Date.now() - 30_000).toISOString() }] }));
     const [lead] = await repo.list();

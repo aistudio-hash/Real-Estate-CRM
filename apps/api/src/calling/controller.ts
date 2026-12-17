@@ -24,6 +24,9 @@ const outcomeBody = z.object({
 const text = (max: number) => z.union([z.string(), z.number().transform(String)]).transform((s) => s.slice(0, max)).optional();
 const reportBody = z.object({
   phone_number: text(40), call_outcome: text(120), call_summary: text(2000), sentiment_analysis: text(40), recording_url: text(500), call_duration: text(12),
+  // The customer's answers (receive_ai_call_report trims them again and fills the lead's requirements).
+  property_type: text(80), budget_min_lakh: text(12), budget_max_lakh: text(12), preferred_location: text(80), purchase_purpose: text(80),
+  buying_timeline: text(80), home_loan: text(80), site_visit_time: text(80), callback_time: text(80),
 });
 const whatsappBody = z.object({
   token: z.string().trim().min(8, 'Paste the access token from the WhatsApp platform').max(2048).regex(/^\S+$/, 'The token has no spaces'),
@@ -150,6 +153,17 @@ export const callingController = {
     if (error) throw new Error(`ai calls read failed: ${error.code}`);
     return ok(c, (data as CallRow[]).map((r) => ({ id: r.id, status: r.status, createdAt: r.created_at, outcome: r.outcome, summary: r.summary,
       sentiment: r.sentiment, recordingUrl: r.recording_url, durationSec: r.duration_sec, error: r.error, finishedAt: r.finished_at })));
+  },
+  /** The business's newest AI calls with the lead's name (row security limits them to leads the caller can see). */
+  listAll: async (c: C) => {
+    const { data, error } = await userDb(c.env, c.get('caller').token).from('ai_calls')
+      .select('id, lead_id, status, created_at, outcome, summary, duration_sec, leads(customer_name)')
+      .order('created_at', { ascending: false }).limit(50);
+    if (error) throw new Error(`ai calls read failed: ${error.code}`);
+    type Row = { id: string; lead_id: string; status: string; created_at: string; outcome: string | null; summary: string | null; duration_sec: number | null;
+      leads: { customer_name: string } | null };
+    return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', status: r.status,
+      createdAt: r.created_at, outcome: r.outcome, summary: r.summary, durationSec: r.duration_sec })));
   },
   recordOutcome: async (c: C) => {
     const id = c.req.param('id') ?? '';
