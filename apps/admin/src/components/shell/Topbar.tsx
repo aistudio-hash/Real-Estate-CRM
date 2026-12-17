@@ -13,6 +13,7 @@ import { ROLE_LABEL, useSession } from '@/store/session';
 import { initials } from '@/lib/format';
 import type { Viewport } from '@/lib/useMediaQuery';
 import { useWorkspace } from './useWorkspace';
+import { NotificationBell } from './NotificationBell';
 
 export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; title: string; onOpenSearch: () => void }) {
   const { sidebarCollapsed, toggleSidebar, navOpen, setNavOpen, theme, setTheme } = useUI();
@@ -39,7 +40,7 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
       <h1 key={title} className="min-w-0 flex-1 truncate text-md font-semibold motion-safe:animate-[fms-fade_var(--fms-duration-page)_var(--fms-ease-out)] lg:flex-none">{title}</h1>
 
       <button onClick={onOpenSearch}
-        className="mx-auto hidden h-9 w-full max-w-sm items-center gap-2 rounded-full border border-[var(--fms-chrome-border)] bg-[var(--fms-chrome-field)] px-3.5 text-sm text-[var(--fms-chrome-muted)] transition-[color,border-color,box-shadow] transition-fms hover:border-strong hover:text-[var(--fms-chrome-fg)] hover:shadow-xs lg:flex">
+        className="ml-auto hidden h-9 w-full max-w-sm items-center gap-2 rounded-full border border-[var(--fms-chrome-border)] bg-[var(--fms-chrome-field)] px-3.5 text-sm text-[var(--fms-chrome-muted)] transition-[color,border-color,box-shadow] transition-fms hover:border-strong hover:text-[var(--fms-chrome-fg)] hover:shadow-xs lg:flex">
         <Search className="size-4" aria-hidden /><span className="flex-1 text-left">Search leads, projects, pages…</span>
         <kbd className="rounded-sm border border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)] px-1.5 font-mono text-[11px]">⌘K</kbd>
       </button>
@@ -73,9 +74,11 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
           {theme === 'dark' ? <Sun key="sun" className="!size-5 motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)]" /> : <Moon key="moon" className="!size-5 motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)]" />}
         </Button>
       </Tooltip>
-      <Button variant="ghost" size="icon" aria-label={env.data === 'api' ? 'Notifications (not connected yet)' : 'Notifications, 4 unread'} className={`relative max-[359px]:hidden ${onNavy} ${env.data !== 'api' ? 'fms-bell' : ''}`}>
-        <Bell className="!size-6" />{env.data !== 'api' && <span className="fms-dot absolute right-2.5 top-2.5 size-2 rounded-full bg-[#ef5a4c] ring-2 ring-[var(--fms-chrome)]" aria-hidden />}
-      </Button>
+      {env.data === 'api' ? <NotificationBell className={`max-[359px]:hidden ${onNavy}`} /> : (
+        <Button variant="ghost" size="icon" aria-label="Notifications, 4 unread" className={`fms-bell relative max-[359px]:hidden ${onNavy}`}>
+          <Bell className="!size-6" /><span className="fms-dot absolute right-2.5 top-2.5 size-2 rounded-full bg-[#ef5a4c] ring-2 ring-[var(--fms-chrome)]" aria-hidden />
+        </Button>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="rounded-full ring-2 ring-[var(--fms-chrome-border)] transition-shadow transition-fms hover:ring-accent" aria-label={`${initials(name)} — ${name}, account menu`} data-testid="account-menu">

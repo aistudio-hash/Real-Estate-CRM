@@ -51,6 +51,20 @@ describe('API skeleton', () => {
     expect(bad.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
+  it('passes a landing page enquiry to the database, and refuses a bad one before it', async () => {
+    const bad = await createApp().request('/api/v1/landing/nope', { method: 'POST', body: '{"name":"A"}' }, env);
+    expect(bad.status).toBe(422);
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ result: 'created', lead_id: 'x' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const res = await createApp().request('/api/v1/landing/00000000-0000-0000-0000-000000000001',
+        { method: 'POST', body: JSON.stringify({ name: 'Asha Rao', phone: '9830000021', message: 'Home: 2 BHK' }) }, env);
+      expect(res.status).toBe(202);
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toContain('/rpc/capture_landing_lead');
+      expect(JSON.parse(String(init.body))).toMatchObject({ p_project: '00000000-0000-0000-0000-000000000001', p_payload: { name: 'Asha Rao', phone: '9830000021' } });
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('refuses a Bolify report without a valid address or secret, before reaching the database', async () => {
     const noSecret = await createApp().request('/api/v1/hooks/bolify/00000000-0000-0000-0000-000000000001', { method: 'POST', body: '{}' }, env);
     expect(noSecret.status).toBe(401);

@@ -66,9 +66,12 @@ export interface LeadRepository {
   callLive?(id: ID): Promise<boolean>;
   /** Real-data mode only: the business's newest AI calls (up to 50). */
   recentAiCalls?(): Promise<LiveAiCall[]>;
+  /** Real data only: what the bell shows. */
+  notifications?(): Promise<Notice[]>;
   /** Real data only: WhatsApp and e-mail lines across leads, newest first. */
   inbox?(): Promise<InboxLine[]>;
 }
+export interface Notice { id: ID; leadId: ID; customerName: string; kind: string; title: string; at: string }
 export interface InboxLine { id: ID; leadId: ID; customerName: string; channel: 'whatsapp' | 'email'; title: string; body: string | null; at: string; inbound: boolean }
 export interface LiveAiCall { id: ID; leadId: ID; customerName: string; status: 'simulated' | 'placing' | 'placed' | 'completed' | 'no_result' | 'failed';
   createdAt: string; outcome: 'interested' | 'call_back' | 'not_interested' | 'unknown' | null; summary: string | null; durationSec: number | null }

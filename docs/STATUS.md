@@ -154,6 +154,8 @@ Backend phase 1 (core), in plans:
 | Pitch demo | Follow-up cycle live: moves, closes and sends Day 1/3/7/15/21 on WhatsApp and e-mail by itself every minute, with a demo speed switch (a day becomes a minute) | Merged (PR #51) |
 | Pitch demo | Inbox on real data: every lead's WhatsApp and e-mail lines and WhatsApp replies, grouped by lead (read-only; replying from the Inbox is not built) | In review |
 | Pitch demo | The AI call books the site visit when Bolify sends a clear date and time (YYYY-MM-DD HH:MM, India time); an unclear time leaves a task for the owner | In review |
+| Pitch demo | Notification bell on real data (new leads, AI call results, visits, WhatsApp replies); search box moved next to the theme button | In review |
+| Pitch demo | Public photo-led landing page for Kharghar Horizon Residency (`/kharghar-horizon`); its "Book a visit" panel creates a lead through the business's 3D website source, counted as typed in for the pitch-demo switch | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

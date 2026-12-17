@@ -15,7 +15,7 @@ insert into public.leads (id, business_id, project_id, customer_name, phone_e164
 select pg_temp.lid(n), '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', name, '+9198200001' || lpad(n::text, 2, '0'),
   'Walk-in', stage, qual, owner::uuid, now() - age::interval
 from (values
-  (1, 'New Fresh', 'acquisition', 'new', '00000000-0000-0000-0000-0000000000a5', '2 hours'),
+  (1, 'New Fresh', 'acquisition', 'new', '00000000-0000-0000-0000-0000000000a5', '1 minute'),
   (2, 'New Stale', 'acquisition', 'new', '00000000-0000-0000-0000-0000000000a5', '30 hours'),
   (3, 'Old Eight', 'qualification', 'in_progress', '00000000-0000-0000-0000-0000000000a5', '20 days'),
   (4, 'Old Six', 'qualification', 'in_progress', '00000000-0000-0000-0000-0000000000a5', '20 days'),

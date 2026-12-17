@@ -41,6 +41,18 @@ export const captureController = {
     // New or already known: the same answer, so the address can't be used to test which numbers are customers.
     return c.json({ success: true as const, data: { accepted: true } }, 202);
   },
+  /** Public: a project landing page's form. The visitor's choices travel in the message. */
+  landing: async (c: C) => {
+    const projectId = c.req.param('projectId') ?? '';
+    const body = capturePayload.safeParse(await c.req.json().catch(() => ({})));
+    if (!UUID.test(projectId) || !body.success) throw new ApiError(422, 'INVALID', 'Enter your name and a 10-digit mobile number');
+    const { data, error } = await userDb(c.env, c.env.SUPABASE_ANON_KEY).rpc('capture_landing_lead', { p_project: projectId, p_payload: body.data })
+      .single<{ result: 'created' | 'duplicate' | 'refused' | 'invalid'; lead_id: string | null }>();
+    if (error) throw new Error(`landing capture failed: ${error.code}`);
+    if (data.result === 'refused') throw new ApiError(404, 'NOT_FOUND', 'This page is not taking enquiries right now');
+    if (data.result === 'invalid') throw new ApiError(422, 'INVALID', 'Enter your name and a 10-digit mobile number');
+    return c.json({ success: true as const, data: { accepted: true } }, 202);
+  },
   list: async (c: C) => {
     const { data, error } = await userDb(c.env, c.get('caller').token).rpc('lead_source_stats');
     if (error) { if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Lead sources are for people in a business'); throw new Error(`sources failed: ${error.code}`); }
