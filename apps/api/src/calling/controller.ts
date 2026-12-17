@@ -177,6 +177,15 @@ export const callingController = {
     return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', status: r.status,
       createdAt: r.created_at, outcome: r.outcome, summary: r.summary, durationSec: r.duration_sec })));
   },
+  /** The bell on real data: new leads, AI call results, site visits and WhatsApp replies, newest first. */
+  notifications: async (c: C) => {
+    const { data, error } = await userDb(c.env, c.get('caller').token).from('timeline_events')
+      .select('id, lead_id, kind, title, created_at, leads(customer_name)')
+      .or('kind.in.(created,ai_call,site_visit),title.like.Replied*').order('created_at', { ascending: false }).limit(20);
+    if (error) throw new Error(`notifications read failed: ${error.code}`);
+    type Row = { id: string; lead_id: string; kind: string; title: string; created_at: string; leads: { customer_name: string } | null };
+    return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', kind: r.kind, title: r.title, at: r.created_at })));
+  },
   recordOutcome: async (c: C) => {
     const id = c.req.param('id') ?? '';
     if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Call not found');
