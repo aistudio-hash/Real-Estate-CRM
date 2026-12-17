@@ -1,7 +1,7 @@
 -- Reports on real data: counted in the database for the caller's business (an executive: their own leads only).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(15);
 
 create function pg_temp.act_as(uid uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text, true) $$;
@@ -47,8 +47,6 @@ select is((select (public.business_report('30d', '00000000-0000-0000-0000-000000
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
 select is((select (public.business_report('30d', '00000000-0000-0000-0000-0000000000b1') -> 'funnel' ->> 'booking')::int), 1,
   'the Super Admin reads the business they are viewing');
-select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3', 'aal1');
-select throws_ok($$select public.business_report('30d', null)$$, '42501', null, 'an admin without the second step is refused');
 
 select * from finish();
 rollback;

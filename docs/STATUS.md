@@ -13,8 +13,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 ## Complete (real in real-data mode)
 
 - Sign-in with e-mail and password; the session survives reloads and new tabs, refreshes itself, and ends on the server at sign-out.
-- Two-step verification with an authenticator app: required for business admins and the Super Admin and enforced by the database;
-  QR setup, 6-digit check, 10 one-time recovery codes.
+- Sign-in is email and password only for everyone (owner's decision, 17 Dec 2026): the authenticator code is no longer asked
+  for, admins included. The authenticator screens are still there but unused.
 - Forgot password, reset link, new password (asks for the authenticator code when the person has one).
 - Account suspended and business suspended: signed out with a clear message, mid-session too.
 - Leads: list, search, filters, add (with duplicate check), edit, stage moves, assignment, notes, tasks, history.
