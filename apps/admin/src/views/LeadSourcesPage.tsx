@@ -133,13 +133,13 @@ function ConnectSourceDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             <Segmented label="Source type" value={channel} onChange={setChannel} options={(['Portal', 'Ads', 'Website'] as const).map((c) => ({ value: c, label: c }))} /></div>
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2"><p className="text-sm font-semibold text-fg">Webhook address <SimulatedBadge label="Placeholder" /></p>
-              <Button size="sm" variant="ghost" onClick={() => copy('url', url)}>{copied === 'url' ? <Check /> : <Copy />}{copied === 'url' ? 'Copied' : 'Copy'}</Button></div>
+              <Button size="sm" variant="ghost" onClick={() => copy('url', url)}>{copied === 'url' ? <Check className="text-success motion-safe:animate-[fms-pop_var(--fms-duration-state)_var(--fms-ease-spring)]" /> : <Copy />}{copied === 'url' ? 'Copied' : 'Copy'}</Button></div>
             <code className="block break-all rounded-md bg-sunken px-3 py-2.5 font-mono text-sm text-fg" data-testid="webhook-url">{url}</code>
             <p className="mt-1.5 text-xs text-fg-muted">The signing secret is created when the real connection is set up, and is never shown here.</p>
           </div>
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2"><p className="text-sm font-semibold text-fg">Sample payload</p>
-              <Button size="sm" variant="ghost" onClick={() => copy('json', SAMPLE)}>{copied === 'json' ? <Check /> : <Copy />}{copied === 'json' ? 'Copied' : 'Copy'}</Button></div>
+              <Button size="sm" variant="ghost" onClick={() => copy('json', SAMPLE)}>{copied === 'json' ? <Check className="text-success motion-safe:animate-[fms-pop_var(--fms-duration-state)_var(--fms-ease-spring)]" /> : <Copy />}{copied === 'json' ? 'Copied' : 'Copy'}</Button></div>
             <pre tabIndex={0} aria-label="Sample payload" className="overflow-x-auto rounded-md bg-sunken p-3 font-mono text-xs leading-relaxed text-fg">{SAMPLE}</pre>
           </div>
           <p className="sr-only" aria-live="polite">{copied ? 'Copied to clipboard' : ''}</p>
@@ -175,7 +175,7 @@ function RealConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   const field = (what: string, label: string, value: string) => (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2"><p className="text-sm font-semibold text-fg">{label}</p>
-        <Button size="sm" variant="ghost" onClick={() => copy(what, value)}>{copied === what ? <Check /> : <Copy />}{copied === what ? 'Copied' : 'Copy'}</Button></div>
+        <Button size="sm" variant="ghost" onClick={() => copy(what, value)}>{copied === what ? <Check className="text-success motion-safe:animate-[fms-pop_var(--fms-duration-state)_var(--fms-ease-spring)]" /> : <Copy />}{copied === what ? 'Copied' : 'Copy'}</Button></div>
       <code className="block break-all rounded-md bg-sunken px-3 py-2.5 font-mono text-sm text-fg">{value}</code>
     </div>
   );
@@ -193,7 +193,7 @@ function RealConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               <p className="text-sm font-semibold text-fg">Leads come into a Google Sheet?</p>
               <p className="mt-1 text-sm text-fg-muted">This script is made for this source, with its address and secret already inside. In the sheet open Extensions, then Apps Script, paste it in place of everything, save, then run <span className="font-mono">setup</span> once. New rows then arrive here on their own.</p>
               <div className="mt-2.5 flex flex-wrap gap-2">
-                <Button size="sm" variant="secondary" onClick={() => copy('script', script)}>{copied === 'script' ? <Check /> : <Copy />}{copied === 'script' ? 'Copied' : 'Copy script'}</Button>
+                <Button size="sm" variant="secondary" onClick={() => copy('script', script)}>{copied === 'script' ? <Check className="text-success motion-safe:animate-[fms-pop_var(--fms-duration-state)_var(--fms-ease-spring)]" /> : <Copy />}{copied === 'script' ? 'Copied' : 'Copy script'}</Button>
                 <Button size="sm" variant="secondary" onClick={() => download(script, made.name)}><Download />Download .gs file</Button>
               </div>
             </div>

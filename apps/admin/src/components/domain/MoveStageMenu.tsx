@@ -36,6 +36,9 @@ export function MoveStageMenu({ lead, variant = 'button' }: { lead: Lead; varian
 
 /** Stage move with the standard success / rolled-back toasts. */
 export const useMoveWithFeedback = () => useMoveLead({
-  success: (l) => toast({ tone: 'success', title: `Moved to ${label(l.stage)}`, body: l.customerName }),
+  // A booking is the moment the whole funnel works towards, so it gets the one celebratory toast.
+  success: (l) => toast(l.stage === 'booking'
+    ? { tone: 'success', celebrate: true, title: 'Moved to Booked', body: `${l.customerName} has booked. Congratulations!` }
+    : { tone: 'success', title: `Moved to ${label(l.stage)}`, body: l.customerName }),
   error: (e) => toast({ tone: 'error', title: 'Moved back', body: e.message }),
 });
