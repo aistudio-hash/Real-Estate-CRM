@@ -151,7 +151,9 @@ Backend phase 1 (core), in plans:
 | Pitch demo | Remove a lead (owner, manager or admin) with its history, from the lead page; audited | Merged (PR #46) |
 | Pitch demo | Live AI call panel: Bolify's agent sends answers during the call (an answers-only report keeps the call open), and the lead page fills them in every 3 s; a report without a number goes to the only open call; the API now passes the answers on | Merged (PR #48) |
 | Pitch demo | AI calling page on real data: calls going on now and recent calls (result, summary, length), each opening its lead; replaces the old setup placeholder | Merged (PR #48) |
-| Pitch demo | Follow-up cycle live: moves, closes and sends Day 1/3/7/15/21 on WhatsApp and e-mail by itself every minute, with a demo speed switch (a day becomes a minute) | In review |
+| Pitch demo | Follow-up cycle live: moves, closes and sends Day 1/3/7/15/21 on WhatsApp and e-mail by itself every minute, with a demo speed switch (a day becomes a minute) | Merged (PR #51) |
+| Pitch demo | Inbox on real data: every lead's WhatsApp and e-mail lines and WhatsApp replies, grouped by lead (read-only; replying from the Inbox is not built) | In review |
+| Pitch demo | The AI call books the site visit when Bolify sends a clear date and time (YYYY-MM-DD HH:MM, India time); an unclear time leaves a task for the owner | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.
