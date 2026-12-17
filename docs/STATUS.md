@@ -153,7 +153,7 @@ Backend phase 1 (core), in plans:
 | Pitch demo | AI calling page on real data: calls going on now and recent calls (result, summary, length), each opening its lead; replaces the old setup placeholder | Merged (PR #48) |
 | Pitch demo | Follow-up cycle live: moves, closes and sends Day 1/3/7/15/21 on WhatsApp and e-mail by itself every minute, with a demo speed switch (a day becomes a minute) | Merged (PR #51) |
 | Pitch demo | Notification bell on real data (new leads, AI call results, visits, WhatsApp replies); search box moved next to the theme button | In review |
-| Pitch demo | Public 3D landing page for Kharghar Horizon Residency (`/kharghar-horizon`); its form creates a lead through the business's 3D website source, counted as typed in for the pitch-demo switch | In review |
+| Pitch demo | Public photo-led landing page for Kharghar Horizon Residency (`/kharghar-horizon`); its "Book a visit" panel creates a lead through the business's 3D website source, counted as typed in for the pitch-demo switch | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.
