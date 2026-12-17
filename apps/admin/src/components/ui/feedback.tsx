@@ -1,8 +1,8 @@
 /** Avatar, Skeleton, EmptyState, ErrorState, Pagination, Toast. */
 import { create } from 'zustand';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Info, X } from 'lucide-react';
-import { PackageOpen } from '@/components/ui/icons';
+import { KeyRound, PackageOpen } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { initials } from '@/lib/format';
 import { Button } from './button';
@@ -56,7 +56,8 @@ export function Pagination({ page, pageCount, onPage, total, label = 'results' }
 
 /* ---------- Toast ---------- */
 type ToastTone = 'success' | 'info' | 'error';
-interface Toast { id: number; tone: ToastTone; title: string; body?: string }
+/** celebrate: a milestone (a booking). Gold key and a one-time sparkle instead of the plain tick. */
+interface Toast { id: number; tone: ToastTone; title: string; body?: string; celebrate?: boolean }
 const useToasts = create<{ items: Toast[]; push: (t: Omit<Toast, 'id'>) => void; dismiss: (id: number) => void }>((set) => ({
   items: [],
   push: (t) => set((s) => ({ items: [...s.items.slice(-2), { ...t, id: Date.now() + Math.random() }] })),
@@ -64,16 +65,43 @@ const useToasts = create<{ items: Toast[]; push: (t: Omit<Toast, 'id'>) => void;
 }));
 export const toast = (t: Omit<Toast, 'id'>) => useToasts.getState().push(t);
 
+// Errors need reading and acting on, so they stay longer than confirmations.
+const LIFE: Record<ToastTone, number> = { success: 5000, info: 5000, error: 9000 };
+const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315];
+
 function ToastItem({ t }: { t: Toast }) {
   const dismiss = useToasts((s) => s.dismiss);
-  useEffect(() => { const h = setTimeout(() => dismiss(t.id), 5000); return () => clearTimeout(h); }, [t.id, dismiss]);
-  const Icon = t.tone === 'success' ? CircleCheck : t.tone === 'error' ? CircleAlert : Info;
+  const life = LIFE[t.tone];
+  const left = useRef(life);
+  // Hovering or tabbing into a toast holds it, so nobody loses a message they are still reading.
+  const [held, setHeld] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  // Removed just after its exit animation (a timer rather than animationend, which never fires in a hidden tab).
+  useEffect(() => { if (!leaving) return; const h = setTimeout(() => dismiss(t.id), 240); return () => clearTimeout(h); }, [leaving, dismiss, t.id]);
+  useEffect(() => {
+    if (held || leaving) return;
+    const start = Date.now();
+    const h = setTimeout(() => setLeaving(true), left.current);
+    return () => { clearTimeout(h); left.current -= Date.now() - start; };
+  }, [held, leaving]);
+  const Icon = t.celebrate ? KeyRound : t.tone === 'success' ? CircleCheck : t.tone === 'error' ? CircleAlert : Info;
   const color = { success: 'text-success', info: 'text-info', error: 'text-error' }[t.tone];
   return (
-    <div className="pointer-events-auto flex w-full items-start gap-3 rounded-md border border-default bg-raised p-3.5 shadow-lg animate-[fms-pop_var(--fms-duration-modal)_var(--fms-ease-out)]">
-      <Icon className={cn('mt-0.5 size-5 shrink-0', color)} aria-hidden />
+    <div onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}
+      className={cn('pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-md border border-default bg-raised p-3.5 shadow-lg',
+        leaving ? 'animate-[fms-toast-out_var(--fms-duration-state)_var(--fms-ease-in-out)_forwards]' : 'animate-[fms-pop_var(--fms-duration-modal)_var(--fms-ease-out)]')}>
+      <span className="relative mt-0.5 grid size-5 shrink-0 place-items-center">
+        <Icon className={cn('motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)_120ms_backwards]', t.celebrate ? 'size-6' : cn('size-5', color))} aria-hidden />
+        {t.celebrate && SPARKS.map((a) => (
+          <span key={a} aria-hidden style={{ '--a': `${a}deg` } as CSSProperties}
+            className="pointer-events-none absolute left-1/2 top-1/2 -ml-[3px] -mt-[3px] size-1.5 rounded-full bg-[var(--fms-highlight)] opacity-0 motion-safe:animate-[fms-spark_700ms_var(--fms-ease-out)_200ms]" />
+        ))}
+      </span>
       <div className="flex-1 text-sm"><p className="font-semibold text-fg">{t.title}</p>{t.body && <p className="mt-0.5 text-fg-secondary">{t.body}</p>}</div>
-      <button onClick={() => dismiss(t.id)} aria-label="Dismiss notification" className="-m-1 grid size-8 place-items-center rounded-sm text-fg-muted hover:bg-hover"><X className="size-4" /></button>
+      <button onClick={() => setLeaving(true)} aria-label="Dismiss notification" className="-m-1 grid size-8 place-items-center rounded-sm text-fg-muted hover:bg-hover"><X className="size-4" /></button>
+      {/* Time left before it closes; stops while held. */}
+      <span aria-hidden style={{ animationDuration: `${life}ms`, animationPlayState: held || leaving ? 'paused' : 'running' }}
+        className={cn('absolute inset-x-0 bottom-0 h-0.5 origin-left animate-[fms-drain_linear_forwards] bg-current opacity-25 motion-reduce:hidden', color)} />
     </div>
   );
 }

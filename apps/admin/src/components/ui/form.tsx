@@ -19,7 +19,7 @@ export function FormField({ label, hint, error, children, optional, className }:
       <label htmlFor={id} className="text-sm font-semibold text-fg">{label}{optional && <span className="ml-1 font-normal text-fg-muted">(optional)</span>}</label>
       {children({ id, 'aria-describedby': descId, 'aria-invalid': error ? true : undefined })}
       {error ? (
-        <p id={descId} className="flex items-center gap-1 text-xs font-medium text-error"><CircleAlert className="size-3.5 shrink-0" aria-hidden />{error}</p>
+        <p id={descId} className="flex items-center gap-1 text-xs font-medium text-error motion-safe:animate-[fms-pop_var(--fms-duration-state)_var(--fms-ease-out)]"><CircleAlert className="size-3.5 shrink-0" aria-hidden />{error}</p>
       ) : hint ? <p id={descId} className="text-xs text-fg-muted">{hint}</p> : null}
     </div>
   );

@@ -10,9 +10,10 @@ import { cn } from '@/lib/cn';
 
 export const Switch = ({ className, ...p }: ComponentProps<typeof SwitchP.Root>) => (
   <SwitchP.Root
-    className={cn('peer inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-strong transition-colors transition-fms data-[state=checked]:bg-accent disabled:cursor-not-allowed disabled:opacity-50', className)}
+    className={cn('group/sw peer inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-strong transition-colors transition-fms data-[state=checked]:bg-accent disabled:cursor-not-allowed disabled:opacity-50', className)}
     {...p}>
-    <SwitchP.Thumb className="pointer-events-none block size-5 rounded-full bg-white shadow-xs transition-transform transition-fms data-[state=checked]:translate-x-4" />
+    {/* The thumb springs across, and stretches a little while pressed, like a real toggle under a finger. */}
+    <SwitchP.Thumb className="pointer-events-none block h-5 w-5 rounded-full bg-white shadow-xs transition-[width,translate] duration-[var(--fms-duration-state)] ease-[var(--fms-ease-spring)] data-[state=checked]:translate-x-4 group-active/sw:w-6 group-active/sw:data-[state=checked]:translate-x-3" />
   </SwitchP.Root>
 );
 
@@ -20,7 +21,7 @@ export const Checkbox = ({ className, ...p }: ComponentProps<typeof CheckboxP.Ro
   <CheckboxP.Root
     className={cn('grid size-[18px] shrink-0 place-items-center rounded-sm border border-strong bg-surface transition-colors transition-fms data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=indeterminate]:border-accent data-[state=indeterminate]:bg-accent text-on-accent disabled:opacity-50', className)}
     {...p}>
-    <CheckboxP.Indicator>
+    <CheckboxP.Indicator className="motion-safe:animate-[fms-pop_var(--fms-duration-state)_var(--fms-ease-spring)]">
       {p.checked === 'indeterminate' ? <Minus className="size-3.5" strokeWidth={3} /> : <Check className="size-3.5" strokeWidth={3} />}
     </CheckboxP.Indicator>
   </CheckboxP.Root>
