@@ -60,6 +60,8 @@ export interface LeadRepository {
   toggleTask(taskId: ID): Promise<LeadTask>;
   /** Real-data mode only: the full number, for people allowed to see it (the server checks and records each look). */
   revealPhone?(id: ID): Promise<string>;
+  /** Real-data mode only: removes the lead and its history (owner, manager or admin; the server checks and audits). */
+  remove?(id: ID): Promise<void>;
 }
 export interface ConnectedSource { id: ID; name: string; secret: string; address: string }
 export interface SourceRepository {

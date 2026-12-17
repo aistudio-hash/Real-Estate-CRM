@@ -204,6 +204,11 @@ export function useRunFlow() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: () => repo.flow.run(), onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }) });
 }
+export function useRemoveLead() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: ID) => repo.leads.remove!(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }) });
+}
+
 export function useReopenFlow() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: ID) => repo.flow.reopen(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }) });

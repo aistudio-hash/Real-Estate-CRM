@@ -33,6 +33,14 @@ describe('leads: actions', () => {
     expect(r.json.data[0].ownerId).toBe(IDS.exec2A);
   });
 
+  it('removes a lead for its owner, and answers 404 to someone else', async () => {
+    const id = await create('exec1.a', { ownerId: IDS.exec1A, phone: '9123456781' });
+    expect((await call('exec2.a', 'DELETE', `/leads/${id}`)).status).toBe(404);
+    const r = await call('exec1.a', 'DELETE', `/leads/${id}`);
+    expect(r.status).toBe(200);
+    expect((await call('exec1.a', 'GET', `/leads/${id}`)).status).toBe(404);
+  });
+
   it('reveals a number to a manager and records it', async () => {
     const id = await create('exec1.a', { ownerId: IDS.exec1A, phone: '9123456780' });
     const r = await call('manager.a', 'POST', `/leads/${id}/phone`);
