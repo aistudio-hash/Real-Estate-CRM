@@ -231,6 +231,11 @@ export function useRemoveLeads() {
   });
 }
 
+export const useFlowSpeed = (enabled: boolean) => useQuery({ queryKey: ['flow-speed'], queryFn: () => repo.flow.speed!(), enabled: enabled && !!repo.flow.speed });
+export function useSetFlowSpeed() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (on: boolean) => repo.flow.setSpeed!(on), onSuccess: (r) => qc.setQueryData(['flow-speed'], r) });
+}
 export function useReopenFlow() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: ID) => repo.flow.reopen(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }) });

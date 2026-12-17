@@ -44,10 +44,12 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   noted on the lead, not copied. A Google Sheet that keeps filling up sends each new row by itself through
   an Apps Script the dashboard generates for each source when it is connected (Copy script or Download .gs file), set up once in the sheet.
 - Lead sources: leads in the last 30 days, the share qualified and the last lead for every source, connected or entered by hand.
-- Follow-up cycle (tracking only): every lead knows its cycle stage (Awareness, Conversation, Conversion) and which of its
+- Follow-up cycle (live): every lead knows its cycle stage (Awareness, Conversation, Conversion) and which of its
   Day 1/3/7/15/21 messages are due. "Check replies and bookings now" (admins and managers) moves leads whose stage moved on and
   closes leads marked "Not a fit" or silent three days after Day 21; anyone who may edit a lead can reopen it. Each change is one
-  line in the lead's history. **No message is sent**: sending starts with messaging (phase 3).
+  line in the lead's history. Every minute the database runs the same check by itself and sends each lead's due day on
+  WhatsApp (template `fms_flow_<stage>_d<day>`) and e-mail through the sending mode; a day missed by more than 2 hours is
+  skipped, not sent late. Demo speed (admin switch) makes a cycle day one minute for pitches.
 - Site visits: book a visit for a lead (the lead moves to Site visit), confirm, cancel, mark a no-show and record how it went
   (interest, note, next step, which becomes the lead's next step). Admins and managers handle every visit; an executive handles
   visits of their own leads and the ones they host. Home shows this month's visits and the coming Saturday's. No reminder is sent.
@@ -82,8 +84,7 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   can be read by anyone, so the 3D website and website chat must post through their own server, not from the browser.
 - The request limit per address trusts the forwarding header the host sets; on Vercel and Cloudflare that is the platform's
   own, but a stricter shared limit (per source, across servers) is needed before heavy traffic.
-- Follow-up cycle: the check runs when someone presses the button; a timed daily run waits for the owner's choice of where
-  background jobs run. "Last reply" is only known once inbound WhatsApp messages exist (phase 3); until then a reply shows as the
+- Follow-up cycle: at demo speed the dates on the screens still count real days. "Last reply" is only known once inbound WhatsApp messages exist (phase 3); until then a reply shows as the
   lead's stage moving on.
 - Reports: booking value, ad spend per booking and first-reply time show "—" until bookings carry a price, ad accounts are
   connected and messages are recorded.
@@ -148,8 +149,9 @@ Backend phase 1 (core), in plans:
 | Pitch demo | Real AI call, WhatsApp and e-mails for leads a person types into the FMS (a switch for the business admin, off by default); leads from the website, ads and imports stay test-only | Merged (PR #45) |
 | Pitch demo | Sign-in with e-mail and password only, no authenticator code for anyone | Merged (PR #45) |
 | Pitch demo | Remove a lead (owner, manager or admin) with its history, from the lead page; audited | Merged (PR #46) |
-| Pitch demo | Live AI call panel: Bolify's agent sends answers during the call (an answers-only report keeps the call open), and the lead page fills them in every 3 s; a report without a number goes to the only open call; the API now passes the answers on | In review (PR #48) |
-| Pitch demo | AI calling page on real data: calls going on now and recent calls (result, summary, length), each opening its lead; replaces the old setup placeholder | In review (PR #48) |
+| Pitch demo | Live AI call panel: Bolify's agent sends answers during the call (an answers-only report keeps the call open), and the lead page fills them in every 3 s; a report without a number goes to the only open call; the API now passes the answers on | Merged (PR #48) |
+| Pitch demo | AI calling page on real data: calls going on now and recent calls (result, summary, length), each opening its lead; replaces the old setup placeholder | Merged (PR #48) |
+| Pitch demo | Follow-up cycle live: moves, closes and sends Day 1/3/7/15/21 on WhatsApp and e-mail by itself every minute, with a demo speed switch (a day becomes a minute) | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

@@ -137,6 +137,18 @@ export const callingController = {
     if (error) throw dbError(error, 'save sending mode', 'testNumbers');
     return ok(c, r.data);
   },
+  flowSpeed: async (c: C) => {
+    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('flow_settings').single<{ demo_speed: boolean }>();
+    if (error) throw dbError(error, 'follow-up settings');
+    return ok(c, { demoSpeed: data.demo_speed });
+  },
+  saveFlowSpeed: async (c: C) => {
+    const r = z.object({ demoSpeed: z.boolean() }).safeParse(await c.req.json().catch(() => ({})));
+    if (!r.success) throw new ApiError(422, 'INVALID', 'Send demoSpeed as true or false', 'demoSpeed');
+    const { error } = await userDb(c.env, c.get('caller').token).rpc('set_flow_demo_speed', { p_on: r.data.demoSpeed });
+    if (error) throw dbError(error, 'save follow-up speed');
+    return ok(c, r.data);
+  },
   request: async (c: C) => {
     const id = c.req.param('id') ?? '';
     if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');
