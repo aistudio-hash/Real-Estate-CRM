@@ -42,9 +42,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   // A short wait before opening, so passing the pointer over the rail doesn't flash the full sidebar.
   const [peek, setPeek] = useState(false);
   const peekTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const hover = (on: boolean) => { clearTimeout(peekTimer.current); if (on) peekTimer.current = setTimeout(() => setPeek(true), 120); else setPeek(false); };
+  // A short grace before closing too, so brushing past the edge doesn't snap it shut.
+  const hover = (on: boolean) => { clearTimeout(peekTimer.current); peekTimer.current = setTimeout(() => setPeek(on), on ? 120 : 160); };
   useEffect(() => { clearTimeout(peekTimer.current); setPeek(false); }, [pathname, rail]);
   const open = rail && peek;
+  // Labels stay until the panel has slid shut, so it closes as smoothly as it opens.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    if (open) { setWide(true); return; }
+    const h = setTimeout(() => setWide(false), 220);
+    return () => clearTimeout(h);
+  }, [open]);
   const showAside = viewport !== 'mobile';
 
   return (
@@ -56,7 +64,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             style={{ width: rail ? 'var(--fms-rail-width)' : 'var(--fms-sidebar-width)' }}
             onMouseEnter={() => rail && hover(true)} onMouseLeave={() => hover(false)}
             className="relative z-40 shrink-0 border-r border-default bg-surface transition-[width] duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)] motion-reduce:transition-none">
-            <div className={cn('sticky top-0 h-dvh', open && 'w-[var(--fms-sidebar-width)] border-r border-default shadow-xl')}><Sidebar rail={rail && !open} /></div>
+            <div style={{ width: open ? 'var(--fms-sidebar-width)' : '100%' }}
+              className={cn('sticky top-0 h-dvh overflow-hidden bg-surface transition-[width,box-shadow] motion-reduce:transition-none',
+                open ? 'shadow-xl duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)]' : 'duration-[var(--fms-duration-state)] ease-[var(--fms-ease-in-out)]',
+                rail && wide && 'border-r border-default')}>
+              {/* Full width while it slides, so the sidebar is revealed rather than squeezed. */}
+              <div className="h-full" style={rail && wide ? { width: 'var(--fms-sidebar-width)' } : undefined}><Sidebar rail={rail && !wide} /></div>
+            </div>
           </aside>
         )}
         <div className="flex min-w-0 flex-1 flex-col">

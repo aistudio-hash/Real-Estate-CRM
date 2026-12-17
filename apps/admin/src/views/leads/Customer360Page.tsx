@@ -20,7 +20,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/controls';
-import { Avatar, EmptyState, Skeleton, toast } from '@/components/ui/feedback';
+import { Avatar, EmptyState, Skeleton, confirmAction, toast } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/page-header';
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
 import { FlowBadge } from '@/components/domain/FlowBadge';
@@ -227,8 +227,8 @@ function DetailsCard({ lead, projectName }: { lead: Lead; projectName?: string }
 function RemoveLead({ lead }: { lead: Lead }) {
   const remove = useRemoveLead();
   const navigate = useNavigate();
-  return <Button variant="ghost" loading={remove.isPending} onClick={() => {
-    if (!window.confirm(`Remove ${lead.customerName}? Their history, tasks and messages are removed too. This can't be undone.`)) return;
+  return <Button variant="ghost" loading={remove.isPending} onClick={async () => {
+    if (!(await confirmAction({ title: `Remove ${lead.customerName}?`, body: 'Their history, tasks and messages are removed too. This can’t be undone.', confirmLabel: 'Remove lead' }))) return;
     remove.mutate(lead.id, {
       onSuccess: () => { toast({ tone: 'success', title: 'Lead removed' }); navigate('/leads'); },
       onError: (e) => toast({ tone: 'error', title: 'Couldn’t remove the lead', body: e.message }),

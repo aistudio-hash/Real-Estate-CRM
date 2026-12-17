@@ -5,7 +5,7 @@ import { createQueryClient } from '@/data/queries';
 import { setAuthFailureHandler, type AuthFailure } from '@/data/api/client';
 import { useSession } from '@/store/session';
 import { TooltipProvider } from '@/components/ui/controls';
-import { Toaster } from '@/components/ui/feedback';
+import { Confirmer, Toaster } from '@/components/ui/feedback';
 
 const REASON: Record<AuthFailure, string> = {
   UNAUTHENTICATED: 'expired', ACCOUNT_SUSPENDED: 'suspended', BUSINESS_SUSPENDED: 'business_suspended', MFA_REQUIRED: '',
@@ -39,6 +39,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <TooltipProvider delayDuration={300}>
         {children}
         <Toaster />
+        <Confirmer />
       </TooltipProvider>
     </QueryClientProvider>
   );
