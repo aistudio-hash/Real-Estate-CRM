@@ -135,6 +135,8 @@ export interface ProjectRepository {
   listDetailed(businessId?: ID): Promise<ProjectDetail[]>;
   getDetailed(id: ID): Promise<ProjectDetail | undefined>;
   create(input: ProjectInput, businessId: ID): Promise<ProjectDetail>;
+  /** Real data only: the project's website link; empty removes it. */
+  setWebsite?(id: ID, url: string): Promise<void>;
 }
 export interface TeamRepository { list(): Promise<Executive[]> }
 export interface DashboardRepository { summary(): Promise<DashboardSummary>; attention(): Promise<AttentionItem[]> }

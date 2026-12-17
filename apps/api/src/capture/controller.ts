@@ -41,6 +41,19 @@ export const captureController = {
     // New or already known: the same answer, so the address can't be used to test which numbers are customers.
     return c.json({ success: true as const, data: { accepted: true } }, 202);
   },
+  /** Public: a page builder (an n8n workflow) sets the website link of the source's project, with the source's secret. */
+  website: async (c: C) => {
+    const id = c.req.param('id') ?? '';
+    const secret = c.req.header('Authorization')?.match(/^Bearer (.+)$/)?.[1];
+    if (!UUID.test(id) || !secret) throw refused();
+    const body = (await c.req.json().catch(() => ({}))) as { url?: unknown };
+    const { data, error } = await userDb(c.env, c.env.SUPABASE_ANON_KEY)
+      .rpc('set_project_website', { p_source: id, p_secret: secret, p_url: typeof body.url === 'string' ? body.url : '' });
+    if (error) throw new Error(`set website failed: ${error.code}`);
+    if (data === 'refused') throw refused();
+    if (data === 'invalid') throw new ApiError(422, 'INVALID', 'Send a link that starts with https://', 'url');
+    return ok(c, { saved: true });
+  },
   /** Public: a project landing page's form. The visitor's choices travel in the message. */
   landing: async (c: C) => {
     const projectId = c.req.param('projectId') ?? '';

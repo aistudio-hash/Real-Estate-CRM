@@ -32,6 +32,7 @@ export function createApp() {
 
   // Lead capture is called by portals and ads, not people: no session, its own secret, a tighter limit. Before authenticate.
   app.post('/api/v1/capture/:id', ipRateLimit(120), captureController.capture);
+  app.put('/api/v1/capture/:id/website', ipRateLimit(30), captureController.website);
   // A project landing page's form: public, no secret (the business must have a 3D website source), a tight limit.
   app.post('/api/v1/landing/:projectId', ipRateLimit(5), captureController.landing);
   // Bolify's end-of-call report: same idea, its own secret per business.

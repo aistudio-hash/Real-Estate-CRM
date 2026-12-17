@@ -20,6 +20,8 @@ export interface Project {
   id: ID; businessId: ID; name: string; locality: string; city: string;
   configurations: string[]; carpetSqft: [number, number]; startingPrice: number; // INR
   possession: string; websiteStatus: 'published' | 'draft' | 'generating';
+  /** Real data only: the project's live website, set by a business admin or by the page builder. */
+  websiteUrl?: string | null;
 }
 
 export interface Executive { id: ID; name: string; initials: string; role: 'business_admin' | 'sales_manager' | 'sales_executive'; }

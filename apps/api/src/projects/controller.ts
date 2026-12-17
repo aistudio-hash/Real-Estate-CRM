@@ -11,9 +11,9 @@ const db = (c: C) => userDb(c.env, c.get('caller').token);
 type UnitRow = { id: string; configuration: string; carpet_sqft: number; price: number; total: number; available: number };
 type ProjectRow = {
   id: string; business_id: string; name: string; locality: string; city: string; status: string; rera_id: string; possession: string;
-  amenities: string[]; description: string; unit_types: UnitRow[];
+  amenities: string[]; description: string; website_url: string | null; unit_types: UnitRow[];
 };
-const COLUMNS = 'id, business_id, name, locality, city, status, rera_id, possession, amenities, description, unit_types(id, configuration, carpet_sqft, price, total, available)';
+const COLUMNS = 'id, business_id, name, locality, city, status, rera_id, possession, amenities, description, website_url, unit_types(id, configuration, carpet_sqft, price, total, available)';
 const ORDER = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plot'];
 
 /** In the shape the screens already use (ProjectDetail). Site visits, towers and the website come with later plans. */
@@ -24,7 +24,7 @@ function toProject(p: ProjectRow, counts: { leads: number; bookings: number }) {
     id: p.id, businessId: p.business_id, name: p.name, locality: p.locality, city: p.city, status: p.status, reraId: p.rera_id, possession: p.possession,
     configurations: [...new Set(units.map((u) => u.configuration))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)),
     carpetSqft: units.length ? [Math.min(...sqft), Math.max(...sqft)] : [0, 0], startingPrice: units.length ? Math.min(...units.map((u) => u.price)) : 0,
-    websiteStatus: 'draft', developerNote: p.description, amenities: p.amenities, towers: [], unitTypes: units,
+    websiteStatus: p.website_url ? 'published' : 'draft', websiteUrl: p.website_url, developerNote: p.description, amenities: p.amenities, towers: [], unitTypes: units,
     leads: counts.leads, siteVisits: 0, bookings: counts.bookings, hue: parseInt(p.id.slice(0, 6), 16) % 360,
   };
 }
@@ -68,6 +68,18 @@ export const projectsController = {
     if (error) throw new Error(`project read failed: ${error.code}`);
     if (!data) throw new ApiError(404, 'NOT_FOUND', 'Project not found');
     return ok(c, toProject(data, (await countsFor(c, [id])).get(id)!));
+  },
+  /** A business admin types the website link in (row level security allows only them); empty removes it. */
+  setWebsite: async (c: C) => {
+    const id = c.req.param('id') ?? '';
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Project not found');
+    const body = (await c.req.json().catch(() => ({}))) as { url?: unknown };
+    const url = typeof body.url === 'string' ? body.url.trim() : '';
+    if (url && (!/^https?:\/\/\S+$/.test(url) || url.length > 500)) throw new ApiError(422, 'INVALID', 'Enter a link that starts with https://', 'url');
+    const { data, error } = await db(c).from('projects').update({ website_url: url || null }).eq('id', id).select('id');
+    if (error) throw new Error(`project website failed: ${error.code}`);
+    if (!data.length) throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change the website link');
+    return ok(c, { websiteUrl: url || null });
   },
   create: async (c: C) => {
     const r = projectSchema.safeParse(await c.req.json().catch(() => ({})));
