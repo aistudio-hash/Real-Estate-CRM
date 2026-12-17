@@ -143,7 +143,8 @@ Backend phase 1 (core), in plans:
 | Crocodial | Staff calls report | In review |
 | Pitch demo | Live AI calls with Bolify: sending mode (Simulated or Test with test numbers), call requests, Bolify's end-of-call report, outcome rules, no-result check. API only, no screens yet | Merged (PR #31) |
 | Pitch demo | WhatsApp (company platform) and e-mail (Resend) along the journey: welcome, project details, missed call, site visit, booking; automatic AI call on a new lead; WhatsApp replies and delivery updates on the lead's history. API only | Merged (PR #33) |
-| Pitch demo | What the customer says on the AI call (property type, budget, location, purpose, timeline, home loan, site visit and call-back time) fills the lead's requirements, from extra fields in Bolify's end-of-call report | In review |
+| Pitch demo | What the customer says on the AI call (property type, budget, location, purpose, timeline, home loan, site visit and call-back time) fills the lead's requirements, from extra fields in Bolify's end-of-call report | Merged (PR #36) |
+| Pitch demo | WhatsApp through the company's automation webhook: each message is posted there as simple JSON (template, variables, number); replies and delivery updates come back in Meta's format or a simple one | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.
