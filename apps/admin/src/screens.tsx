@@ -31,7 +31,10 @@ export const ProjectWizard = screen(() => import('@/views/projects/ProjectWizard
 export const ProjectDetail = screen(() => import('@/views/projects/ProjectDetailPage').then((m) => m.ProjectDetailPage), 'business', undefined, 'projects');
 export const WebsiteStudio = screen(() => import('@/views/website/WebsiteStudioPage').then((m) => m.WebsiteStudioPage), 'business', undefined, 'websites');
 export const Pipeline = screen(() => import('@/views/PipelinePage').then((m) => m.PipelinePage), 'business');
-export const Inbox = screen(() => import('@/views/inbox/InboxPage').then((m) => m.InboxPage), 'business', undefined, 'inbox');
+// Real data: the WhatsApp and e-mail lines of every lead, sent and received (replying from here is not built yet).
+export const Inbox = env.data === 'api'
+  ? screen(() => import('@/views/inbox/LiveInboxPage').then((m) => m.LiveInboxPage), 'business')
+  : screen(() => import('@/views/inbox/InboxPage').then((m) => m.InboxPage), 'business', undefined, 'inbox');
 // Real data: the AI calls placed through Bolify (set up with pitch-demo/setup-demo.sql), live and recent.
 export const AiCalling = env.data === 'api'
   ? screen(() => import('@/views/calling/LiveAiCallsPage').then((m) => m.LiveAiCallsPage), 'business')

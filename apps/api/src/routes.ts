@@ -79,6 +79,7 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/tasks/:id/toggle', leads.toggleTask);
   app.post('/api/v1/flow/run', leads.runFlow);
   app.get('/api/v1/flow/speed', calling.flowSpeed);
+  app.get('/api/v1/inbox', calling.inbox);
   app.put('/api/v1/flow/speed', calling.saveFlowSpeed);
   app.get('/api/v1/reports', reports.get);
   app.get('/api/v1/reports/calls', callReport);
