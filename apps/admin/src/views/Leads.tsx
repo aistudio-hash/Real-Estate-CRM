@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from '@/lib/router';
 import type { ColumnDef } from '@tanstack/react-table';
 import * as D from '@radix-ui/react-dialog';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Plus, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Phone, MessageCircle, UserPlus, Users } from '@/components/ui/icons';
 import { STAGES } from '@/data/stages';
 import type { Lead, QualificationStatus } from '@/data/types';
-import { useAssignLeads, useLeads, useProjects, useTeam } from '@/data/queries';
+import { useAssignLeads, useLeads, useProjects, useRemoveLeads, useTeam } from '@/data/queries';
 import { env } from '@/lib/env';
 import { useSession } from '@/store/session';
 import { useLeadForm } from '@/store/leadForm';
@@ -93,6 +93,15 @@ export function LeadsPage() {
   const [assignTo, setAssignTo] = useState('choose');
   const [tableKey, setTableKey] = useState(0);
   const assign = useAssignLeads();
+  const removeLeads = useRemoveLeads();
+  const doRemove = () => {
+    const n = picked.length;
+    if (!window.confirm(`Remove ${n} lead${n === 1 ? '' : 's'}? Their history, tasks and messages are removed too. This can't be undone.`)) return;
+    removeLeads.mutate(picked, {
+      onSuccess: () => { toast({ tone: 'success', title: `${n} lead${n === 1 ? '' : 's'} removed` }); setPicked([]); setTableKey((k) => k + 1); },
+      onError: (e) => { toast({ tone: 'error', title: 'Couldn’t remove every lead', body: e.message }); setPicked([]); setTableKey((k) => k + 1); },
+    });
+  };
   const doAssign = () => assign.mutate({ ids: picked, ownerId: assignTo || null }, {
     onSuccess: (changed) => {
       toast({ tone: 'success', title: `${changed.length} lead${changed.length === 1 ? '' : 's'} assigned`, body: `Now with ${owner(assignTo || null)}.` });
@@ -161,6 +170,7 @@ export function LeadsPage() {
               <option value="choose" disabled>Choose an owner</option>{team.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}<option value="">Unassigned</option>
             </Select>
             <Button size="sm" disabled={assignTo === "choose" || picked.some(id => !visible.some(l => l.id === id))} onClick={doAssign} loading={assign.isPending}><UserPlus />Assign</Button>
+            {env.data === 'api' && <Button size="sm" variant="ghost" onClick={doRemove} loading={removeLeads.isPending}><Trash2 />Remove</Button>}
             <Button size="icon-sm" variant="ghost" aria-label="Clear selection" onClick={() => { setPicked([]); setAssignTo('choose'); setTableKey((k) => k + 1); }}><X /></Button>
           </div>
         )}

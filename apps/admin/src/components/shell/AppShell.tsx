@@ -1,10 +1,11 @@
 /**
  * Responsive app shell.
  *   desktop ≥1280 — in-flow sidebar; hamburger toggles full (248) ↔ rail (72); preference persisted.
+ *   rail — hovering it opens the full sidebar over the page until the pointer leaves.
  *   tablet 768–1279 — in-flow rail; hamburger opens the full sidebar as an overlay drawer.
  *   mobile <768 — no sidebar; hamburger opens the drawer; bottom tab bar for the 4 daily destinations.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActingBanner } from './ActingBanner';
 import { NavLink, useLocation } from '@/lib/router';
 import type { ReactNode } from 'react';
@@ -38,6 +39,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   const rail = viewport === 'tablet' || (viewport === 'desktop' && sidebarCollapsed);
+  // A short wait before opening, so passing the pointer over the rail doesn't flash the full sidebar.
+  const [peek, setPeek] = useState(false);
+  const peekTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hover = (on: boolean) => { clearTimeout(peekTimer.current); if (on) peekTimer.current = setTimeout(() => setPeek(true), 120); else setPeek(false); };
+  useEffect(() => { clearTimeout(peekTimer.current); setPeek(false); }, [pathname, rail]);
+  const open = rail && peek;
   const showAside = viewport !== 'mobile';
 
   return (
@@ -47,8 +54,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         {showAside && (
           <aside id="app-sidebar" data-testid="sidebar" data-mode={rail ? 'rail' : 'full'}
             style={{ width: rail ? 'var(--fms-rail-width)' : 'var(--fms-sidebar-width)' }}
-            className="shrink-0 border-r border-default bg-surface transition-[width] duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)] motion-reduce:transition-none">
-            <div className="sticky top-0 h-dvh"><Sidebar rail={rail} /></div>
+            onMouseEnter={() => rail && hover(true)} onMouseLeave={() => hover(false)}
+            className="relative z-40 shrink-0 border-r border-default bg-surface transition-[width] duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)] motion-reduce:transition-none">
+            <div className={cn('sticky top-0 h-dvh', open && 'w-[var(--fms-sidebar-width)] border-r border-default shadow-xl')}><Sidebar rail={rail && !open} /></div>
           </aside>
         )}
         <div className="flex min-w-0 flex-1 flex-col">

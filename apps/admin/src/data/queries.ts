@@ -222,6 +222,15 @@ export function useRemoveLead() {
   return useMutation({ mutationFn: (id: ID) => repo.leads.remove!(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }) });
 }
 
+/** Removes several leads one after another; stops at the first the server refuses (the ones before it stay removed). */
+export function useRemoveLeads() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: ID[]) => { for (const id of ids) await repo.leads.remove!(id); return ids.length; },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['leads'] }),
+  });
+}
+
 export function useReopenFlow() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: ID) => repo.flow.reopen(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }) });
