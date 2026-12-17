@@ -145,7 +145,7 @@ Backend phase 1 (core), in plans:
 | Pitch demo | WhatsApp (company platform) and e-mail (Resend) along the journey: welcome, project details, missed call, site visit, booking; automatic AI call on a new lead; WhatsApp replies and delivery updates on the lead's history. API only | Merged (PR #33) |
 | Pitch demo | What the customer says on the AI call (property type, budget, location, purpose, timeline, home loan, site visit and call-back time) fills the lead's requirements, from extra fields in Bolify's end-of-call report | Merged (PR #36) |
 | Pitch demo | WhatsApp through the company's automation webhook: each message is posted there as simple JSON (template, variables, number); replies and delivery updates come back in Meta's format or a simple one | Merged (PR #44) |
-| Pitch demo | E-mails to every lead's own address (a switch for the business admin, off by default); AI calls and WhatsApp stay test-only | In review |
+| Pitch demo | Real AI call, WhatsApp and e-mails for leads a person types into the FMS (a switch for the business admin, off by default); leads from the website, ads and imports stay test-only | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.
