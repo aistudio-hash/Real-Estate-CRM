@@ -13,6 +13,7 @@ export function createApiProjects(api: ApiFetch): ProjectRepository {
   return {
     list: listDetailed, listDetailed, get: getDetailed, getDetailed,
     create: (input) => api<ProjectDetail>('/projects', { method: 'POST', body: input }),
+    setWebsite: async (id, url) => { await api(`/projects/${encodeURIComponent(id)}/website`, { method: 'PUT', body: { url } }); },
   };
 }
 

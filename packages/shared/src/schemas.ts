@@ -3,6 +3,7 @@
  * and repositories re-validate at the boundary (as a real API would).
  */
 import { z } from 'zod';
+import { toE164 } from './phone';
 
 const email = z.string().trim().min(1, 'Enter your email').email('Enter a valid email address');
 
@@ -31,6 +32,8 @@ export const resetSchema = z.object({
 
 /** Accepts how people actually type numbers ("98765 43210", "+91-98765-43210") and stores digits only. */
 const indianMobile = z.string().trim().transform((v) => v.replace(/[\s-]/g, '')).pipe(z.string().regex(/^(\+91)?[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number'));
+/** A customer's number: an Indian mobile as above, or any other country's number with its code. */
+const leadPhone = z.string().trim().refine((v) => toE164(v) !== null, 'Enter a 10-digit Indian mobile, or the number with its country code, like +44 7700 900123');
 
 export const businessSchema = z.object({
   name: z.string().trim().min(2, 'Business name is too short').max(80),
@@ -89,7 +92,7 @@ const optionalLakh = z.union([z.literal(''), z.coerce.number().min(5, 'Budgets s
 
 const leadFields = z.object({
   customerName: z.string().trim().min(2, 'Enter the customer’s name').max(80),
-  phone: indianMobile,
+  phone: leadPhone,
   email: z.union([z.literal(''), z.string().trim().email('Enter a valid email address')]).optional(),
   language: z.enum(['Hindi', 'English', 'Marathi', 'Gujarati']),
   projectId: z.string().min(1, 'Pick a project'),
@@ -198,7 +201,7 @@ export type VisitOutcomeInput = z.input<typeof visitOutcomeSchema>;
 
 export const enquirySchema = z.object({
   name: z.string().trim().min(2, 'Enter your name').max(60),
-  phone: indianMobile,
+  phone: leadPhone,
   configuration: z.string().min(1, 'Pick a home type'),
   wantsVisit: z.boolean(),
   visitDate: z.union([z.literal(''), ymd]).optional(),

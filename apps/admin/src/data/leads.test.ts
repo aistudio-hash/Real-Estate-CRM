@@ -16,8 +16,10 @@ describe('leadSchema', () => {
     expect(r.success).toBe(false);
     if (!r.success) expect(r.error.issues[0].path).toEqual(['budgetMaxLakh']);
   });
-  it('rejects non-Indian mobile numbers', () => {
+  it('takes Indian mobiles with or without +91, and other countries only with their code', () => {
     expect(leadSchema.safeParse({ ...valid, phone: '5123456789' }).success).toBe(false);
+    expect(leadSchema.safeParse({ ...valid, phone: '+44 7700 900123' }).success).toBe(true);
+    expect(leadSchema.safeParse({ ...valid, phone: '+91 5123456789' }).success).toBe(false);
     expect(leadSchema.safeParse({ ...valid, phone: '+91 9123456789' }).success).toBe(true);
     expect(leadSchema.safeParse({ ...valid, phone: '91234 56789' }).success).toBe(true);
     expect(leadSchema.safeParse({ ...valid, phone: '+91-91234-56789' }).success).toBe(true);

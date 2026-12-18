@@ -65,6 +65,20 @@ describe('API skeleton', () => {
       expect(JSON.parse(String(init.body))).toMatchObject({ p_project: '00000000-0000-0000-0000-000000000001', p_payload: { name: 'Asha Rao', phone: '9830000021' } });
     } finally { vi.unstubAllGlobals(); }
   });
+  it('lets a page builder set the project website with the source secret', async () => {
+    const noSecret = await createApp().request('/api/v1/capture/00000000-0000-0000-0000-000000000001/website', { method: 'PUT', body: '{"url":"https://x.example"}' }, env);
+    expect(noSecret.status).toBe(401);
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify('saved'), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const res = await createApp().request('/api/v1/capture/00000000-0000-0000-0000-000000000001/website',
+        { method: 'PUT', body: JSON.stringify({ url: 'https://x.example/horizon' }), headers: { Authorization: 'Bearer s3cret' } }, env);
+      expect(res.status).toBe(200);
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toContain('/rpc/set_project_website');
+      expect(JSON.parse(String(init.body))).toEqual({ p_source: '00000000-0000-0000-0000-000000000001', p_secret: 's3cret', p_url: 'https://x.example/horizon' });
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('refuses a Bolify report without a valid address or secret, before reaching the database', async () => {
     const noSecret = await createApp().request('/api/v1/hooks/bolify/00000000-0000-0000-0000-000000000001', { method: 'POST', body: '{}' }, env);
     expect(noSecret.status).toBe(401);

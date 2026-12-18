@@ -29,7 +29,22 @@ describe('HorizonLandingPage', () => {
     expect(await screen.findByText('Thank you, Asha.')).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toContain(`/landing/${PROJECT.id}`);
-    expect(JSON.parse(init.body)).toMatchObject({ name: 'Asha Rao', phone: '9820012345', message: expect.stringContaining('Home: 3 BHK. Site visit: Just send the prices.') });
+    expect(JSON.parse(init.body)).toMatchObject({ name: 'Asha Rao', phone: '+919820012345', message: expect.stringContaining('Home: 3 BHK. Site visit: Just send the prices.') });
+    vi.unstubAllGlobals();
+  });
+
+  it('sends a number from another country with the code picked in the list', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"data":{"accepted":true}}', { status: 202 }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<HorizonLandingPage />);
+    await userEvent.click(screen.getAllByRole('button', { name: /Book a visit/i })[0]!);
+    await userEvent.type(screen.getByLabelText('Full name'), 'Neel Shah');
+    await userEvent.selectOptions(screen.getByLabelText('Country code'), '+44');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '07700 900123');
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: /Book my visit|Send me the prices/ }));
+    expect(await screen.findByText('Thank you, Neel.')).toBeTruthy();
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toMatchObject({ phone: '+447700900123' });
     vi.unstubAllGlobals();
   });
 });

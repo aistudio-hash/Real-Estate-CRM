@@ -73,6 +73,14 @@ export function useCreateProject() {
   });
 }
 
+export function useSetProjectWebsite(id: ID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (url: string) => repo.projects.setWebsite!(id, url),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['projects'] }); },
+  });
+}
+
 /* ---------- Sprint 4: leads workspace ---------- */
 export const useLead = (id: ID, refetchInterval: number | false = false) => useQuery({ queryKey: ['leads', 'detail', id], queryFn: () => repo.leads.get(id), refetchInterval });
 /** Real data: whether an AI call to the lead is on. Checks every 3 s during a call and every 10 s otherwise, so a new call shows up;

@@ -28,6 +28,7 @@ import { draftCopy, ALL_SECTIONS } from './website';
 import { enquirySchema, visitOutcomeSchema, visitSchema, websiteSchema, type EnquiryInput, type VisitInput, type VisitOutcomeInput, type WebsiteInput } from './schemas';
 import { formatINR, todayIST } from '@/lib/format';
 import { toRequirements } from '@fms/shared/leads';
+import { maskPhone, toE164 } from '@fms/shared/phone';
 import { createApiRepositories } from './api';
 import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
@@ -38,9 +39,6 @@ import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type Business
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
 const stageLabel = (s: FunnelStage) => STAGES.find((x) => x.id === s)!.label;
-/** Digits we can compare against a masked number: first two after +91 and the last four. */
-const phoneKey = (v: string) => { const d = v.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, ''); return d.slice(0, 2) + d.slice(-4); };
-const maskedKey = (masked: string) => { const d = masked.replace(/^\+91\s*/, '').replace(/[^\d]/g, ''); return d.slice(0, 2) + d.slice(-4); };
 
 export interface LeadQuery { search?: string; qualification?: QualificationStatus | 'all'; stage?: FunnelStage; projectId?: ID; ownerId?: ID | 'unassigned' }
 
@@ -135,6 +133,8 @@ export interface ProjectRepository {
   listDetailed(businessId?: ID): Promise<ProjectDetail[]>;
   getDetailed(id: ID): Promise<ProjectDetail | undefined>;
   create(input: ProjectInput, businessId: ID): Promise<ProjectDetail>;
+  /** Real data only: the project's website link; empty removes it. */
+  setWebsite?(id: ID, url: string): Promise<void>;
 }
 export interface TeamRepository { list(): Promise<Executive[]> }
 export interface DashboardRepository { summary(): Promise<DashboardSummary>; attention(): Promise<AttentionItem[]> }
@@ -431,11 +431,11 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const parsed = leadSchema.safeParse(raw);
         if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
         const i = parsed.data;
-        const dup = leads.find((l) => maskedKey(l.phoneMasked) === phoneKey(i.phone));
+        const masked = maskPhone(toE164(i.phone) ?? i.phone);
+        const dup = leads.find((l) => l.phoneMasked === masked);
         if (dup && !opts.allowDuplicate) return fail(`This number may belong to ${dup.customerName} (${dup.id}).`, 'phone');
-        const d = i.phone.replace(/\D/g, '').slice(-10);
         const lead: Lead = {
-          id: 'L' + ++seq, customerName: i.customerName, phoneMasked: `+91 ${d.slice(0, 2)}•• ••${d.slice(-4)}`, email: i.email || undefined,
+          id: 'L' + ++seq, customerName: i.customerName, phoneMasked: masked, email: i.email || undefined,
           language: i.language, projectId: i.projectId, source: i.source, stage: 'acquisition', qualification: 'new',
           automation: 'not_enrolled', communication: 'none', ownerId: i.ownerId || null, score: 40,
           requirements: toRequirements(i), lastActivity: 'Added manually · just now', nextStep: 'First contact', createdAt: new Date().toISOString().slice(0, 10),

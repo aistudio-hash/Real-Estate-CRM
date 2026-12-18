@@ -13,7 +13,6 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { ProjectCover } from './ProjectCover';
 import { env } from '@/lib/env';
-import { LANDING_PAGES } from '@/views/landing/sites';
 import { ProjectWebsiteLink } from './ProjectWebsiteLink';
 
 // Real data: site visits and project websites arrive with later plans, so they say so instead of showing zero.
@@ -71,7 +70,7 @@ export function ProjectDetailPage() {
           </CardBody></Card>
         </TabsContent>
         <TabsContent value="website" className="mt-4">
-          {real && LANDING_PAGES[p.id] ? <ProjectWebsiteLink path={LANDING_PAGES[p.id]!} /> : real ? <Card><EmptyState icon={<Globe />} title="Project websites are not connected yet" body="Generating and publishing the property website arrives with a later plan." /></Card> : <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}
+          {real ? <ProjectWebsiteLink projectId={p.id} url={p.websiteUrl ?? null} /> : <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}
             body="Generate, edit and publish the property website, with the 3D building view and the AI assistant."
             action={<div className="flex flex-wrap justify-center gap-2">
               <Link to={`/projects/${p.id}/website`} className={buttonVariants({ variant: 'ai' })}><Sparkles />Open website studio</Link>
