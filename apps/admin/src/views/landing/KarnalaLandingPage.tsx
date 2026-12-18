@@ -32,9 +32,8 @@ const VILLAS: { name: string; bhk: string; carpet: string; plot: string; price: 
     text: 'The six largest plots, on the highest row of the site, with the fort and the forest in full view from the terrace.' },
 ];
 
-// shortcut: id is a placeholder until the project is created in the CRM; swap in the real project id before going live.
 export const PROJECT: LandingProject & { address: string; rera: string } = {
-  id: '00000000-0000-4000-8000-000000000002',
+  id: '05b93133-03b2-4ef2-8ace-22bb27911dc2',
   name: 'Karnala Ridge Villas',
   address: 'Nere, near Panvel',
   rera: 'P52000061902',

@@ -18,9 +18,8 @@ import studyPhoto from '../../../public/altair-photos/study.jpg';
 import cityPhoto from '../../../public/altair-photos/city.jpg';
 import poolPhoto from '../../../public/altair-photos/pool.jpg';
 
-// shortcut: id is a placeholder until the project is created in the CRM; swap in the real project id before going live.
 export const PROJECT: LandingProject & { address: string; rera: string } = {
-  id: '00000000-0000-4000-8000-000000000003',
+  id: '33030ba1-85f8-4a84-9f08-4a88d6a241dd',
   name: 'Altair Sky Residences',
   address: 'Palm Beach Road, Sector 17, Vashi',
   rera: 'P51700057240',

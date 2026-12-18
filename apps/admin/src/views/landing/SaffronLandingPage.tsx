@@ -19,9 +19,8 @@ import kitchenPhoto from '../../../public/saffron-photos/kitchen.jpg';
 import bedroomPhoto from '../../../public/saffron-photos/bedroom.jpg';
 import poolPhoto from '../../../public/saffron-photos/pool.jpg';
 
-// shortcut: id is a placeholder until the project is created in the CRM; swap in the real project id before going live.
 export const PROJECT: LandingProject & { address: string; rera: string } = {
-  id: '00000000-0000-4000-8000-000000000001',
+  id: 'edb3a9a7-68d5-4dec-9626-295701124987',
   name: 'Saffron Square',
   address: 'Sector 19, Ulwe, Navi Mumbai',
   rera: 'P52000056733',
