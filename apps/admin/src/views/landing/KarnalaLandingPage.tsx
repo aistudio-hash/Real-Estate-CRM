@@ -33,7 +33,7 @@ const VILLAS: { name: string; bhk: string; carpet: string; plot: string; price: 
 ];
 
 export const PROJECT: LandingProject & { address: string; rera: string } = {
-  id: '05b93133-03b2-4ef2-8ace-22bb27911dc2',
+  id: '33030ba1-85f8-4a84-9f08-4a88d6a241dd',
   name: 'Karnala Ridge Villas',
   address: 'Nere, near Panvel',
   rera: 'P52000061902',

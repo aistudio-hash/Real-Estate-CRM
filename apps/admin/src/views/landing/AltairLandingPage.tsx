@@ -19,7 +19,7 @@ import cityPhoto from '../../../public/altair-photos/city.jpg';
 import poolPhoto from '../../../public/altair-photos/pool.jpg';
 
 export const PROJECT: LandingProject & { address: string; rera: string } = {
-  id: '33030ba1-85f8-4a84-9f08-4a88d6a241dd',
+  id: 'edb3a9a7-68d5-4dec-9626-295701124987',
   name: 'Altair Sky Residences',
   address: 'Palm Beach Road, Sector 17, Vashi',
   rera: 'P51700057240',

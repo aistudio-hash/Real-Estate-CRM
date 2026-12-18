@@ -20,7 +20,7 @@ import bedroomPhoto from '../../../public/saffron-photos/bedroom.jpg';
 import poolPhoto from '../../../public/saffron-photos/pool.jpg';
 
 export const PROJECT: LandingProject & { address: string; rera: string } = {
-  id: 'edb3a9a7-68d5-4dec-9626-295701124987',
+  id: '05b93133-03b2-4ef2-8ace-22bb27911dc2',
   name: 'Saffron Square',
   address: 'Sector 19, Ulwe, Navi Mumbai',
   rera: 'P52000056733',
