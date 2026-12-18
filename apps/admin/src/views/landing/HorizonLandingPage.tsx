@@ -501,6 +501,9 @@ const CSS = `
 .hz-panel :focus-visible { outline-color: #0f1c26; }
 .hz-label { display: block; margin-bottom: .45rem; font-size: .9rem; font-weight: 600; }
 .hz-prefix select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
+/* The open list is drawn by the browser: keep it light whatever the app's theme (Windows showed dark text on black). */
+.hz-prefix select, .hz-prefix option { color-scheme: light; background: #fbf8f2; color: #0f1c26; }
+.hz-prefix option:checked { background: #0f1c26; color: #f3ede3; }
 .hz-prefix:has(select:focus-visible) { outline: 2px solid #0f1c26; outline-offset: 2px; }
 .hz-input { width: 100%; min-height: 3rem; border-radius: 6px; border: 1px solid #b9b2a6; background: #fbf8f2; padding: 0 1rem; font-size: 1rem; color: #0f1c26; transition: border-color .2s, box-shadow .2s; }
 .hz-input:focus { outline: none; border-color: #0f1c26; box-shadow: 0 0 0 3px rgba(15,28,38,.15); }
