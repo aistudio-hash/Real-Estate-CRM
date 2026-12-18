@@ -102,7 +102,7 @@ function LeadForm({ lead, onDone }: { lead: Lead | null; onDone: () => void }) {
         {editing ? (
           <div className="rounded-md bg-page p-3 text-sm"><p className="text-xs text-fg-muted">Phone</p><p className="font-medium text-fg">{lead.phoneMasked}</p><p className="mt-1 text-xs text-fg-muted">Numbers can’t be edited — add a new lead for a different number.</p></div>
         ) : (
-          <FormField label="Mobile number" hint="10-digit Indian mobile. We check it against existing leads." error={errors.phone?.message}>
+          <FormField label="Mobile number" hint="Indian mobile, or add the country code for other countries (+44 …). We check it against existing leads." error={errors.phone?.message}>
             {(a) => <Input {...a} type="tel" inputMode="tel" autoComplete="off" placeholder="98765 43210" {...register('phone')} />}
           </FormField>
         )}

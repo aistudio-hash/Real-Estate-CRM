@@ -41,7 +41,7 @@ export async function createLead(db: SupabaseClient, caller: Caller, body: unkno
   if (caller.role === 'sales_executive' && i.ownerId && i.ownerId !== caller.userId)
     throw new ApiError(422, 'INVALID', 'You can add leads for yourself or leave them unassigned', 'ownerId');
   const phone = toE164(i.phone);
-  if (!phone) throw new ApiError(422, 'INVALID', 'Enter a 10-digit Indian mobile number', 'phone');
+  if (!phone) throw new ApiError(422, 'INVALID', 'Enter a 10-digit Indian mobile, or the number with its country code, like +44 7700 900123', 'phone');
   if (!allowDuplicate) {
     const dup = await repo.findDuplicate(db, phone);
     if (dup) throw new ApiError(409, 'DUPLICATE', `This number may belong to ${dup.customer_name} (${dup.id}).`, 'phone');

@@ -13,7 +13,7 @@ export type LeadRow = {
 export const LEAD_COLUMNS = 'id, project_id, customer_name, email, language, source, stage, qualification, automation, communication, owner_id, score, requirements, next_step, last_activity_at, created_at, phone, flow_stage, flow_started_at, flow_last_reply_at, flow_closed_at, flow_closed_reason';
 
 export function toLead(r: LeadRow): Lead {
-  const full = r.phone.startsWith('+91') && !r.phone.includes('•');
+  const full = !r.phone.includes('•'); // the database masks numbers the caller doesn't own
   return {
     id: r.id, customerName: r.customer_name, phoneMasked: full ? maskPhone(r.phone) : r.phone, ...(full ? { phone: r.phone } : {}),
     email: r.email ?? undefined, language: r.language, projectId: r.project_id, source: r.source, stage: r.stage,

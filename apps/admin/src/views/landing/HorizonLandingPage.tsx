@@ -8,6 +8,8 @@
 import '@fontsource-variable/bodoni-moda';
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { env } from '@/lib/env';
+import { ChevronDown } from 'lucide-react';
+import { DIAL_CODES, toE164 } from '@fms/shared/phone';
 import heroPhoto from '../../../public/horizon-photos/hero.jpg';
 import towerPhoto from '../../../public/horizon-photos/tower.jpg';
 import loungePhoto from '../../../public/horizon-photos/lounge.jpg';
@@ -105,6 +107,7 @@ type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent'; name: str
 function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome: (v: string) => void; visit: string; setVisit: (v: string) => void }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [dial, setDial] = useState<string>('+91');
   const [email, setEmail] = useState('');
   const [agree, setAgree] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -112,10 +115,12 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const digits = phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    // A number typed with its own + or 00 wins over the picker.
+    const typed = phone.trim();
+    const e164 = /^(\+|00)/.test(typed) ? toE164(typed) : toE164(dial + typed.replace(/^0+/, ''));
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = 'Enter your name.';
-    if (!/^[6-9]\d{9}$/.test(digits)) next.phone = 'Enter a 10-digit mobile number.';
+    if (!e164) next.phone = dial === '+91' ? 'Enter a 10-digit mobile number.' : 'Check the number, without the country code.';
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) next.email = 'Check the e-mail address, or leave it empty.';
     if (!agree) next.agree = 'Tick this so we can call and message you.';
     setErrors(next);
@@ -124,7 +129,7 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
     try {
       const res = await fetch(`${env.apiUrl}/landing/${PROJECT.id}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), phone: digits, email: email.trim() || undefined,
+        body: JSON.stringify({ name: name.trim(), phone: e164, email: email.trim() || undefined,
           message: `Home: ${home}. Site visit: ${visit}. Sent from the ${PROJECT.name} landing page.` }),
       });
       if (res.status === 429) throw new Error('Too many tries from this connection. Wait a minute and send again.');
@@ -162,8 +167,13 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
       <div>
         <label htmlFor="hz-phone" className="hz-label">Mobile number</label>
         <div className="flex gap-2">
-          <span className="hz-prefix" aria-hidden>+91</span>
-          <input id="hz-phone" className="hz-input" placeholder="10-digit mobile number" type="tel" inputMode="numeric" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)}
+          <span className="hz-prefix">
+            <span aria-hidden>{dial}</span><ChevronDown aria-hidden className="size-3.5 opacity-60" />
+            <select aria-label="Country code" value={dial} onChange={(e) => setDial(e.target.value)}>
+              {DIAL_CODES.map((d) => <option key={d.code} value={d.code}>{d.country} ({d.code})</option>)}
+            </select>
+          </span>
+          <input id="hz-phone" className="hz-input" placeholder={dial === '+91' ? '10-digit mobile number' : 'Mobile number'} type="tel" inputMode="tel" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)}
             aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'hz-phone-e' : undefined} />
         </div>
         {errors.phone && <p id="hz-phone-e" className="hz-error">{errors.phone}</p>}
@@ -474,7 +484,7 @@ const CSS = `
 .hz-stagger > * { opacity: 0; transform: translateY(18px); transition: opacity .8s ease-out, transform .9s cubic-bezier(.16,.84,.24,1); }
 .hz-stagger.is-in > * { opacity: 1; transform: none; }
 .hz-stagger.is-in > *:nth-child(2) { transition-delay: .1s; } .hz-stagger.is-in > *:nth-child(3) { transition-delay: .2s; } .hz-stagger.is-in > *:nth-child(4) { transition-delay: .3s; }
-.hz-prefix { display: grid; place-items: center; flex-shrink: 0; width: 4rem; min-height: 3rem; border-radius: 6px; border: 1px solid #b9b2a6; background: #ebe4d8; font-weight: 600; color: #2a3640; }
+.hz-prefix { position: relative; display: flex; align-items: center; justify-content: center; gap: .3rem; flex-shrink: 0; min-width: 5.25rem; padding: 0 .6rem; min-height: 3rem; border-radius: 6px; border: 1px solid #b9b2a6; background: #ebe4d8; font-weight: 600; color: #2a3640; }
 .hz-submit { position: sticky; bottom: 0; margin: 0 -2.25rem; padding: 1rem 2.25rem 1.25rem; background: linear-gradient(rgba(243,237,227,0), #f3ede3 1rem); }
 @media (max-width: 639px) { .hz-submit { margin: 0 -1.5rem; padding: 1rem 1.5rem 1.25rem; } }
 .hz-reveal { clip-path: inset(100% 0 0 0); transition: clip-path 1.2s cubic-bezier(.16,.84,.24,1); }
@@ -490,6 +500,8 @@ const CSS = `
 .hz-close path { stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; fill: none; }
 .hz-panel :focus-visible { outline-color: #0f1c26; }
 .hz-label { display: block; margin-bottom: .45rem; font-size: .9rem; font-weight: 600; }
+.hz-prefix select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
+.hz-prefix:has(select:focus-visible) { outline: 2px solid #0f1c26; outline-offset: 2px; }
 .hz-input { width: 100%; min-height: 3rem; border-radius: 6px; border: 1px solid #b9b2a6; background: #fbf8f2; padding: 0 1rem; font-size: 1rem; color: #0f1c26; transition: border-color .2s, box-shadow .2s; }
 .hz-input:focus { outline: none; border-color: #0f1c26; box-shadow: 0 0 0 3px rgba(15,28,38,.15); }
 .hz-input[aria-invalid="true"] { border-color: #a5391b; }

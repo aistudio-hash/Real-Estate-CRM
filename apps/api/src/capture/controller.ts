@@ -37,7 +37,7 @@ export const captureController = {
     if (error) throw new Error(`capture failed: ${error.code}`);
     if (data.result === 'refused') throw refused();
     if (google) return c.json({ success: true as const, data: { accepted: true } }, 200);  // Google wants 200, also for its test
-    if (data.result === 'invalid') throw new ApiError(422, 'INVALID', 'A name and a 10-digit Indian mobile number are needed');
+    if (data.result === 'invalid') throw new ApiError(422, 'INVALID', 'A name and a mobile number are needed (with its country code if outside India)');
     // New or already known: the same answer, so the address can't be used to test which numbers are customers.
     return c.json({ success: true as const, data: { accepted: true } }, 202);
   },
@@ -58,12 +58,12 @@ export const captureController = {
   landing: async (c: C) => {
     const projectId = c.req.param('projectId') ?? '';
     const body = capturePayload.safeParse(await c.req.json().catch(() => ({})));
-    if (!UUID.test(projectId) || !body.success) throw new ApiError(422, 'INVALID', 'Enter your name and a 10-digit mobile number');
+    if (!UUID.test(projectId) || !body.success) throw new ApiError(422, 'INVALID', 'Enter your name and mobile number');
     const { data, error } = await userDb(c.env, c.env.SUPABASE_ANON_KEY).rpc('capture_landing_lead', { p_project: projectId, p_payload: body.data })
       .single<{ result: 'created' | 'duplicate' | 'refused' | 'invalid'; lead_id: string | null }>();
     if (error) throw new Error(`landing capture failed: ${error.code}`);
     if (data.result === 'refused') throw new ApiError(404, 'NOT_FOUND', 'This page is not taking enquiries right now');
-    if (data.result === 'invalid') throw new ApiError(422, 'INVALID', 'Enter your name and a 10-digit mobile number');
+    if (data.result === 'invalid') throw new ApiError(422, 'INVALID', 'Enter your name and mobile number');
     return c.json({ success: true as const, data: { accepted: true } }, 202);
   },
   list: async (c: C) => {

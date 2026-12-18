@@ -31,7 +31,7 @@ describe('leads: list, read, create, edit', () => {
   it('rejects an invalid phone with the form message on the phone field', async () => {
     const r = await call('exec1.a', 'POST', '/leads', leadInput({ phone: '12345' }));
     expect(r.status).toBe(422);
-    expect(r.json.error).toMatchObject({ field: 'phone', message: 'Enter a 10-digit Indian mobile number' });
+    expect(r.json.error).toMatchObject({ field: 'phone', message: 'Enter a 10-digit Indian mobile, or the number with its country code, like +44 7700 900123' });
   });
 
   it('does not let an executive add a lead for a colleague', async () => {
