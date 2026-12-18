@@ -50,7 +50,13 @@ export function DataTable<T>({ data, columns, caption, getRowId, renderCard, onR
     onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageSize } },
+    // A list that reloads itself must not throw the reader back to page 1 (filters remount the table instead).
+    autoResetPageIndex: false,
   });
+  // ...but if the list shrank past the current page, show its last page rather than an empty one.
+  const pageCount = table.getPageCount();
+  const pageIndex = table.getState().pagination.pageIndex;
+  useEffect(() => { if (pageCount > 0 && pageIndex >= pageCount) table.setPageIndex(pageCount - 1); }, [pageCount, pageIndex, table]);
   // Notify after commit (never from inside a state updater) so parents can safely set state.
   const notify = useRef(onSelectionChange);
   notify.current = onSelectionChange;

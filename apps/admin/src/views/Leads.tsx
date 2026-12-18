@@ -46,7 +46,7 @@ export function LeadsPage() {
   const [filter, setFilter] = useState<QualificationStatus | 'all'>('all');
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('lead') ?? undefined;
-  const filtered = useLeads(search ? { search } : {});
+  const filtered = useLeads(search ? { search } : {}, true);
   const { data: team = [] } = useTeam();
   const businessId = useSession(s => s.activeBusinessId ?? s.session?.businessId);
   const { data: projects = [] } = useProjects(businessId ?? undefined);
@@ -57,7 +57,7 @@ export function LeadsPage() {
   const overdue = params.get('due') === 'overdue';
   const owner = (id: string | null) => id ? nameOf(team, id) ?? 'Assigned' : 'Unassigned';
   const columns = useMemo(() => makeColumns((id) => id ? nameOf(team, id) ?? 'Assigned' : 'Unassigned', projects), [team, projects]);
-  const allQuery = useLeads();
+  const allQuery = useLeads({}, true);
   const all = allQuery.data;
   const selected = all?.find((l) => l.id === selectedId);
   const change = (key: string, value?: string) => {
@@ -158,7 +158,7 @@ export function LeadsPage() {
           </Select>
           <div className="col-span-full flex flex-wrap items-center gap-3">
             <label className="flex min-h-9 items-center gap-2 text-sm"><input className="size-4 accent-accent" type="checkbox" checked={overdue} onChange={() => change('due', overdue ? '' : 'overdue')} />Overdue only</label>
-            <span role="status" className="ml-auto text-xs text-fg-muted">{filtered.isFetching ? 'Updating…' : visible.length + ' matching'}</span>
+            <span role="status" className="ml-auto text-xs text-fg-muted">{filtered.isPlaceholderData ? 'Updating…' : visible.length + ' matching'}</span>
             <Button size="sm" variant="ghost" onClick={clear}>Reset filters</Button>
           </div>
         </div>
@@ -175,7 +175,7 @@ export function LeadsPage() {
             <Button size="icon-sm" variant="ghost" aria-label="Clear selection" onClick={() => { setPicked([]); setAssignTo('choose'); setTableKey((k) => k + 1); }}><X /></Button>
           </div>
         )}
-        {filtered.isError ? <div className="p-4"><ErrorState body={filtered.error.message} onRetry={() => filtered.refetch()} /></div> : (
+        {filtered.isError && !filtered.data ? <div className="p-4"><ErrorState body={filtered.error.message} onRetry={() => filtered.refetch()} /></div> : (
           <DataTable key={JSON.stringify([tableKey, project, source, assigned, stage, overdue, filter, search])} data={visible} loading={filtered.isPending || filtered.isPlaceholderData} columns={columns} caption="Leads" selectable onSelectionChange={setPicked}
             getRowId={(l) => l.id} selectedId={selectedId} onRowClick={(l, ids) => { setRowOrder(ids); select(l.id); }}
             empty={<EmptyState icon={<Users />} title="No leads match" body="Try a different name or reset the filters." action={<Button variant="secondary" onClick={clear}>Clear filters</Button>} />}

@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createQueryClient } from '@/data/queries';
+import { createQueryClient, reloadLeadLists } from '@/data/queries';
+import { repositories } from '@/data/repositories';
 import { memoryRouter } from '@/test/router';
 import { LeadsPage } from './Leads';
 
@@ -50,5 +51,18 @@ describe('Lead work queues', () => {
     expect(screen.getByLabelText('Sales stage')).toHaveValue('negotiation');
     await userEvent.click(stage.getByRole('button', { name: /Negotiation/ }));
     expect(screen.getByLabelText('Sales stage')).toHaveValue('');
+  });
+
+  it('keeps the list on screen when a background reload fails', async () => {
+    memoryRouter.reset('/leads');
+    const client = createQueryClient();
+    render(<QueryClientProvider client={client}><LeadsPage /></QueryClientProvider>);
+    await screen.findByRole('table');
+    const spy = vi.spyOn(repositories.leads, 'list').mockRejectedValue(new Error('Network down'));
+    await reloadLeadLists(client).catch(() => {});
+    await new Promise((r) => setTimeout(r, 1200)); // the one retry
+    expect(screen.getByRole('table')).toBeTruthy();
+    expect(screen.queryByText('Network down')).toBeNull();
+    spy.mockRestore();
   });
 });

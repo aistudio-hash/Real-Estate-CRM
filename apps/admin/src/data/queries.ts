@@ -32,7 +32,12 @@ export const qk = {
 };
 
 export const useDashboard = () => useQuery({ queryKey: qk.dashboard, queryFn: () => Promise.all([repo.dashboard.summary(), repo.dashboard.attention()]) });
-export const useLeads = (q: LeadQuery = {}) => useQuery({ queryKey: qk.leads(q), queryFn: () => repo.leads.list(q), placeholderData: keepPreviousData });
+/** `fresh`: load again every time the screen opens (the Leads screen), instead of reusing a list loaded in the last 30 s. */
+export const useLeads = (q: LeadQuery = {}, fresh = false) =>
+  useQuery({ queryKey: qk.leads(q), queryFn: () => repo.leads.list(q), placeholderData: keepPreviousData, refetchOnMount: fresh ? 'always' : true });
+/** Reload the lead lists on screen (not the bell, inbox, AI calls or a lead's detail, which share the 'leads' prefix). */
+export const reloadLeadLists = (qc: QueryClient) =>
+  qc.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'leads' && typeof query.queryKey[1] === 'object' });
 
 export const useBusinesses = () => useQuery({ queryKey: qk.businesses, queryFn: repo.businesses.list });
 export const useBusiness = (id: ID) => useQuery({ queryKey: qk.business(id), queryFn: () => repo.businesses.get(id) });
@@ -87,7 +92,7 @@ export const useLead = (id: ID, refetchInterval: number | false = false) => useQ
  *  when the call ends, everything about the lead is reloaded (its outcome, stage and history line). */
 /** Real data: the business's newest AI calls, checked every 5 s so a call shows up and finishes on screen. */
 export const useRecentAiCalls = () => useQuery({ queryKey: ['leads', 'ai-calls'], queryFn: () => repo.leads.recentAiCalls!(), enabled: !!repo.leads.recentAiCalls, refetchInterval: 5000 });
-export const useNotifications = () => useQuery({ queryKey: ['leads', 'notifications'], queryFn: () => repo.leads.notifications!(), enabled: !!repo.leads.notifications, refetchInterval: 15000 });
+export const useNotifications = () => useQuery({ queryKey: ['leads', 'notifications'], queryFn: () => repo.leads.notifications!(), enabled: !!repo.leads.notifications, refetchInterval: 15000, refetchOnWindowFocus: true });
 export const useInbox = () => useQuery({ queryKey: ['leads', 'inbox'], queryFn: () => repo.leads.inbox!(), enabled: !!repo.leads.inbox, refetchInterval: 10000 });
 export function useCallLive(id: ID) {
   const qc = useQueryClient();
