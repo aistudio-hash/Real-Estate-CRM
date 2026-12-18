@@ -5,7 +5,8 @@ import { Bell } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/feedback';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/overlay';
-import { useNotifications } from '@/data/queries';
+import { useQueryClient } from '@tanstack/react-query';
+import { reloadLeadLists, useNotifications } from '@/data/queries';
 import { formatWhen } from '@/lib/format';
 
 const SEEN = 'fms-notifications-seen';
@@ -17,12 +18,16 @@ export function NotificationBell({ className }: { className: string }) {
   const [seen, setSeen] = useState(() => localStorage.getItem(SEEN) ?? '');
   const unread = items.filter((n) => n.at > seen).length;
   // A toast for what arrives while the page is open (not for what was already there when it loaded).
+  // Something new also means the lead lists on screen are out of date (a new lead, a stage set by an AI call): reload them.
+  const qc = useQueryClient();
   const known = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!q.data) return;
-    if (known.current) for (const n of q.data) if (!known.current.has(n.id)) toast({ tone: 'info', title: n.customerName, body: n.title });
+    const fresh = known.current ? q.data.filter((n) => !known.current!.has(n.id)) : [];
+    for (const n of fresh) toast({ tone: 'info', title: n.customerName, body: n.title });
+    if (fresh.length) void reloadLeadLists(qc);
     known.current = new Set(q.data.map((n) => n.id));
-  }, [q.data]);
+  }, [q.data, qc]);
   const markSeen = (open: boolean) => {
     if (!open || !items[0]) return;
     localStorage.setItem(SEEN, items[0].at); setSeen(items[0].at);
