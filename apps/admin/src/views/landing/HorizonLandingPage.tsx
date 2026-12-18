@@ -6,7 +6,7 @@
  * WhatsApp and e-mail. The photos are representative stock photos, not of the project; the footer says so.
  */
 import '@fontsource-variable/bodoni-moda';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { env } from '@/lib/env';
 import heroPhoto from '../../../public/horizon-photos/hero.jpg';
 import towerPhoto from '../../../public/horizon-photos/tower.jpg';
@@ -46,19 +46,58 @@ function Img({ photo, alt, className = '', eager }: { photo: Photo; alt: string;
     {...(eager ? { fetchPriority: 'high' as const } : {})} className={`size-full object-cover ${className}`} />;
 }
 
-/** A photo that uncovers itself from the bottom when it first scrolls into view. The observer watches the unclipped
- *  outer box: Chrome counts a fully clipped element as never visible. */
-function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
+/** True once the element has scrolled into view (and stays true). */
+function useInView<T extends Element>(threshold = 0.2) {
+  const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || !('IntersectionObserver' in window)) { setInView(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setInView(true); io.disconnect(); } }, { threshold: 0.15 });
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setInView(true); io.disconnect(); } }, { threshold });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
-  return <div ref={ref} className={className}><div className={`hz-reveal size-full overflow-hidden ${inView ? 'is-in' : ''}`}>{children}</div></div>;
+  }, [threshold]);
+  return [ref, inView] as const;
+}
+
+/** A photo that uncovers itself from the bottom when it first scrolls into view, then drifts against the scroll.
+ *  The observer watches the unclipped outer box: Chrome counts a fully clipped element as never visible. */
+function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const [ref, inView] = useInView<HTMLDivElement>(0.15);
+  return (
+    <div ref={ref} className={className}>
+      <div className={`hz-reveal relative size-full overflow-hidden ${inView ? 'is-in' : ''}`}>
+        <div data-speed="0.08" className="absolute inset-x-0 -top-[8%] h-[116%]">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Heading words that rise out of a mask one after another when the heading scrolls into view. A segment is a run of
+ *  words, in italics when its second item is true. Screen readers get the plain sentence. */
+function Words({ parts, as: As = 'h2', className = '', id, delay = 0 }: {
+  parts: (string | [string, true])[]; as?: 'h2' | 'p' | 'span'; className?: string; id?: string; delay?: number;
+}) {
+  const [ref, inView] = useInView<HTMLElement>(0.3);
+  const plain = parts.map((x) => (typeof x === 'string' ? x : x[0])).join(' ');
+  let n = 0;
+  return (
+    <As ref={ref as never} id={id} className={`${className} ${inView ? 'is-in' : ''}`}>
+      <span className="sr-only">{plain}</span>
+      {parts.map((x, i) => {
+        const [text, italic] = typeof x === 'string' ? [x, false] : x;
+        return text.split(' ').map((w, j) => (
+          <Fragment key={`${i}-${j}`}><span aria-hidden className="hz-word"><span style={{ transitionDelay: `${delay + n++ * 55}ms` }} className={italic ? 'italic' : ''}>{w}</span></span>{' '}</Fragment>
+        ));
+      })}
+    </As>
+  );
+}
+
+/** Children rise in one after another when the group scrolls into view. */
+function Stagger({ children, className = '', as: As = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'ul' | 'dl' }) {
+  const [ref, inView] = useInView<HTMLElement>(0.2);
+  return <As ref={ref as never} className={`hz-stagger ${className} ${inView ? 'is-in' : ''}`}>{children}</As>;
 }
 
 type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent'; name: string } | { kind: 'error'; message: string };
@@ -114,7 +153,7 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-describedby="hz-form-note" className="grid gap-5">
+    <form onSubmit={submit} noValidate aria-describedby="hz-form-note" className="flex flex-col gap-5">
       <div>
         <label htmlFor="hz-name" className="hz-label">Full name</label>
         <input id="hz-name" className="hz-input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'hz-name-e' : undefined} />
@@ -122,9 +161,9 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
       </div>
       <div>
         <label htmlFor="hz-phone" className="hz-label">Mobile number</label>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5b6873]">+91</span>
-          <input id="hz-phone" className="hz-input pl-14" type="tel" inputMode="numeric" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)}
+        <div className="flex gap-2">
+          <span className="hz-prefix" aria-hidden>+91</span>
+          <input id="hz-phone" className="hz-input" placeholder="10-digit mobile number" type="tel" inputMode="numeric" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)}
             aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'hz-phone-e' : undefined} />
         </div>
         {errors.phone && <p id="hz-phone-e" className="hz-error">{errors.phone}</p>}
@@ -155,11 +194,13 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
         </label>
         {errors.agree && <p id="hz-agree-e" className="hz-error">{errors.agree}</p>}
       </div>
-      {status.kind === 'error' && <p role="alert" className="rounded-lg bg-[#f7e1d6] px-4 py-3 text-sm text-[#7a2a14]">{status.message}</p>}
-      <button type="submit" className="hz-pill hz-pill-ink w-full justify-center" disabled={status.kind === 'sending'}>
-        {status.kind === 'sending' ? <><span className="hz-spinner" aria-hidden />Sending…</> : visit === VISITS[2] ? 'Send me the prices' : 'Book my visit'}
-      </button>
-      <p id="hz-form-note" className="text-xs leading-relaxed text-[#5b6873]">Your number is only used for this project.</p>
+      {status.kind === 'error' && <p role="alert" className="rounded-md bg-[#f7e1d6] px-4 py-3 text-sm text-[#7a2a14]">{status.message}</p>}
+      <div className="hz-submit">
+        <button type="submit" className="hz-pill hz-pill-ink w-full justify-center" disabled={status.kind === 'sending'}>
+          {status.kind === 'sending' ? <><span className="hz-spinner" aria-hidden />Sending…</> : visit === VISITS[2] ? 'Send me the prices' : 'Book my visit'}
+        </button>
+        <p id="hz-form-note" className="mt-3 text-center text-xs text-[#5b6873]">Your number is only used for this project.</p>
+      </div>
     </form>
   );
 }
@@ -178,12 +219,12 @@ function BookingPanel({ open, onClose, home, setHome, visit, setVisit }: {
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby="hz-panel-h" className="hz-panel"
       onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-      <div className="flex min-h-full flex-col px-6 py-6 sm:px-10 sm:py-8">
+      <div className="flex min-h-full flex-col px-6 pt-6 sm:px-9 sm:pt-8">
         <div className="flex items-start justify-between gap-6">
-          <h2 id="hz-panel-h" className="hz-serif text-[2.4rem] leading-[1.05]">Visit Kharghar Horizon</h2>
+          <h2 id="hz-panel-h" className="hz-serif text-[2rem] leading-[1.05] sm:text-[2.3rem]">Visit Kharghar Horizon</h2>
           <button type="button" onClick={onClose} className="hz-close" aria-label="Close"><svg viewBox="0 0 20 20" className="size-5" aria-hidden><path d="M5 5l10 10M15 5L5 15" /></svg></button>
         </div>
-        <p className="mb-8 mt-3 max-w-sm leading-relaxed text-[#43515c]">Leave your number. Our assistant calls you within a minute, sends the price sheet on WhatsApp and books a time that suits you.</p>
+        <p className="mb-7 mt-3 max-w-sm border-b border-[#0f1c26]/12 pb-6 text-[0.95rem] leading-relaxed text-[#43515c]">Leave your number. Our assistant calls you within a minute, sends the price sheet on WhatsApp and books a time that suits you.</p>
         <EnquiryForm home={home} setHome={setHome} visit={visit} setVisit={setVisit} />
       </div>
     </dialog>
@@ -196,21 +237,36 @@ export function HorizonLandingPage() {
   const [visit, setVisit] = useState(VISITS[0]!);
   const [shown, setShown] = useState(1);
   const heroImg = useRef<HTMLDivElement>(null);
+  const wordmark = useRef<HTMLDivElement>(null);
   useEffect(() => { document.title = `${PROJECT.name}, ${PROJECT.address}`; }, []);
 
-  // The hero photo drifts slower than the page, so the wordmark seems to slide over the building.
+  // One scroll loop for every scroll-linked effect: the hero photo drifts and the wordmark lifts away, [data-speed] photos
+  // drift against the scroll, and [data-expand] photos open out to full width as they come up the screen.
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let frame = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const y = Math.min(window.scrollY, window.innerHeight);
-        if (heroImg.current) heroImg.current.style.transform = `translate3d(0, ${y * 0.3}px, 0)`;
+    const tick = () => {
+      const vh = window.innerHeight;
+      const y = Math.min(window.scrollY, vh);
+      if (heroImg.current) heroImg.current.style.transform = `translate3d(0, ${y * 0.35}px, 0) scale(${1 + (y / vh) * 0.08})`;
+      if (wordmark.current) { wordmark.current.style.transform = `translate3d(0, ${-y * 0.25}px, 0)`; wordmark.current.style.opacity = String(1 - (y / vh) * 0.9); }
+      document.querySelectorAll<HTMLElement>('[data-speed]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > vh + 200) return;
+        el.style.transform = `translate3d(0, ${(r.top + r.height / 2 - vh / 2) * -Number(el.dataset.speed)}px, 0)`;
+      });
+      document.querySelectorAll<HTMLElement>('[data-expand]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const t = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.9)));  // 0 as it enters, 1 most of a screen later
+        const inset = (1 - t) * 7;
+        el.style.clipPath = `inset(${inset}% ${inset * 1.4}% round ${(1 - t) * 18}px)`;
       });
     };
+    const onScroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(tick); };
+    tick();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); };
+    window.addEventListener('resize', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
   }, []);
 
   const book = (pick?: string, prices?: boolean) => {
@@ -245,11 +301,13 @@ export function HorizonLandingPage() {
             <p className="hz-fade ml-auto max-w-[22rem] text-[0.95rem] leading-relaxed text-[#e6dfd3] md:mb-2 md:text-base" style={{ animationDelay: '1100ms' }}>
               Pre-launch 1, 2 and 3 BHK homes in Sector 35, Kharghar, with the hills to the east and the city lights to the west. Keys in December 2028.
             </p>
-            <h1 className="hz-serif hz-wordmark mt-6 md:mt-0" aria-label={PROJECT.name}>
-              <span aria-hidden className="block">
-                {'Horizon'.split('').map((c, i) => <span key={i} className="hz-letter" style={{ animationDelay: `${250 + i * 70}ms` }}>{c}</span>)}
-              </span>
-            </h1>
+            <div ref={wordmark} className="will-change-transform">
+              <h1 className="hz-serif hz-wordmark mt-6 md:mt-0" aria-label={PROJECT.name}>
+                <span aria-hidden className="block">
+                  {'Horizon'.split('').map((c, i) => <span key={i} className="hz-letter" style={{ animationDelay: `${250 + i * 70}ms` }}>{c}</span>)}
+                </span>
+              </h1>
+            </div>
             <div className="hz-fade mt-4 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 border-t border-[#f3ede3]/25 pt-4 text-sm text-[#cfd6da]" style={{ animationDelay: '1300ms' }}>
               <p>Kharghar Horizon Residency, {PROJECT.address}</p>
               <p>MahaRERA {PROJECT.rera}</p>
@@ -259,9 +317,8 @@ export function HorizonLandingPage() {
 
         <section aria-labelledby="about-h" className="px-5 py-24 md:px-10 md:py-36">
           <div className="mx-auto grid max-w-[1400px] items-center gap-12 md:grid-cols-[1.15fr_0.8fr_0.75fr] md:gap-14">
-            <h2 id="about-h" className="hz-serif text-[clamp(2.3rem,4.6vw,4.4rem)] leading-[1.02]">
-              A tower of 120 homes, <em>turned toward</em> the evening light.
-            </h2>
+            <Words id="about-h" className="hz-serif text-[clamp(2.3rem,4.6vw,4.4rem)] leading-[1.02]"
+              parts={['A tower of 120 homes,', ['turned toward', true], 'the evening light.']} />
             <Reveal className="aspect-[3/4] max-md:max-w-md"><Img photo={towerPhoto} alt="A white residential tower seen from below" /></Reveal>
             <div className="md:self-end">
               <p className="text-lg leading-[1.75] text-[#c9d1d6]">
@@ -279,10 +336,10 @@ export function HorizonLandingPage() {
               ['1–3', 'BHK, three sizes of home', 'md:col-span-3 md:col-start-5 md:mt-24'],
               ['2028', 'December, the month of possession', 'md:col-span-3 md:col-start-9'],
               ['35', 'Sector of Kharghar, near Central Park', 'md:col-span-3 md:col-start-7 md:-mt-6'],
-            ].map(([n, label, place]) => (
+            ].map(([n, label, place], i) => (
               <div key={n} className={place}>
                 <dt className="sr-only">{label}</dt>
-                <dd className="hz-serif text-[clamp(3.6rem,8vw,7.5rem)] leading-none text-[#f3ede3]">{n}</dd>
+                <dd><Words as="span" delay={i * 120} parts={[n!]} className="hz-serif block text-[clamp(3.6rem,8vw,7.5rem)] leading-none text-[#f3ede3]" /></dd>
                 <dd className="mt-3 max-w-[14rem] text-[#9fadb6]">{label}</dd>
               </div>
             ))}
@@ -292,7 +349,7 @@ export function HorizonLandingPage() {
         <section id="homes" aria-labelledby="homes-h" className="scroll-mt-6 px-5 py-24 md:px-10 md:py-36">
           <div className="mx-auto grid max-w-[1400px] gap-14 md:grid-cols-[0.9fr_1.1fr] md:gap-20">
             <div className="flex flex-col">
-              <h2 id="homes-h" className="hz-serif text-[clamp(2.3rem,4.6vw,4.4rem)] leading-[1.02]">The homes</h2>
+              <Words id="homes-h" className="hz-serif text-[clamp(2.3rem,4.6vw,4.4rem)] leading-[1.02]" parts={['The homes']} />
               <div role="tablist" aria-label="Home sizes" className="mt-10 flex flex-col border-t border-[#f3ede3]/15">
                 {HOMES.map((h, i) => (
                   <button key={h.id} role="tab" type="button" id={`hz-tab-${i}`} aria-selected={shown === i} aria-controls="hz-home-panel"
@@ -314,10 +371,18 @@ export function HorizonLandingPage() {
           </div>
         </section>
 
+        <section aria-label="Living room, representative photo" className="px-5 md:px-10">
+          <div data-expand className="relative mx-auto h-[70svh] max-w-[1400px] overflow-hidden md:h-[88svh]">
+            <div data-speed="0.12" className="absolute inset-x-0 -top-[10%] h-[120%]"><Img photo={familyPhoto} alt="A warm living room with long windows, representative photo" /></div>
+            <Words as="p" className="hz-serif absolute bottom-[12%] left-[12%] max-w-[16ch] text-[clamp(1.8rem,3.6vw,3.4rem)] leading-[1.05] text-[#f3ede3] [text-shadow:0_2px_30px_rgba(0,0,0,.45)] "
+              parts={['Room for', ['every evening', true], 'of the week.']} />
+          </div>
+        </section>
+
         <section id="life" aria-labelledby="life-h" className="scroll-mt-6 bg-[#13232f] px-5 py-24 md:px-10 md:py-36">
           <div className="mx-auto max-w-[1400px]">
             <div className="grid gap-8 md:grid-cols-[1fr_0.6fr] md:items-end">
-              <h2 id="life-h" className="hz-serif text-[clamp(2.3rem,4.6vw,4.4rem)] leading-[1.02]">Evenings, <em>closer to home</em></h2>
+              <Words id="life-h" className="hz-serif text-[clamp(2.3rem,4.6vw,4.4rem)] leading-[1.02]" parts={['Evenings,', ['closer to home', true]]} />
               <p className="text-lg leading-[1.75] text-[#c9d1d6]">The amenities planned for the podium and the terrace, so the gym and the pool are a lift ride away, not a drive.</p>
             </div>
             <div className="mt-14 grid gap-5 md:grid-cols-12 md:gap-6">
@@ -330,35 +395,35 @@ export function HorizonLandingPage() {
                   <Reveal className="aspect-[3/2]"><Img photo={gymPhoto} alt="A gym with a rack of dumbbells, representative photo" /></Reveal>
                   <figcaption className="hz-serif mt-4 text-2xl">Fitness studio</figcaption>
                 </figure>
-                <ul className="grid gap-3 text-[#c9d1d6]">
+                <Stagger as="ul" className="grid gap-3 text-[#c9d1d6]">
                   {['Podium garden with a children’s play area', 'Residents’ lounge for gatherings', 'Covered parking and power back-up for lifts'].map((a) => (
                     <li key={a} className="border-t border-[#f3ede3]/15 pt-3">{a}</li>
                   ))}
-                </ul>
+                </Stagger>
               </div>
             </div>
           </div>
         </section>
 
         <section id="location" aria-labelledby="loc-h" className="relative isolate scroll-mt-6 overflow-hidden px-5 py-24 md:px-10 md:py-36">
-          <div className="absolute inset-0 -z-10"><Img photo={cityPhoto} alt="" className="opacity-60" /></div>
+          <div data-expand className="absolute inset-0 -z-10 overflow-hidden bg-[#0f1c26]"><div data-speed="0.12" className="absolute inset-x-0 -top-[10%] h-[120%]"><Img photo={cityPhoto} alt="" className="opacity-60" /></div></div>
           <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#0f1c26_0%,rgba(15,28,38,.7)_45%,rgba(15,28,38,.25)_100%)]" />
           <div className="mx-auto max-w-[1400px]">
-            <h2 id="loc-h" className="hz-serif max-w-xl text-[clamp(2.3rem,4.6vw,4.4rem)] leading-[1.02]">Around Sector 35</h2>
+            <Words id="loc-h" className="hz-serif max-w-xl text-[clamp(2.3rem,4.6vw,4.4rem)] leading-[1.02]" parts={['Around Sector 35']} />
             <p className="mt-6 max-w-md text-lg leading-[1.75] text-[#d7dde0]">A planned node of Navi Mumbai, with wide roads, a railway station and the hills on the doorstep.</p>
-            <dl className="mt-14 grid gap-px overflow-hidden rounded-[4px] bg-[#f3ede3]/12 sm:grid-cols-2 lg:grid-cols-4">
+            <Stagger as="dl" className="mt-14 grid gap-px overflow-hidden rounded-[4px] bg-[#f3ede3]/12 sm:grid-cols-2 lg:grid-cols-4">
               {NEARBY.map((n) => (
                 <div key={n.name} className="bg-[#0f1c26]/70 p-6 backdrop-blur-md md:p-8">
                   <dt className="hz-serif text-2xl leading-tight">{n.name}</dt>
                   <dd className="mt-3 leading-relaxed text-[#c9d1d6]">{n.what}</dd>
                 </div>
               ))}
-            </dl>
+            </Stagger>
           </div>
         </section>
 
         <section aria-labelledby="visit-h" className="px-5 py-28 text-center md:px-10 md:py-40">
-          <h2 id="visit-h" className="hz-serif mx-auto max-w-4xl text-[clamp(2.6rem,6vw,5.6rem)] leading-[1]">See it before the launch price goes.</h2>
+          <Words id="visit-h" className="hz-serif mx-auto max-w-4xl text-[clamp(2.6rem,6vw,5.6rem)] leading-[1]" parts={['See it before the', ['launch price', true], 'goes.']} />
           <p className="mx-auto mt-6 max-w-md text-lg leading-[1.75] text-[#c9d1d6]">Pick a day, and our team confirms a time at the site office in Sector 35.</p>
           <button type="button" onClick={() => book()} className="hz-pill hz-pill-lamp mt-10">Book a visit</button>
         </section>
@@ -403,6 +468,15 @@ const CSS = `
 .hz-tab[aria-selected="true"] span:first-child { color: #f3ede3; transform: translateX(.6rem); }
 .hz-swap { animation: hz-swap .8s cubic-bezier(.16,.84,.24,1) both; }
 .hz-swap-late { animation-delay: .12s; }
+.hz-word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.hz-word > span { display: inline-block; transform: translateY(105%); transition: transform 1s cubic-bezier(.16,.84,.24,1); }
+.is-in .hz-word > span { transform: none; }
+.hz-stagger > * { opacity: 0; transform: translateY(18px); transition: opacity .8s ease-out, transform .9s cubic-bezier(.16,.84,.24,1); }
+.hz-stagger.is-in > * { opacity: 1; transform: none; }
+.hz-stagger.is-in > *:nth-child(2) { transition-delay: .1s; } .hz-stagger.is-in > *:nth-child(3) { transition-delay: .2s; } .hz-stagger.is-in > *:nth-child(4) { transition-delay: .3s; }
+.hz-prefix { display: grid; place-items: center; flex-shrink: 0; width: 4rem; min-height: 3rem; border-radius: 6px; border: 1px solid #b9b2a6; background: #ebe4d8; font-weight: 600; color: #2a3640; }
+.hz-submit { position: sticky; bottom: 0; margin: 0 -2.25rem; padding: 1rem 2.25rem 1.25rem; background: linear-gradient(rgba(243,237,227,0), #f3ede3 1rem); }
+@media (max-width: 639px) { .hz-submit { margin: 0 -1.5rem; padding: 1rem 1.5rem 1.25rem; } }
 .hz-reveal { clip-path: inset(100% 0 0 0); transition: clip-path 1.2s cubic-bezier(.16,.84,.24,1); }
 .hz-reveal img { transform: scale(1.12); transition: transform 1.6s cubic-bezier(.16,.84,.24,1); }
 .hz-reveal.is-in { clip-path: inset(0 0 0 0); }
@@ -416,16 +490,17 @@ const CSS = `
 .hz-close path { stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; fill: none; }
 .hz-panel :focus-visible { outline-color: #0f1c26; }
 .hz-label { display: block; margin-bottom: .45rem; font-size: .9rem; font-weight: 600; }
-.hz-input { width: 100%; min-height: 3.1rem; border-radius: 6px; border: 1px solid #b9b2a6; background: #fbf8f2; padding: 0 1rem; font-size: 1rem; color: #0f1c26; transition: border-color .2s, box-shadow .2s; }
+.hz-input { width: 100%; min-height: 3rem; border-radius: 6px; border: 1px solid #b9b2a6; background: #fbf8f2; padding: 0 1rem; font-size: 1rem; color: #0f1c26; transition: border-color .2s, box-shadow .2s; }
 .hz-input:focus { outline: none; border-color: #0f1c26; box-shadow: 0 0 0 3px rgba(15,28,38,.15); }
 .hz-input[aria-invalid="true"] { border-color: #a5391b; }
 .hz-error { margin-top: .4rem; font-size: .85rem; color: #a13a1f; }
-.hz-chip { position: relative; display: inline-flex; align-items: center; min-height: 2.6rem; padding: 0 1rem; border-radius: 999px; border: 1px solid #b9b2a6; font-size: .95rem; cursor: pointer;
+.hz-chip { position: relative; display: inline-flex; align-items: center; justify-content: center; text-align: center; flex: 1 0 auto; white-space: nowrap; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; border: 1px solid #b9b2a6; font-size: .95rem; cursor: pointer;
   transition: background-color .2s, border-color .2s, color .2s; }
 .hz-chip:hover { border-color: #0f1c26; }
 .hz-chip input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
 .hz-chip:has(input:checked) { background: #0f1c26; border-color: #0f1c26; color: #f3ede3; }
 .hz-chip:has(input:focus-visible) { outline: 2px solid #0f1c26; outline-offset: 2px; }
+@media (max-width: 640px) { .hz-chip { font-size: .875rem; padding: 0 .8rem; min-height: 2.5rem; } }
 .hz-box { margin-top: .15rem; width: 1.2rem; height: 1.2rem; accent-color: #0f1c26; flex-shrink: 0; }
 .hz-spinner { width: 1rem; height: 1rem; border-radius: 999px; border: 2px solid currentColor; border-right-color: transparent; animation: hz-spin .8s linear infinite; }
 .hz-check circle { fill: none; stroke: #2e6a52; stroke-width: 2.5; stroke-dasharray: 160; stroke-dashoffset: 160; animation: hz-draw .7s ease-out forwards; }
@@ -441,6 +516,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) {
   .hz-letter, .hz-fade, .hz-step, .hz-hero-photo, .hz-swap, .hz-panel[open] { animation: none; opacity: 1; transform: none; }
   .hz-reveal, .hz-reveal img { clip-path: none; transform: none; transition: none; }
+  .hz-word > span, .hz-stagger > * { transform: none; opacity: 1; transition: none; }
   .hz-check circle, .hz-check path { animation: none; stroke-dashoffset: 0; }
 }
 `;
