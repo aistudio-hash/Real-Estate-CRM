@@ -1,8 +1,8 @@
 -- A known number that fills the landing page form again gets a fresh AI call on the same lead, at most one every
--- 5 minutes. Simulated mode, rolled back: nothing is posted to Bolify.
+-- 5 minutes; the same number for another project is a new lead of that project. Simulated mode, rolled back: nothing is posted to Bolify.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(7);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -32,6 +32,15 @@ select * from public.capture_landing_lead('00000000-0000-0000-0000-0000000000a2'
 reset role;
 select is(pg_temp.calls(), 2, 'later, filling the form again starts a fresh AI call on the same lead');
 select is((select count(*)::int from public.leads where phone_e164 = '+919830000031'), 1, 'and still only one lead');
+
+-- The same person enquiring about another project becomes a lead of that project too.
+insert into public.projects (id, business_id, name, locality, city) values
+  ('00000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-0000000000a1', 'Second Tower', 'Ulwe', 'Navi Mumbai');
+select is((select c.result from public.lead_sources src, private.capture_row(src, '{"name": "Asha Rao", "phone": "9830000031", "project": "Second Tower"}') c
+           where src.name = '3D website' and src.business_id = '00000000-0000-0000-0000-0000000000a1'),
+  'created', 'the same number for another project is a new lead');
+select is((select array_agg(p.name order by p.name) from public.leads l join public.projects p on p.id = l.project_id where l.phone_e164 = '+919830000031'),
+  array['Aaranya Residences', 'Second Tower']::text[], 'one lead per project');
 
 select * from finish();
 rollback;
