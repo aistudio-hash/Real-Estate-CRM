@@ -37,4 +37,14 @@ describe('site visits (real data, no reminders sent)', () => {
     const home = (await call('manager.a', 'GET', '/dashboard')).json.data.summary;
     expect(home.siteVisits).toBeGreaterThanOrEqual(tomorrow.slice(0, 7) === today.slice(0, 7) ? 1 : 0); // tomorrow may be next month
   });
+
+  it('refuses a 3rd visit in the same hour of a project', async () => {
+    const date = new Date(Date.now() + 5.5 * 3_600_000 + 3 * 86_400_000).toISOString().slice(0, 10); // 3 days ahead: its own hour
+    const book = async (time: string) => call('manager.a', 'POST', '/site-visits', { leadId: await create('manager.a'), projectId: IDS.projectA, date, time });
+    expect((await book('17:00')).status).toBe(201);
+    expect((await book('17:30')).status).toBe(201);
+    const full = await book('17:45');
+    expect(full.status).toBe(409);
+    expect(full.json.error).toMatchObject({ code: 'SLOT_FULL', field: 'time' });
+  });
 });

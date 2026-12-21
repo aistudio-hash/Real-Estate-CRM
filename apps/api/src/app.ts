@@ -11,6 +11,7 @@ import { authenticate, type Caller } from './auth/authenticate';
 import { registerRoutes } from './routes';
 import { captureController } from './capture/controller';
 import { callingController } from './calling/controller';
+import { bookingController } from './booking/controller';
 
 export type AppEnv = { Bindings: Env; Variables: { requestId: string; caller: Caller } };
 
@@ -39,6 +40,13 @@ export function createApp() {
   app.post('/api/v1/hooks/bolify/:id', ipRateLimit(120), callingController.report);
   app.get('/api/v1/hooks/whatsapp/:id/:secret', ipRateLimit(120), callingController.whatsappVerify);
   app.post('/api/v1/hooks/whatsapp/:id/:secret', ipRateLimit(600), callingController.whatsappEvent);
+  // The panel chatbot's calls (free times, book, chat result), under the same secret address.
+  app.post('/api/v1/hooks/whatsapp/:id/:secret/slots', ipRateLimit(600), bookingController.whatsappSlots);
+  app.post('/api/v1/hooks/whatsapp/:id/:secret/book', ipRateLimit(600), bookingController.whatsappBook);
+  app.post('/api/v1/hooks/whatsapp/:id/:secret/result', ipRateLimit(600), bookingController.whatsappResult);
+  // A landing page's visit form and chat window: free times, then a booking (tight limit, as the enquiry form).
+  app.get('/api/v1/landing/:projectId/slots', ipRateLimit(60), bookingController.landingSlots);
+  app.post('/api/v1/landing/:projectId/book', ipRateLimit(5), bookingController.landingBook);
 
   app.use('/api/v1/*', authenticate);
   registerRoutes(app);
