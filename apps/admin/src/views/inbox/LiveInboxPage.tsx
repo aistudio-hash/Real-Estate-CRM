@@ -12,6 +12,11 @@ import { Card, CardHeader } from '@/components/ui/card';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/page-header';
 
+/** The server's generic 500 says nothing useful here; everything else (offline, no access) already reads well. */
+const reason = (e: Error) => ((e as { code?: string }).code === 'INTERNAL'
+  ? 'The server couldn’t read the messages just now. It tries again every 10 seconds, or press Try again.'
+  : e.message);
+
 const ChannelIcon = ({ line }: { line: InboxLine }) => (line.channel === 'email' ? <Mail aria-label="E-mail" /> : <MessageCircle aria-label="WhatsApp" />);
 
 export function LiveInboxPage() {
@@ -26,7 +31,9 @@ export function LiveInboxPage() {
   return (
     <div className="fms-page">
       <PageHeader title="Inbox" description="Every WhatsApp and e-mail the FMS sent, and every WhatsApp reply. Updates every 10 seconds." />
-      {inbox.isError ? <ErrorState body={inbox.error.message} onRetry={() => inbox.refetch()} />
+      {/* A failed 10-second refresh keeps the messages already on screen and says so; only a failed first load replaces them. */}
+      {inbox.isError && inbox.data && <div className="mb-4"><ErrorState title="Couldn’t refresh the Inbox" body={reason(inbox.error)} onRetry={() => inbox.refetch()} /></div>}
+      {inbox.isError && !inbox.data ? <ErrorState title="Couldn’t load the Inbox" body={reason(inbox.error)} onRetry={() => inbox.refetch()} />
         : inbox.isPending ? <Skeleton className="h-96" />
         : leads.length === 0 ? <EmptyState icon={<MessageCircle />} title="No messages yet" body="Messages appear here as soon as a lead gets its first WhatsApp or e-mail." />
         : (
