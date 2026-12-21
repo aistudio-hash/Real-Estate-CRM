@@ -41,3 +41,14 @@ export function BrandMark() {
     </svg>
   );
 }
+
+/** A thin line drawing of a skyline, for quiet section backgrounds. Takes the current text colour. */
+export function Skyline({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 320 60" preserveAspectRatio="xMidYMax meet" className={className} fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round">
+      <path d="M0 59.5H320" />
+      <path d="M14 59V34h18v25M40 59V20l12-6 12 6v39M72 59V28h14v31M94 59V8h20v51M104 8V2M122 59V24l10-8 10 8v35M150 59V36h22v23M180 59V14h16v45M204 59V30h12v29M224 59V18l14-8 14 8v41M260 59V26h18v33M286 59V38h20v21" />
+      <path d="M98 14h12M98 22h12M98 30h12M98 38h12M98 46h12M184 20h8M184 28h8M184 36h8M184 44h8M44 28h16M44 36h16M44 44h16M228 26h20M228 34h20M228 42h20" opacity=".55" />
+    </svg>
+  );
+}
