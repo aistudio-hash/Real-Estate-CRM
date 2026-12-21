@@ -68,7 +68,7 @@ export const SERIES = ['var(--fms-chart-1)', 'var(--fms-chart-2)', 'var(--fms-ch
 export interface Slice { label: string; value: number; color?: string }
 
 /** Donut with a centre total and a legend that lists every value, so the chart is never the only way to read it. */
-export function Donut({ data, label, centre, size = 160, onSelect, active }: { data: Slice[]; label: string; centre?: ReactNode; size?: number; onSelect?: (i: number) => void; active?: number }) {
+export function Donut({ data, label, centre, size = 160, onSelect, active, pie }: { data: Slice[]; label: string; centre?: ReactNode; size?: number; onSelect?: (i: number) => void; active?: number; /** Solid pie, no centre total. */ pie?: boolean }) {
   const still = useReducedMotion();
   const total = data.reduce((a, d) => a + d.value, 0);
   const slices = data.map((d, i) => ({ ...d, color: d.color ?? SERIES[i % SERIES.length] }));
@@ -77,8 +77,8 @@ export function Donut({ data, label, centre, size = 160, onSelect, active }: { d
       <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${label}. ${slices.map((s) => `${s.label} ${formatCount(s.value)}`).join(', ')}`}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={total ? slices : [{ label: 'None', value: 1, color: 'var(--fms-bg-sunken)' }]} dataKey="value" nameKey="label" innerRadius="68%" outerRadius="100%"
-              paddingAngle={total && slices.filter((s) => s.value).length > 1 ? 2 : 0} stroke="none" cornerRadius={4}
+            <Pie data={total ? slices : [{ label: 'None', value: 1, color: 'var(--fms-bg-sunken)' }]} dataKey="value" nameKey="label" innerRadius={pie ? 0 : '68%'} outerRadius="100%"
+              paddingAngle={total && slices.filter((s) => s.value).length > 1 ? 2 : 0} stroke={pie ? 'var(--fms-bg-surface)' : 'none'} strokeWidth={pie ? 2 : 0} cornerRadius={pie ? 0 : 4}
               isAnimationActive={!still} animationDuration={800} animationEasing="ease-out">
               {(total ? slices : [{ color: 'var(--fms-bg-sunken)' }]).map((s, i) => (
                 <Cell key={i} fill={s.color} opacity={active === undefined || active === i ? 1 : 0.35}
@@ -91,7 +91,7 @@ export function Donut({ data, label, centre, size = 160, onSelect, active }: { d
             }} />}
           </PieChart>
         </ResponsiveContainer>
-        <div className="pointer-events-none absolute inset-0 grid place-items-center text-center" aria-hidden>{centre ?? <span><span className="block text-lg font-semibold tabular text-fg">{formatCount(total)}</span><span className="text-[11px] text-fg-muted">total</span></span>}</div>
+        {!pie && <div className="pointer-events-none absolute inset-0 grid place-items-center text-center" aria-hidden>{centre ?? <span><span className="block text-lg font-semibold tabular text-fg">{formatCount(total)}</span><span className="text-[11px] text-fg-muted">total</span></span>}</div>}
       </div>
       <ul className="min-w-[180px] flex-1 space-y-1.5 text-sm" aria-hidden={!onSelect}>
         {slices.map((s, i) => {
@@ -202,29 +202,3 @@ export function CompareBars({ rows, series, label }: { rows: { label: string; va
   );
 }
 
-/**
- * Tapered conversion funnel: one band per step, each as wide as its count against the first step (with a floor so
- * small steps stay visible). Counts and step-to-step shares are printed beside it; bands grow in from the centre.
- */
-export function Funnel({ steps, label }: { steps: { label: string; count: number; pct?: number }[]; label: string }) {
-  const first = steps[0]?.count || 1;
-  const w = (n: number) => 18 + 82 * Math.min(1, n / first); // % of the track
-  return (
-    <ol role="img" aria-label={`${label}. ${steps.map((s) => `${s.label} ${formatCount(s.count)}`).join(', ')}`} className="flex flex-col gap-1">
-      {steps.map((s, i) => {
-        const top = w(s.count), bottom = w(steps[i + 1]?.count ?? s.count);
-        return (
-          <li key={s.label} aria-hidden className="grid grid-cols-[minmax(72px,104px)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-            <span className="truncate font-medium text-fg">{s.label}</span>
-            <span className="relative h-8">
-              <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="absolute inset-0 size-full origin-center motion-safe:animate-[fms-bar_700ms_var(--fms-ease-out)_backwards]" style={{ animationDelay: `${i * 80}ms` }}>
-                <polygon points={`${50 - top / 2},0 ${50 + top / 2},0 ${50 + bottom / 2},10 ${50 - bottom / 2},10`} fill={SERIES[i % 3]} opacity={1 - i * 0.08} />
-              </svg>
-            </span>
-            <span className="w-20 text-right tabular"><span className="font-semibold text-fg">{formatCount(s.count)}</span>{i > 0 && s.pct !== undefined && <span className="ml-1.5 text-xs text-fg-muted">{s.pct}%</span>}</span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
