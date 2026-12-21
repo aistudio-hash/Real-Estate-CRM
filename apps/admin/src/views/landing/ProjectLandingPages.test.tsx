@@ -53,7 +53,7 @@ describe('project landing pages', () => {
   });
 
   it('Altair: a time taken meanwhile shows the fresh free times, and the next pick books', async () => {
-    const { posted } = landingApi(
+    const { fetchMock, posted } = landingApi(
       { result: 'slot_full', slots: [SLOTS[2]], text: 'Sorry, Sat 26 Dec, 11 AM was just taken. Free times:\n1. Sun 27 Dec, 10 AM\nReply with a number.' }, BOOKED);
     render(<AltairLandingPage />);
     expect(screen.getByRole('img', { name: /Floor plan of the penthouse/ })).toBeTruthy();
@@ -62,7 +62,7 @@ describe('project landing pages', () => {
     await userEvent.click(await screen.findByRole('radio', { name: 'Sat 26 Dec, 11 AM' }));
     await userEvent.click(screen.getByRole('button', { name: 'Book my visit' }));
     // CI runners are slow: wait longer than the default second, and show what the form said if it differs.
-    expect((await screen.findByRole('alert', {}, { timeout: 4000 })).textContent).toBe('Sorry, Sat 26 Dec, 11 AM was just taken. Pick another time.');
+    expect((await screen.findByRole('alert', {}, { timeout: 4000, onTimeout: () => new Error(`No alert. Panel: ${document.querySelector('dialog')?.textContent} Calls: ${JSON.stringify(fetchMock.mock.calls.map(([u]) => u))}`) })).textContent).toBe('Sorry, Sat 26 Dec, 11 AM was just taken. Pick another time.');
     expect(screen.queryByRole('radio', { name: 'Sat 26 Dec, 11 AM' })).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: 'Sun 27 Dec, 10 AM' }));
     await userEvent.click(screen.getByRole('button', { name: 'Book my visit' }));
