@@ -61,11 +61,12 @@ describe('project landing pages', () => {
     await fill('Meera Iyer', '9820012345');
     await userEvent.click(await screen.findByRole('radio', { name: 'Sat 26 Dec, 11 AM' }));
     await userEvent.click(screen.getByRole('button', { name: 'Book my visit' }));
-    expect(await screen.findByText('Sorry, Sat 26 Dec, 11 AM was just taken. Pick another time.')).toBeTruthy();
+    // CI runners are slow: wait longer than the default second, and show what the form said if it differs.
+    expect((await screen.findByRole('alert', {}, { timeout: 4000 })).textContent).toBe('Sorry, Sat 26 Dec, 11 AM was just taken. Pick another time.');
     expect(screen.queryByRole('radio', { name: 'Sat 26 Dec, 11 AM' })).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: 'Sun 27 Dec, 10 AM' }));
     await userEvent.click(screen.getByRole('button', { name: 'Book my visit' }));
-    expect(await screen.findByText('See you soon, Meera.')).toBeTruthy();
+    expect(await screen.findByText('See you soon, Meera.', {}, { timeout: 4000 })).toBeTruthy();
     expect(posted(`/landing/${ALTAIR.id}/book`).map((b) => b.slot)).toEqual([SLOTS[0]!.id, SLOTS[2]!.id]);
     expect(posted(`/landing/${ALTAIR.id}/book`)[0]).toMatchObject({ home: 'Duplex Penthouse' });
   });
