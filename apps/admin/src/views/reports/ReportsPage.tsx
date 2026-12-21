@@ -18,7 +18,7 @@ import { ErrorState, Skeleton } from '@/components/ui/feedback';
 import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { TrendChart } from '@/components/domain/TrendChart';
-import { CompareBars, Donut, Funnel } from '@/components/ui/viz';
+import { CompareBars, Donut } from '@/components/ui/viz';
 import { env } from '@/lib/env';
 import { useSession } from '@/store/session';
 
@@ -66,7 +66,8 @@ function Report({ r }: { r: ReportData }) {
         <Card>
           <CardHeader title="Where leads drop off" description="Each step as a share of the step before it" />
           <CardBody>
-            <Funnel label="Lead conversion funnel" steps={steps} />
+            {/* Each lead counted once, at the last step it reached, so the slices add up to all leads. */}
+            <Donut pie label="Where leads stopped" size={170} data={steps.map((s, i) => ({ label: i === steps.length - 1 ? s.label : `Stopped at ${s.label.toLowerCase()}`, value: Math.max(0, s.count - (steps[i + 1]?.count ?? 0)) }))} />
             <ol className="mt-5 flex flex-col gap-3 border-t border-subtle pt-4">
               {steps.map((s) => (
                 <li key={s.stage} className="grid grid-cols-[110px_minmax(0,1fr)_64px] items-center gap-3 text-sm max-sm:grid-cols-[90px_minmax(0,1fr)_56px]">
