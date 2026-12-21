@@ -18,7 +18,7 @@ import { ErrorState, Skeleton } from '@/components/ui/feedback';
 import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { TrendChart } from '@/components/domain/TrendChart';
-import { CompareBars, Donut } from '@/components/ui/viz';
+import { CompareBars, Donut, Funnel } from '@/components/ui/viz';
 import { env } from '@/lib/env';
 import { useSession } from '@/store/session';
 
@@ -66,12 +66,13 @@ function Report({ r }: { r: ReportData }) {
         <Card>
           <CardHeader title="Where leads drop off" description="Each step as a share of the step before it" />
           <CardBody>
-            <ol className="flex flex-col gap-3">
+            <Funnel label="Lead conversion funnel" steps={steps} />
+            <ol className="mt-5 flex flex-col gap-3 border-t border-subtle pt-4">
               {steps.map((s) => (
                 <li key={s.stage} className="grid grid-cols-[110px_minmax(0,1fr)_64px] items-center gap-3 text-sm max-sm:grid-cols-[90px_minmax(0,1fr)_56px]">
                   <span className="font-medium text-fg">{s.label}</span>
                   <span className="flex items-center gap-2">
-                    <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-sunken" aria-hidden><span className="block h-full rounded-full bg-[var(--fms-chart-1)]" style={{ width: `${share(s.count, r.funnel.acquisition) * 100}%`, minWidth: 4 }} /></span>
+                    <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-sunken" aria-hidden><span className="block h-full origin-left rounded-full bg-[var(--fms-chart-1)] motion-safe:animate-[fms-bar_800ms_var(--fms-ease-out)_150ms_backwards]" style={{ width: `${share(s.count, r.funnel.acquisition) * 100}%`, minWidth: 4 }} /></span>
                     <span className="tabular w-14 text-right text-fg-secondary">{formatCount(s.count)}</span>
                   </span>
                   <span className="tabular text-right font-semibold text-fg">{s.pct}%</span>

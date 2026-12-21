@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { useWorkspace } from '@/components/shell/useWorkspace';
 import { ProjectCover } from './ProjectCover';
+import { AreaMap } from './AreaMap';
 import { env } from '@/lib/env';
 import { actsAsBusinessAdmin, useSession } from '@/store/session';
 
@@ -29,7 +30,7 @@ function Availability({ p }: { p: ProjectDetail }) {
   return (
     <div>
       <div className="flex justify-between text-xs text-fg-muted"><span>{formatCount(u.available)} of {formatCount(u.total)} available</span><span>{soldPct}% sold</span></div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken"><div className="h-full rounded-full bg-accent" style={{ width: `${soldPct}%` }} /></div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken"><div className="h-full origin-left rounded-full bg-accent motion-safe:animate-[fms-bar_800ms_var(--fms-ease-out)_200ms_backwards]" style={{ width: `${soldPct}%` }} /></div>
     </div>
   );
 }
@@ -93,6 +94,7 @@ export function ProjectsPage() {
           ))}
         </ul>
       )}
+      {q.data && q.data.length > 0 && <AreaMap projects={q.data} active={search} onPick={setSearch} />}
     </div>
   );
 }

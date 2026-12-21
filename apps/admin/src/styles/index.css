@@ -153,6 +153,17 @@
     linear-gradient(120deg, var(--fms-navy) 0%, var(--fms-navy-2) 100%);
 }
 
+/* Blueprint: a faint drafting grid for map and illustration backgrounds; follows the theme's border colour. */
+.fms-blueprint {
+  background-color: var(--fms-bg-page);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--fms-border-strong) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--fms-border-strong) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--fms-border-strong) 25%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--fms-border-strong) 25%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 12px 12px, 12px 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
   .fms-skeleton { animation: none; }

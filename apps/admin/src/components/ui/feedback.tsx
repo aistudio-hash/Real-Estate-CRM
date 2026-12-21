@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { initials } from '@/lib/format';
 import { Button } from './button';
 import { Dialog, DialogClose, DialogContent } from './overlay';
+import { Skyline } from './Architecture';
 
 export function Avatar({ name, size = 'md', tone = 'neutral', className }: { name: string; size?: 'sm' | 'md' | 'lg'; tone?: 'neutral' | 'ai' | 'accent'; className?: string }) {
   const s = { sm: 'size-7 text-[11px]', md: 'size-9 text-xs', lg: 'size-11 text-sm' }[size];
@@ -20,7 +21,8 @@ export const Skeleton = ({ className }: { className?: string }) => (
 
 export function EmptyState({ icon, title, body, action, className }: { icon?: ReactNode; title: string; body?: string; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex flex-col items-center px-6 py-10 text-center', className)}>
+    <div className={cn('relative isolate flex flex-col items-center overflow-hidden px-6 py-10 text-center', className)}>
+      <Skyline className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 mx-auto h-12 w-full max-w-md text-[var(--fms-border-strong)] opacity-70" />
       {/* Every empty state gets an icon; a soft ring of the accent keeps it light rather than grey. */}
       <div className="mb-3 grid size-16 place-items-center rounded-full bg-accent-subtle text-accent ring-8 ring-[color-mix(in_srgb,var(--fms-accent-subtle)_45%,transparent)] motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)] [&_svg]:size-10" aria-hidden>{icon ?? <PackageOpen />}</div>
       <p className="text-md font-medium text-fg">{title}</p>

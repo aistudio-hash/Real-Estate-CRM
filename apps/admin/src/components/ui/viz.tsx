@@ -201,3 +201,30 @@ export function CompareBars({ rows, series, label }: { rows: { label: string; va
     </div>
   );
 }
+
+/**
+ * Tapered conversion funnel: one band per step, each as wide as its count against the first step (with a floor so
+ * small steps stay visible). Counts and step-to-step shares are printed beside it; bands grow in from the centre.
+ */
+export function Funnel({ steps, label }: { steps: { label: string; count: number; pct?: number }[]; label: string }) {
+  const first = steps[0]?.count || 1;
+  const w = (n: number) => 18 + 82 * Math.min(1, n / first); // % of the track
+  return (
+    <ol role="img" aria-label={`${label}. ${steps.map((s) => `${s.label} ${formatCount(s.count)}`).join(', ')}`} className="flex flex-col gap-1">
+      {steps.map((s, i) => {
+        const top = w(s.count), bottom = w(steps[i + 1]?.count ?? s.count);
+        return (
+          <li key={s.label} aria-hidden className="grid grid-cols-[minmax(72px,104px)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+            <span className="truncate font-medium text-fg">{s.label}</span>
+            <span className="relative h-8">
+              <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="absolute inset-0 size-full origin-center motion-safe:animate-[fms-bar_700ms_var(--fms-ease-out)_backwards]" style={{ animationDelay: `${i * 80}ms` }}>
+                <polygon points={`${50 - top / 2},0 ${50 + top / 2},0 ${50 + bottom / 2},10 ${50 - bottom / 2},10`} fill={SERIES[i % 3]} opacity={1 - i * 0.08} />
+              </svg>
+            </span>
+            <span className="w-20 text-right tabular"><span className="font-semibold text-fg">{formatCount(s.count)}</span>{i > 0 && s.pct !== undefined && <span className="ml-1.5 text-xs text-fg-muted">{s.pct}%</span>}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
