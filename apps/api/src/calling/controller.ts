@@ -189,12 +189,13 @@ export const callingController = {
   /** The Inbox on real data: the WhatsApp and e-mail lines of every lead the caller may see (sent, and WhatsApp replies). */
   inbox: async (c: C) => {
     const { data, error } = await userDb(c.env, c.get('caller').token).from('timeline_events')
-      .select('id, lead_id, kind, title, body, created_at, leads(customer_name)')
-      .in('kind', ['whatsapp', 'email']).order('created_at', { ascending: false }).limit(300);
+      // timeline_events has no created_at: the time of an event is `at` (asking for created_at made every Inbox load fail).
+      .select('id, lead_id, kind, title, body, at, leads(customer_name)')
+      .in('kind', ['whatsapp', 'email']).order('at', { ascending: false }).order('id').limit(300);
     if (error) throw new Error(`inbox read failed: ${error.code}`);
-    type Row = { id: string; lead_id: string; kind: 'whatsapp' | 'email'; title: string; body: string | null; created_at: string; leads: { customer_name: string } | null };
+    type Row = { id: string; lead_id: string; kind: 'whatsapp' | 'email'; title: string; body: string | null; at: string; leads: { customer_name: string } | null };
     return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', channel: r.kind,
-      title: r.title, body: r.body, at: r.created_at, inbound: r.title.startsWith('Replied') })));
+      title: r.title, body: r.body, at: r.at, inbound: r.title.startsWith('Replied') })));
   },
   recordOutcome: async (c: C) => {
     const id = c.req.param('id') ?? '';
