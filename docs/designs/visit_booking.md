@@ -301,7 +301,7 @@ AI calls keep their exact behaviour. The only additions are the chat rows and th
 *   **"Just send the prices"** stays and posts to today's enquiry endpoint, unchanged.
 *   **Chat window.** Every landing page shows a "Chat with us" button that opens a small chat for that page's project. It is the same on all four pages (one shared component, coloured by the page's own colours).
     *   A typed question is answered by the existing `assistantAnswer` (below). An answer that suggests a visit, or the "Book a visit" button in the chat, starts booking.
-    *   Booking in the chat: the chat shows the next free times as buttons, then asks for name and phone, then posts to the same `POST /api/v1/landing/:projectId/book` as the form. It shows the "booked" message, or the free times again on a refusal.
+    *   Booking in the chat: the chat shows the next free times as buttons, then asks for name, phone and e-mail (optional, so the confirmation can go there too), then posts to the same `POST /api/v1/landing/:projectId/book` as the form. It shows the "booked" message, or the free times again on a refusal.
     *   Nothing new is needed in the database or the API: the chat uses the two landing endpoints above.
 *   **Assistant facts.** The same slots answer carries `facts`: the project's name, locality, city, possession, RERA number, amenities, and unit types with carpet area, price and homes available. These come from the CRM's `projects` and `unit_types` tables, so the assistant answers from what the developer entered. The page shows the existing `assistantAnswer` over these facts, with its "loan" answer removed (loan questions go to the sales team).
 
@@ -557,7 +557,7 @@ Check: `npm test`, `npm run lint`, `npm run build`.
     *   The form state changes from `visit: string` to `slot: VisitSlot | 'prices'`.
     *   Choosing a time posts to `/book` and shows the confirmation. On `slot_full` and the other refusals, it shows the returned free times in place.
     *   "Just send the prices" posts to today's enquiry endpoint, as now.
-    *   New `LandingChat`: a "Chat with us" button that opens a chat window for the page's project. It answers typed questions with `assistantAnswer` over the `facts` from the slots answer, and books a visit in the chat (free-time buttons, then name and phone, then `/book`), as in Technical Plan §6.
+    *   New `LandingChat`: a "Chat with us" button that opens a chat window for the page's project. It answers typed questions with `assistantAnswer` over the `facts` from the slots answer, and books a visit in the chat (free-time buttons, then name, phone and optional e-mail, then `/book`), as in Technical Plan §6.
 
 #### 14. `apps/admin/src/views/landing/AltairLandingPage.tsx`, `KarnalaLandingPage.tsx`, `SaffronLandingPage.tsx` (Modify)
 
@@ -585,7 +585,7 @@ Check: `npm test`, `npm run lint`, `npm run build`.
 #### 18. `apps/admin/src/views/SiteVisitsPage.tsx` (Modify)
 
 *   **Type / Scope**: The visits screen's `ScheduleDialog`.
-*   **Proposed Changes**: On a 409 `SLOT_FULL`, show "That hour already has 2 visits. Pick another time." next to the time field, and keep the dialog open.
+*   **Proposed Changes**: On a 409 `SLOT_FULL`, show "That hour already has 2 visits. Pick another time." next to the time field, and keep the dialog open. (As built: no change was needed. The dialog already shows a server error with a `field` next to that field, and the API sends `field: 'time'`.)
 
 #### 19. `apps/admin/src/data/repositories.ts` (Modify)
 

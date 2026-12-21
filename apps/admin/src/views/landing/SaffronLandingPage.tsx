@@ -6,7 +6,7 @@
  */
 import '@fontsource-variable/bricolage-grotesque';
 import { useEffect, useRef, useState } from 'react';
-import { BookingPanel, Img, Reveal, SHARED_CSS, Stagger, VISITS, Words, useScrollFx, type LandingProject, type Photo } from './shared';
+import { BookingPanel, Img, Reveal, SHARED_CSS, Stagger, Words, useScrollFx, LandingChat, type LandingProject, type VisitMode, type Photo } from './shared';
 import heroPhoto from '../../../public/saffron-photos/hero.jpg';
 import towerPhoto from '../../../public/saffron-photos/tower.jpg';
 import balconiesPhoto from '../../../public/saffron-photos/balconies.jpg';
@@ -55,7 +55,7 @@ const AMENITIES = ['Pool with a shallow end for children', 'Play lawn', 'Gym', '
 export function SaffronLandingPage() {
   const [open, setOpen] = useState(false);
   const [home, setHome] = useState('2 BHK');
-  const [visit, setVisit] = useState(VISITS[0]!);
+  const [visit, setVisit] = useState<VisitMode>('visit');
   const [phase, setPhase] = useState(1);
   const heroPhotoRef = useRef<HTMLDivElement>(null);
   useEffect(() => { document.title = `${PROJECT.name}, ${PROJECT.address}`; }, []);
@@ -67,7 +67,7 @@ export function SaffronLandingPage() {
 
   const book = (pick?: string, prices?: boolean) => {
     if (pick) setHome(pick);
-    setVisit(prices ? VISITS[2]! : VISITS[0]!);
+    setVisit(prices ? 'prices' : 'visit');
     setOpen(true);
   };
 
@@ -215,8 +215,9 @@ export function SaffronLandingPage() {
         </div>
       </footer>
 
-      <BookingPanel project={PROJECT} title="Visit Saffron Square" intro="Leave your number. Our assistant calls you within a minute, sends the price sheet on WhatsApp and books a time that suits you."
+      <BookingPanel project={PROJECT} title="Visit Saffron Square" intro="Pick a free time and your visit is booked, with the confirmation on WhatsApp. Or ask for the prices, and our assistant calls you within a minute."
         open={open} onClose={() => setOpen(false)} home={home} setHome={setHome} visit={visit} setVisit={setVisit} />
+      <LandingChat project={PROJECT} />
     </div>
   );
 }

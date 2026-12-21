@@ -23,8 +23,13 @@ export function draftCopy(p: ProjectDetail, tone: WebsiteTone): { headline: stri
 
 const has = (q: string, ...words: string[]) => words.some((w) => q.includes(w));
 
-/** Keyword-matched answers from the project record; anything unknown goes to the sales team. */
-export function assistantAnswer(question: string, p: ProjectDetail): AssistantReply {
+/** What the assistant reads: a CRM project, or the public facts a landing page gets from GET /landing/:projectId/slots. */
+export type LandingFacts = Pick<ProjectDetail, 'name' | 'locality' | 'city' | 'possession' | 'reraId' | 'amenities' | 'configurations'> & {
+  unitTypes: Pick<ProjectDetail['unitTypes'][number], 'configuration' | 'carpetSqft' | 'price' | 'available'>[];
+};
+
+/** Keyword-matched answers from the project record; anything unknown (loans included) goes to the sales team. */
+export function assistantAnswer(question: string, p: LandingFacts): AssistantReply {
   const q = question.toLowerCase();
   const bhk = q.match(/(\d)\s*bhk/)?.[1];
   if (bhk || has(q, 'price', 'cost', 'rate', 'budget', 'kitna', 'कीमत')) {
@@ -36,6 +41,5 @@ export function assistantAnswer(question: string, p: ProjectDetail): AssistantRe
   if (has(q, 'amenit', 'gym', 'pool', 'club', 'park')) return { text: p.amenities.length ? `Amenities include ${p.amenities.join(', ')}.` : 'The amenity list is being finalised; the team can share the plan.' };
   if (has(q, 'where', 'location', 'address', 'station', 'metro')) return { text: `${p.name} is at ${p.locality}, ${p.city}.`, suggestVisit: true };
   if (has(q, 'visit', 'see', 'tour', 'show')) return { text: 'Happy to arrange that. Pick a date and time below and the team will confirm.', suggestVisit: true };
-  if (has(q, 'loan', 'emi', 'bank')) return { text: 'Home loans are available through partner banks. The team will share EMI options for the home you choose.' };
   return { text: 'I don’t have that detail. I’ll pass your question to the sales team, who usually reply within an hour.' };
 }

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { SaffronLandingPage, PROJECT as SAFFRON } from './SaffronLandingPage';
 import { KarnalaLandingPage, PROJECT as KARNALA } from './KarnalaLandingPage';
 import { AltairLandingPage, PROJECT as ALTAIR } from './AltairLandingPage';
+import { BOOKED, SLOTS, landingApi } from './testApi';
 
 beforeAll(() => {
   // jsdom has no modal dialogs or smooth scrolling.
@@ -13,11 +14,6 @@ beforeAll(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const accepted = () => {
-  const fetchMock = vi.fn().mockResolvedValue(new Response('{"data":{"accepted":true}}', { status: 202 }));
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
-};
 const fill = async (name: string, phone: string) => {
   await userEvent.type(screen.getByLabelText('Full name'), name);
   await userEvent.type(screen.getByLabelText('Mobile number'), phone);
@@ -26,22 +22,20 @@ const fill = async (name: string, phone: string) => {
 
 describe('project landing pages', () => {
   it('Saffron Square: a home card opens the panel with that home and asks for prices', async () => {
-    const fetchMock = accepted();
+    const { fetchMock, posted } = landingApi();
     render(<SaffronLandingPage />);
     await userEvent.click(screen.getByRole('button', { name: 'Ask for the 3 BHK price' }));
     await userEvent.click(screen.getByRole('button', { name: 'Send me the prices' }));
     expect(screen.getByText('Enter a 10-digit mobile number.')).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.every(([u]) => u.endsWith('/slots'))).toBe(true);
     await fill('Asha Rao', '98200 12345');
     await userEvent.click(screen.getByRole('button', { name: 'Send me the prices' }));
     expect(await screen.findByText('Thank you, Asha.')).toBeTruthy();
-    const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toContain(`/landing/${SAFFRON.id}`);
-    expect(JSON.parse(init.body)).toMatchObject({ name: 'Asha Rao', phone: '+919820012345', message: expect.stringContaining('Home: 3 BHK. Site visit: Just send the prices.') });
+    expect(posted(`/landing/${SAFFRON.id}`)).toEqual([expect.objectContaining({ name: 'Asha Rao', phone: '+919820012345', message: expect.stringContaining('Home: 3 BHK. Site visit: Just send the prices.') })]);
   });
 
-  it('Karnala Ridge: the villa picked in the detail view goes with the enquiry from the form on the page', async () => {
-    const fetchMock = accepted();
+  it('Karnala Ridge: the villa picked in the detail view goes with a booking at a free time', async () => {
+    const { posted } = landingApi();
     render(<KarnalaLandingPage />);
     await userEvent.click(screen.getByRole('button', { name: 'The Ridge', pressed: false }));
     await userEvent.click(screen.getByRole('tab', { name: 'Price' }));
@@ -50,21 +44,47 @@ describe('project landing pages', () => {
     await userEvent.selectOptions(screen.getByLabelText('Country code'), '+44');
     await fill('Neel Shah', '07700 900123');
     await userEvent.click(screen.getByRole('button', { name: 'Book my visit' }));
-    expect(await screen.findByText('Thank you, Neel.')).toBeTruthy();
-    const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toContain(`/landing/${KARNALA.id}`);
-    expect(JSON.parse(init.body)).toMatchObject({ phone: '+447700900123', message: expect.stringContaining('Home: The Ridge.') });
+    expect(screen.getByText('Pick a time for your visit.')).toBeTruthy();
+    await userEvent.click(await screen.findByRole('radio', { name: 'Sat 26 Dec, 11 AM' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Book my visit' }));
+    expect(await screen.findByText('See you soon, Neel.')).toBeTruthy();
+    expect(screen.getByText('Your visit is booked for Sat 26 Dec, 11 AM.')).toBeTruthy();
+    expect(posted(`/landing/${KARNALA.id}/book`)).toEqual([{ name: 'Neel Shah', phone: '+447700900123', slot: SLOTS[0]!.id, home: 'The Ridge' }]);
   });
 
-  it('Altair: the floor plan is described for screen readers and a viewing can be booked', async () => {
-    const fetchMock = accepted();
+  it('Altair: a time taken meanwhile shows the fresh free times, and the next pick books', async () => {
+    const { posted } = landingApi(
+      { result: 'slot_full', slots: [SLOTS[2]], text: 'Sorry, Sat 26 Dec, 11 AM was just taken. Free times:\n1. Sun 27 Dec, 10 AM\nReply with a number.' }, BOOKED);
     render(<AltairLandingPage />);
     expect(screen.getByRole('img', { name: /Floor plan of the penthouse/ })).toBeTruthy();
     await userEvent.click(screen.getAllByRole('button', { name: 'Book a private viewing' })[0]!);
     await fill('Meera Iyer', '9820012345');
+    await userEvent.click(await screen.findByRole('radio', { name: 'Sat 26 Dec, 11 AM' }));
     await userEvent.click(screen.getByRole('button', { name: 'Book my visit' }));
-    expect(await screen.findByText('Thank you, Meera.')).toBeTruthy();
-    expect(fetchMock.mock.calls[0]![0]).toContain(`/landing/${ALTAIR.id}`);
-    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toMatchObject({ message: expect.stringContaining('Home: Duplex Penthouse.') });
+    expect(await screen.findByText('Sorry, Sat 26 Dec, 11 AM was just taken. Pick another time.')).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Sat 26 Dec, 11 AM' })).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: 'Sun 27 Dec, 10 AM' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Book my visit' }));
+    expect(await screen.findByText('See you soon, Meera.')).toBeTruthy();
+    expect(posted(`/landing/${ALTAIR.id}/book`).map((b) => b.slot)).toEqual([SLOTS[0]!.id, SLOTS[2]!.id]);
+    expect(posted(`/landing/${ALTAIR.id}/book`)[0]).toMatchObject({ home: 'Duplex Penthouse' });
+  });
+
+  it('the chat answers from the project facts and books a visit in the chat', async () => {
+    const { posted } = landingApi();
+    render(<SaffronLandingPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Chat with us' }));
+    const ask = async (q: string) => { await userEvent.type(screen.getByLabelText('Your question'), q); await userEvent.click(screen.getByRole('button', { name: 'Send' })); };
+    await ask('Any home loan offers?');
+    expect(await screen.findByText(/pass your question to the sales team/)).toBeTruthy();
+    await ask('What is the price of 2 BHK?');
+    expect(await screen.findByText(/2 BHK: 650 sq ft carpet, from ₹/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Sat 26 Dec, 11 AM' }));
+    await userEvent.type(screen.getByLabelText('Your name'), 'Asha Rao');
+    await userEvent.type(screen.getByLabelText('Your mobile number'), '98200 12345');
+    await userEvent.type(screen.getByLabelText(/Your e-mail/), 'asha@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Book Sat 26 Dec, 11 AM' }));
+    expect(await screen.findByText(/booked for Sat 26 Dec, 11 AM\. See you there! The confirmation is on its way to your WhatsApp and e-mail\./)).toBeTruthy();
+    expect(posted(`/landing/${SAFFRON.id}/book`)).toEqual([{ name: 'Asha Rao', phone: '+919820012345', email: 'asha@example.com', slot: SLOTS[0]!.id }]);
   });
 });
