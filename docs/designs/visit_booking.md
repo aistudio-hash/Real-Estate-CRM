@@ -11,7 +11,7 @@
 This design lets a buyer book a site visit from the places they talk to us, and keeps the CRM as the one record of every visit and every lead's status. The places are:
 
 *   **WhatsApp:** the chatbot that already runs in the company's WhatsApp automation panel.
-*   **The project landing pages:** a time picker, and the existing question-answering assistant.
+*   **The project landing pages:** a chat window on every landing page that answers questions about that project and books a visit in the chat, plus a time picker in the visit form.
 *   **Crocodial calls:** while on the call, the salesperson books the visit on the CRM's visits screen.
 
 The panel's chatbot does the chatting. The CRM decides which times are free, makes the booking, and changes the lead's status from what the buyer says in the chat.
@@ -50,7 +50,7 @@ The landing pages also can't book a real time. Their form offers only "This week
 *   **Status from the chat.** When the chatbot reports that the buyer is interested, wants a call back, is not interested, has a budget or location mismatch, gave a wrong number, or bought elsewhere, the lead's stage, fit, communication status and next task change at once, as listed in Technical Plan §5.
 *   **A buyer who books or reports a result on WhatsApp becomes a lead.** They get the chatbot's reply, but **not** the welcome template, the welcome e-mail or an automatic AI call.
 *   **Booking from a Crocodial call.** The salesperson books on the visits screen during the call. The 2-per-hour limit protects that booking too.
-*   **Landing page booking and questions.** The landing page form offers real free times. The existing assistant answers questions about price, location, amenities and possession from the project's data in the CRM.
+*   **Landing page chat and booking.** Every landing page has a chat window for its project. It answers questions about price, location, amenities and possession from the project's data in the CRM, and books a visit inside the chat: it shows the free times as buttons, asks for name and phone, and confirms. The visit form also offers real free times.
 *   **A confirmation for every visit.** Each new visit gets its own confirmation, including a second visit booked after a cancellation.
 *   **Demo-safe.** All sending stays in the existing sending modes: Simulated, or Test numbers. Leads made by these new paths are never "entered by hand", so the "live for typed leads" switch never applies to them. They only ever reach phones on the test list.
 
@@ -125,9 +125,10 @@ Settled while drafting:
 ### CUJ 5: Buyer books from the landing page
 
 *   **Given**: A buyer is on the Altair landing page.
-*   **When**: The buyer asks the assistant "What is the price of a Sky Residence?", then fills in their name and phone and picks a free time.
+*   **When**: The buyer opens the chat window, asks "What is the price of a Sky Residence?", taps "Book a visit", picks a free time, and types their name and phone.
 *   **Then**:
-    *   The assistant answers from the project's unit prices in the CRM.
+    *   The chat answers from the project's unit prices in the CRM.
+    *   The chat shows only that project's free times.
     *   A lead is created, or matched by phone and project.
     *   A visit is booked "Booked via 3D website".
     *   The buyer sees the confirmation on the page, and gets the confirmation template on WhatsApp.
@@ -182,7 +183,7 @@ The public endpoints offer the next 10 free slots in time order. The hours and t
 
 ### 2. One core booking function
 
-`private.book_visit(lead, project, at, host, booked_via, actor_name, public)` does the whole booking. It returns a result code instead of raising an error. The steps run in this order, so that a check can never be passed by two bookings at once:
+`private.book_visit(lead, project, at, host, booked_via, actor_name, title, public)` does the whole booking. It returns a result code instead of raising an error. The steps run in this order, so that a check can never be passed by two bookings at once:
 
 1.  **Checks that need no lock:**
     *   `not_a_fit`: the lead's fit is Not a fit.
@@ -197,7 +198,7 @@ The public endpoints offer the next 10 free slots in time order. The hours and t
 
 Every path takes the lead lock before the slot lock, and holds at most one of each, so two bookings can't wait on each other forever.
 
-**Timeline line.** Today `private.visit_log` names the signed-in person, or "System" when there is none. It gains an optional actor name. `book_visit` passes the signed-in person's name on the screen, "AI calling" for AI calls, "WhatsApp chatbot" for the chatbot and "Landing page" for the landing page. The title is "Site visit booked for <date, time> (<booked via>)".
+**Timeline line.** `book_visit` writes it, with the title and actor name its caller passes: the screen keeps today's "Site visit booked for <date> at <time>" with the signed-in person, the AI call keeps "Site visit booked on the AI call for …" with actor "AI call", and the chatbot and landing page pass "WhatsApp chatbot" and "Landing page".
 
 Who calls it:
 
@@ -298,6 +299,10 @@ AI calls keep their exact behaviour. The only additions are the chat rows and th
     *   A lead the booking makes gets the visit confirmation but no AI call, because the visit is already booked. A repeat buyer gets no "enquire again" AI call either.
     *   If a new lead's booking is refused, the page shows the free times, and the owner gets a task: "Landing page: wanted a visit, none booked yet. Call back" (today). A buyer who leaves the page is therefore still followed up.
 *   **"Just send the prices"** stays and posts to today's enquiry endpoint, unchanged.
+*   **Chat window.** Every landing page shows a "Chat with us" button that opens a small chat for that page's project. It is the same on all four pages (one shared component, coloured by the page's own colours).
+    *   A typed question is answered by the existing `assistantAnswer` (below). An answer that suggests a visit, or the "Book a visit" button in the chat, starts booking.
+    *   Booking in the chat: the chat shows the next free times as buttons, then asks for name and phone, then posts to the same `POST /api/v1/landing/:projectId/book` as the form. It shows the "booked" message, or the free times again on a refusal.
+    *   Nothing new is needed in the database or the API: the chat uses the two landing endpoints above.
 *   **Assistant facts.** The same slots answer carries `facts`: the project's name, locality, city, possession, RERA number, amenities, and unit types with carpet area, price and homes available. These come from the CRM's `projects` and `unit_types` tables, so the assistant answers from what the developer entered. The page shows the existing `assistantAnswer` over these facts, with its "loan" answer removed (loan questions go to the sales team).
 
 ### 7. New values
@@ -379,11 +384,11 @@ AI calls keep their exact behaviour. The only additions are the chat rows and th
 *   **Cons**: The call log arrives up to 10 minutes late, when the salesperson is on the next call.
 *   **Reason for Rejection**: Too late to be useful. Result buttons on the lead page come later.
 
-### Alternative J: Build a new landing page chatbot
+### Alternative J: An AI model behind the landing page chat
 
-*   **Pros**: Free choice of design.
-*   **Cons**: Duplicates the existing `assistantAnswer`, which already answers from project data and hands unknown questions to a person.
-*   **Reason for Rejection**: Reusing the existing assistant is less code for the same answers.
+*   **Pros**: Answers questions the keyword assistant can't match.
+*   **Cons**: Needs a model, its cost and limits, and checks that it answers only from project data.
+*   **Reason for Rejection**: For the demo, the chat window uses the existing keyword `assistantAnswer`, which answers only from project data and hands anything else to a person. A model can replace it later behind the same chat window.
 
 --------------------------------------------------------------------------------
 
@@ -426,8 +431,7 @@ Check: `npm run db:reset && npm run test:db`, then `npm run typecheck`.
 *   **Type / Scope**: Postgres migration (booking core).
 *   **Proposed Changes**:
     *   `private.visit_slots(p_project uuid, p_from timestamptz, p_days int default 7) returns table (slot_at timestamptz, label text, taken int, free boolean)`, as in Technical Plan §1.
-    *   `private.visit_log` gains `p_actor text default null` (drop and re-create, callers unchanged).
-    *   `private.book_visit(p_lead uuid, p_project uuid, p_at timestamptz, p_host uuid, p_via text, p_actor text, p_public boolean) returns table (result text, visit_id uuid)`, with the steps in Technical Plan §2:
+    *   `private.book_visit(p_lead uuid, p_project uuid, p_at timestamptz, p_host uuid, p_via text, p_actor text, p_title text, p_public boolean) returns table (result text, visit_id uuid)`, with the steps in Technical Plan §2:
         *   The slot lock is `pg_advisory_xact_lock(hashtext('slot:' || p_project::text), (extract(epoch from date_trunc('hour', p_at at time zone 'Asia/Kolkata')) / 3600)::int)`.
         *   The count uses the same `date_trunc` expression.
     *   `public.schedule_site_visit(uuid, uuid, date, text, uuid)`: `create or replace` with the same signature and grants, so no new overload appears. It keeps its checks, calls the core with `'Executive'`, `public = false` and the signed-in person's name, and raises on refusals with the hints in Technical Plan §2.
@@ -454,7 +458,6 @@ Check: `npm run db:reset && npm run test:db`, then `npm run typecheck`.
     *   **Screen booking:** `schedule_site_visit` raises with `SLOT_FULL` and keeps its old error for `has_visit`.
     *   **AI calls:** into a full hour, no visit, and one owner task after the `applied` report (none after `live`). Into an existing visit, no task.
     *   **Confirmations:** with both WhatsApp and e-mail connected, a visit queues one of each; a second visit after a cancel queues its own; a repeat on the same visit queues nothing.
-    *   **Timeline:** an AI-call booking shows actor "AI calling".
     *   **Quiet leads:** an insert under `fms.quiet` queues no welcome message and no AI call, and the flag is clear afterwards.
 
 #### 4. `supabase/tests/ai_call_books_visit.test.sql`, `supabase/tests/messaging.test.sql` (Modify)
@@ -554,25 +557,25 @@ Check: `npm test`, `npm run lint`, `npm run build`.
     *   The form state changes from `visit: string` to `slot: VisitSlot | 'prices'`.
     *   Choosing a time posts to `/book` and shows the confirmation. On `slot_full` and the other refusals, it shows the returned free times in place.
     *   "Just send the prices" posts to today's enquiry endpoint, as now.
-    *   New `LandingAssistant`: a question box that answers with `assistantAnswer` over the `facts` from the slots answer, and offers "Book a visit" when the answer suggests one.
+    *   New `LandingChat`: a "Chat with us" button that opens a chat window for the page's project. It answers typed questions with `assistantAnswer` over the `facts` from the slots answer, and books a visit in the chat (free-time buttons, then name and phone, then `/book`), as in Technical Plan §6.
 
 #### 14. `apps/admin/src/views/landing/AltairLandingPage.tsx`, `KarnalaLandingPage.tsx`, `SaffronLandingPage.tsx` (Modify)
 
 *   **Type / Scope**: Landing pages that use the shared form.
-*   **Proposed Changes**: Replace the `visit` state and its `VISITS[…]` defaults with the new `slot` state. The "prices" buttons set `'prices'`. Render `LandingAssistant` above the enquiry section.
+*   **Proposed Changes**: Replace the `visit` state and its `VISITS[…]` defaults with the new `slot` state. The "prices" buttons set `'prices'`. Render `LandingChat`.
 
 #### 15. `apps/admin/src/views/landing/HorizonLandingPage.tsx` and `HorizonLandingPage.test.tsx` (Modify)
 
 *   **Type / Scope**: The landing page with its own form.
 *   **Proposed Changes**:
     *   Its own `VISITS` and `EnquiryForm` switch to the shared `VisitPicker`. The confirmation step names the booked time.
-    *   Render `LandingAssistant`.
+    *   Render `LandingChat`.
     *   The test: the "prices" path posts to the enquiry endpoint as today, and picking a time posts to `/book`.
 
 #### 16. `apps/admin/src/views/landing/ProjectLandingPages.test.tsx` (Modify)
 
 *   **Type / Scope**: Component tests for the other three pages.
-*   **Proposed Changes**: The form shows times and books. A `slot_full` answer shows the free times. The assistant answers a price question from the facts.
+*   **Proposed Changes**: The form shows times and books. A `slot_full` answer shows the free times. The chat answers a price question from the facts, and books a visit in the chat.
 
 #### 17. `apps/admin/src/data/website.ts` and `apps/admin/src/data/sprint7.test.ts` (Modify)
 

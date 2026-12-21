@@ -2,7 +2,7 @@
 -- The API address points at bolify.invalid, and the transaction is rolled back, so pg_net never sends anything.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(12);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -13,7 +13,9 @@ insert into public.leads (id, business_id, project_id, customer_name, phone_e164
   ('00000000-0000-0000-0000-00000000c101', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Meera Shah',
    '+919820000101', 'Walk-in', 'acquisition', '00000000-0000-0000-0000-0000000000a5', '{}'),
   ('00000000-0000-0000-0000-00000000c102', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Kabir Rao',
-   '+919820000102', 'Walk-in', 'acquisition', '00000000-0000-0000-0000-0000000000a5', '{}');
+   '+919820000102', 'Walk-in', 'acquisition', '00000000-0000-0000-0000-0000000000a5', '{}'),
+  ('00000000-0000-0000-0000-00000000c103', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Nisha Pai',
+   '+919820000103', 'Walk-in', 'acquisition', '00000000-0000-0000-0000-0000000000a5', '{}');
 
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
@@ -21,7 +23,7 @@ select public.save_calling_provider('bolify');
 select public.connect_calling('key_0123456789', '+919876543210', 'https://bolify.invalid');
 insert into hook select * from public.set_bolify_agent('agent_1', 'dialer_1');
 select public.connect_whatsapp_webhook('https://hooks.invalid/webhook/abc123');
-select public.set_sending_mode('test', array['+919820000101', '+919820000102']);
+select public.set_sending_mode('test', array['+919820000101', '+919820000102', '+919820000103']);
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
 select public.request_ai_call('00000000-0000-0000-0000-00000000c101');
 reset role;
@@ -53,6 +55,25 @@ select public.receive_ai_call_report((select id from hook), (select secret from 
 select is((select array[(select count(*) from public.site_visits where lead_id = '00000000-0000-0000-0000-00000000c102')::text, title]
   from public.lead_tasks where lead_id = '00000000-0000-0000-0000-00000000c102' and title like 'Book the site visit%'),
   array['0', 'Book the site visit the customer asked for on the AI call: Saturday morning'], 'an unclear time leaves a task, not a visit');
+
+-- A full hour: no visit; at the end of the call (not during it) a task for the owner to offer another time.
+insert into public.leads (id, business_id, project_id, customer_name, phone_e164, source, owner_id)
+select ('00000000-0000-0000-0000-00000000c1' || n)::uuid, '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2',
+  'Filler ' || n, '+9198200001' || n, 'Walk-in', '00000000-0000-0000-0000-0000000000a5' from generate_series(10, 11) n;
+select private.book_visit(('00000000-0000-0000-0000-00000000c1' || n)::uuid, '00000000-0000-0000-0000-0000000000a2', '2099-12-22 16:00+05:30',
+  '00000000-0000-0000-0000-0000000000a5', 'Executive', null, 'Filler', false) from generate_series(10, 11) n;
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
+select public.request_ai_call('00000000-0000-0000-0000-00000000c103');
+reset role;
+update public.ai_calls set status = 'placed' where lead_id = '00000000-0000-0000-0000-00000000c103';
+select public.receive_ai_call_report((select id from hook), (select secret from hook), '{"phone_number": "9820000103", "site_visit_time": "2099-12-22 16:00"}');
+select is((select count(*)::int from public.lead_tasks where lead_id = '00000000-0000-0000-0000-00000000c103'), 0, 'a full hour leaves no task during the call');
+select public.receive_ai_call_report((select id from hook), (select secret from hook), '{"phone_number": "9820000103",
+  "call_outcome": "interested", "call_summary": "Wants 4 PM.", "site_visit_time": "2099-12-22 16:00"}');
+select is((select count(*)::int from public.site_visits where lead_id = '00000000-0000-0000-0000-00000000c103'), 0, 'a full hour books nothing');
+select is((select title from public.lead_tasks where lead_id = '00000000-0000-0000-0000-00000000c103' and title like 'AI call agreed%'),
+  'AI call agreed a visit on 22 Dec 2099 at 04:00 PM, but that hour already has 2 visits. Offer another time', 'and leaves the owner a task at the end');
 
 select * from finish();
 rollback;

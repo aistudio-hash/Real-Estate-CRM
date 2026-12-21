@@ -26,6 +26,7 @@ function fromDb(e: { code?: string; hint?: string | null; message: string }): ne
   if (e.hint === 'NOT_FOUND') throw new ApiError(404, 'NOT_FOUND', e.message);
   if (e.hint === 'NOT_A_FIT') throw new ApiError(409, 'NOT_A_FIT', e.message, 'leadId');
   if (e.hint === 'CLOSED') throw new ApiError(409, 'CLOSED', e.message);
+  if (e.hint === 'SLOT_FULL') throw new ApiError(409, 'SLOT_FULL', e.message, 'time');
   if (e.hint?.startsWith('FIELD:')) throw new ApiError(422, 'INVALID', e.message, e.hint.slice(6));
   if (e.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Site visits are for people in a business');
   throw new Error(`site visit failed: ${e.code}`);

@@ -12,7 +12,7 @@ export type QualificationStatus = 'new' | 'in_progress' | 'qualified' | 'not_qua
 export type AutomationStatus = 'not_enrolled' | 'running' | 'paused' | 'failed' | 'completed' | 'exited';
 export type CommunicationStatus = 'none' | 'unread' | 'awaiting_reply' | 'callback_requested' | 'opted_out';
 export type Language = 'Hindi' | 'English' | 'Marathi' | 'Gujarati';
-export type LeadSource = '3D website' | 'Meta Ads' | '99acres' | 'Google Ads' | 'MagicBricks' | 'Housing.com' | 'Website chat' | 'Walk-in' | 'Reference';
+export type LeadSource = '3D website' | 'Meta Ads' | '99acres' | 'Google Ads' | 'MagicBricks' | 'Housing.com' | 'Website chat' | 'Walk-in' | 'Reference' | 'WhatsApp';
 
 export interface Business { id: ID; name: string; city: string; status: 'active' | 'suspended'; }
 
@@ -198,7 +198,7 @@ export type VisitStatus = 'scheduled' | 'confirmed' | 'completed' | 'no_show' | 
 export type VisitInterest = 'hot' | 'warm' | 'cold';
 export interface SiteVisit {
   id: ID; leadId: ID; projectId: ID; at: string; ownerId: ID | null; status: VisitStatus;
-  bookedVia: 'Executive' | 'AI call' | '3D website';
+  bookedVia: 'Executive' | 'AI call' | '3D website' | 'WhatsApp';
   outcome?: { interest: VisitInterest; note: string; nextStep: string };
 }
 export interface AssistantReply { text: string; suggestVisit?: boolean }
