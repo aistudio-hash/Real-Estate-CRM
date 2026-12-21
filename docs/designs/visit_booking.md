@@ -308,7 +308,7 @@ AI calls keep their exact behaviour. The only additions are the chat rows and th
 ### 7. New values
 
 *   `site_visits.booked_via` gains `WhatsApp`. Landing bookings reuse the existing `3D website`.
-*   `lead_sources.name` gains `WhatsApp`. The migration adds one WhatsApp lead source per business. Its secret is the hash of a random value nobody keeps, because the chatbot uses the WhatsApp hook's secret instead.
+*   `lead_sources.name` gains `WhatsApp`. Each business gets one WhatsApp lead source, made the first time the chatbot creates a lead. Its secret is the hash of a random value nobody keeps, because the chatbot uses the WhatsApp hook's secret instead.
 *   `leads.source` is free text, so it needs no database change. `LEAD_SOURCES` and `LeadSource` in `packages/shared` gain `WhatsApp`.
 *   The admin labels and shared types change in the first phase, before anything writes the new values.
 
@@ -481,9 +481,9 @@ Check: `npm run db:reset && npm run test:db`.
 *   **Type / Scope**: Postgres migration (the public functions that call the core).
 *   **Proposed Changes**:
     *   **`private.apply_contact_result(p_lead uuid, p_result text, p_channel text, p_note text)`**: the stage, fit, communication and task part of `private.apply_ai_call`, with the rows in Technical Plan §5. `private.apply_ai_call` keeps its update of `ai_calls` and its timeline line, then calls it with channel `'ai_call'`.
-    *   **New values:** `whatsapp_events.result` check gains `'slots', 'booked', 'not_booked', 'invalid'`. `lead_sources.name` check gains `'WhatsApp'`, and one WhatsApp source row is inserted per business.
+    *   **New values:** `whatsapp_events.result` check gains `'slots', 'booked', 'not_booked', 'invalid'`. `lead_sources.name` check gains `'WhatsApp'`, and a WhatsApp source row is made per business the first time it is needed.
     *   **`private.whatsapp_hook(p_hook uuid, p_secret text) returns public.messaging_connections`**: the secret check that `receive_whatsapp_event` does, split out so the three functions below share it.
-    *   **`private.chat_lead(p_business uuid, p_payload jsonb, p_create boolean) returns uuid`**: finds the lead by business, normalised phone and project. When `p_create` is true and there is none, calls `private.capture_row` with the WhatsApp source, the fallback name and `fms.quiet` set, then clears the flag.
+    *   **`private.chat_lead(p_business uuid, p_project projects, p_phone text, p_name text, p_create boolean) returns uuid`**: finds the lead by business, normalised phone and project. When `p_create` is true and there is none, calls `private.capture_row` with the WhatsApp source, the fallback name and `fms.quiet` set, then clears the flag.
     *   **The three chatbot functions**, each `(p_hook uuid, p_secret text, p_payload jsonb) returns jsonb`, granted to `anon`. Each resolves the project by id or by name (ignoring case) within the business, writes one `whatsapp_events` row, and answers with the result codes and `text` in Technical Plan §4:
         *   `public.whatsapp_slots`: never creates a lead.
         *   `public.whatsapp_book`: calls the core with `'WhatsApp'`, the lead's owner as host, actor "WhatsApp chatbot" and `public = true`. When not booked, it adds the next 10 free slots.
