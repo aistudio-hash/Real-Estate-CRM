@@ -19,6 +19,8 @@ describe('website studio and assistant', async () => {
     expect(assistantAnswer('What is the price of 3 BHK?', p).text).toMatch(/3 BHK: .* from ₹/);
     expect(assistantAnswer('Is there a 5 BHK?', p).text).toContain('no 5 BHK');
     expect(assistantAnswer('Do you allow pets?', p).text).toContain('sales team');
+    expect(assistantAnswer('Can I get a home loan?', p).text).toContain('sales team');
+    expect(assistantAnswer('What is the price?', { ...p, unitTypes: [] }).text).toContain('price sheet');
   });
 
   it('needs the banner and enquiry form to publish', async () => {
@@ -53,6 +55,15 @@ describe('site visits', () => {
     await expect(repo.siteVisits.schedule({ leadId: 'L9', projectId: 'p3', date, time: '20:00' })).rejects.toThrow(/09:00 and 18:30/);
     await repo.siteVisits.schedule({ leadId: 'L9', projectId: 'p3', date, time: '11:00' });
     expect((await repo.leads.get('L9'))!.stage).toBe('site_visit');
+  });
+
+  it('refuses a third open visit in the same hour of a project, like the database', async () => {
+    const repo = createMockRepositories({ latency: 0 });
+    const date = new Date(Date.now() + 3 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    await repo.siteVisits.schedule({ leadId: 'L1', projectId: 'p3', date, time: '15:00' });
+    await repo.siteVisits.schedule({ leadId: 'L2', projectId: 'p3', date, time: '15:30' });
+    await expect(repo.siteVisits.schedule({ leadId: 'L5', projectId: 'p3', date, time: '15:45' })).rejects.toMatchObject({ field: 'time', message: expect.stringMatching(/already has 2 visits/) });
+    await repo.siteVisits.schedule({ leadId: 'L5', projectId: 'p3', date, time: '16:00' });
   });
 
   it('turns a website enquiry into a lead and a visit', async () => {

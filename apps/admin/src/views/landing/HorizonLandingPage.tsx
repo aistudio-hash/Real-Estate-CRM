@@ -9,7 +9,8 @@ import '@fontsource-variable/bodoni-moda';
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { env } from '@/lib/env';
 import { ChevronDown } from 'lucide-react';
-import { DIAL_CODES, toE164 } from '@fms/shared/phone';
+import { DIAL_CODES } from '@fms/shared/phone';
+import { LandingChat, VisitPicker, answerText, bookVisit, failText, phoneE164, useLandingSlots, type VisitMode } from './shared';
 import heroPhoto from '../../../public/horizon-photos/hero.jpg';
 import towerPhoto from '../../../public/horizon-photos/tower.jpg';
 import loungePhoto from '../../../public/horizon-photos/lounge.jpg';
@@ -35,7 +36,6 @@ const HOMES: { id: string; title: string; text: string; photos: [Photo, Photo] }
   { id: '2 BHK', title: 'The family home', text: 'Two bedrooms, one for the children, and a living room that opens to the balcony. The size most families in Sector 35 ask for.', photos: [livingPhoto, darkBedroomPhoto] },
   { id: '3 BHK', title: 'The generations home', text: 'Room for parents, guests or a home office, with a larger living and dining space for festivals and Sunday lunches.', photos: [familyPhoto, warmPhoto] },
 ];
-const VISITS = ['This weekend', 'Next week', 'Just send the prices'];
 const NEARBY = [
   { name: 'Central Park, Kharghar', what: 'One of the largest parks in Navi Mumbai, for morning walks and weekend cycling.' },
   { name: 'Kharghar railway station', what: 'On the Harbour line, towards Panvel one way and Mumbai CST the other.' },
@@ -102,9 +102,11 @@ function Stagger({ children, className = '', as: As = 'div' }: { children: React
   return <As ref={ref as never} className={`hz-stagger ${className} ${inView ? 'is-in' : ''}`}>{children}</As>;
 }
 
-type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent'; name: string } | { kind: 'error'; message: string };
+type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent'; name: string; booked?: string } | { kind: 'error'; message: string };
 
-function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome: (v: string) => void; visit: string; setVisit: (v: string) => void }) {
+function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome: (v: string) => void; visit: VisitMode; setVisit: (v: VisitMode) => void }) {
+  const [{ status: slotStatus, slots }, setSlots] = useLandingSlots(PROJECT.id);
+  const [slotId, setSlotId] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [dial, setDial] = useState<string>('+91');
@@ -115,22 +117,28 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    // A number typed with its own + or 00 wins over the picker.
-    const typed = phone.trim();
-    const e164 = /^(\+|00)/.test(typed) ? toE164(typed) : toE164(dial + typed.replace(/^0+/, ''));
+    const e164 = phoneE164(dial, phone);
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = 'Enter your name.';
     if (!e164) next.phone = dial === '+91' ? 'Enter a 10-digit mobile number.' : 'Check the number, without the country code.';
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) next.email = 'Check the e-mail address, or leave it empty.';
+    if (visit === 'visit' && slots.length && !slotId) next.slot = 'Pick a time for your visit.';
     if (!agree) next.agree = 'Tick this so we can call and message you.';
     setErrors(next);
     if (Object.keys(next).length) { document.getElementById(`hz-${Object.keys(next)[0]}`)?.focus(); return; }
     setStatus({ kind: 'sending' });
     try {
+      if (visit === 'visit' && slotId) {
+        const a = await bookVisit(PROJECT.id, { name: name.trim(), phone: e164!, email: email.trim() || undefined, slot: slotId, home });
+        if (a.result === 'booked') { setStatus({ kind: 'sent', name: name.trim().split(' ')[0]!, booked: a.slot?.label }); return; }
+        if (a.slots) setSlots(a.slots);
+        setSlotId('');
+        throw new Error(answerText(a));
+      }
       const res = await fetch(`${env.apiUrl}/landing/${PROJECT.id}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name.trim(), phone: e164, email: email.trim() || undefined,
-          message: `Home: ${home}. Site visit: ${visit}. Sent from the ${PROJECT.name} landing page.` }),
+          message: `Home: ${home}. Site visit: ${visit === 'prices' ? 'Just send the prices' : 'wants one, no time picked yet'}. Sent from the ${PROJECT.name} landing page.` }),
       });
       if (res.status === 429) throw new Error('Too many tries from this connection. Wait a minute and send again.');
       if (!res.ok) {
@@ -139,9 +147,23 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
       }
       setStatus({ kind: 'sent', name: name.trim().split(' ')[0]! });
     } catch (err) {
-      setStatus({ kind: 'error', message: err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'No connection. Check your internet and send again.' });
+      setStatus({ kind: 'error', message: failText(err) });
     }
   };
+
+  if (status.kind === 'sent' && status.booked) {
+    return (
+      <div role="status">
+        <svg viewBox="0 0 52 52" className="hz-check size-14" aria-hidden><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-16" /></svg>
+        <h3 className="hz-serif mt-6 text-4xl leading-tight">See you soon, {status.name}.</h3>
+        <ol className="mt-8 flex flex-col gap-5 text-[#2a3640]">
+          <li className="hz-step" style={{ animationDelay: '150ms' }}><b>Your visit is booked for {status.booked}.</b> It is in our sales team’s calendar now.</li>
+          <li className="hz-step" style={{ animationDelay: '450ms' }}><b>The confirmation follows on WhatsApp{email ? ' and e-mail' : ''}.</b> Keep it handy for the day.</li>
+          <li className="hz-step" style={{ animationDelay: '750ms' }}><b>Our team will show you around.</b> Bring any questions about prices and plans.</li>
+        </ol>
+      </div>
+    );
+  }
 
   if (status.kind === 'sent') {
     return (
@@ -151,7 +173,7 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
         <ol className="mt-8 flex flex-col gap-5 text-[#2a3640]">
           <li className="hz-step" style={{ animationDelay: '150ms' }}><b>Your request is with our sales team.</b> It reached them just now.</li>
           <li className="hz-step" style={{ animationDelay: '450ms' }}><b>Expect a call in about a minute.</b> Our assistant will ask what you are looking for.</li>
-          <li className="hz-step" style={{ animationDelay: '750ms' }}><b>The price sheet follows on WhatsApp{email ? ' and e-mail' : ''}.</b>{visit !== VISITS[2] ? ` We will also confirm your visit for ${visit.toLowerCase()}.` : ''}</li>
+          <li className="hz-step" style={{ animationDelay: '750ms' }}><b>The price sheet follows on WhatsApp{email ? ' and e-mail' : ''}.</b>{visit === 'visit' ? ' We will also call to fix a time for your visit.' : ''}</li>
         </ol>
       </div>
     );
@@ -191,12 +213,8 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
           ))}
         </div>
       </fieldset>
-      <fieldset>
-        <legend className="hz-label">Visit</legend>
-        <div className="flex flex-wrap gap-2">
-          {VISITS.map((v) => <label key={v} className="hz-chip"><input type="radio" name="visit" value={v} checked={visit === v} onChange={() => setVisit(v)} />{v}</label>)}
-        </div>
-      </fieldset>
+      <VisitPicker slots={slots} status={slotStatus} value={visit === 'prices' ? 'prices' : slotId} error={errors.slot} chipClass="hz-chip" legendClass="hz-label" name="visit"
+        onChange={(v) => { if (v === 'prices') setVisit('prices'); else { setVisit('visit'); setSlotId(v); } }} />
       <div>
         <label className="flex items-start gap-3 text-sm leading-snug text-[#2a3640]">
           <input id="hz-agree" type="checkbox" className="hz-box" checked={agree} onChange={(e) => setAgree(e.target.checked)} aria-invalid={!!errors.agree} aria-describedby={errors.agree ? 'hz-agree-e' : undefined} />
@@ -207,7 +225,7 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
       {status.kind === 'error' && <p role="alert" className="rounded-md bg-[#f7e1d6] px-4 py-3 text-sm text-[#7a2a14]">{status.message}</p>}
       <div className="hz-submit">
         <button type="submit" className="hz-pill hz-pill-ink w-full justify-center" disabled={status.kind === 'sending'}>
-          {status.kind === 'sending' ? <><span className="hz-spinner" aria-hidden />Sending…</> : visit === VISITS[2] ? 'Send me the prices' : 'Book my visit'}
+          {status.kind === 'sending' ? <><span className="hz-spinner" aria-hidden />Sending…</> : visit === 'prices' ? 'Send me the prices' : 'Book my visit'}
         </button>
         <p id="hz-form-note" className="mt-3 text-center text-xs text-[#5b6873]">Your number is only used for this project.</p>
       </div>
@@ -217,7 +235,7 @@ function EnquiryForm({ home, setHome, visit, setVisit }: { home: string; setHome
 
 /** The booking panel: a native modal dialog, so focus stays inside and Esc closes it. */
 function BookingPanel({ open, onClose, home, setHome, visit, setVisit }: {
-  open: boolean; onClose: () => void; home: string; setHome: (v: string) => void; visit: string; setVisit: (v: string) => void;
+  open: boolean; onClose: () => void; home: string; setHome: (v: string) => void; visit: VisitMode; setVisit: (v: VisitMode) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -234,7 +252,7 @@ function BookingPanel({ open, onClose, home, setHome, visit, setVisit }: {
           <h2 id="hz-panel-h" className="hz-serif text-[2rem] leading-[1.05] sm:text-[2.3rem]">Visit Kharghar Horizon</h2>
           <button type="button" onClick={onClose} className="hz-close" aria-label="Close"><svg viewBox="0 0 20 20" className="size-5" aria-hidden><path d="M5 5l10 10M15 5L5 15" /></svg></button>
         </div>
-        <p className="mb-7 mt-3 max-w-sm border-b border-[#0f1c26]/12 pb-6 text-[0.95rem] leading-relaxed text-[#43515c]">Leave your number. Our assistant calls you within a minute, sends the price sheet on WhatsApp and books a time that suits you.</p>
+        <p className="mb-7 mt-3 max-w-sm border-b border-[#0f1c26]/12 pb-6 text-[0.95rem] leading-relaxed text-[#43515c]">Pick a free time and your visit is booked, with the confirmation on WhatsApp. Or ask for the prices, and our assistant calls you within a minute.</p>
         <EnquiryForm home={home} setHome={setHome} visit={visit} setVisit={setVisit} />
       </div>
     </dialog>
@@ -244,7 +262,7 @@ function BookingPanel({ open, onClose, home, setHome, visit, setVisit }: {
 export function HorizonLandingPage() {
   const [open, setOpen] = useState(false);
   const [home, setHome] = useState('2 BHK');
-  const [visit, setVisit] = useState(VISITS[0]!);
+  const [visit, setVisit] = useState<VisitMode>('visit');
   const [shown, setShown] = useState(1);
   const heroImg = useRef<HTMLDivElement>(null);
   const wordmark = useRef<HTMLDivElement>(null);
@@ -281,7 +299,7 @@ export function HorizonLandingPage() {
 
   const book = (pick?: string, prices?: boolean) => {
     if (pick) setHome(pick);
-    setVisit(prices ? VISITS[2]! : VISITS[0]!);
+    setVisit(prices ? 'prices' : 'visit');
     setOpen(true);
   };
   const current = HOMES[shown]!;
@@ -447,12 +465,15 @@ export function HorizonLandingPage() {
       </footer>
 
       <BookingPanel open={open} onClose={() => setOpen(false)} home={home} setHome={setHome} visit={visit} setVisit={setVisit} />
+      <LandingChat project={{ ...PROJECT, homes: HOMES.map((h) => h.id) }} />
     </div>
   );
 }
 
 const CSS = `
 .hz { font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif; background: #0f1c26; color: #f3ede3; min-height: 100vh; }
+/* Colours for the shared chat window. */
+.hz { --lf-paper: #fbf8f2; --lf-ink: #0f1c26; --lf-muted: #5b6873; --lf-line: #d9d2c5; --lf-field: #f1ebe0; --lf-accent: #f0a150; --lf-on-accent: #18120a; }
 .hz-serif { font-family: 'Bodoni Moda Variable', 'Bodoni 72', Didot, serif; font-weight: 420; letter-spacing: -0.01em; }
 .hz-serif em { font-style: italic; }
 .hz :focus-visible { outline: 2px solid #f0a150; outline-offset: 4px; border-radius: 4px; }

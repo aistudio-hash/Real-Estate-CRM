@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 13 December 2026, after pull requests #7 to #16 were merged. Update this file in every pull request that changes
+Last updated: 21 December 2026, with visit booking (pull requests #64 to #67). Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -157,6 +157,10 @@ Backend phase 1 (core), in plans:
 | Pitch demo | Notification bell on real data (new leads, AI call results, visits, WhatsApp replies); search box moved next to the theme button | Merged |
 | Pitch demo | Public photo-led landing page for Kharghar Horizon Residency (`/kharghar-horizon`); its "Book a visit" panel creates a lead through the business's 3D website source, counted as typed in for the pitch-demo switch | Merged |
 | Pitch demo | Each project stores its website link: a page builder (n8n) sets it with the project's lead source secret (`PUT /api/v1/capture/:id/website`), a business admin can edit it on the Website tab | In review |
+| Visit booking | At most 2 open visits per project per hour, checked in the database for every way of booking (screen, AI call, WhatsApp, landing page); the visits screen says "That hour already has 2 visits" | Merged (PR #64) |
+| Visit booking | WhatsApp panel chatbot: free times, book and chat result (`/api/v1/hooks/whatsapp/:id/:secret/slots`, `/book`, `/result`); chat results move the lead's status and give its owner a task, as AI call results do | Merged (PR #65, #66) |
+| Visit booking | Landing pages: a time picker that books a free time straight away, and a "Chat with us" window that answers from the project's data and books in the chat (name, mobile, optional e-mail) | In review (PR #67) |
+| Visit booking, not built | Visit reminders, rescheduling by the buyer, a booking link, visit hours per project | Not built |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

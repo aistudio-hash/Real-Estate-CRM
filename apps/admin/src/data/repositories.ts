@@ -368,7 +368,12 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (i.date < todayIST()) return fail('Pick today or a later date', 'date');
         const open = visits.find((v) => v.leadId === i.leadId && (v.status === 'scheduled' || v.status === 'confirmed') && v.at >= new Date().toISOString());
         if (open) return fail(`${l.customerName} already has a visit booked. Change that one instead.`, 'leadId');
-        const v: SiteVisit = { id: 'v' + ++seq, leadId: l.id, projectId: i.projectId, at: new Date(`${i.date}T${i.time}:00+05:30`).toISOString(), ownerId: i.ownerId || l.ownerId, status: 'scheduled', bookedVia };
+        const at = new Date(`${i.date}T${i.time}:00+05:30`).toISOString();
+        // Same rule as the database: at most 2 open visits per project in one clock hour (India time).
+        const istHour = (iso: string) => new Date(Date.parse(iso) + 5.5 * 36e5).toISOString().slice(0, 13);
+        if (visits.filter((v) => v.projectId === i.projectId && (v.status === 'scheduled' || v.status === 'confirmed') && istHour(v.at) === istHour(at)).length >= 2)
+          return fail('That hour already has 2 visits. Pick another time.', 'time');
+        const v: SiteVisit = { id: 'v' + ++seq, leadId: l.id, projectId: i.projectId, at, ownerId: i.ownerId || l.ownerId, status: 'scheduled', bookedVia };
         visits.push(v);
         timeline.unshift({ id: 't' + ++seq, leadId: l.id, at: new Date().toISOString(), kind: 'site_visit', actor: bookedVia === '3D website' ? l.customerName : 'Kavya Rao', title: `Site visit booked for ${i.date} at ${i.time}`, meta: { simulated: true } });
         if (STAGE_ORDER.indexOf(l.stage) < STAGE_ORDER.indexOf('site_visit')) await r.leads.moveStage(l.id, 'site_visit');

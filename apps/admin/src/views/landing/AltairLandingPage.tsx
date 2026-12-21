@@ -8,7 +8,7 @@
 import '@fontsource-variable/cormorant';
 import '@fontsource-variable/jost';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { BookingPanel, Img, Reveal, SHARED_CSS, VISITS, Words, useScrollFx, type LandingProject } from './shared';
+import { BookingPanel, Img, Reveal, SHARED_CSS, Words, useScrollFx, LandingChat, type LandingProject, type VisitMode } from './shared';
 import heroPhoto from '../../../public/altair-photos/hero.jpg';
 import suitePhoto from '../../../public/altair-photos/suite.jpg';
 import salonPhoto from '../../../public/altair-photos/salon.jpg';
@@ -69,7 +69,7 @@ function FloorPlan() {
 export function AltairLandingPage() {
   const [open, setOpen] = useState(false);
   const [home, setHome] = useState(PROJECT.homes[1]!);
-  const [visit, setVisit] = useState(VISITS[0]!);
+  const [visit, setVisit] = useState<VisitMode>('visit');
   const planScene = useRef<HTMLElement>(null);
   useEffect(() => { document.title = `${PROJECT.name}, ${PROJECT.address}`; }, []);
 
@@ -87,7 +87,7 @@ export function AltairLandingPage() {
 
   const book = (pick?: string, prices?: boolean) => {
     if (pick) setHome(pick);
-    setVisit(prices ? VISITS[2]! : VISITS[0]!);
+    setVisit(prices ? 'prices' : 'visit');
     setOpen(true);
   };
   const words = STATEMENT.split(' ');
@@ -204,7 +204,7 @@ export function AltairLandingPage() {
         <section aria-labelledby="view-h" className="relative isolate overflow-hidden px-5 py-36 text-center md:px-10 md:py-52">
           <div aria-hidden className="absolute inset-0 -z-10 opacity-30"><Img photo={cityPhoto} alt="" /></div>
           <Words id="view-h" className="al-serif mx-auto max-w-[16ch] text-[clamp(2.6rem,6vw,5.8rem)] leading-[0.98]" text="Viewings are private and by appointment" />
-          <p className="mx-auto mt-6 max-w-md text-lg leading-relaxed text-[#cfc6b6]">Our assistant calls you within a minute to fix a time. The show residence is on Palm Beach Road.</p>
+          <p className="mx-auto mt-6 max-w-md text-lg leading-relaxed text-[#cfc6b6]">Pick a free time and the viewing is booked straight away. The show residence is on Palm Beach Road.</p>
           <button type="button" onClick={() => book()} className="al-btn al-btn-brass mt-10">Book a private viewing</button>
         </section>
       </main>
@@ -216,8 +216,9 @@ export function AltairLandingPage() {
         </div>
       </footer>
 
-      <BookingPanel project={PROJECT} title="Book a private viewing" intro="Leave your number. Our assistant calls you within a minute, sends the price sheet on WhatsApp and fixes a time for the viewing."
+      <BookingPanel project={PROJECT} title="Book a private viewing" intro="Pick a free time and your viewing is booked, with the confirmation on WhatsApp. Or ask for the prices, and our assistant calls you within a minute."
         open={open} onClose={() => setOpen(false)} home={home} setHome={setHome} visit={visit} setVisit={setVisit} />
+      <LandingChat project={PROJECT} />
     </div>
   );
 }

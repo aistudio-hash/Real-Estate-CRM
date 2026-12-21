@@ -6,7 +6,7 @@
  */
 import '@fontsource-variable/archivo/wdth.css';
 import { useEffect, useState } from 'react';
-import { EnquiryForm, Img, Reveal, SHARED_CSS, Stagger, VISITS, Words, useScrollFx, type LandingProject, type Photo } from './shared';
+import { EnquiryForm, Img, Reveal, SHARED_CSS, Stagger, Words, useScrollFx, LandingChat, type LandingProject, type VisitMode, type Photo } from './shared';
 import heroPhoto from '../../../public/karnala-photos/hero.jpg';
 import courtyardPhoto from '../../../public/karnala-photos/courtyard.jpg';
 import poolHousePhoto from '../../../public/karnala-photos/pool-house.jpg';
@@ -59,7 +59,7 @@ export function KarnalaLandingPage() {
   const [villa, setVilla] = useState(0);
   const [tab, setTab] = useState<Tab>('Overview');
   const [home, setHome] = useState(VILLAS[0]!.name);
-  const [visit, setVisit] = useState(VISITS[0]!);
+  const [visit, setVisit] = useState<VisitMode>('visit');
   useEffect(() => { document.title = `${PROJECT.name}, ${PROJECT.address}`; }, []);
   useScrollFx();
 
@@ -69,7 +69,7 @@ export function KarnalaLandingPage() {
     document.getElementById('villa')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   const ask = (prices: boolean) => {
-    setHome(v.name); setVisit(prices ? VISITS[2]! : VISITS[0]!);
+    setHome(v.name); setVisit(prices ? 'prices' : 'visit');
     document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
     window.setTimeout(() => document.getElementById('lf-name')?.focus({ preventScroll: true }), 700);
   };
@@ -227,7 +227,7 @@ export function KarnalaLandingPage() {
           <div className="mx-auto grid max-w-[1400px] gap-12 md:grid-cols-[1fr_31rem] md:gap-20">
             <div>
               <Words id="contact-h" className="kr-wide max-w-[12ch] text-[clamp(2.4rem,5vw,4.8rem)] leading-[1]" text="Ask for a call back" />
-              <p className="mt-6 max-w-md text-lg leading-relaxed text-white/75">Our assistant calls you within a minute, sends the price sheet on WhatsApp, and books a visit to the show villa for a day that suits you.</p>
+              <p className="mt-6 max-w-md text-lg leading-relaxed text-white/75">Pick a free time to see the show villa and it is booked straight away, with the confirmation on WhatsApp. Or ask for the prices, and our assistant calls you within a minute.</p>
               <div className="mt-12 hidden aspect-[16/10] max-w-xl overflow-hidden rounded-[6px] md:block"><Img photo={stonePhoto} alt="" /></div>
             </div>
             <div className="kr-form rounded-[10px] p-6 md:p-9">
@@ -243,6 +243,7 @@ export function KarnalaLandingPage() {
           <p>Pre-launch: plans, amenities and prices may change. Drive times are approximate. Photos are representative and are not of the actual project.</p>
         </div>
       </footer>
+      <LandingChat project={PROJECT} />
     </div>
   );
 }

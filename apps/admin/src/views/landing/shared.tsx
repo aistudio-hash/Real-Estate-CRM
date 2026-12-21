@@ -1,18 +1,87 @@
 'use client';
 /**
- * Pieces every project landing page shares: the enquiry form (posts to POST /api/v1/landing/:projectId, which creates the
- * lead and starts the AI call, WhatsApp and e-mail), the slide-in booking panel, and the scroll effects. Each page sets
+ * Pieces every project landing page shares: the enquiry form, the slide-in booking panel, the "Chat with us" window and
+ * the scroll effects. A visit at a free time books through POST /api/v1/landing/:projectId/book (visit confirmation, no AI
+ * call); "Just send the prices" posts to POST /api/v1/landing/:projectId (AI call, WhatsApp and e-mail). Each page sets
  * the colours through CSS variables on its root (--lf-*), so the same form looks native on a bright or a dark page.
  */
-import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ChevronDown, MessageCircle } from 'lucide-react';
 import { DIAL_CODES, toE164 } from '@fms/shared/phone';
 import { env } from '@/lib/env';
+import { assistantAnswer, type LandingFacts } from '@/data/website';
 
 export type LandingProject = { id: string; name: string; homes: string[] };
 export type Photo = { src: string; width: number; height: number };
+/** A free visit time: id is its start time, label reads "Sat 26 Dec, 11 AM" (India time). */
+export type VisitSlot = { id: string; label: string };
+/** What the form is for: a visit at a free time, or only the prices. */
+export type VisitMode = 'visit' | 'prices';
+type BookAnswer = { result: string; text: string; slots?: VisitSlot[]; slot?: VisitSlot };
 
-export const VISITS = ['This weekend', 'Next week', 'Just send the prices'];
+/** A number typed with its own + or 00 wins over the picked country code. */
+export const phoneE164 = (dial: string, typed: string) => { const t = typed.trim(); return /^(\+|00)/.test(t) ? toE164(t) : toE164(dial + t.replace(/^0+/, '')); };
+export const failText = (err: unknown) => err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'No connection. Check your internet and send again.';
+const TOO_MANY = 'Too many tries from this connection. Wait a minute and send again.';
+
+/** Free visit times and the project's facts for the chat. 'off' when the page can't book online (or is offline): the form
+ *  then sends an enquiry and the team calls to fix a time. */
+export function useLandingSlots(projectId: string, enabled = true) {
+  const [state, setState] = useState<{ status: 'loading' | 'ready' | 'off'; slots: VisitSlot[]; facts?: LandingFacts }>({ status: 'loading', slots: [] });
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    fetch(`${env.apiUrl}/landing/${projectId}/slots`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b: { data?: { slots?: VisitSlot[]; facts?: LandingFacts } } | null) => {
+        if (live) setState(b?.data ? { status: 'ready', slots: b.data.slots ?? [], facts: b.data.facts } : { status: 'off', slots: [] });
+      })
+      .catch(() => { if (live) setState({ status: 'off', slots: [] }); });
+    return () => { live = false; };
+  }, [projectId, enabled]);
+  const setSlots = useCallback((slots: VisitSlot[]) => setState((st) => ({ ...st, slots })), []);
+  return [state, setSlots] as const;
+}
+
+/** Books a visit. A refusal (the time was just taken, …) is an answer with fresh free times, not an error. */
+export async function bookVisit(projectId: string, body: { name: string; phone: string; email?: string; slot: string; home?: string }): Promise<BookAnswer> {
+  const res = await fetch(`${env.apiUrl}/landing/${projectId}/book`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (res.status === 429) throw new Error(TOO_MANY);
+  const json = await res.json().catch(() => null) as { data?: BookAnswer; error?: { message?: string } } | null;
+  if (!res.ok || !json?.data) throw new Error(json?.error?.message ?? 'The booking did not go through. Try again in a moment.');
+  return json.data;
+}
+
+/** A refusal's words for the web: the WhatsApp numbered list is left out, because the times show as buttons. */
+export const answerText = (a: BookAnswer) => a.slots?.length ? `${a.text.split('\n')[0]!.replace(/\s*Free times:$/, '')} Pick another time.` : a.text;
+
+/** The visit choice: free times grouped by day, plus "Just send the prices". value is a slot id, 'prices', or '' (none yet). */
+export function VisitPicker({ slots, status, value, onChange, error, chipClass = 'lf-chip', legendClass = 'lf-label', name = 'lf-visit' }: {
+  slots: VisitSlot[]; status: 'loading' | 'ready' | 'off'; value: string; onChange: (v: string) => void; error?: string;
+  chipClass?: string; legendClass?: string; name?: string;
+}) {
+  const days = new Map<string, VisitSlot[]>();
+  for (const sl of slots) { const day = sl.label.split(', ')[0]!; days.set(day, [...(days.get(day) ?? []), sl]); }
+  return (
+    <fieldset aria-describedby={error ? `${name}-e` : undefined}>
+      <legend className={legendClass}>Visit</legend>
+      {status === 'loading' && <p className="mb-2 text-sm opacity-70">Finding free times…</p>}
+      {status !== 'loading' && !slots.length && <p className="mb-2 text-sm opacity-70">No free times to book online right now. Leave your number and we will call to fix one.</p>}
+      {[...days].map(([day, list]) => (
+        <div key={day} className="mb-3">
+          <p className="mb-1.5 text-sm opacity-70">{day}</p>
+          <div className="flex flex-wrap gap-2">
+            {list.map((sl) => <label key={sl.id} className={chipClass}><input type="radio" name={name} value={sl.id} aria-label={sl.label} checked={value === sl.id} onChange={() => onChange(sl.id)} />{sl.label.split(', ')[1]}</label>)}
+          </div>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <label className={chipClass}><input type="radio" name={name} value="prices" checked={value === 'prices'} onChange={() => onChange('prices')} />Just send the prices</label>
+      </div>
+      {error && <p id={`${name}-e`} className="lf-error" style={{ color: '#d0563f' }}>{error}</p>}
+    </fieldset>
+  );
+}
 
 export function Img({ photo, alt, className = '', eager }: { photo: Photo; alt: string; className?: string; eager?: boolean }) {
   return <img src={photo.src} width={photo.width} height={photo.height} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async"
@@ -124,11 +193,13 @@ export function useScrollFx(extra?: (y: number, vh: number) => void) {
   }, []);
 }
 
-type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent'; name: string } | { kind: 'error'; message: string };
+type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent'; name: string; booked?: string } | { kind: 'error'; message: string };
 
 export function EnquiryForm({ project, home, setHome, visit, setVisit }: {
-  project: LandingProject; home: string; setHome: (v: string) => void; visit: string; setVisit: (v: string) => void;
+  project: LandingProject; home: string; setHome: (v: string) => void; visit: VisitMode; setVisit: (v: VisitMode) => void;
 }) {
+  const [{ status: slotStatus, slots }, setSlots] = useLandingSlots(project.id);
+  const [slotId, setSlotId] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [dial, setDial] = useState<string>('+91');
@@ -139,33 +210,54 @@ export function EnquiryForm({ project, home, setHome, visit, setVisit }: {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    // A number typed with its own + or 00 wins over the picker.
-    const typed = phone.trim();
-    const e164 = /^(\+|00)/.test(typed) ? toE164(typed) : toE164(dial + typed.replace(/^0+/, ''));
+    const e164 = phoneE164(dial, phone);
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = 'Enter your name.';
     if (!e164) next.phone = dial === '+91' ? 'Enter a 10-digit mobile number.' : 'Check the number, without the country code.';
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) next.email = 'Check the e-mail address, or leave it empty.';
+    if (visit === 'visit' && slots.length && !slotId) next.slot = 'Pick a time for your visit.';
     if (!agree) next.agree = 'Tick this so we can call and message you.';
     setErrors(next);
     if (Object.keys(next).length) { document.getElementById(`lf-${Object.keys(next)[0]}`)?.focus(); return; }
     setStatus({ kind: 'sending' });
     try {
+      if (visit === 'visit' && slotId) {
+        const a = await bookVisit(project.id, { name: name.trim(), phone: e164!, email: email.trim() || undefined, slot: slotId, home });
+        if (a.result === 'booked') { setStatus({ kind: 'sent', name: name.trim().split(' ')[0]!, booked: a.slot?.label }); return; }
+        if (a.slots) setSlots(a.slots);
+        setSlotId('');
+        throw new Error(answerText(a));
+      }
+      // No time picked (prices only, or nothing free to book online): the enquiry, and the team calls to fix a time.
       const res = await fetch(`${env.apiUrl}/landing/${project.id}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name.trim(), phone: e164, email: email.trim() || undefined,
-          message: `Home: ${home}. Site visit: ${visit}. Sent from the ${project.name} landing page.` }),
+          message: `Home: ${home}. Site visit: ${visit === 'prices' ? 'Just send the prices' : 'wants one, no time picked yet'}. Sent from the ${project.name} landing page.` }),
       });
-      if (res.status === 429) throw new Error('Too many tries from this connection. Wait a minute and send again.');
+      if (res.status === 429) throw new Error(TOO_MANY);
       if (!res.ok) {
         const body = await res.json().catch(() => null) as { error?: { message?: string } } | null;
         throw new Error(body?.error?.message ?? 'The enquiry did not go through. Send it again in a moment.');
       }
       setStatus({ kind: 'sent', name: name.trim().split(' ')[0]! });
     } catch (err) {
-      setStatus({ kind: 'error', message: err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'No connection. Check your internet and send again.' });
+      setStatus({ kind: 'error', message: failText(err) });
     }
   };
+
+  if (status.kind === 'sent' && status.booked) {
+    return (
+      <div role="status">
+        <svg viewBox="0 0 52 52" className="lf-check size-14" aria-hidden><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-16" /></svg>
+        <h3 className="lf-display mt-6 text-4xl leading-tight">See you soon, {status.name}.</h3>
+        <ol className="mt-8 flex flex-col gap-5 lf-muted">
+          <li className="lf-step" style={{ animationDelay: '150ms' }}><b>Your visit is booked for {status.booked}.</b> It is in our sales team’s calendar now.</li>
+          <li className="lf-step" style={{ animationDelay: '450ms' }}><b>The confirmation follows on WhatsApp{email ? ' and e-mail' : ''}.</b> Keep it handy for the day.</li>
+          <li className="lf-step" style={{ animationDelay: '750ms' }}><b>Our team will show you around.</b> Bring any questions about prices and plans.</li>
+        </ol>
+      </div>
+    );
+  }
 
   if (status.kind === 'sent') {
     return (
@@ -175,7 +267,7 @@ export function EnquiryForm({ project, home, setHome, visit, setVisit }: {
         <ol className="mt-8 flex flex-col gap-5 lf-muted">
           <li className="lf-step" style={{ animationDelay: '150ms' }}><b>Your request is with our sales team.</b> It reached them just now.</li>
           <li className="lf-step" style={{ animationDelay: '450ms' }}><b>Expect a call in about a minute.</b> Our assistant will ask what you are looking for.</li>
-          <li className="lf-step" style={{ animationDelay: '750ms' }}><b>The price sheet follows on WhatsApp{email ? ' and e-mail' : ''}.</b>{visit !== VISITS[2] ? ` We will also confirm your visit for ${visit.toLowerCase()}.` : ''}</li>
+          <li className="lf-step" style={{ animationDelay: '750ms' }}><b>The price sheet follows on WhatsApp{email ? ' and e-mail' : ''}.</b>{visit === 'visit' ? ' We will also call to fix a time for your visit.' : ''}</li>
         </ol>
       </div>
     );
@@ -215,12 +307,8 @@ export function EnquiryForm({ project, home, setHome, visit, setVisit }: {
           ))}
         </div>
       </fieldset>
-      <fieldset>
-        <legend className="lf-label">Visit</legend>
-        <div className="flex flex-wrap gap-2">
-          {VISITS.map((v) => <label key={v} className="lf-chip"><input type="radio" name="lf-visit" value={v} checked={visit === v} onChange={() => setVisit(v)} />{v}</label>)}
-        </div>
-      </fieldset>
+      <VisitPicker slots={slots} status={slotStatus} value={visit === 'prices' ? 'prices' : slotId} error={errors.slot}
+        onChange={(v) => { if (v === 'prices') setVisit('prices'); else { setVisit('visit'); setSlotId(v); } }} />
       <div>
         <label className="flex items-start gap-3 text-sm leading-snug lf-muted">
           <input id="lf-agree" type="checkbox" className="lf-box" checked={agree} onChange={(e) => setAgree(e.target.checked)} aria-invalid={!!errors.agree} aria-describedby={errors.agree ? 'lf-agree-e' : undefined} />
@@ -231,7 +319,7 @@ export function EnquiryForm({ project, home, setHome, visit, setVisit }: {
       {status.kind === 'error' && <p role="alert" className="lf-alert">{status.message}</p>}
       <div>
         <button type="submit" className="lf-submit" disabled={status.kind === 'sending'}>
-          {status.kind === 'sending' ? <><span className="lf-spinner" aria-hidden />Sending…</> : visit === VISITS[2] ? 'Send me the prices' : 'Book my visit'}
+          {status.kind === 'sending' ? <><span className="lf-spinner" aria-hidden />Sending…</> : visit === 'prices' ? 'Send me the prices' : 'Book my visit'}
         </button>
         <p id="lf-form-note" className="mt-3 text-center text-xs lf-muted">Your number is only used for this project.</p>
       </div>
@@ -242,7 +330,7 @@ export function EnquiryForm({ project, home, setHome, visit, setVisit }: {
 /** The booking panel: a native modal dialog, so focus stays inside and Esc closes it. */
 export function BookingPanel({ project, title, intro, open, onClose, home, setHome, visit, setVisit }: {
   project: LandingProject; title: string; intro: string; open: boolean; onClose: () => void;
-  home: string; setHome: (v: string) => void; visit: string; setVisit: (v: string) => void;
+  home: string; setHome: (v: string) => void; visit: VisitMode; setVisit: (v: VisitMode) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -265,6 +353,179 @@ export function BookingPanel({ project, title, intro, open, onClose, home, setHo
     </dialog>
   );
 }
+
+type Line = { from: 'you' | 'bot'; text: string };
+type ChatStep = 'chat' | 'time' | 'details' | 'sending' | 'done';
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/**
+ * "Chat with us": answers questions from the project's facts (the same keyword assistant as the public site, nothing
+ * invented) and books a visit in the chat: free-time buttons, then name, mobile and e-mail, then POST /landing/:id/book.
+ * Coloured by the page's --lf-* variables, with plain fallbacks for a page that has none.
+ */
+export function LandingChat({ project }: { project: LandingProject }) {
+  const [open, setOpen] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [{ status, slots, facts }, setSlots] = useLandingSlots(project.id, started);
+  const [lines, setLines] = useState<Line[]>([{ from: 'bot', text: `Hi! Ask me about prices, homes, possession or amenities at ${project.name}, or book a site visit.` }]);
+  const [step, setStep] = useState<ChatStep>('chat');
+  const [slot, setSlot] = useState<VisitSlot | null>(null);
+  const [q, setQ] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const end = useRef<HTMLDivElement>(null);
+  const say = (...l: Line[]) => setLines((x) => [...x, ...l]);
+
+  useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }); }, [lines, step]);
+  useEffect(() => { if (open) document.getElementById('lc-q')?.focus(); }, [open]);
+
+  const offerTimes = (lead: string) => {
+    if (!slots.length) {
+      say({ from: 'bot', text: status === 'off' ? 'I can’t book online right now. Leave your number in the form on this page and our team will call to fix a time.'
+        : 'There are no free visit times in the next 7 days. Leave your number in the form on this page and our team will call to fix a time.' });
+      return;
+    }
+    say({ from: 'bot', text: lead });
+    setStep('time');
+  };
+  const ask = (e: FormEvent) => {
+    e.preventDefault();
+    const text = q.trim();
+    if (!text) return;
+    setQ('');
+    if (!facts) { say({ from: 'you', text }, { from: 'bot', text: 'I can’t look that up right now. Leave your number in the form on this page and our team will call you.' }); return; }
+    const a = assistantAnswer(text, facts);
+    say({ from: 'you', text }, { from: 'bot', text: a.text });
+    if (a.suggestVisit && step === 'chat' && slots.length) offerTimes('Would you like to see it? Pick a time for your visit:');
+  };
+  const pick = (sl: VisitSlot) => {
+    setSlot(sl);
+    say({ from: 'you', text: sl.label }, { from: 'bot', text: 'Your name and mobile number, please. Add your e-mail to get the confirmation there too.' });
+    setStep('details');
+  };
+  const book = async (e: FormEvent) => {
+    e.preventDefault();
+    const e164 = phoneE164('+91', phone);
+    const next: Record<string, string> = {};
+    if (name.trim().length < 2) next.name = 'Enter your name.';
+    if (!e164) next.phone = 'Enter a 10-digit mobile number, or the full number with +.';
+    if (email && !EMAIL.test(email)) next.email = 'Check the e-mail address, or leave it empty.';
+    setErrors(next);
+    if (Object.keys(next).length || !slot) { document.getElementById(`lc-${Object.keys(next)[0]}`)?.focus(); return; }
+    setStep('sending');
+    try {
+      const a = await bookVisit(project.id, { name: name.trim(), phone: e164!, email: email.trim() || undefined, slot: slot.id });
+      if (a.result === 'booked') {
+        say({ from: 'bot', text: `${a.text} The confirmation is on its way to your WhatsApp${email ? ' and e-mail' : ''}.` });
+        setStep('done');
+        return;
+      }
+      if (a.slots) setSlots(a.slots);
+      say({ from: 'bot', text: answerText(a) });
+      setStep(a.slots?.length ? 'time' : 'chat');
+    } catch (err) {
+      say({ from: 'bot', text: failText(err) });
+      setStep('details');
+    }
+  };
+
+  return (
+    <>
+      <style>{CHAT_CSS}</style>
+      {!open && (
+        <button type="button" className="lc-open" onClick={() => { setStarted(true); setOpen(true); }}>
+          <MessageCircle aria-hidden className="size-5" />Chat with us
+        </button>
+      )}
+      {open && (
+        <section role="dialog" aria-label={`Chat about ${project.name}`} className="lc-box" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}>
+          <div className="lc-head">
+            <p><b>Chat with us</b><span className="lc-sub">{project.name}</span></p>
+            <button type="button" className="lc-x" onClick={() => setOpen(false)} aria-label="Close chat"><svg viewBox="0 0 20 20" className="size-4" aria-hidden><path d="M5 5l10 10M15 5L5 15" /></svg></button>
+          </div>
+          <div className="lc-body">
+            <ol className="lc-lines" aria-live="polite">
+              {lines.map((l, i) => <li key={i} className={l.from === 'you' ? 'lc-you' : 'lc-bot'}>{l.text}</li>)}
+            </ol>
+            {step === 'time' && (
+              <div className="lc-row" role="group" aria-label="Free visit times">
+                {slots.map((sl) => <button type="button" key={sl.id} className="lc-chip" onClick={() => pick(sl)}>{sl.label}</button>)}
+              </div>
+            )}
+            <div ref={end} />
+          </div>
+          {step === 'details' || step === 'sending' ? (
+            <form onSubmit={book} noValidate className="lc-form">
+              <label htmlFor="lc-name">Your name</label>
+              <input id="lc-name" className="lc-input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!errors.name} />
+              {errors.name && <p className="lc-err">{errors.name}</p>}
+              <label htmlFor="lc-phone">Your mobile number</label>
+              <input id="lc-phone" className="lc-input" type="tel" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile, or +44 …" value={phone} onChange={(e) => setPhone(e.target.value)} aria-invalid={!!errors.phone} />
+              {errors.phone && <p className="lc-err">{errors.phone}</p>}
+              <label htmlFor="lc-email">Your e-mail <span className="lc-sub">(optional)</span></label>
+              <input id="lc-email" className="lc-input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} />
+              {errors.email && <p className="lc-err">{errors.email}</p>}
+              <div className="lc-row lc-row-flush">
+                <button type="submit" className="lc-send" disabled={step === 'sending'}>{step === 'sending' ? 'Booking…' : `Book ${slot?.label ?? 'this visit'}`}</button>
+                <button type="button" className="lc-chip" onClick={() => offerTimes('Pick a time for your visit:')}>Other times</button>
+              </div>
+              <p className="lc-sub">By booking you agree to get WhatsApp messages and e-mails about this visit.</p>
+            </form>
+          ) : (
+            <>
+              {step !== 'done' && step !== 'time' && (
+                <div className="lc-row"><button type="button" className="lc-chip" disabled={status === 'loading'} onClick={() => offerTimes('Pick a time for your visit:')}>Book a visit</button></div>
+              )}
+              <form onSubmit={ask} className="lc-ask">
+                <label htmlFor="lc-q" className="sr-only">Your question</label>
+                <input id="lc-q" className="lc-input" placeholder="Ask about prices, possession…" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+                <button type="submit" className="lc-send">Send</button>
+              </form>
+            </>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+const CHAT_CSS = `
+.lc-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: inline-flex; align-items: center; gap: .5rem; min-height: 3rem; padding: 0 1.25rem;
+  border-radius: 999px; background: var(--lf-accent, #16161a); color: var(--lf-on-accent, #fff); font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.28); transition: transform .15s, filter .2s; }
+.lc-open:hover { filter: brightness(1.08); } .lc-open:active { transform: scale(.97); }
+.lc-box { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: flex; flex-direction: column; width: min(24rem, calc(100vw - 2rem)); height: min(36rem, calc(100dvh - 2rem));
+  border-radius: 18px; border: 1px solid var(--lf-line, rgba(0,0,0,.12)); background: var(--lf-paper, #fbfbfa); color: var(--lf-ink, #16161a);
+  box-shadow: 0 20px 60px rgba(0,0,0,.32); overflow: hidden; font-size: .95rem; animation: lc-up .3s cubic-bezier(.16,.84,.24,1); }
+.lc-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border-bottom: 1px solid var(--lf-line, rgba(0,0,0,.12)); }
+.lc-head p { display: flex; flex-direction: column; line-height: 1.25; }
+.lc-sub { font-size: .8rem; color: var(--lf-muted, #6b6b73); font-weight: 400; }
+.lc-x { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px; }
+.lc-x:hover { background: var(--lf-field, rgba(0,0,0,.06)); }
+.lc-x path { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }
+.lc-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+.lc-lines { display: flex; flex-direction: column; gap: .5rem; padding: 1rem; }
+.lc-lines li { max-width: 86%; padding: .55rem .8rem; border-radius: 14px; white-space: pre-line; line-height: 1.45; }
+.lc-bot { align-self: flex-start; background: var(--lf-field, #efefec); border-bottom-left-radius: 4px; }
+.lc-you { align-self: flex-end; background: var(--lf-accent, #16161a); color: var(--lf-on-accent, #fff); border-bottom-right-radius: 4px; }
+.lc-row { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0 1rem .75rem; }
+.lc-row-flush { padding: .25rem 0 0; }
+.lc-chip { min-height: 2.5rem; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--lf-line, rgba(0,0,0,.18)); font-size: .875rem; transition: border-color .2s, background-color .2s; }
+.lc-chip:hover { border-color: var(--lf-ink, #16161a); }
+.lc-chip:disabled { opacity: .5; cursor: progress; }
+.lc-ask { display: flex; gap: .5rem; padding: .75rem 1rem; border-top: 1px solid var(--lf-line, rgba(0,0,0,.12)); }
+.lc-form { display: flex; flex-direction: column; gap: .35rem; padding: .75rem 1rem; border-top: 1px solid var(--lf-line, rgba(0,0,0,.12)); max-height: 62%; overflow-y: auto; }
+.lc-form label { font-size: .8rem; font-weight: 600; margin-top: .2rem; }
+.lc-input { width: 100%; min-height: 2.75rem; border-radius: 10px; border: 1px solid var(--lf-line, rgba(0,0,0,.18)); background: var(--lf-field, #fff); color: inherit; padding: 0 .8rem; font-size: 1rem; }
+.lc-input:focus { outline: none; border-color: var(--lf-ink, #16161a); }
+.lc-input[aria-invalid="true"] { border-color: #c2412d; }
+.lc-err { font-size: .8rem; color: #d0563f; }
+.lc-send { min-height: 2.75rem; padding: 0 1rem; border-radius: 10px; background: var(--lf-accent, #16161a); color: var(--lf-on-accent, #fff); font-weight: 600; white-space: nowrap; }
+.lc-send:disabled { opacity: .7; cursor: progress; }
+@keyframes lc-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lc-box { animation: none; } }
+`;
 
 /** Shared CSS. A page defines on its root: --lf-paper (form background), --lf-ink, --lf-muted, --lf-line, --lf-field,
  *  --lf-accent and --lf-on-accent, --lf-radius, and a .lf-display font. */
