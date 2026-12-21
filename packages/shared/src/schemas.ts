@@ -87,7 +87,7 @@ export const PROJECT_STEPS = [
 export type ProjectInput = z.infer<typeof projectSchema>;
 
 /* ---------- Sprint 4: leads ---------- */
-const LEAD_SOURCES = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBricks', 'Housing.com', 'Website chat', 'Walk-in', 'Reference'] as const;
+const LEAD_SOURCES = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBricks', 'Housing.com', 'Website chat', 'Walk-in', 'Reference', 'WhatsApp'] as const;
 const optionalLakh = z.union([z.literal(''), z.coerce.number().min(5, 'Budgets start at ₹5 L').max(5000, 'Enter the budget in lakh')]).optional();
 
 const leadFields = z.object({
