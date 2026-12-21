@@ -20,6 +20,7 @@ describe('website studio and assistant', async () => {
     expect(assistantAnswer('Is there a 5 BHK?', p).text).toContain('no 5 BHK');
     expect(assistantAnswer('Do you allow pets?', p).text).toContain('sales team');
     expect(assistantAnswer('Can I get a home loan?', p).text).toContain('sales team');
+    expect(assistantAnswer('What is the price?', { ...p, unitTypes: [] }).text).toContain('price sheet');
   });
 
   it('needs the banner and enquiry form to publish', async () => {

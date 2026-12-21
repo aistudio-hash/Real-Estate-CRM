@@ -34,6 +34,7 @@ export function assistantAnswer(question: string, p: LandingFacts): AssistantRep
   const bhk = q.match(/(\d)\s*bhk/)?.[1];
   if (bhk || has(q, 'price', 'cost', 'rate', 'budget', 'kitna', 'कीमत')) {
     const units = bhk ? p.unitTypes.filter((u) => u.configuration.startsWith(bhk)) : p.unitTypes;
+    if (!units.length && !bhk) return { text: 'The team will share the current price sheet. Leave your number, or book a visit to see the homes.', suggestVisit: true };
     if (!units.length) return { text: `${p.name} has ${p.configurations.join(', ')} homes. There is no ${bhk} BHK here, but the team can suggest a similar project.`, suggestVisit: false };
     return { text: units.map((u) => `${u.configuration}: ${u.carpetSqft} sq ft carpet, from ${formatINR(u.price)} (${u.available} available)`).join('. ') + '. Final prices are on the cost sheet the team shares.', suggestVisit: true };
   }
