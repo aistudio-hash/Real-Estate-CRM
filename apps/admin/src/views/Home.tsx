@@ -29,10 +29,12 @@ import { QualificationPill, SimulatedBadge } from '@/components/domain/StatusPil
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { Segmented } from '@/components/ui/controls';
 import { CountUp } from '@/components/ui/count-up';
-import { Art, imageUrl } from '@/components/ui/art';
 import { ProgressRing, Sparkline } from '@/components/ui/viz';
 import villa from '@/assets/hero-villa.webp';
 import { ProjectCover } from './projects/ProjectCover';
+
+// Next.js imports an image as { src }, Vite (tests) as a plain URL.
+const villaUrl = typeof villa === 'string' ? villa : villa.src;
 
 // Real data: AI calling arrives with a later phase; the header shows today's date.
 const real = env.data === 'api';
@@ -87,7 +89,7 @@ export function HomePage() {
       <section aria-labelledby="welcome" onPointerMove={follow} onPointerLeave={settle}
         className="fms-hero fms-enter relative isolate overflow-hidden rounded-xl text-white shadow-lg">
         <div className="fms-hero-photo absolute inset-y-0 right-0 -z-20 w-[64%] max-md:w-full max-md:opacity-45" aria-hidden>
-          <img src={imageUrl(villa)} alt="" width={1500} height={810} fetchPriority="high" className="size-full object-cover object-[50%_58%]" />
+          <img src={villaUrl} alt="" width={1500} height={810} fetchPriority="high" className="size-full object-cover object-[50%_58%]" />
         </div>
         <div className="fms-hero-wash absolute inset-0 -z-10" aria-hidden />
         <div className="fms-hero-glow absolute -bottom-32 left-[28%] -z-10 size-80" aria-hidden />
@@ -109,11 +111,10 @@ export function HomePage() {
             </div>
           </div>
           {trend && trend.length > 1 && (
-            <div className="relative mr-3 shrink-0 rounded-lg border border-white/25 bg-[#001d55]/45 px-4 py-3 shadow-lg backdrop-blur-md max-xl:hidden">
+            <div className="shrink-0 rounded-lg border border-white/25 bg-[#001d55]/45 px-4 py-3 shadow-lg backdrop-blur-md max-xl:hidden">
               <p className="text-xs font-medium text-white/85">Leads, last 12 months</p>
               <p className="tabular mt-0.5 text-xl font-bold"><CountUp value={trend.reduce((a, t) => a + t.leads, 0)} /></p>
               <div className="mt-2 [--fms-chart-1:#5fe0d3] [--fms-text-muted:rgb(255_255_255/.6)]"><Sparkline data={trend.map((t) => t.leads)} label="Leads per month, last 12 months" width={168} height={44} /></div>
-              <Art name="cube" className="fms-float absolute -bottom-6 -right-6 size-14" />
             </div>
           )}
         </div>
@@ -122,19 +123,17 @@ export function HomePage() {
       {personal && <QueueRow personal />}
 
       <section aria-label="Business numbers this month" className="metric-strip">
-        {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[178px] rounded-lg" />) : <>
+        {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[136px] rounded-lg" />) : <>
           {(() => {
             const u = projects.data?.reduce((a, p) => { const x = units(p); return { total: a.total + x.total, available: a.available + x.available }; }, { total: 0, available: 0 });
-            return <MetricCard icon={<Building2 />} art="house" label="Total properties"
+            return <MetricCard icon={<Building2 />} label="Total properties"
               value={projects.data ? <CountUp value={projects.data.length} /> : '—'}
-              progress={u?.total ? ((u.total - u.available) / u.total) * 100 : undefined}
               hint={!u ? 'Loading projects…' : u.total ? `${formatCount(u.available)} of ${formatCount(u.total)} units available (${Math.round(((u.total - u.available) / u.total) * 100)}% sold)` : 'projects in this workspace'} />;
           })()}
-          <MetricCard icon={<UsersRound />} art="people" spark={trend && { data: trend.map((t) => t.leads), label: 'Leads per month, last 12 months' }} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
-            progress={s.newLeads ? (s.qualified / s.newLeads) * 100 : undefined}
+          <MetricCard icon={<UsersRound />} spark={trend && { data: trend.map((t) => t.leads), label: 'Leads per month, last 12 months' }} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
             hint={`${formatCount(s.qualified)} qualified (${s.newLeads ? Math.round((s.qualified / s.newLeads) * 100) : 0}%)`} />
-          <MetricCard icon={<CalendarCheck />} art="calendar" label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
-          <MetricCard icon={<KeyRound />} art="key" spark={trend && { data: trend.map((t) => t.bookings), label: 'Bookings per month, last 12 months' }} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
+          <MetricCard icon={<CalendarCheck />} label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
+          <MetricCard icon={<KeyRound />} spark={trend && { data: trend.map((t) => t.bookings), label: 'Bookings per month, last 12 months' }} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
         </>}
       </section>
 
@@ -243,7 +242,7 @@ function SalesPerformance() {
           <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-2">
             <div><dt className="text-xs text-fg-muted">Bookings</dt><dd className="tabular text-xl font-semibold text-fg"><CountUp value={totals.bookings} /></dd></div>
             <div><dt className="text-xs text-fg-muted">Leads</dt><dd className="tabular text-xl font-semibold text-fg"><CountUp value={totals.leads} /></dd></div>
-            {r.bookingValue !== null && <div className="relative pr-14"><Art name="coins" className="absolute -top-1 right-0 size-12" /><dt className="text-xs text-fg-muted">Booking value</dt><dd className="tabular text-xl font-semibold text-fg">{formatINR(r.bookingValue)}</dd></div>}
+            {r.bookingValue !== null && <div><dt className="text-xs text-fg-muted">Booking value</dt><dd className="tabular text-xl font-semibold text-fg">{formatINR(r.bookingValue)}</dd></div>}
           </dl>
           {totals.leads === 0 ? <EmptyState title="No leads in this period" className="py-6" /> : (
             <div className="h-56 w-full" role="img" aria-label={`Bookings per period, ${r.trend.map((t) => `${t.label} ${t.bookings}`).join(', ')}. Full figures are in Reports.`}>

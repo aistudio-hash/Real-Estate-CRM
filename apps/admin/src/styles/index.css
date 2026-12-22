@@ -168,9 +168,6 @@
 .fms-hero-sweep { background: linear-gradient(100deg, transparent 0%, rgb(255 255 255 / .16) 50%, transparent 100%); transform: translateX(-120%); animation: fms-sweep 1.8s var(--fms-ease-in-out) 500ms 1; }
 @keyframes fms-glow { from { opacity: .35; } to { opacity: .85; } }
 @keyframes fms-sweep { to { transform: translateX(420%); } }
-@keyframes fms-float { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
-/* 3D illustrations hover gently; the parent card adds a little scale of its own. */
-.fms-float { animation: fms-float 3.6s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -900ms); }
 
 /* Light-catching card: a hint of teal glass over the card colour, with a bright top edge. */
 .fms-glass-card {
@@ -240,7 +237,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
-  .fms-skeleton, .fms-float, .fms-hero-glow, .fms-ambient::after { animation: none; }
+  .fms-skeleton, .fms-hero-glow, .fms-ambient::after { animation: none; }
   .fms-hero-photo img { transform: scale(1.06); }
 }
 
