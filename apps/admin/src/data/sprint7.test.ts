@@ -20,7 +20,21 @@ describe('website studio and assistant', async () => {
     expect(assistantAnswer('Is there a 5 BHK?', p).text).toContain('no 5 BHK');
     expect(assistantAnswer('Do you allow pets?', p).text).toContain('sales team');
     expect(assistantAnswer('Can I get a home loan?', p).text).toContain('sales team');
+    expect(assistantAnswer('When can I visit the site?', p).suggestVisit).toBe(true);
+    expect(assistantAnswer('What is the price today?', p).text).toContain('from ₹');
+    expect(assistantAnswer('When is possession?', p).text).toContain('Possession');
     expect(assistantAnswer('What is the price?', { ...p, unitTypes: [] }).text).toContain('price sheet');
+  });
+
+  it.each(['whats ur name', 'What’s your name?', 'Are you a real person?', 'hi', 'how are you?', 'thanks!', 'what can you do?'])('answers "%s" itself, without the sales team', (q) => {
+    const a = assistantAnswer(q, p);
+    expect(a.askTeam).toBeUndefined();
+    expect(a.text).not.toMatch(/sales team|don’t know/);
+  });
+
+  it('offers the team for questions the project record can’t answer, also after a greeting', () => {
+    for (const q of ['Hi, do you allow pets?', 'Can I talk to someone?', 'Can I get a home loan?']) expect(assistantAnswer(q, p).askTeam).toBe(true);
+    expect(assistantAnswer('Is it RERA registered?', p).text).toContain(p.reraId);
   });
 
   it('needs the banner and enquiry form to publish', async () => {

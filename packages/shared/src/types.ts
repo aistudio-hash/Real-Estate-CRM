@@ -201,7 +201,8 @@ export interface SiteVisit {
   bookedVia: 'Executive' | 'AI call' | '3D website' | 'WhatsApp';
   outcome?: { interest: VisitInterest; note: string; nextStep: string };
 }
-export interface AssistantReply { text: string; suggestVisit?: boolean }
+/** `askTeam`: only the sales team can answer this one. */
+export interface AssistantReply { text: string; suggestVisit?: boolean; askTeam?: boolean }
 
 // ── Sprint 8: analytics, team, system health, business settings ──
 export type ReportRange = '30d' | '90d' | '12m';
