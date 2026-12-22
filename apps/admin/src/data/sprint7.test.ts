@@ -61,7 +61,7 @@ describe('site visits', () => {
     const repo = createMockRepositories({ latency: 0 });
     const date = new Date(Date.now() + 3 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     await repo.siteVisits.schedule({ leadId: 'L1', projectId: 'p3', date, time: '15:00' });
-    await repo.siteVisits.schedule({ leadId: 'L2', projectId: 'p3', date, time: '15:30' });
+    await repo.siteVisits.schedule({ leadId: 'L6', projectId: 'p3', date, time: '15:30' });
     await expect(repo.siteVisits.schedule({ leadId: 'L5', projectId: 'p3', date, time: '15:45' })).rejects.toMatchObject({ field: 'time', message: expect.stringMatching(/already has 2 visits/) });
     await repo.siteVisits.schedule({ leadId: 'L5', projectId: 'p3', date, time: '16:00' });
   });

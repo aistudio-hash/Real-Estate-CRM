@@ -7,7 +7,8 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { cookieOptions, isLocalHttp } from '@/server/cookies';
 
-const PUBLIC = /^\/(login|forgot-password|reset-password|auth|site)(\/|$)/;
+// The project landing pages are for buyers, who have no login. A new landing page must be added here too.
+const PUBLIC = /^\/(login|forgot-password|reset-password|auth|site|kharghar-horizon|saffron-square|karnala-ridge|altair-sky)(\/|$)/;
 
 export async function proxy(request: NextRequest) {
   if (process.env.NEXT_PUBLIC_DATA !== 'api') return NextResponse.next();
