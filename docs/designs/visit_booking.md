@@ -63,7 +63,7 @@ The landing pages also can't book a real time. Their form offers only "This week
 *   Reading typed times such as "Saturday 11 baje". The buyer picks a listed time. Anything else becomes a task, as today.
 *   Per-project visit hours, closed days, and checking one host's diary across projects.
 *   Visit hours on the CRM screen and for AI calls.
-*   Visit reminders (the day before, and 2 hours before).
+*   Visit reminders (the day before, and 2 hours before). Built later, in `20261222000100_visit_reminders.sql`.
 *   Spam limits, AI spend caps, and phone confirmation for anonymous landing page bookings.
 *   AI answers for questions the existing keyword assistant can't match.
 *   Hindi templates. The approved English templates are used. The panel chatbot can reply in Hindi or Hinglish on its own.

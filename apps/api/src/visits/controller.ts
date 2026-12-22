@@ -43,7 +43,7 @@ async function one(c: C, id: string): Promise<SiteVisit> {
   return toVisit(data);
 }
 
-/** Site visits (phase 6, part): real bookings and outcomes; no reminder is sent until messaging (phase 3). */
+/** Site visits (phase 6, part): real bookings and outcomes; the database sends the reminders and calendar invites. */
 export const visitsController = {
   list: async (c: C) => {
     let q = dbOf(c).from('site_visits').select(COLUMNS).order('at', { ascending: false }).limit(1000); // newest first so the cap drops old visits; shortcut: no paging yet

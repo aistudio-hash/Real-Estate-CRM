@@ -73,7 +73,7 @@ set local role anon;
 select is(public.whatsapp_result((select id from hook), (select secret from hook), '{"phone": "9850000001", "result": "call_back", "note": "After 6 PM"}') ->> 'result',
   'applied', 'a chat result for a known phone is applied');
 reset role;
-select is((select array[communication, (select title || ' / ' || (due - (now() at time zone 'Asia/Kolkata')::date) from public.lead_tasks t where t.lead_id = l.id)]
+select is((select array[communication, (select title || ' / ' || (due - (now() at time zone 'Asia/Kolkata')::date) from public.lead_tasks t where t.lead_id = l.id and t.title like 'WhatsApp:%')]
   from public.leads l where phone_e164 = '+919850000001'),
   array['callback_requested', 'WhatsApp: asked to be called back / 1'], 'a call back sets the status and a task for tomorrow');
 select is((select body from public.timeline_events t join public.leads l on l.id = t.lead_id where l.phone_e164 = '+919850000001' and t.title = 'WhatsApp chat: asked for a call back'),

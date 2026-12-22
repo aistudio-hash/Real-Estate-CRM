@@ -13,7 +13,7 @@ import { createApiReports } from './reports';
 
 /**
  * Real-data mode: built from scratch, never by patching the demo set, so no demo record can reach these screens.
- * Connected: sign-in, leads (with notes, tasks, history), projects, the team page, business settings, Home numbers, lead sources, the follow-up cycle (nothing sent), site visits (no reminders sent), reports and Super Admin. Everything else is
+ * Connected: sign-in, leads (with notes, tasks, history), projects, the team page, business settings, Home numbers, lead sources, the follow-up cycle (nothing sent), site visits, reports and Super Admin. Everything else is
  * "not connected yet" until its backend plan lands (see data/connected.ts).
  */
 export function createApiRepositories(apiUrl: string): Repositories {
