@@ -7,7 +7,8 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { cookieOptions, isLocalHttp } from '@/server/cookies';
 
-const PUBLIC = /^\/(login|forgot-password|reset-password|auth|site)(\/|$)/;
+// A page outside app/(app) is opened by customers without a sign-in: every new landing page must be added here.
+const PUBLIC = /^\/(login|forgot-password|reset-password|auth|site|kharghar-horizon|karnala-ridge|saffron-square|altair-sky)(\/|$)/;
 
 export async function proxy(request: NextRequest) {
   if (process.env.NEXT_PUBLIC_DATA !== 'api') return NextResponse.next();
