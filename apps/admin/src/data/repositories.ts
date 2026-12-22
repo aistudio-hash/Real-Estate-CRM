@@ -28,7 +28,7 @@ import { draftCopy, ALL_SECTIONS } from './website';
 import { enquirySchema, visitOutcomeSchema, visitSchema, websiteSchema, type EnquiryInput, type VisitInput, type VisitOutcomeInput, type WebsiteInput } from './schemas';
 import { formatINR, todayIST } from '@/lib/format';
 import { toRequirements } from '@fms/shared/leads';
-import { maskPhone, toE164 } from '@fms/shared/phone';
+import { maskPhone, phoneSearch, toE164 } from '@fms/shared/phone';
 import { createApiRepositories } from './api';
 import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
@@ -425,8 +425,9 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
     leads: {
       list: (q = {}) => {
         const s = q.search?.trim().toLowerCase();
+        const phone = phoneSearch(s ?? '');
         return delay(leads.filter((l) =>
-          (!s || l.customerName.toLowerCase().includes(s) || l.phoneMasked.includes(s)) &&
+          (!s || (phone ? ('whole' in phone ? phone.whole.includes(l.phoneMasked) : l.phoneMasked.includes(phone.part)) : l.customerName.toLowerCase().includes(s))) &&
           (!q.qualification || q.qualification === 'all' || l.qualification === q.qualification) &&
           (!q.stage || l.stage === q.stage) && (!q.projectId || l.projectId === q.projectId) &&
           (!q.ownerId || (q.ownerId === 'unassigned' ? l.ownerId === null : l.ownerId === q.ownerId))));
@@ -438,7 +439,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const i = parsed.data;
         const masked = maskPhone(toE164(i.phone) ?? i.phone);
         const dup = leads.find((l) => l.phoneMasked === masked);
-        if (dup && !opts.allowDuplicate) return fail(`This number may belong to ${dup.customerName} (${dup.id}).`, 'phone');
+        if (dup && !opts.allowDuplicate) return fail(`This number may belong to ${dup.customerName}.`, 'phone');
         const lead: Lead = {
           id: 'L' + ++seq, customerName: i.customerName, phoneMasked: masked, email: i.email || undefined,
           language: i.language, projectId: i.projectId, source: i.source, stage: 'acquisition', qualification: 'new',

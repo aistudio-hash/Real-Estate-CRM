@@ -16,6 +16,17 @@ export function maskPhone(e164: string): string {
   return `${countryCode(e164)} •••• ${e164.slice(-4)}`;
 }
 
+/**
+ * A lead search that is a phone number, or null for a name. Screens hold a colleague's number only masked, so a whole number is
+ * looked up in both forms; a shorter run of digits matches the digits that are showing, like the last four.
+ */
+export function phoneSearch(search: string): { whole: string[] } | { part: string } | null {
+  const part = search.replace(/\D/g, '');
+  if (!part || /[^+\d\s().-]/.test(search)) return null;
+  const e164 = toE164(search);
+  return e164 ? { whole: [e164, maskPhone(e164)] } : { part };
+}
+
 /** The country code of an E.164 number, from ITU's numbering plan: +1 and +7, the two-digit codes below, else three digits. */
 export function countryCode(e164: string): string {
   const len = /^\+[17]/.test(e164) ? 1 : /^\+(2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58])/.test(e164) ? 2 : 3;

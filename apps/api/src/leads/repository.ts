@@ -1,5 +1,6 @@
 import type { SupabaseClient, PostgrestError } from '@supabase/supabase-js';
 import type { FunnelStage } from '@fms/shared/types';
+import { phoneSearch } from '@fms/shared/phone';
 import { LEAD_COLUMNS, type LeadRow } from './mappers';
 
 /** The admin app's LeadQuery, as query-string values. */
@@ -14,7 +15,9 @@ const raise = (e: PostgrestError): never => { throw new DbError(e.code, e.messag
 export async function listLeads(db: SupabaseClient, q: LeadListQuery): Promise<LeadRow[]> {
   let req = db.from('lead_list').select(LEAD_COLUMNS);
   if (q.businessId) req = req.eq('business_id', q.businessId);
-  if (q.search) req = req.ilike('customer_name', `%${q.search.replace(/[%_\\]/g, (m: string) => `\\${m}`)}%`);
+  const phone = phoneSearch(q.search ?? '');
+  if (phone) req = 'whole' in phone ? req.in('phone', phone.whole) : req.ilike('phone', `%${phone.part}%`);
+  else if (q.search) req = req.ilike('customer_name', `%${q.search.replace(/[%_\\]/g, (m: string) => `\\${m}`)}%`);
   if (q.qualification && q.qualification !== 'all') req = req.eq('qualification', q.qualification);
   if (q.stage) req = req.eq('stage', q.stage);
   if (q.projectId) req = req.eq('project_id', q.projectId);

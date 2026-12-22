@@ -23,7 +23,7 @@ describe('leads: list, read, create, edit', () => {
     const r = await call('exec2.a', 'POST', '/leads', leadInput({ phone: '+91-98765-43210' }));
     expect(r.status).toBe(409);
     expect(r.json.error).toMatchObject({ code: 'DUPLICATE', field: 'phone' });
-    expect(r.json.error?.message).toMatch(/^This number may belong to रोहन शर्मा \(/);
+    expect(r.json.error?.message).toMatch(/^This number may belong to रोहन शर्मा\.$/);
     const anyway = await call('exec2.a', 'POST', '/leads?allowDuplicate=1', leadInput({ phone: '+91-98765-43210' }));
     expect(anyway.status).toBe(201);
   });
@@ -55,6 +55,15 @@ describe('leads: list, read, create, edit', () => {
     const byManager = await call('manager.a', 'PATCH', `/leads/${id}`, edit);
     expect(byManager.status).toBe(200);
     expect(byManager.json.data.customerName).toBe('Test Renamed');
+  });
+
+  it('finds a lead by its phone number, also when a colleague owns it and the number is masked', async () => {
+    const { id } = (await call('exec1.a', 'POST', '/leads', leadInput({ phone: '91234 56780', ownerId: IDS.exec1A }))).json.data;
+    const found = async (who: string, search: string) =>
+      (await call(who as 'exec1.a', 'GET', `/leads?search=${encodeURIComponent(search)}`)).json.data.map((l: { id: string }) => l.id);
+    for (const who of ['exec1.a', 'manager.a']) for (const search of ['9123456780', '+91 91234 56780', '6780'])
+      expect(await found(who, search), `${who}: ${search}`).toContain(id);
+    expect(await found('manager.a', '9123456781')).not.toContain(id);
   });
 
   it('filters the list by stage and by name', async () => {
