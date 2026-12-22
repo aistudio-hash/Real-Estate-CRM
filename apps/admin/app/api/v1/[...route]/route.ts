@@ -21,8 +21,12 @@ const env = (): Env => ({
 
 const refuse = () => Response.json({ success: false, error: { code: 'FORBIDDEN_ORIGIN', message: 'This request did not come from the app.' } }, { status: 403 });
 
+const OUTSIDE = /^\/api\/v1\/(hooks\/(whatsapp|bolify)|capture)\/[^/]/;
+
 async function handle(request: Request) {
-  if (request.headers.has('Authorization')) return app.fetch(request, env());
+  // Outside tools (WhatsApp panel, Bolify, lead portals) send no Origin and no session: the secret in each call is the check.
+  // The session cookie is never read here, so another site gains nothing by calling these.
+  if (request.headers.has('Authorization') || OUTSIDE.test(new URL(request.url).pathname)) return app.fetch(request, env());
   if (!isSameOrigin(request, serverEnv().allowedOrigins)) return refuse();
   // getUser() asks Supabase whether the session is still alive (refreshing it if needed). An ended session (signed out
   // elsewhere, password reset) is passed on with no token, so the API answers 401 instead of honouring a stale token.
