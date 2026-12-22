@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 21 December 2026, with visit booking (pull requests #64 to #67). Update this file in every pull request that changes
+Last updated: 22 December 2026, with visit reminders and calendar invites (pull request #68). Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -52,7 +52,9 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   skipped, not sent late. Demo speed (admin switch) makes a cycle day one minute for pitches.
 - Site visits: book a visit for a lead (the lead moves to Site visit), confirm, cancel, mark a no-show and record how it went
   (interest, note, next step, which becomes the lead's next step). Admins and managers handle every visit; an executive handles
-  visits of their own leads and the ones they host. Home shows this month's visits and the coming Saturday's. No reminder is sent.
+  visits of their own leads and the ones they host. Home shows this month's visits and the coming Saturday's. The
+  customer is reminded on WhatsApp and e-mail the day before and 2 hours before; the customer and the host get a calendar
+  invite by e-mail, taken back when the visit is cancelled, moved to another salesperson or its lead removed.
 - Reports: for the last 30 days, 90 days or 12 months, the funnel (leads that reached each step), leads and bookings by week or
   month, each source's leads, share qualified and bookings, and each person's leads, completed visits and bookings, with CSV
   export. An executive sees their own leads only; the Super Admin sees the business they are viewing.
@@ -160,7 +162,9 @@ Backend phase 1 (core), in plans:
 | Visit booking | At most 2 open visits per project per hour, checked in the database for every way of booking (screen, AI call, WhatsApp, landing page); the visits screen says "That hour already has 2 visits" | Merged (PR #64) |
 | Visit booking | WhatsApp panel chatbot: free times, book and chat result (`/api/v1/hooks/whatsapp/:id/:secret/slots`, `/book`, `/result`); chat results move the lead's status and give its owner a task, as AI call results do | Merged (PR #65, #66) |
 | Visit booking | Landing pages: a time picker that books a free time straight away, and a "Chat with us" window that answers from the project's data and books in the chat (name, mobile, optional e-mail) | In review (PR #67) |
-| Visit booking, not built | Visit reminders, rescheduling by the buyer, a booking link, visit hours per project | Not built |
+| Visit booking | Customer reminders, calendar invites for the customer and the host, a cancellation message, and a visit that follows its lead to a new salesperson (live-update files 26 and 27; WhatsApp needs 3 more approved templates). A visit booked in the WhatsApp chat gets the same, with a Google Calendar link in the chat instead of the e-mailed invite | In review (PR #68) |
+| Landing pages | Open to customers who are not signed in; the sign-in gate had sent them to the staff sign-in page | In review (PR #68) |
+| Visit booking, not built | Direct Google Calendar connection, rescheduling by the buyer, a booking link, visit hours per project | Not built |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

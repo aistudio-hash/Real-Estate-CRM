@@ -40,7 +40,9 @@ select is(public.whatsapp_slots((select id from hook), (select secret from hook)
 insert into ans select 'book1', public.whatsapp_book((select id from hook), (select secret from hook),
   jsonb_build_object('phone', '9850000001', 'project', 'Aaranya Residences', 'slot', (select a -> 'slots' -> 0 ->> 'id' from ans where k = 'slots')));
 select is((select a ->> 'result' from ans where k = 'book1'), 'booked', 'an unknown phone books a free time');
-select ok((select a ->> 'text' like 'Your visit to Aaranya Residences is booked for %. See you there!' from ans where k = 'book1'), 'and is told so');
+select ok((select a ->> 'text' like 'Your visit to Aaranya Residences is booked for %. See you there!' || E'\nAdd it to your calendar: https://calendar.google.com/calendar/render?action=TEMPLATE&dates=%'
+  || '&text=Site%20visit%3A%20Aaranya%20Residences&location=Aaranya%20Residences%2C%20Kharghar%2C%20Navi%20Mumbai' from ans where k = 'book1'),
+  'and is told so, with a link that adds it to their calendar');
 select is(public.whatsapp_book((select id from hook), (select secret from hook),
   jsonb_build_object('phone', '+91 98500 00001', 'project', 'Aaranya Residences', 'slot', (select a -> 'slots' -> 0 ->> 'id' from ans where k = 'slots'))) ->> 'result',
   'booked', 'the same booking again (a retry) still answers booked');
@@ -73,7 +75,7 @@ set local role anon;
 select is(public.whatsapp_result((select id from hook), (select secret from hook), '{"phone": "9850000001", "result": "call_back", "note": "After 6 PM"}') ->> 'result',
   'applied', 'a chat result for a known phone is applied');
 reset role;
-select is((select array[communication, (select title || ' / ' || (due - (now() at time zone 'Asia/Kolkata')::date) from public.lead_tasks t where t.lead_id = l.id)]
+select is((select array[communication, (select title || ' / ' || (due - (now() at time zone 'Asia/Kolkata')::date) from public.lead_tasks t where t.lead_id = l.id and t.title like 'WhatsApp:%')]
   from public.leads l where phone_e164 = '+919850000001'),
   array['callback_requested', 'WhatsApp: asked to be called back / 1'], 'a call back sets the status and a task for tomorrow');
 select is((select body from public.timeline_events t join public.leads l on l.id = t.lead_id where l.phone_e164 = '+919850000001' and t.title = 'WhatsApp chat: asked for a call back'),

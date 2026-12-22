@@ -2,7 +2,7 @@ import type { SiteVisitRepository } from '../repositories';
 import type { SiteVisit } from '../types';
 import type { ApiFetch } from './client';
 
-/** Site visits on real data. Who booked it comes from the sign-in, never the browser; no reminder is sent until messaging (phase 3). */
+/** Site visits on real data. Who booked it comes from the sign-in, never the browser; the database sends the reminders. */
 export function createApiSiteVisits(api: ApiFetch): SiteVisitRepository {
   return {
     list: () => api<SiteVisit[]>('/site-visits'),

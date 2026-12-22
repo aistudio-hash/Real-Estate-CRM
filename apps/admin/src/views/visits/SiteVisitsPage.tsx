@@ -1,6 +1,6 @@
 /**
  * Site visits & conversion: today / upcoming / past visits, confirm, no-show, cancel, record the outcome,
- * schedule a new visit, and the visit → booking numbers. Simulated: reminders are not sent.
+ * schedule a new visit, and the visit → booking numbers. The demo sends no reminders.
  */
 import { useState } from 'react';
 import { Link } from '@/lib/router';
@@ -59,7 +59,7 @@ export function SiteVisitsPage() {
 
   return (
     <div className="fms-page">
-      <PageHeader title="Site visits" description={<>Who is coming, what happened, and how visits turn into bookings. <SimulatedBadge label="Reminders not sent" />{real && ' No reminders are sent yet.'}</>}
+      <PageHeader title="Site visits" description={<>Who is coming, what happened, and how visits turn into bookings. {real ? 'Customers are reminded the day before and 2 hours before.' : <SimulatedBadge label="Reminders not sent" />}</>}
         actions={<Button onClick={() => setScheduling(true)}><CalendarPlus />Schedule visit</Button>} />
       <section className="metric-strip" aria-label="Visit numbers">
         <MetricCard icon={<CalendarDays />} label="Next 7 days" value={week.length} hint={`${week.filter((v) => v.status === 'scheduled').length} not confirmed`} />
@@ -184,7 +184,7 @@ function ScheduleDialog({ leads, onDone }: { leads: Lead[]; onDone: () => void }
     }
   });
   return (
-    <DialogContent title="Schedule a site visit" description={`The lead moves to Site visit. ${real ? "No reminder is sent yet." : "A reminder would go the day before (simulated)."}`}
+    <DialogContent title="Schedule a site visit" description={`The lead moves to Site visit. ${real ? "The customer gets a confirmation and reminders, and the host a calendar invite by e-mail." : "A reminder would go the day before (simulated)."}`}
       footer={<><Button variant="secondary" onClick={onDone}>Cancel</Button><Button type="submit" form="visit-form" loading={schedule.isPending}>Book visit</Button></>}>
       <form id="visit-form" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormError message={formError} />
