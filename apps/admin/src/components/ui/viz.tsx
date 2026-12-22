@@ -43,14 +43,16 @@ export function Sparkline({ data, label, className, width = 96, height = 32 }: {
   if (data.length < 2) return null;
   const max = Math.max(...data), min = Math.min(...data), span = max - min || 1;
   // Inset from the axis (left and bottom) and from the edges, so the thick corners are never cut off.
-  const pts = data.map((d, i) => [6 + (i / (data.length - 1)) * (width - 9), height - 7 - ((d - min) / span) * (height - 11)] as const);
+  const pts = data.map((d, i) => [6 + (i / (data.length - 1)) * (width - 11), height - 7 - ((d - min) / span) * (height - 13)] as const);
   const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+  const [endX, endY] = pts[pts.length - 1];
   return (
     <svg role="img" aria-label={`${label}: from ${formatCount(data[0])} to ${formatCount(data[data.length - 1])}`} width={width} height={height} viewBox={`0 0 ${width} ${height}`} fill="none" className={cn('shrink-0', className)}>
       {/* On half pixels, so the 1 px axis stays crisp. */}
       <path d={`M1.5 0V${height - 1.5}H${width}`} stroke="var(--fms-text-muted)" strokeWidth={1} shapeRendering="crispEdges" />
       <path d={line} stroke="var(--fms-chart-1)" strokeWidth={2} strokeLinecap="square" strokeLinejoin="miter" pathLength={1}
         className="motion-safe:animate-[fms-draw_900ms_var(--fms-ease-out)_200ms_backwards]" style={{ strokeDasharray: 1, strokeDashoffset: 0 }} />
+      <circle cx={endX} cy={endY} r={3.5} fill="var(--fms-chart-1)" />
     </svg>
   );
 }

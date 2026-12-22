@@ -31,9 +31,9 @@ export function MetricCard({ label, value, delta, hint, icon, tone = 'accent', r
         <p className="text-sm font-medium text-fg-secondary">{label}</p>
       </div>
       <div className="mt-1 flex items-end justify-between gap-3">
-        <p className="tabular min-w-0 text-2xl font-bold tracking-[-0.04em] max-sm:text-xl">{value}</p>
+        <p className={cn('tabular text-2xl font-bold tracking-[-0.04em] max-sm:text-xl', spark ? 'shrink-0' : 'min-w-0')}>{value}</p>
         {ring ? <ProgressRing value={ring.value} label={ring.label} size={44} />
-          : spark ? <Sparkline data={spark.data} label={spark.label} width={88} height={34} className="mb-1 h-auto max-sm:w-[64px]" /> : null}
+          : spark ? <Sparkline data={spark.data} label={spark.label} width={120} height={48} className="mb-1 h-auto w-[120px] min-w-0 shrink max-sm:w-[72px]" /> : null}
       </div>
       <div className="flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
         {delta && (

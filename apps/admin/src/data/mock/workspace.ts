@@ -15,8 +15,9 @@ export function report(range: ReportRange): ReportData {
   const k = SCALE[range];
   const funnel = Object.fromEntries(Object.entries(dashboardSummary.stageCounts).map(([s, n]) => [s, Math.round(n * k)])) as ReportData['funnel'];
   const labels = TREND[range];
-  // A gentle upward trend that sums to the funnel's totals.
-  const weights = labels.map((_, i) => 1 + i * 0.08);
+  // Rises over the period with the ups and downs of a real sales year; sums to the funnel's totals.
+  const SWING = [0, 0.16, -0.12, 0.1, 0.28, -0.06, -0.2, 0.14, 0.02, 0.3, -0.04, 0.2];
+  const weights = labels.map((_, i) => 1 + i * 0.08 + SWING[i]);
   const wsum = weights.reduce((a, b) => a + b, 0);
   return {
     range, funnel, bookingValue: Math.round((dashboardSummary.bookingValue ?? 0) * k),
