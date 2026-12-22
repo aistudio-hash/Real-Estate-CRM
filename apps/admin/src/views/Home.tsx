@@ -11,9 +11,10 @@ import { useReducedMotion } from 'motion/react';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage, ProjectDetail, ReportRange } from '@/data/types';
 import { HotLeads } from './home/Showcase';
-import { useDashboard, useLeads, useProjects, useReport, useToggleTask } from '@/data/queries';
+import { useDashboard, useLeads, useProjects, useReport, useSiteVisits, useToggleTask } from '@/data/queries';
 import { env } from '@/lib/env';
-import { formatCount, formatINR, formatINRRange } from '@/lib/format';
+import { formatCount, formatINR, formatINRRange, todayIST } from '@/lib/format';
+import { visitDay } from '@/data/visits';
 import { cn } from '@/lib/cn';
 import { stageVar } from '@fms/design-tokens';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -72,6 +73,9 @@ export function HomePage() {
   const projects = useProjects(businessId ?? undefined);
   // Same cached query as the sales chart's default period: feeds the KPI sparklines.
   const trend = useReport('12m').data?.trend;
+  // Visits per day for the next seven days, counted the same way as the Site visits page's "week ahead".
+  const visits = useSiteVisits().data;
+  const visitWeek = visits && Array.from({ length: 7 }, (_, i) => { const key = todayIST(new Date(Date.now() + i * 864e5)); return visits.filter((v) => v.status !== 'cancelled' && visitDay(v) === key).length; });
   const openCreate = useLeadForm((s) => s.openCreate);
   const [stage, setStage] = useState<FunnelStage>('site_visit');
   const [done, setDone] = useState<Set<string>>(new Set());
@@ -133,7 +137,7 @@ export function HomePage() {
           })()}
           <MetricCard icon={<UsersRound />} art={<PeopleArt />} spark={trend && { data: trend.map((t) => t.leads), label: 'Leads per month, last 12 months' }} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
             hint={`${formatCount(s.qualified)} qualified (${s.newLeads ? Math.round((s.qualified / s.newLeads) * 100) : 0}%)`} />
-          <MetricCard icon={<CalendarCheck />} art={<CalendarArt />} label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
+          <MetricCard icon={<CalendarCheck />} art={<CalendarArt />} spark={visitWeek?.some(Boolean) ? { data: visitWeek, label: 'Visits per day, next 7 days' } : undefined} label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
           <MetricCard icon={<KeyRound />} art={<KeyArt />} spark={trend && { data: trend.map((t) => t.bookings), label: 'Bookings per month, last 12 months' }} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
         </>}
       </section>
