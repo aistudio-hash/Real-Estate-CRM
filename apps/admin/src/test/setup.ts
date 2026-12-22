@@ -22,3 +22,12 @@ afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.clear(); });
 // jsdom lacks matchMedia and ResizeObserver, which the shell and Radix use.
 window.matchMedia ??= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, onchange: null, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+// Nor IntersectionObserver (here everything counts as on screen) or video playback.
+globalThis.IntersectionObserver ??= class {
+  private seen: IntersectionObserverCallback;
+  constructor(seen: IntersectionObserverCallback) { this.seen = seen; }
+  observe(target: Element) { this.seen([{ target, isIntersecting: true, intersectionRatio: 1 } as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
+  unobserve() {} disconnect() {}
+} as unknown as typeof IntersectionObserver;
+HTMLMediaElement.prototype.play = () => Promise.resolve();
+HTMLMediaElement.prototype.pause = () => {};

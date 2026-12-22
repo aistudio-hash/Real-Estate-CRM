@@ -172,3 +172,8 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 ## Home order · open PR, 16 December 2026
 
 * Welcome banner moved above Hot leads and the Platform row removed (D68). No data, routes or features changed.
+
+## Illustrative 3D project films · open PR, 22 December 2026
+
+* Home (Featured properties, Hot leads), Projects and the project page show 3D films (D71) where the representative photos were. Four invented scenes: tower, high-rises, villas, township. The project page banner is taller.
+* The public landing pages keep their photos. The old cover photos in `public/project-thumbs` and `public/demo-projects` are no longer used by the app and are left in place until the owner agrees to delete them.

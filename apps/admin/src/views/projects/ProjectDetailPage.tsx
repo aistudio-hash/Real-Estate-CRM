@@ -33,7 +33,7 @@ export function ProjectDetailPage() {
       <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} actions={<Link className={buttonVariants({variant: 'secondary'})} to={`/leads?project=${encodeURIComponent(p.id)}`}>View project leads</Link>} title={<span className="flex flex-wrap items-center gap-3"><span>{p.name}</span><ProjectStatusPill status={p.status} /></span>}
         description={`${p.locality}, ${p.city} · RERA ${p.reraId} · possession ${p.possession}`} />
       <div className="fms-enter relative overflow-hidden rounded-lg border border-default">
-        <ProjectCover projectId={p.id} hue={p.hue} name={p.configurations.join(' · ')} className="h-52 max-sm:h-32" />
+        <ProjectCover projectId={p.id} hue={p.hue} name={p.configurations.join(' · ')} looping className="h-80 max-sm:h-48" />
         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-xs text-white"><MapPin className="size-3.5" aria-hidden />{p.locality}, {p.city}</span>
       </div>
       <section className="metric-strip" aria-label="Project numbers">
