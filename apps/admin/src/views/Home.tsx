@@ -236,6 +236,7 @@ function SalesPerformance() {
   const still = useReducedMotion();
   const r = q.data;
   const totals = r?.trend.reduce((a, t) => ({ leads: a.leads + t.leads, bookings: a.bookings + t.bookings }), { leads: 0, bookings: 0 });
+  const average = r && totals ? totals.bookings / r.trend.length : 0;
   return (
     <Card className="fms-enter min-w-0">
       <CardHeader title="Sales performance" description="Bookings per period"
@@ -249,9 +250,9 @@ function SalesPerformance() {
             {r.bookingValue !== null && <div><dt className="text-xs text-fg-muted">Booking value</dt><dd className="tabular text-xl font-semibold text-fg">{formatINR(r.bookingValue)}</dd></div>}
           </dl>
           {totals.leads === 0 ? <EmptyState title="No leads in this period" className="py-6" /> : (
-            <div className="h-56 w-full" role="img" aria-label={`Bookings per period, ${r.trend.map((t) => `${t.label} ${t.bookings}`).join(', ')}. Full figures are in Reports.`}>
+            <div className="relative h-56 w-full" role="img" aria-label={`Bookings per period, ${r.trend.map((t) => `${t.label} ${t.bookings}`).join(', ')}. Full figures are in Reports.`}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={r.trend} margin={{ top: 4, right: 4, bottom: 0, left: -12 }}>
+                <BarChart data={r.trend} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                   <defs>
                     <linearGradient id="fms-bar-fill" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="var(--fms-highlight)" />
@@ -259,8 +260,9 @@ function SalesPerformance() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="var(--fms-chart-grid)" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--fms-text-muted)', fontSize: 12 }} dy={6} interval="preserveStartEnd" />
-                  <YAxis tickLine={false} axisLine={false} allowDecimals={false} width={40} tick={{ fill: 'var(--fms-text-muted)', fontSize: 12 }} />
+                  {/* At most six evenly spaced dates, so long labels such as "Dec 25" never touch. */}
+                  <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: 'var(--fms-border-strong)' }} tick={{ fill: 'var(--fms-text-muted)', fontSize: 12 }} tickMargin={10} height={34} interval={Math.ceil(r.trend.length / 6) - 1} />
+                  <YAxis tickLine={false} axisLine={false} allowDecimals={false} width={32} tickMargin={6} tick={{ fill: 'var(--fms-text-muted)', fontSize: 12 }} />
                   <Tooltip cursor={{ fill: 'var(--fms-bg-hover)' }} content={(p) => {
                     const d = (p.payload as Tip | undefined)?.[0]?.payload;
                     return p.active && d ? (
@@ -271,8 +273,8 @@ function SalesPerformance() {
                       </div>
                     ) : null;
                   }} />
-                  <ReferenceLine y={totals.bookings / r.trend.length} stroke="var(--fms-text-muted)" strokeDasharray="4 4" strokeOpacity={0.6}
-                    label={{ value: 'Average', position: 'insideTopLeft', fill: 'var(--fms-text-muted)', fontSize: 11 }} />
+                  {/* Named in the legend below, never on the plot, where it used to collide with bars and dates. */}
+                  {average > 0 && <ReferenceLine y={average} stroke="var(--fms-text-muted)" strokeDasharray="4 4" strokeOpacity={0.7} />}
                   <Bar dataKey="bookings" name="Bookings" radius={[6, 6, 0, 0]} maxBarSize={36}
                     isAnimationActive={!still} animationDuration={800} animationEasing="ease-out">
                     {/* The latest period stands out; earlier ones step back. */}
@@ -280,10 +282,16 @@ function SalesPerformance() {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+              {totals.bookings === 0 && <p className="pointer-events-none absolute inset-x-0 top-[36%] text-center text-sm text-fg-muted"><span className="rounded-full border border-default bg-surface px-3 py-1.5">No bookings in this period yet</span></p>}
             </div>
           )}
-          {totals.leads > 0 && <p className="mt-2 text-xs text-fg-muted">Latest period highlighted · dashed line is the average.</p>}
-          <Link to="/reports" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent-subtle-fg hover:underline">Full report<ArrowUpRight className="size-4" aria-hidden /></Link>
+          {totals.bookings > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-fg-muted" aria-label="Legend">
+              <li className="flex items-center gap-2"><span className="size-2.5 rounded-[3px] bg-[var(--fms-highlight)]" aria-hidden />Latest period</li>
+              <li className="flex items-center gap-2"><span className="w-4 border-t border-dashed border-[var(--fms-text-muted)]" aria-hidden />Average <span className="tabular font-semibold text-fg-secondary">{formatCount(Math.round(average * 10) / 10)}</span></li>
+            </ul>
+          )}
+          <Link to="/reports" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-accent-subtle-fg hover:underline">Full report<ArrowUpRight className="size-4" aria-hidden /></Link>
         </>}
       </CardBody>
     </Card>
