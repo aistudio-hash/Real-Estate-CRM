@@ -26,6 +26,17 @@ describe('website studio and assistant', async () => {
     expect(assistantAnswer('What is the price?', { ...p, unitTypes: [] }).text).toContain('price sheet');
   });
 
+  it.each(['whats ur name', 'What’s your name?', 'Are you a real person?', 'hi', 'how are you?', 'thanks!', 'what can you do?'])('answers "%s" itself, without the sales team', (q) => {
+    const a = assistantAnswer(q, p);
+    expect(a.askTeam).toBeUndefined();
+    expect(a.text).not.toMatch(/sales team|don’t know/);
+  });
+
+  it('offers the team for questions the project record can’t answer, also after a greeting', () => {
+    for (const q of ['Hi, do you allow pets?', 'Can I talk to someone?', 'Can I get a home loan?']) expect(assistantAnswer(q, p).askTeam).toBe(true);
+    expect(assistantAnswer('Is it RERA registered?', p).text).toContain(p.reraId);
+  });
+
   it('needs the banner and enquiry form to publish', async () => {
     await repo.websites.generate('p3', 'Family');
     await expect(repo.websites.save('p3', { tone: 'Family', headline: 'Homes at Ulwe Greens', tagline: '', sections: ['hero'], languages: ['English'] })).rejects.toThrow(/enquiry form/);

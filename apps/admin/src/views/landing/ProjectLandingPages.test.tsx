@@ -20,6 +20,9 @@ const fill = async (name: string, phone: string) => {
   await userEvent.click(screen.getByRole('checkbox'));
 };
 
+/** The chat pauses before each answer. */
+const SLOW = { timeout: 3000 };
+
 describe('project landing pages', () => {
   it('Saffron Square: a home card opens the panel with that home and asks for prices', async () => {
     const { fetchMock, posted } = landingApi();
@@ -79,9 +82,9 @@ describe('project landing pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Chat with us' }));
     const ask = async (q: string) => { await userEvent.type(screen.getByLabelText('Your question'), q); await userEvent.click(screen.getByRole('button', { name: 'Send' })); };
     await ask('Any home loan offers?');
-    expect(await screen.findByText(/our sales team will call you/)).toBeTruthy();
+    expect(await screen.findByText(/our sales team answers those/, {}, SLOW)).toBeTruthy();
     await ask('What is the price of 2 BHK?');
-    expect(await screen.findByText(/2 BHK: 650 sq ft carpet, from ₹/)).toBeTruthy();
+    expect(await screen.findByText(/2 BHK: 650 sq ft carpet, from ₹/, {}, SLOW)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Sat 26 Dec, 11 AM' }));
     await userEvent.type(screen.getByLabelText('Your name'), 'Asha Rao');
     await userEvent.type(screen.getByLabelText('Your mobile number'), '98200 12345');
@@ -97,14 +100,33 @@ describe('project landing pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Chat with us' }));
     const ask = async () => { await userEvent.type(screen.getByLabelText('Your question'), q); await userEvent.click(screen.getByRole('button', { name: 'Send' })); };
     await ask();
-    await userEvent.click(await screen.findByRole('button', { name: 'Sat 26 Dec, 11 AM' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sat 26 Dec, 11 AM' }, SLOW));
     await userEvent.type(screen.getByLabelText('Your name'), 'Asha Rao');
     await userEvent.type(screen.getByLabelText('Your mobile number'), '98200 12345');
     await userEvent.click(screen.getByRole('button', { name: 'Book Sat 26 Dec, 11 AM' }));
     await screen.findByText(/See you there!/);
     await ask();
-    expect(screen.getByText(/Your visit is booked for Sat 26 Dec, 11 AM\. To change it/)).toBeTruthy();
+    expect(await screen.findByText(/Your visit is booked for Sat 26 Dec, 11 AM\. To change it/, {}, SLOW)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sun 27 Dec, 10 AM' })).toBeTruthy();
     expect(posted(`/landing/${SAFFRON.id}/book`)).toHaveLength(1);
   });
+
+  it('the chat answers small talk itself, and sends a question it can’t answer to the CRM', async () => {
+    const { posted } = landingApi();
+    render(<SaffronLandingPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Chat with us' }));
+    const ask = async (q: string) => { await userEvent.type(screen.getByLabelText('Your question'), q); await userEvent.click(screen.getByRole('button', { name: 'Send' })); };
+    await ask('whats ur name');
+    expect(screen.getByText('Typing…')).toBeTruthy();
+    expect(await screen.findByText(/I’m the Test Project assistant/, {}, SLOW)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ask our team' })).toBeNull();
+    await ask('Do you allow pets?');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ask our team' }, SLOW));
+    await userEvent.type(screen.getByLabelText('Your name'), 'Asha Rao');
+    await userEvent.type(screen.getByLabelText('Your mobile number'), '98200 12345');
+    await userEvent.click(screen.getByRole('button', { name: 'Send my question' }));
+    expect(await screen.findByText(/Your question is with our sales team/)).toBeTruthy();
+    expect(posted(`/landing/${SAFFRON.id}`)).toEqual([{ name: 'Asha Rao', phone: '+919820012345',
+      message: `Asked in the website chat: “Do you allow pets?”. Sent from the ${SAFFRON.name} landing page.` }]);
+  }, 15000);
 });
