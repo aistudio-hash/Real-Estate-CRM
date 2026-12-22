@@ -79,7 +79,7 @@ describe('project landing pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Chat with us' }));
     const ask = async (q: string) => { await userEvent.type(screen.getByLabelText('Your question'), q); await userEvent.click(screen.getByRole('button', { name: 'Send' })); };
     await ask('Any home loan offers?');
-    expect(await screen.findByText(/pass your question to the sales team/)).toBeTruthy();
+    expect(await screen.findByText(/our sales team will call you/)).toBeTruthy();
     await ask('What is the price of 2 BHK?');
     expect(await screen.findByText(/2 BHK: 650 sq ft carpet, from ₹/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Sat 26 Dec, 11 AM' }));
@@ -89,5 +89,22 @@ describe('project landing pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Book Sat 26 Dec, 11 AM' }));
     expect(await screen.findByText(/booked for Sat 26 Dec, 11 AM\. See you there! The confirmation is on its way to your WhatsApp and e-mail\./)).toBeTruthy();
     expect(posted(`/landing/${SAFFRON.id}/book`)).toEqual([{ name: 'Asha Rao', phone: '+919820012345', email: 'asha@example.com', slot: SLOTS[0]!.id }]);
+  });
+
+  it.each(['when i can visit the site?', 'today at 5 PM'])('the chat answers "%s" with the free times, also after a booking', async (q) => {
+    const { posted } = landingApi();
+    render(<SaffronLandingPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Chat with us' }));
+    const ask = async () => { await userEvent.type(screen.getByLabelText('Your question'), q); await userEvent.click(screen.getByRole('button', { name: 'Send' })); };
+    await ask();
+    await userEvent.click(await screen.findByRole('button', { name: 'Sat 26 Dec, 11 AM' }));
+    await userEvent.type(screen.getByLabelText('Your name'), 'Asha Rao');
+    await userEvent.type(screen.getByLabelText('Your mobile number'), '98200 12345');
+    await userEvent.click(screen.getByRole('button', { name: 'Book Sat 26 Dec, 11 AM' }));
+    await screen.findByText(/See you there!/);
+    await ask();
+    expect(screen.getByText(/Your visit is booked for Sat 26 Dec, 11 AM\. To change it/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sun 27 Dec, 10 AM' })).toBeTruthy();
+    expect(posted(`/landing/${SAFFRON.id}/book`)).toHaveLength(1);
   });
 });

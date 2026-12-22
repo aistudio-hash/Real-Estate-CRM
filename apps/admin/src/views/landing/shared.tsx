@@ -9,7 +9,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, typ
 import { ChevronDown, MessageCircle } from 'lucide-react';
 import { DIAL_CODES, toE164 } from '@fms/shared/phone';
 import { env } from '@/lib/env';
-import { assistantAnswer, type LandingFacts } from '@/data/website';
+import { assistantAnswer, VISIT_ANSWER, type LandingFacts } from '@/data/website';
 
 export type LandingProject = { id: string; name: string; homes: string[] };
 export type Photo = { src: string; width: number; height: number };
@@ -55,19 +55,24 @@ export async function bookVisit(projectId: string, body: { name: string; phone: 
 /** A refusal's words for the web: the WhatsApp numbered list is left out, because the times show as buttons. */
 export const answerText = (a: BookAnswer) => a.slots?.length ? `${a.text.split('\n')[0]!.replace(/\s*Free times:$/, '')} Pick another time.` : a.text;
 
+/** "Sat 26 Dec, 11 AM" slots under their day, in time order. */
+const byDay = (slots: VisitSlot[]) => {
+  const days = new Map<string, VisitSlot[]>();
+  for (const sl of slots) { const day = sl.label.split(', ')[0]!; days.set(day, [...(days.get(day) ?? []), sl]); }
+  return [...days];
+};
+
 /** The visit choice: free times grouped by day, plus "Just send the prices". value is a slot id, 'prices', or '' (none yet). */
 export function VisitPicker({ slots, status, value, onChange, error, chipClass = 'lf-chip', legendClass = 'lf-label', name = 'lf-visit' }: {
   slots: VisitSlot[]; status: 'loading' | 'ready' | 'off'; value: string; onChange: (v: string) => void; error?: string;
   chipClass?: string; legendClass?: string; name?: string;
 }) {
-  const days = new Map<string, VisitSlot[]>();
-  for (const sl of slots) { const day = sl.label.split(', ')[0]!; days.set(day, [...(days.get(day) ?? []), sl]); }
   return (
     <fieldset aria-describedby={error ? `${name}-e` : undefined}>
       <legend className={legendClass}>Visit</legend>
       {status === 'loading' && <p className="mb-2 text-sm opacity-70">Finding free times…</p>}
       {status !== 'loading' && !slots.length && <p className="mb-2 text-sm opacity-70">No free times to book online right now. Leave your number and we will call to fix one.</p>}
-      {[...days].map(([day, list]) => (
+      {byDay(slots).map(([day, list]) => (
         <div key={day} className="mb-3">
           <p className="mb-1.5 text-sm opacity-70">{day}</p>
           <div className="flex flex-wrap gap-2">
@@ -355,6 +360,7 @@ export function BookingPanel({ project, title, intro, open, onClose, home, setHo
 }
 
 type Line = { from: 'you' | 'bot'; text: string };
+const PICK = 'Here are the free times. Tap one to book your visit:';
 type ChatStep = 'chat' | 'time' | 'details' | 'sending' | 'done';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -382,6 +388,7 @@ export function LandingChat({ project }: { project: LandingProject }) {
   useEffect(() => { if (open) document.getElementById('lc-q')?.focus(); }, [open]);
 
   const offerTimes = (lead: string) => {
+    if (step === 'done') lead = `Your visit is booked for ${slot?.label}. To change it, reply to the confirmation on WhatsApp. To book for someone else, pick a time:`;
     if (!slots.length) {
       say({ from: 'bot', text: status === 'off' ? 'I can’t book online right now. Leave your number in the form on this page and our team will call to fix a time.'
         : 'There are no free visit times in the next 7 days. Leave your number in the form on this page and our team will call to fix a time.' });
@@ -397,6 +404,7 @@ export function LandingChat({ project }: { project: LandingProject }) {
     setQ('');
     if (!facts) { say({ from: 'you', text }, { from: 'bot', text: 'I can’t look that up right now. Leave your number in the form on this page and our team will call you.' }); return; }
     const a = assistantAnswer(text, facts);
+    if (a === VISIT_ANSWER) { say({ from: 'you', text }); offerTimes(PICK); return; }
     say({ from: 'you', text }, { from: 'bot', text: a.text });
     if (a.suggestVisit && step === 'chat' && slots.length) offerTimes('Would you like to see it? Pick a time for your visit:');
   };
@@ -450,8 +458,15 @@ export function LandingChat({ project }: { project: LandingProject }) {
               {lines.map((l, i) => <li key={i} className={l.from === 'you' ? 'lc-you' : 'lc-bot'}>{l.text}</li>)}
             </ol>
             {step === 'time' && (
-              <div className="lc-row" role="group" aria-label="Free visit times">
-                {slots.map((sl) => <button type="button" key={sl.id} className="lc-chip" onClick={() => pick(sl)}>{sl.label}</button>)}
+              <div role="group" aria-label="Free visit times">
+                {byDay(slots).map(([day, list]) => (
+                  <div key={day}>
+                    <p className="lc-day">{day}</p>
+                    <div className="lc-row">
+                      {list.map((sl) => <button type="button" key={sl.id} className="lc-chip" aria-label={sl.label} onClick={() => pick(sl)}>{sl.label.split(', ')[1]}</button>)}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
             <div ref={end} />
@@ -469,19 +484,19 @@ export function LandingChat({ project }: { project: LandingProject }) {
               {errors.email && <p className="lc-err">{errors.email}</p>}
               <div className="lc-row lc-row-flush">
                 <button type="submit" className="lc-send" disabled={step === 'sending'}>{step === 'sending' ? 'Booking…' : `Book ${slot?.label ?? 'this visit'}`}</button>
-                <button type="button" className="lc-chip" onClick={() => offerTimes('Pick a time for your visit:')}>Other times</button>
+                <button type="button" className="lc-chip" onClick={() => offerTimes(PICK)}>Other times</button>
               </div>
               <p className="lc-sub">By booking you agree to get WhatsApp messages and e-mails about this visit.</p>
             </form>
           ) : (
             <>
-              {step !== 'done' && step !== 'time' && (
-                <div className="lc-row"><button type="button" className="lc-chip" disabled={status === 'loading'} onClick={() => offerTimes('Pick a time for your visit:')}>Book a visit</button></div>
+              {step !== 'time' && (
+                <div className="lc-row"><button type="button" className="lc-chip" disabled={status === 'loading'} onClick={() => offerTimes(PICK)}>Book a visit</button></div>
               )}
               <form onSubmit={ask} className="lc-ask">
                 <label htmlFor="lc-q" className="sr-only">Your question</label>
                 <input id="lc-q" className="lc-input" placeholder="Ask about prices, possession…" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
-                <button type="submit" className="lc-send">Send</button>
+                <button type="submit" className="lc-send" disabled={status === 'loading'}>Send</button>
               </form>
             </>
           )}
@@ -510,6 +525,7 @@ const CHAT_CSS = `
 .lc-bot { align-self: flex-start; background: var(--lf-field, #efefec); border-bottom-left-radius: 4px; }
 .lc-you { align-self: flex-end; background: var(--lf-accent, #16161a); color: var(--lf-on-accent, #fff); border-bottom-right-radius: 4px; }
 .lc-row { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0 1rem .75rem; }
+.lc-day { padding: 0 1rem .35rem; font-size: .8rem; font-weight: 600; color: var(--lf-muted, #6b6b73); }
 .lc-row-flush { padding: .25rem 0 0; }
 .lc-chip { min-height: 2.5rem; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--lf-line, rgba(0,0,0,.18)); font-size: .875rem; transition: border-color .2s, background-color .2s; }
 .lc-chip:hover { border-color: var(--lf-ink, #16161a); }

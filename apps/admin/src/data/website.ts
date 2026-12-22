@@ -21,12 +21,18 @@ export function draftCopy(p: ProjectDetail, tone: WebsiteTone): { headline: stri
   return { headline: `${p.name}, ${p.locality}`, tagline: `Considered ${homes} residences from ${from}. Possession ${p.possession}.` };
 }
 
+/** The answer to a visit request; the landing chat swaps it for the free times. */
+export const VISIT_ANSWER: AssistantReply = { text: 'Happy to arrange that. Pick a date and time below and the team will confirm.', suggestVisit: true };
 const has = (q: string, ...words: string[]) => words.some((w) => q.includes(w));
 
 /** What the assistant reads: a CRM project, or the public facts a landing page gets from GET /landing/:projectId/slots. */
 export type LandingFacts = Pick<ProjectDetail, 'name' | 'locality' | 'city' | 'possession' | 'reraId' | 'amenities' | 'configurations'> & {
   unitTypes: Pick<ProjectDetail['unitTypes'][number], 'configuration' | 'carpetSqft' | 'price' | 'available'>[];
 };
+
+/** True when someone asks to visit or names a time for it ("when can I visit?", "today at 5 PM"). */
+const wantsVisit = (question: string) =>
+  /visit|appointment|\bslots?\b|\bbook\b|\b(today|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day)\b|\b\d{1,2}([:.]\d\d)?\s*(am|pm)\b/i.test(question);
 
 /** Keyword-matched answers from the project record; anything unknown (loans included) goes to the sales team. */
 export function assistantAnswer(question: string, p: LandingFacts): AssistantReply {
@@ -38,9 +44,10 @@ export function assistantAnswer(question: string, p: LandingFacts): AssistantRep
     if (!units.length) return { text: `${p.name} has ${p.configurations.join(', ')} homes. There is no ${bhk} BHK here, but the team can suggest a similar project.`, suggestVisit: false };
     return { text: units.map((u) => `${u.configuration}: ${u.carpetSqft} sq ft carpet, from ${formatINR(u.price)} (${u.available} available)`).join('. ') + '. Final prices are on the cost sheet the team shares.', suggestVisit: true };
   }
+  if (wantsVisit(q)) return VISIT_ANSWER; // before 'when', so "when can I visit?" isn't read as possession
   if (has(q, 'possession', 'ready', 'handover', 'when')) return { text: `Possession is planned for ${p.possession}. RERA registration: ${p.reraId}.` };
   if (has(q, 'amenit', 'gym', 'pool', 'club', 'park')) return { text: p.amenities.length ? `Amenities include ${p.amenities.join(', ')}.` : 'The amenity list is being finalised; the team can share the plan.' };
   if (has(q, 'where', 'location', 'address', 'station', 'metro')) return { text: `${p.name} is at ${p.locality}, ${p.city}.`, suggestVisit: true };
-  if (has(q, 'visit', 'see', 'tour', 'show')) return { text: 'Happy to arrange that. Pick a date and time below and the team will confirm.', suggestVisit: true };
-  return { text: 'I don’t have that detail. I’ll pass your question to the sales team, who usually reply within an hour.' };
+  if (has(q, 'see', 'tour', 'show')) return VISIT_ANSWER;
+  return { text: 'I don’t have that detail. Leave your number in the form on this page and our sales team will call you.' };
 }
