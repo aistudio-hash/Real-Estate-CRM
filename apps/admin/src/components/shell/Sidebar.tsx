@@ -30,7 +30,7 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
               {!rail && <span className="absolute inset-y-2 -left-3 w-[3px] rounded-r-full bg-accent" />}
             </motion.span>
           )}
-          <Icon className="size-[22px] shrink-0 text-fg-muted transition-[transform,color] transition-fms motion-safe:group-hover:scale-110" aria-hidden />
+          <Icon className="size-5 shrink-0 text-white transition-[transform,color] transition-fms motion-safe:group-hover:scale-110" aria-hidden />
           {!rail && <span className="flex-1 truncate transition-transform transition-fms motion-safe:group-hover:translate-x-0.5">{item.label}</span>}
           {!rail && item.badge && env.data !== 'api' && (
             <span className={cn('tabular text-xs', item.badgeTone === 'ai' ? 'text-ai' : 'text-fg-muted')}>{item.badge}</span>
@@ -58,10 +58,10 @@ export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolea
   const group = useId();
   return (
     <LayoutGroup id={group}>
-    <div className={cn('flex h-full flex-col overflow-y-auto bg-surface', className)}>
-      {/* Brand block shares the top bar's chrome colour, so the two read as one header. */}
+    <div className={cn('flex h-full flex-col overflow-y-auto', className)}>
+      {/* Brand block: the same height as the top bar, on the sidebar's own navy. */}
       <div className={cn('flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2.5 border-b border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)] text-[var(--fms-chrome-fg)]', rail ? 'justify-center' : 'px-5')}>
-        <span className={cn('grid size-8 place-items-center rounded-md text-sm font-semibold shadow-[0_6px_16px_-6px_var(--fms-accent)]', mode === 'platform' ? 'bg-fg text-surface' : 'bg-gradient-to-br from-accent to-[var(--fms-accent-hover)] text-on-accent')} aria-hidden><BrandMark /></span>
+        <span className={cn('grid size-8 place-items-center rounded-md text-sm font-semibold shadow-[0_6px_16px_-6px_var(--fms-accent)] bg-gradient-to-br from-[#21bfaf] to-[#03738c] text-[#001d55]')} aria-hidden><BrandMark /></span>
         {!rail && (
           <span className="min-w-0 leading-tight motion-safe:animate-[fms-fade_var(--fms-duration-panel)_var(--fms-ease-out)]">
             <span className="block truncate text-sm font-semibold">{title}</span>

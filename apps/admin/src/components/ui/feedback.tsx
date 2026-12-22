@@ -24,7 +24,7 @@ export function EmptyState({ icon, title, body, action, className }: { icon?: Re
     <div className={cn('relative isolate flex flex-col items-center overflow-hidden px-6 py-10 text-center', className)}>
       <Skyline className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 mx-auto h-12 w-full max-w-md text-[var(--fms-border-strong)] opacity-70" />
       {/* Every empty state gets an icon; a soft ring of the accent keeps it light rather than grey. */}
-      <div className="mb-3 grid size-16 place-items-center rounded-full bg-accent-subtle text-accent ring-8 ring-[color-mix(in_srgb,var(--fms-accent-subtle)_45%,transparent)] motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)] [&_svg]:size-10" aria-hidden>{icon ?? <PackageOpen />}</div>
+      <div className="mb-3 grid size-16 place-items-center rounded-full bg-accent-subtle text-accent ring-8 ring-[color-mix(in_srgb,var(--fms-accent-subtle)_45%,transparent)] motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)] [&_svg]:size-7" aria-hidden>{icon ?? <PackageOpen />}</div>
       <p className="text-md font-medium text-fg">{title}</p>
       {body && <p className="mt-1 max-w-sm text-sm text-fg-muted">{body}</p>}
       {action && <div className="mt-4">{action}</div>}
@@ -59,7 +59,7 @@ export function Pagination({ page, pageCount, onPage, total, label = 'results' }
 
 /* ---------- Toast ---------- */
 type ToastTone = 'success' | 'info' | 'error';
-/** celebrate: a milestone (a booking). Gold key and a one-time sparkle instead of the plain tick. */
+/** celebrate: a milestone (a booking). Key and a one-time sparkle instead of the plain tick. */
 interface Toast { id: number; tone: ToastTone; title: string; body?: string; celebrate?: boolean }
 const useToasts = create<{ items: Toast[]; push: (t: Omit<Toast, 'id'>) => void; dismiss: (id: number) => void }>((set) => ({
   items: [],

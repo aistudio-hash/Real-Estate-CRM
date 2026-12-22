@@ -62,7 +62,7 @@ export function HotLeads() {
   const hot = (q.data ?? []).filter(isHot).sort((a, b) => b.score - a.score);
   if (q.isSuccess && hot.length === 0) return null;
   return (
-    <section aria-labelledby="hot-leads" className="fms-enter">
+    <section aria-labelledby="hot-leads" className="fms-enter fms-offscreen">
       <Heading id="hot-leads" title="Hot leads" sub={`High-priority enquiries that need your attention · lead score ${HOT_SCORE} or more`}
         action={<Link to="/leads" className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">View all leads<ArrowUpRight className="size-4" aria-hidden /></Link>} />
       {q.isPending ? <div className="flex gap-3 overflow-hidden">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 w-[280px] shrink-0 rounded-xl" />)}</div> : (
@@ -97,8 +97,8 @@ export function HotLeads() {
                       <span className="rounded-full bg-accent-subtle px-2 py-0.5 text-[11px] font-medium text-accent-subtle-fg">{stageLabel(l.stage)}</span>
                       <span className="min-w-0 flex-1 truncate text-xs text-fg-muted" title={owner?.name}>{owner ? owner.name : 'Unassigned'}</span>
                       {/* Same rule as the lead page: the number is only there for the lead's own owner. */}
-                      {l.phone && <a href={`tel:${l.phone}`} className="relative z-10 grid size-8 place-items-center rounded-full border border-default hover:bg-hover" aria-label={`Call ${l.customerName}`}><Phone className="size-5" /></a>}
-                      <span className="relative grid size-8 place-items-center rounded-full bg-accent text-white" aria-hidden><ArrowUpRight className="size-4" /></span>
+                      {l.phone && <a href={`tel:${l.phone}`} className="relative z-10 grid size-8 place-items-center rounded-full border border-default hover:bg-hover" aria-label={`Call ${l.customerName}`}><Phone className="size-4" /></a>}
+                      <span className="relative grid size-8 place-items-center rounded-full bg-button text-white" aria-hidden><ArrowUpRight className="size-4" /></span>
                     </div>
                   </div>
                 </article>

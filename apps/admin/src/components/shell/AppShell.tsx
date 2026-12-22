@@ -58,14 +58,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <a href="#main" className="sr-only-focusable fixed left-3 top-3 z-[70] rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent">Skip to content</a>
-      <div className="precision flex min-h-dvh bg-page">
+      <div className="precision relative isolate flex min-h-dvh">
+        <div className="fms-ambient" aria-hidden />
         {showAside && (
           <aside id="app-sidebar" data-testid="sidebar" data-mode={rail ? 'rail' : 'full'}
             style={{ width: rail ? 'var(--fms-rail-width)' : 'var(--fms-sidebar-width)' }}
             onMouseEnter={() => rail && hover(true)} onMouseLeave={() => hover(false)}
-            className="relative z-40 shrink-0 border-r border-default bg-surface transition-[width] duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)] motion-reduce:transition-none">
+            className="fms-side fms-side-bg relative z-40 shrink-0 transition-[width] duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)] motion-reduce:transition-none">
             <div style={{ width: open ? 'var(--fms-sidebar-width)' : '100%' }}
-              className={cn('sticky top-0 h-dvh overflow-hidden bg-surface transition-[width,box-shadow] motion-reduce:transition-none',
+              className={cn('fms-side-bg sticky top-0 h-dvh overflow-hidden transition-[width,box-shadow] motion-reduce:transition-none',
                 open ? 'shadow-xl duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)]' : 'duration-[var(--fms-duration-state)] ease-[var(--fms-ease-in-out)]',
                 rail && wide && 'border-r border-default')}>
               {/* Full width while it slides, so the sidebar is revealed rather than squeezed. */}
@@ -86,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Tablet + mobile drawer */}
       <D.Root open={navOpen && viewport !== 'desktop'} onOpenChange={setNavOpen}>
         <SheetContent side="left" title="Navigation" hideTitle width="var(--fms-sidebar-width)">
-          <div id="app-nav-drawer" data-testid="nav-drawer" className="h-full"><Sidebar onNavigate={() => setNavOpen(false)} /></div>
+          <div id="app-nav-drawer" data-testid="nav-drawer" className="fms-side fms-side-bg h-full"><Sidebar onNavigate={() => setNavOpen(false)} /></div>
         </SheetContent>
       </D.Root>
 
@@ -104,7 +105,7 @@ function MobileTabBar({ onMore }: { onMore: () => void }) {
     <nav aria-label="Quick" className="fms-glass fixed inset-x-0 bottom-0 z-30 flex border-t border-default px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-18px_rgb(15_27_45/.35)]" data-testid="tabbar">
       {tabs.map((t) => (
         <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cn(cls, isActive ? 'text-fg [&>svg]:-translate-y-px [&>svg]:text-accent before:absolute before:inset-x-5 before:top-0 before:h-0.5 before:rounded-b-full before:bg-accent motion-safe:before:animate-[fms-fade_var(--fms-duration-state)_var(--fms-ease-out)]' : 'text-fg-muted')}>
-          <t.icon className="size-6" aria-hidden />{t.label}
+          <t.icon className="size-5" aria-hidden />{t.label}
         </NavLink>
       ))}
       <button onClick={onMore} className={cn(cls, 'text-fg-muted')}><Ellipsis className="size-5" aria-hidden />More</button>

@@ -37,7 +37,7 @@ export function NotificationBell({ className }: { className: string }) {
     <DropdownMenu onOpenChange={markSeen}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} className={`relative ${className} ${unread ? 'fms-bell' : ''}`}>
-          <Bell className="!size-6" />
+          <Bell className="!size-5" />
           {unread > 0 && <span className="fms-dot absolute right-2 top-2 grid min-w-4 place-items-center rounded-full bg-[#ef5a4c] px-1 text-[10px] font-semibold leading-4 text-white ring-2 ring-[var(--fms-chrome)]" aria-hidden>{unread > 9 ? '9+' : unread}</span>}
         </Button>
       </DropdownMenuTrigger>

@@ -24,11 +24,11 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
   const hamburgerLabel = desktop ? (sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar') : 'Open navigation';
   const HamburgerIcon = desktop ? (sidebarCollapsed ? PanelLeftOpen : PanelLeftClose) : Menu;
   const name = session?.name ?? '';
-  // Icon buttons on the app chrome (cream in light, midnight navy in dark).
+  // Icon buttons on the app chrome (ocean blue in light, white in dark).
   const onNavy = 'text-[var(--fms-chrome-muted)] hover:bg-[var(--fms-chrome-hover)] hover:text-[var(--fms-chrome-fg)]';
 
   return (
-    <header className="sticky top-0 z-30 flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2 border-b border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)]/90 px-4 text-[var(--fms-chrome-fg)] backdrop-blur-md max-sm:px-2 sm:gap-3">
+    <header className="sticky top-0 z-30 flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2 border-b border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)]/80 px-4 text-[var(--fms-chrome-fg)] backdrop-blur-md max-sm:px-2 sm:gap-3">
       <Tooltip content={hamburgerLabel} side="bottom">
         <Button variant="ghost" size="icon" className={onNavy} aria-label={hamburgerLabel} data-testid="hamburger"
           aria-expanded={desktop ? !sidebarCollapsed : navOpen} aria-controls={desktop ? 'app-sidebar' : 'app-nav-drawer'}
@@ -76,7 +76,7 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
       </Tooltip>
       {env.data === 'api' ? <NotificationBell className={`max-[359px]:hidden ${onNavy}`} /> : (
         <Button variant="ghost" size="icon" aria-label="Notifications, 4 unread" className={`fms-bell relative max-[359px]:hidden ${onNavy}`}>
-          <Bell className="!size-6" /><span className="fms-dot absolute right-2.5 top-2.5 size-2 rounded-full bg-[#ef5a4c] ring-2 ring-[var(--fms-chrome)]" aria-hidden />
+          <Bell className="!size-5" /><span className="fms-dot absolute right-2.5 top-2.5 size-2 rounded-full bg-[#ef5a4c] ring-2 ring-[var(--fms-chrome)]" aria-hidden />
         </Button>
       )}
       <DropdownMenu>

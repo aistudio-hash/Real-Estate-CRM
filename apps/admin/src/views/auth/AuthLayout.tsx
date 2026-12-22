@@ -13,7 +13,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
         <div className="flex items-center gap-3 px-12 pt-[clamp(20px,5dvh,48px)] text-lg font-semibold"><BrandMark /> FMS</div>
         <div className="my-auto px-12 py-[clamp(20px,5dvh,48px)]">
           <p className="max-w-[12em] text-[clamp(38px,3.8vw,68px)] font-semibold leading-[1.12] tracking-[-0.045em]">
-            From first enquiry <br />to <span className="text-[#d9c296]">final booking.</span>
+            From first enquiry <br />to <span className="text-[#5fe0d3]">final booking.</span>
           </p>
           <p className="mt-5 max-w-sm text-md leading-relaxed text-white/80">Manage leads, site visits and sales across all your properties in one workspace.</p>
         </div>

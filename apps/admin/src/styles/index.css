@@ -32,6 +32,11 @@
   --color-accent-subtle: var(--fms-accent-subtle);
   --color-accent-subtle-fg: var(--fms-accent-subtle-text);
 
+  --color-button: var(--fms-button);
+  --color-button-hover: var(--fms-button-hover);
+  --color-button-2: var(--fms-button-2);
+  --color-button-2-fg: var(--fms-button-2-text);
+
   --color-ai: var(--fms-ai);
   --color-ai-subtle: var(--fms-ai-subtle);
   --color-ai-border: var(--fms-ai-border);
@@ -145,13 +150,82 @@
 .fms-bell .fms-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: fms-ping 1.6s var(--fms-ease-out) 3; }
 /* Glass: translucent surfaces where content scrolls beneath them. */
 .fms-glass { background: color-mix(in srgb, var(--fms-bg-surface) 82%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); }
-/* Welcome banner: navy with one soft champagne glow in the corner. */
-.fms-banner {
-  background:
-    radial-gradient(110% 130% at 100% 0%, color-mix(in srgb, var(--fms-highlight) 22%, transparent) 0%, transparent 55%),
-    radial-gradient(80% 120% at 0% 100%, color-mix(in srgb, var(--fms-navy-2) 70%, transparent) 0%, transparent 60%),
-    linear-gradient(120deg, var(--fms-navy) 0%, var(--fms-navy-2) 100%);
+/*
+ * Welcome banner: a property photo under a navy-to-teal wash, one light sweep on arrival and a slow glow.
+ * The photo follows the pointer by a few pixels (--px/--py are set by Home's Hero, from -1 to 1).
+ */
+.fms-hero { background: linear-gradient(105deg, var(--fms-navy) 0%, var(--fms-navy-2) 100%); }
+.fms-hero-photo {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 42%); mask-image: linear-gradient(90deg, transparent 0%, #000 42%);
 }
+.fms-hero-photo img { transform: scale(1.06) translate3d(calc(var(--px, 0) * -9px), calc(var(--py, 0) * -6px), 0); transition: transform 700ms var(--fms-ease-out); }
+.fms-hero-wash {
+  background:
+    linear-gradient(90deg, var(--fms-navy) 0%, color-mix(in srgb, var(--fms-navy) 90%, transparent) 36%, color-mix(in srgb, var(--fms-navy-2) 26%, transparent) 62%, color-mix(in srgb, #03738c 14%, transparent) 100%),
+    linear-gradient(0deg, color-mix(in srgb, var(--fms-navy) 55%, transparent) 0%, transparent 45%);
+}
+.fms-hero-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--fms-highlight) 42%, transparent), transparent); animation: fms-glow 9s ease-in-out infinite alternate; }
+.fms-hero-sweep { background: linear-gradient(100deg, transparent 0%, rgb(255 255 255 / .16) 50%, transparent 100%); transform: translateX(-120%); animation: fms-sweep 1.8s var(--fms-ease-in-out) 500ms 1; }
+@keyframes fms-glow { from { opacity: .35; } to { opacity: .85; } }
+@keyframes fms-sweep { to { transform: translateX(420%); } }
+@keyframes fms-float { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
+/* 3D illustrations hover gently; the parent card adds a little scale of its own. */
+.fms-float { animation: fms-float 3.6s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -900ms); }
+
+/* Light-catching card: a hint of teal glass over the card colour, with a bright top edge. */
+.fms-glass-card {
+  background:
+    radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--fms-highlight) 13%, transparent) 0%, transparent 62%),
+    color-mix(in srgb, var(--fms-bg-surface) 88%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 65%, transparent), var(--fms-shadow-soft);
+}
+[data-theme="dark"] .fms-glass-card { box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), var(--fms-shadow-soft); }
+.precision { --fms-shadow-soft: 0 14px 30px -20px color-mix(in srgb, var(--fms-navy) 45%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--fms-navy) 8%, transparent); }
+@media (hover: hover) {
+  .fms-glass-card.fms-lift:hover { border-color: color-mix(in srgb, var(--fms-highlight) 60%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 20%, transparent), 0 20px 36px -18px color-mix(in srgb, var(--fms-button-hover) 55%, transparent); }
+}
+/* Below-the-fold sections: the browser skips their work, photos included, until they are about to be seen.
+   The padding gives lifted cards room for their shadow, since such a section clips what it paints. */
+.fms-offscreen { content-visibility: auto; contain-intrinsic-size: auto 420px; padding: 12px; margin: -12px; }
+
+/* Deep navy sidebar in both themes: it re-points the tokens, so every part inside follows without its own dark styles. */
+.fms-side {
+  --fms-bg-surface: var(--fms-navy);
+  --fms-bg-hover: rgb(255 255 255 / .08);
+  --fms-bg-selected: rgb(33 191 175 / .16);
+  --fms-text: #fff;
+  --fms-text-secondary: #dbe8f3;
+  --fms-text-muted: #a5bbd3;
+  --fms-accent: #21bfaf;
+  --fms-accent-subtle-text: #6fe6da;
+  --fms-ai: #7ec4ff;
+  --fms-border: rgb(255 255 255 / .1);
+  --fms-border-subtle: rgb(255 255 255 / .1);
+  --fms-chrome: transparent;
+  --fms-chrome-fg: #fff;
+  --fms-chrome-muted: #a5bbd3;
+  --fms-chrome-border: rgb(255 255 255 / .1);
+  color-scheme: dark;
+}
+.fms-side-bg { background: radial-gradient(120% 40% at 0% 100%, rgb(3 115 140 / .55) 0%, transparent 70%), var(--fms-navy); }
+
+/* Page backdrop: still washes of blue and teal, a faint drafting pattern at the edge, and one light that slowly breathes. */
+.fms-ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 100% 0%, color-mix(in srgb, #024873 9%, transparent), transparent 70%),
+    radial-gradient(50% 50% at 15% 100%, color-mix(in srgb, #21bfaf 10%, transparent), transparent 70%),
+    var(--fms-bg-page);
+}
+[data-theme="dark"] .fms-ambient { background:
+    radial-gradient(60% 50% at 100% 0%, rgb(2 72 115 / .38), transparent 70%),
+    radial-gradient(50% 50% at 15% 100%, rgb(3 115 140 / .2), transparent 70%),
+    var(--fms-bg-page); }
+.fms-ambient::before { content: ""; position: absolute; inset: 0;
+  background-image: linear-gradient(60deg, var(--fms-border-strong) 1px, transparent 1px), linear-gradient(-60deg, var(--fms-border-strong) 1px, transparent 1px);
+  background-size: 84px 146px; opacity: .3;
+  -webkit-mask-image: radial-gradient(55% 60% at 100% 100%, #000, transparent); mask-image: radial-gradient(55% 60% at 100% 100%, #000, transparent); }
+.fms-ambient::after { content: ""; position: absolute; right: -12vw; bottom: -30vh; width: 60vw; height: 70vh;
+  background: radial-gradient(closest-side, color-mix(in srgb, #21bfaf 16%, transparent), transparent); animation: fms-glow 14s ease-in-out infinite alternate; }
 
 /* Blueprint: a faint drafting grid for map and illustration backgrounds; follows the theme's border colour. */
 .fms-blueprint {
@@ -166,10 +240,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
-  .fms-skeleton { animation: none; }
+  .fms-skeleton, .fms-float, .fms-hero-glow, .fms-ambient::after { animation: none; }
+  .fms-hero-photo img { transform: scale(1.06); }
 }
 
-/* Precision workspace: white panels on a soft blue-grey page, electric-blue accent (from tokens). Auth and public sites stay independent. */
+/* Precision workspace: white panels on a pale blue page, ocean-blue and turquoise accents (from tokens). Auth and public sites stay independent. */
 .precision { color: var(--fms-text); }
 .precision main h2 { letter-spacing: -.025em; }
 .precision table thead { background: var(--fms-bg-page); }
@@ -206,18 +281,9 @@
 @keyframes fms-draw { from { stroke-dashoffset: 1; } }
 @keyframes fms-grow { from { transform: scaleY(0); } }
 
-/* Metallic gold pictograms (components/ui/pictograms.tsx): gradient fills set per icon, never currentColor. */
-.fms-picto { filter: drop-shadow(0 1.5px 1px rgb(60 40 10 / 0.28)); }
-.fms-picto .w { fill: var(--pg-w); }
-.fms-picto .g { fill: var(--pg-g); }
-.fms-picto .s { fill: var(--pg-s); }
-.fms-picto .a { fill: var(--pg-a); }
-.fms-picto .floor { fill: rgb(60 40 10 / 0.16); }
-.fms-picto .ns { stroke: none; }
-.fms-picto .sa { stroke: #e2b85c; }
-.fms-picto .sw { stroke: #fff6dc; }
-[data-theme="dark"] .fms-picto { filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / 0.5)); }
-[data-theme="dark"] .fms-picto .floor { fill: rgb(0 0 0 / 0.3); }
+/* One icon language: Lucide outlines at one stroke width (an explicit strokeWidth, like a bold tick, still wins below). */
+.lucide { stroke-width: 1.8; }
+.lucide[stroke-width="3"] { stroke-width: 3; }
 
 /* One page rhythm everywhere: 24 px between page sections, 16 px on phones (luxury simplification plan). */
 .fms-page { display: flex; flex-direction: column; gap: 1.5rem; }

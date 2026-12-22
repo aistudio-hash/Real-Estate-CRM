@@ -11,7 +11,7 @@ export function CardHeader({ title, description, action, className, as: As = 'h2
   return (
     <div className={cn('flex items-start justify-between gap-3 px-5 pt-5 max-sm:px-4 max-sm:pt-4', className)}>
       <div className="min-w-0">
-        {/* A short champagne rule over each section title: the one gold mark per card. */}
+        {/* A short turquoise rule over each section title. */}
         <As className="text-md font-semibold tracking-tight text-fg before:mb-2 before:block before:h-0.5 before:w-6 before:rounded-full before:bg-[var(--fms-highlight)]">{title}</As>
         {description && <p className="mt-0.5 text-sm text-fg-muted">{description}</p>}
       </div>
