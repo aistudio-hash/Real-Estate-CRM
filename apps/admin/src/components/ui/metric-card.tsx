@@ -13,7 +13,7 @@ const TONE = {
   error: 'bg-error-subtle text-error',
 } as const;
 
-export function MetricCard({ label, value, delta, hint, icon, tone = 'accent', ring, spark, art, className }: {
+export function MetricCard({ label, value, delta, hint, icon, tone = 'accent', ring, spark, className }: {
   label: string; value: ReactNode; delta?: { text: string; positive?: boolean }; hint?: ReactNode; icon?: ReactNode;
   /** Icon chip colour. */
   tone?: keyof typeof TONE;
@@ -21,18 +21,14 @@ export function MetricCard({ label, value, delta, hint, icon, tone = 'accent', r
   ring?: { value: number; label: string };
   /** A trend (oldest first) shown as a sparkline beside the number. */
   spark?: { data: number[]; label: string };
-  /** A small decorative picture in the top right corner. */
-  art?: ReactNode;
   className?: string;
 }) {
   const Trend = delta?.positive === false ? TrendingDown : TrendingUp;
   return (
     <Card className={cn('metric group/metric fms-lift fms-glass-card relative flex flex-col gap-1.5 p-5 max-sm:p-4', className)}>
       <div className="flex items-center gap-2.5">
-        {/* On a phone the picture takes the chip's place: the card is too narrow for both. */}
-        {icon && <span className={art ? 'max-sm:hidden' : undefined}><Chip tone={tone}>{icon}</Chip></span>}
+        {icon && <Chip tone={tone}>{icon}</Chip>}
         <p className="text-sm font-medium text-fg-secondary">{label}</p>
-        {art && <span className="ml-auto">{art}</span>}
       </div>
       <div className="mt-1 flex items-end justify-between gap-3">
         <p className={cn('tabular text-2xl font-bold tracking-[-0.04em] max-sm:text-xl', spark ? 'shrink-0' : 'min-w-0')}>{value}</p>

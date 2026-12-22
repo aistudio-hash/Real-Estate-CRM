@@ -23,7 +23,6 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useSession } from '@/store/session';
 import { SalesQueue } from '@/components/domain/SalesQueue';
 import { MetricCard } from '@/components/ui/metric-card';
-import { BuildingsArt, CalendarArt, KeyArt, PeopleArt } from '@/components/ui/art';
 import { useLeadForm } from '@/store/leadForm';
 import { Avatar, EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { Pipeline } from '@/components/domain/Pipeline';
@@ -131,14 +130,14 @@ export function HomePage() {
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[136px] rounded-lg" />) : <>
           {(() => {
             const u = projects.data?.reduce((a, p) => { const x = units(p); return { total: a.total + x.total, available: a.available + x.available }; }, { total: 0, available: 0 });
-            return <MetricCard icon={<Building2 />} art={<BuildingsArt />} label="Total properties"
+            return <MetricCard icon={<Building2 />} label="Total properties"
               value={projects.data ? <CountUp value={projects.data.length} /> : '—'}
               hint={!u ? 'Loading projects…' : u.total ? `${formatCount(u.available)} of ${formatCount(u.total)} units available (${Math.round(((u.total - u.available) / u.total) * 100)}% sold)` : 'projects in this workspace'} />;
           })()}
-          <MetricCard icon={<UsersRound />} art={<PeopleArt />} spark={trend && { data: trend.map((t) => t.leads), label: 'Leads per month, last 12 months' }} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
+          <MetricCard icon={<UsersRound />} spark={trend && { data: trend.map((t) => t.leads), label: 'Leads per month, last 12 months' }} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
             hint={`${formatCount(s.qualified)} qualified (${s.newLeads ? Math.round((s.qualified / s.newLeads) * 100) : 0}%)`} />
-          <MetricCard icon={<CalendarCheck />} art={<CalendarArt />} spark={visitWeek?.some(Boolean) ? { data: visitWeek, label: 'Visits per day, next 7 days' } : undefined} label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
-          <MetricCard icon={<KeyRound />} art={<KeyArt />} spark={trend && { data: trend.map((t) => t.bookings), label: 'Bookings per month, last 12 months' }} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
+          <MetricCard icon={<CalendarCheck />} spark={visitWeek?.some(Boolean) ? { data: visitWeek, label: 'Visits per day, next 7 days' } : undefined} label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
+          <MetricCard icon={<KeyRound />} spark={trend && { data: trend.map((t) => t.bookings), label: 'Bookings per month, last 12 months' }} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
         </>}
       </section>
 
