@@ -162,7 +162,7 @@ Backend phase 1 (core), in plans:
 | Visit booking | At most 2 open visits per project per hour, checked in the database for every way of booking (screen, AI call, WhatsApp, landing page); the visits screen says "That hour already has 2 visits" | Merged (PR #64) |
 | Visit booking | WhatsApp panel chatbot: free times, book and chat result (`/api/v1/hooks/whatsapp/:id/:secret/slots`, `/book`, `/result`); chat results move the lead's status and give its owner a task, as AI call results do | Merged (PR #65, #66) |
 | Visit booking | Landing pages: a time picker that books a free time straight away, and a "Chat with us" window that answers from the project's data and books in the chat (name, mobile, optional e-mail) | In review (PR #67) |
-| Visit booking | Customer reminders, calendar invites for the customer and the host, a cancellation message, and a visit that follows its lead to a new salesperson (live-update file 26; WhatsApp needs 3 more approved templates) | In review (PR #68) |
+| Visit booking | Customer reminders, calendar invites for the customer and the host, a cancellation message, and a visit that follows its lead to a new salesperson (live-update files 26 and 27; WhatsApp needs 3 more approved templates). A visit booked in the WhatsApp chat gets the same, with a Google Calendar link in the chat instead of the e-mailed invite | In review (PR #68) |
 | Landing pages | Open to customers who are not signed in; the sign-in gate had sent them to the staff sign-in page | In review (PR #68) |
 | Visit booking, not built | Direct Google Calendar connection, rescheduling by the buyer, a booking link, visit hours per project | Not built |
 

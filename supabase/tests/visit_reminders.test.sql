@@ -2,7 +2,7 @@
 -- rolled back, so nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(29);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -101,6 +101,26 @@ update public.leads set owner_id = '00000000-0000-0000-0000-0000000000a5' where 
 select is(array[pg_temp.mails('exec2.a@demo.local', 'CANCEL'), pg_temp.mails('exec1.a@demo.local', 'REQUEST')], array[1, 2], 'and back again');
 select is((select count(*)::int from net.http_request_queue where convert_from(body, 'UTF8')::jsonb #>> '{to,0}' = 'visit3@example.com'), 0,
   'Test mode still keeps real customers out');
+
+-- Booked in the WhatsApp chat (not typed in, not a test number): the visit's messages are real once real contacts are on.
+create function pg_temp.chat_visit(n int) returns void language sql as $$
+  insert into public.leads (id, business_id, project_id, customer_name, phone_e164, source, owner_id) values (('00000000-0000-0000-0000-00000000e01' || n)::uuid,
+    '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Chat Lead', '+91984100001' || n, 'WhatsApp', '00000000-0000-0000-0000-0000000000a5');
+  update public.leads set entered_by_hand = false where id = ('00000000-0000-0000-0000-00000000e01' || n)::uuid;
+  insert into public.site_visits (business_id, lead_id, project_id, at, owner_id, booked_via) values ('00000000-0000-0000-0000-0000000000a1',
+    ('00000000-0000-0000-0000-00000000e01' || n)::uuid, '00000000-0000-0000-0000-0000000000a2', now() + interval '2 days', '00000000-0000-0000-0000-0000000000a5', 'WhatsApp') $$;
+create function pg_temp.chat_sent(n int, t text) returns text language sql as $$
+  select status from public.messages where channel = 'whatsapp' and template = t and lead_id = ('00000000-0000-0000-0000-00000000e01' || n)::uuid $$;
+update public.businesses set live_for_typed_leads = false where id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.chat_visit(1);
+select is(pg_temp.chat_sent(1, 'site_visit'), 'skipped', 'with real contacts off, a WhatsApp booking messages test numbers only');
+update public.businesses set live_for_typed_leads = true where id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.chat_visit(2);
+select is(pg_temp.chat_sent(2, 'site_visit'), 'sending', 'with it on, the customer gets the confirmation');
+select private.send_message('00000000-0000-0000-0000-00000000e012', 'whatsapp', 'details');
+select is(pg_temp.chat_sent(2, 'details'), 'skipped', 'but no other message');
+select is((select count(*)::int from public.messages where lead_id = '00000000-0000-0000-0000-00000000e012' and template like 'host\_visit:%' and status = 'sending'), 1,
+  'and the salesperson gets the calendar invite');
 
 select * from finish();
 rollback;
