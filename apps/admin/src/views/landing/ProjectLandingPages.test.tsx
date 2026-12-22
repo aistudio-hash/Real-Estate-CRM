@@ -41,6 +41,8 @@ describe('project landing pages', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Price' }));
     expect(screen.getByText('From ₹4.9 Cr')).toBeTruthy();
     await userEvent.click(screen.getAllByRole('button', { name: 'Call me back' }).at(-1)!);
+    // At once, not after a delay: a late jump would take the cursor from a customer who is already typing.
+    expect(document.activeElement).toBe(screen.getByLabelText('Full name'));
     await userEvent.selectOptions(screen.getByLabelText('Country code'), '+44');
     await fill('Neel Shah', '07700 900123');
     await userEvent.click(screen.getByRole('button', { name: 'Book my visit' }));

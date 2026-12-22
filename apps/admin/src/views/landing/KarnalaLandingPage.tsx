@@ -71,7 +71,7 @@ export function KarnalaLandingPage() {
   const ask = (prices: boolean) => {
     setHome(v.name); setVisit(prices ? 'prices' : 'visit');
     document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-    window.setTimeout(() => document.getElementById('lf-name')?.focus({ preventScroll: true }), 700);
+    document.getElementById('lf-name')?.focus({ preventScroll: true });
   };
   const tabPhoto = tab === 'Interiors' ? v.inside : tab === 'Outside' ? v.outside : v.photo;
 
