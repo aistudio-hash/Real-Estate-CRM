@@ -1,20 +1,22 @@
 /**
- * Business overview: welcome banner, headline numbers, sales performance, lead conversion, what needs you,
- * recent activity and featured projects, then the team queue and project comparison.
+ * Business overview: welcome banner, headline numbers, lead conversion and what needs you beside recent
+ * activity and sales performance, then hot leads and featured projects.
  */
-import { useState } from 'react';
+import { useState, type PointerEvent } from 'react';
 import { Link } from '@/lib/router';
-import { ArrowUpRight, Check, Plus } from 'lucide-react';
-import { Building2, CalendarCheck, KeyRound, UsersRound } from '@/components/ui/icons';
+import { ArrowRight, ArrowUpRight, Check, Handshake, ListChecks, MessagesSquare, Plus } from 'lucide-react';
+import { Building2, CalendarCheck, KeyRound, Phone, UserPlus, UsersRound, type IconComponent } from '@/components/ui/icons';
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useReducedMotion } from 'motion/react';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage, ProjectDetail, ReportRange } from '@/data/types';
 import { HotLeads } from './home/Showcase';
-import { useDashboard, useLeads, useProjects, useReport, useToggleTask } from '@/data/queries';
+import { useDashboard, useLeads, useProjects, useReport, useSiteVisits, useToggleTask } from '@/data/queries';
 import { env } from '@/lib/env';
-import { formatCount, formatINR, formatINRRange } from '@/lib/format';
+import { formatCount, formatINR, formatINRRange, todayIST } from '@/lib/format';
+import { visitDay } from '@/data/visits';
 import { cn } from '@/lib/cn';
+import { stageVar } from '@fms/design-tokens';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -28,9 +30,12 @@ import { QualificationPill, SimulatedBadge } from '@/components/domain/StatusPil
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { Segmented } from '@/components/ui/controls';
 import { CountUp } from '@/components/ui/count-up';
-import { Architecture } from '@/components/ui/Architecture';
-import { ProgressRing } from '@/components/ui/viz';
+import { ProgressRing, Sparkline } from '@/components/ui/viz';
+import villa from '@/assets/hero-villa.webp';
 import { ProjectCover } from './projects/ProjectCover';
+
+// Next.js imports an image as { src }, Vite (tests) as a plain URL.
+const villaUrl = typeof villa === 'string' ? villa : villa.src;
 
 // Real data: AI calling arrives with a later phase; the header shows today's date.
 const real = env.data === 'api';
@@ -49,6 +54,14 @@ const when = (v: string) => {
   if (Math.abs(mins) < 1440) return rtf.format(Math.round(mins / 60), 'hour');
   return rtf.format(Math.round(mins / 1440), 'day');
 };
+/** The banner photo leans a few pixels towards a mouse (touch and reduced motion leave it still, see .fms-hero-photo). */
+const follow = (e: PointerEvent<HTMLElement>) => {
+  if (e.pointerType !== 'mouse') return;
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(2));
+  e.currentTarget.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(2));
+};
+const settle = (e: PointerEvent<HTMLElement>) => { e.currentTarget.style.removeProperty('--px'); e.currentTarget.style.removeProperty('--py'); };
 const units = (p: ProjectDetail) => p.unitTypes.reduce((a, u) => ({ total: a.total + u.total, available: a.available + u.available }), { total: 0, available: 0 });
 
 export function HomePage() {
@@ -59,6 +72,9 @@ export function HomePage() {
   const projects = useProjects(businessId ?? undefined);
   // Same cached query as the sales chart's default period: feeds the KPI sparklines.
   const trend = useReport('12m').data?.trend;
+  // Visits per day for the next seven days, counted the same way as the Site visits page's "week ahead".
+  const visits = useSiteVisits().data;
+  const visitWeek = visits && Array.from({ length: 7 }, (_, i) => { const key = todayIST(new Date(Date.now() + i * 864e5)); return visits.filter((v) => v.status !== 'cancelled' && visitDay(v) === key).length; });
   const openCreate = useLeadForm((s) => s.openCreate);
   const [stage, setStage] = useState<FunnelStage>('site_visit');
   const [done, setDone] = useState<Set<string>>(new Set());
@@ -74,46 +90,62 @@ export function HomePage() {
 
   return (
     <div className="fms-page">
-      <section aria-labelledby="welcome" className="fms-banner fms-enter relative isolate overflow-hidden rounded-xl p-6 text-white shadow-lg max-sm:p-5">
-        <Architecture className="pointer-events-none absolute -bottom-10 right-0 -z-10 w-[420px] opacity-25 max-md:hidden" />
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <section aria-labelledby="welcome" onPointerMove={follow} onPointerLeave={settle}
+        className="fms-hero fms-enter relative isolate overflow-hidden rounded-xl text-white shadow-lg">
+        <div className="fms-hero-photo absolute inset-y-0 right-0 -z-20 w-[64%] max-md:w-full max-md:opacity-45" aria-hidden>
+          <img src={villaUrl} alt="" width={1500} height={810} fetchPriority="high" className="size-full object-cover object-[50%_58%]" />
+        </div>
+        <div className="fms-hero-wash absolute inset-0 -z-10" aria-hidden />
+        <div className="fms-hero-glow absolute -bottom-32 left-[28%] -z-10 size-80" aria-hidden />
+        <svg viewBox="0 0 400 240" className="absolute inset-y-0 left-[34%] -z-10 h-full max-lg:hidden" fill="none" aria-hidden>
+          <path d="M10 250C40 130 130 50 330 34" pathLength={1} stroke="var(--fms-highlight)" strokeWidth="1.5" strokeOpacity=".7" strokeDasharray="1" className="motion-safe:animate-[fms-draw_1800ms_var(--fms-ease-out)_300ms_backwards]" />
+        </svg>
+        <div className="fms-hero-sweep absolute inset-y-0 left-0 -z-10 w-1/3 motion-reduce:hidden" aria-hidden />
+        <div className="flex items-center justify-between gap-6 p-8 max-lg:p-6 max-sm:p-5">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-white/70">{real ? today() : 'Thursday, 11 December'} · {personal ? 'My sales desk' : 'Sales overview'}</p>
-            <h2 id="welcome" className="mt-1 text-2xl font-semibold tracking-tight max-sm:text-xl">{greeting()}{firstName && `, ${firstName}`}</h2>
-            <p className="mt-1 text-sm text-white/80">{!ready ? 'Loading your tasks…' : open > 0 ? `${open} ${open === 1 ? 'item needs' : 'items need'} your attention today.` : 'You’re all caught up.'}</p>
+            <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-white/85">
+              <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm">{real ? today() : 'Thursday, 11 December'} · {personal ? 'My sales desk' : 'Sales overview'}</span>
+              <SimulatedBadge label="Demo data" />
+            </p>
+            <h2 id="welcome" className="mt-3 text-[34px] font-bold leading-tight tracking-tight max-lg:text-2xl max-sm:text-xl">{greeting()}{firstName && <>, <span className="text-[#5fe0d3]">{firstName}</span></>}</h2>
+            <p className="mt-1.5 text-base text-white/85">{!ready ? 'Loading your tasks…' : open > 0 ? `${open} ${open === 1 ? 'item needs' : 'items need'} your attention today.` : 'You’re all caught up.'}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Button onClick={openCreate} className="bg-[#21bfaf] text-[#001d55] hover:bg-[#4fd3c5] hover:shadow-[0_10px_26px_-8px_#21bfaf] focus-visible:outline-white"><Plus />Add lead</Button>
+              <Link to="/pipeline" className={buttonVariants({ variant: 'ghost', className: 'group/go border border-white/35 bg-white/10 text-white backdrop-blur-sm hover:border-white/60 hover:bg-white/20 hover:text-white focus-visible:outline-white' })}>View pipeline<ArrowRight className="transition-transform transition-fms group-hover/go:translate-x-0.5" /></Link>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <SimulatedBadge label="Demo data" />
-            <Link to="/pipeline" className={buttonVariants({ variant: 'ghost', className: 'border border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white focus-visible:outline-white' })}>View pipeline</Link>
-            <Button onClick={openCreate} className="bg-white text-[var(--fms-navy)] hover:bg-white/90 hover:shadow-[0_8px_20px_-8px_rgb(0_0_0/.5)] focus-visible:outline-white"><Plus />Add lead</Button>
-          </div>
+          {trend && trend.length > 1 && (
+            <div className="shrink-0 rounded-lg border border-white/25 bg-[#001d55]/45 px-4 py-3 shadow-lg backdrop-blur-md max-xl:hidden">
+              <p className="text-xs font-medium text-white/85">Leads, last 12 months</p>
+              <p className="tabular mt-0.5 text-xl font-bold"><CountUp value={trend.reduce((a, t) => a + t.leads, 0)} /></p>
+              <div className="mt-2 [--fms-chart-1:#5fe0d3] [--fms-text-muted:rgb(255_255_255/.6)]"><Sparkline data={trend.map((t) => t.leads)} label="Leads per month, last 12 months" width={168} height={44} /></div>
+            </div>
+          )}
         </div>
       </section>
-
-      <HotLeads />
 
       {personal && <QueueRow personal />}
 
       <section aria-label="Business numbers this month" className="metric-strip">
-        {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
+        {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[136px] rounded-lg" />) : <>
           {(() => {
             const u = projects.data?.reduce((a, p) => { const x = units(p); return { total: a.total + x.total, available: a.available + x.available }; }, { total: 0, available: 0 });
             return <MetricCard icon={<Building2 />} label="Total properties"
               value={projects.data ? <CountUp value={projects.data.length} /> : '—'}
-              ring={u?.total ? { value: ((u.total - u.available) / u.total) * 100, label: 'Units sold' } : undefined}
-              hint={!u ? 'Loading projects…' : u.total ? `${formatCount(u.available)} of ${formatCount(u.total)} units available` : 'projects in this workspace'} />;
+              hint={!u ? 'Loading projects…' : u.total ? `${formatCount(u.available)} of ${formatCount(u.total)} units available (${Math.round(((u.total - u.available) / u.total) * 100)}% sold)` : 'projects in this workspace'} />;
           })()}
-          <MetricCard icon={<UsersRound />} tone="info" spark={trend && { data: trend.map((t) => t.leads), label: 'Leads per month, last 12 months' }} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
-            progress={s.newLeads ? (s.qualified / s.newLeads) * 100 : undefined}
+          <MetricCard icon={<UsersRound />} spark={trend && { data: trend.map((t) => t.leads), label: 'Leads per month, last 12 months' }} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
             hint={`${formatCount(s.qualified)} qualified (${s.newLeads ? Math.round((s.qualified / s.newLeads) * 100) : 0}%)`} />
-          <MetricCard icon={<CalendarCheck />} tone="success" label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
-          <MetricCard icon={<KeyRound />} tone="warning" spark={trend && { data: trend.map((t) => t.bookings), label: 'Bookings per month, last 12 months' }} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
+          <MetricCard icon={<CalendarCheck />} spark={visitWeek?.some(Boolean) ? { data: visitWeek, label: 'Visits per day, next 7 days' } : undefined} label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
+          <MetricCard icon={<KeyRound />} spark={trend && { data: trend.map((t) => t.bookings), label: 'Bookings per month, last 12 months' }} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
         </>}
       </section>
 
+      {/* Two columns that each stack freely, so a short card never leaves a hole beside a tall one. */}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(336px,1fr)]">
+        <div className="grid min-w-0 gap-5">
         <Card className="fms-enter min-w-0">
-          <CardHeader title="Lead conversion" description={<>Select a stage to see its leads<span className="max-sm:hidden">. Percentages compare each count with the previous stage.</span></>}
+          <CardHeader className="max-sm:flex-wrap" title="Lead conversion" description={<>Select a stage to see its leads<span className="max-sm:hidden">. Percentages compare each count with the previous stage.</span></>}
             action={<span className="flex items-center gap-2">{s && <Badge tone="accent">{s.conversionPct}% booked</Badge>}<Link to="/pipeline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open<ArrowUpRight /></Link></span>} />
           <CardBody className="pt-3">
             {s ? <Pipeline counts={s.stageCounts} selected={stage} onSelect={setStage} /> : <Skeleton className="h-64" />}
@@ -139,12 +171,8 @@ export function HomePage() {
             </div>
           </CardBody>
         </Card>
-        <SalesPerformance />
-      </div>
-
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(336px,1fr)]">
-        {/* Tasks come first on tablet/phone: what needs you beats the activity feed. */}
-        <Card className="fms-enter min-w-0 max-lg:order-first">
+        {/* Before the activity feed on tablet/phone: what needs you comes first. */}
+        <Card className="fms-enter min-w-0">
           <CardHeader title="Needs your attention" action={<span className="flex items-center gap-2">
             {ready && attention.length > 0 && <ProgressRing value={((attention.length - open) / attention.length) * 100} label="Ticked off today" size={34} stroke={4}>{attention.length - open}/{attention.length}</ProgressRing>}
             <Badge tone={open ? 'accent' : 'neutral'}>{ready ? `${open} open` : 'Loading…'}</Badge></span>} />
@@ -181,8 +209,14 @@ export function HomePage() {
             )}
           </CardBody>
         </Card>
-        <RecentActivity />
+        </div>
+        <div className="grid min-w-0 gap-5">
+          <RecentActivity />
+          <SalesPerformance />
+        </div>
       </div>
+
+      <HotLeads />
 
       <FeaturedProperties projects={projects} />
     </div>
@@ -220,8 +254,8 @@ function SalesPerformance() {
                 <BarChart data={r.trend} margin={{ top: 4, right: 4, bottom: 0, left: -12 }}>
                   <defs>
                     <linearGradient id="fms-bar-fill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--fms-chart-1)" stopOpacity={1} />
-                      <stop offset="100%" stopColor="var(--fms-chart-1)" stopOpacity={0.55} />
+                      <stop offset="0%" stopColor="var(--fms-highlight)" />
+                      <stop offset="100%" stopColor="var(--fms-button)" />
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="var(--fms-chart-grid)" />
@@ -242,7 +276,7 @@ function SalesPerformance() {
                   <Bar dataKey="bookings" name="Bookings" radius={[6, 6, 0, 0]} maxBarSize={36}
                     isAnimationActive={!still} animationDuration={800} animationEasing="ease-out">
                     {/* The latest period stands out; earlier ones step back. */}
-                    {r.trend.map((t, i) => <Cell key={t.label} fill="url(#fms-bar-fill)" fillOpacity={i === r.trend.length - 1 ? 1 : 0.45} />)}
+                    {r.trend.map((t, i) => <Cell key={t.label} fill="url(#fms-bar-fill)" fillOpacity={i === r.trend.length - 1 ? 1 : 0.6} className="transition-[fill-opacity] duration-200 hover:[fill-opacity:1]" />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -256,6 +290,9 @@ function SalesPerformance() {
   );
 }
 
+/** What kind of step each stage is, for the activity timeline. */
+const STAGE_ICON: Record<FunnelStage, IconComponent> = { acquisition: UserPlus, awareness: Phone, qualification: ListChecks, sales_conversation: MessagesSquare, site_visit: CalendarCheck, negotiation: Handshake, booking: KeyRound };
+
 /** The leads touched most recently (real data lists them newest first). */
 function RecentActivity() {
   const q = useLeads();
@@ -265,17 +302,24 @@ function RecentActivity() {
       <CardHeader title="Recent activities" action={<Link to="/leads" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>All leads<ArrowUpRight /></Link>} />
       <CardBody className="pt-4">
         {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : q.isPending ? <Skeleton className="h-48" /> : items.length === 0 ? <EmptyState title="No activity yet" className="py-6" /> : (
-          <ol className="fms-stagger relative flex flex-col gap-4 before:absolute before:inset-y-2 before:left-[13px] before:w-px before:bg-subtle">
-            {items.map((l) => (
-              <li key={l.id} className="relative flex items-start gap-3">
-                <Avatar name={l.customerName} size="sm" tone="accent" className="ring-4 ring-surface" />
-                <div className="min-w-0 flex-1">
-                  <Link to={`/leads/${l.id}`} className="block truncate text-sm font-medium text-fg hover:underline">{l.customerName}</Link>
-                  <p className="truncate text-xs text-fg-muted">{when(l.lastActivity)}</p>
-                </div>
-                <Badge tone="neutral" className="shrink-0">{STAGES.find((x) => x.id === l.stage)?.label}</Badge>
-              </li>
-            ))}
+          <ol className="fms-stagger -mx-2 flex flex-col">
+            {items.map((l) => {
+              const at = STAGES.findIndex((x) => x.id === l.stage);
+              const Icon = STAGE_ICON[l.stage];
+              return (
+                <li key={l.id} className="group/act relative flex items-center gap-3 rounded-md px-2 py-3 transition-colors transition-fms hover:bg-hover [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:left-[25px] [&:not(:last-child)]:before:top-1/2 [&:not(:last-child)]:before:h-full [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-strong">
+                  <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-button text-white ring-4 ring-surface transition-[background-color,scale] transition-fms group-hover/act:scale-105 group-hover/act:bg-button-hover" aria-hidden>
+                    <Icon className="size-4" />
+                    <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full ring-2 ring-surface" style={{ background: stageVar(at) }} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/leads/${l.id}`} className="block truncate text-sm font-semibold text-fg hover:underline">{l.customerName}</Link>
+                    <p className="truncate text-xs text-fg-muted">{when(l.lastActivity)}</p>
+                  </div>
+                  <Badge tone="neutral" className="shrink-0">{STAGES[at]?.label}</Badge>
+                </li>
+              );
+            })}
           </ol>
         )}
       </CardBody>
@@ -289,7 +333,7 @@ function FeaturedProperties({ projects: q }: { projects: ReturnType<typeof usePr
   const list = [...(q.data ?? [])].sort((a, b) => order[a.status] - order[b.status] || b.leads - a.leads).slice(0, 3);
   if (q.isSuccess && list.length === 0) return null;
   return (
-    <section aria-labelledby="featured" className="fms-enter min-w-0">
+    <section aria-labelledby="featured" className="fms-enter fms-offscreen min-w-0">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 id="featured" className="text-md font-semibold">Featured properties</h2>
         <Link to="/projects" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-subtle-fg hover:underline">All projects<ArrowUpRight className="size-4" aria-hidden /></Link>
