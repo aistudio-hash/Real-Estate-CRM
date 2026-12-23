@@ -54,9 +54,9 @@ select is((select array[count(*)::text, min(booked_via), to_char(min(at) at time
 select is(pg_temp.says('+919830000001', '2', 'dup'), null, 'the same message delivered twice is answered once');
 select is(pg_temp.says('+919830000001', '3'), null, 'a number after the booking books nothing more');
 select ok(pg_temp.says('+919830000001', 'book a visit') like 'You already have a visit booked for %', 'a second visit is not booked');
-select is(pg_temp.says('+919830000001', 'Please cancel my visit'), null, 'a cancellation goes to the salesperson');
-select ok((select count(*) from public.timeline_events where lead_id = '00000000-0000-0000-0000-00000000f001' and title = 'WhatsApp sent: Visit chat') = 5
-  and (select count(*) from public.messages where lead_id = '00000000-0000-0000-0000-00000000f001' and template = 'chat') = 5, 'every answer is on the lead''s history');
+select ok(pg_temp.says('+919830000001', 'Please cancel my visit') like 'Our team will cancel your visit on %, 11 AM and confirm it to you.%', 'a cancellation is answered, and goes to the salesperson');
+select ok((select count(*) from public.timeline_events where lead_id = '00000000-0000-0000-0000-00000000f001' and title = 'WhatsApp sent: Visit chat') = 6
+  and (select count(*) from public.messages where lead_id = '00000000-0000-0000-0000-00000000f001' and template = 'chat') = 6, 'every answer is on the lead''s history');
 
 -- A new customer picks the project first.
 select ok(pg_temp.says('+919830000002', 'hello') is null, 'a stranger''s greeting is left to the panel');

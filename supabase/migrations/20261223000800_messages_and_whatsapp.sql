@@ -9,12 +9,14 @@
 -- * a message delivered twice counts once; one open task per lead with the newest message, none for a thank-you or a reaction;
 -- * the salesperson reads what came: a photo's caption, a file name, a place, "Voice message. Listen to it on WhatsApp";
 -- * STOP stops our automatic messages on every lead of that number, START takes it back;
--- * a new number that writes becomes a lead (the owner said yes on 23 Dec 2026), quietly: no welcome message, no AI call.
+-- * a new number that writes becomes a lead (the owner said yes on 23 Dec 2026), quietly: no welcome message, no AI call;
+-- * the visit chat understands more words, English and Hindi ("flat dikhao", "the second one", "tomorrow 4 pm", "cancel"), and leaves
+--   questions about something else, like a price or a loan, to the salesperson.
 -- Rollback: drop function private.whatsapp_chat(public.messaging_connections, uuid, text, text, text, text, text, boolean); run the
 -- definitions named under "Copied from" again; then drop function private.whatsapp_message(public.messaging_connections, uuid, text, jsonb, jsonb),
 -- private.post_message(public.messaging_connections, text, uuid, jsonb), private.message_failed(public.messages, text, text),
 -- private.message_block(public.leads, text, text, uuid), private.whatsapp_status(uuid, jsonb), private.plain_text(text),
--- private.stop_or_start(text), private.whatsapp_shown(jsonb), private.named_project(uuid, text);
+-- private.stop_or_start(text), private.whatsapp_shown(jsonb), private.named_project(uuid, text, uuid[]), private.visit_words(text, date, boolean);
 -- drop table private.message_tries, private.whatsapp_seen;
 
 -- ── The way out, and the tries ───────────────────────────────────────────
@@ -405,16 +407,82 @@ create function private.whatsapp_shown(msg jsonb) returns text language sql immu
       when 'contacts' then 'Contact card'
       when 'sticker' then 'Sticker' end, 'A message this screen cannot show. Open it on WhatsApp') $$;
 
--- The project a text names: in full, or by a first word that only one project has ("altair"), if that is not a place or a small word.
-create function private.named_project(p_business uuid, p_text text) returns uuid language sql stable security definer set search_path = '' as $$
-  with x as (select p.id, w.name, split_part(w.name, ' ', 1) as first, position(' ' || w.name || ' ' in t) > 0 as whole
-    from public.projects p, lateral (select btrim(regexp_replace(lower(p.name), '[^[:alnum:]]+', ' ', 'g')) as name) w,
-      (select ' ' || regexp_replace(lower(p_text), '[^[:alnum:]]+', ' ', 'g') || ' ') y(t)
-    where p.business_id = p_business and position(' ' || split_part(w.name, ' ', 1) || ' ' in t) > 0)
-  select coalesce((select id from x where whole order by length(name) desc limit 1),
-    (select case when count(*) = 1 then min(id::text)::uuid end from x where first not in ('the', 'my', 'new', 'one', 'our')
-      and not exists (select 1 from public.projects o where o.business_id = p_business and first = any (regexp_split_to_array(lower(concat_ws(' ', o.locality, o.city)), '[^[:alnum:]]+')))))
-$$;
+-- The project a text names: in full, or by its first word ("altair") when no other project starts with it or lies in a place of that name.
+-- unclear: there is such a word, but it may mean several. p_known: the projects being talked about already (the lead's own, or the ones
+-- in our list), for which the first word is always enough.
+create function private.named_project(p_business uuid, p_text text, p_known uuid[] default '{}', out project uuid, out unclear boolean)
+language sql stable security definer set search_path = '' as $$
+  with x as (select p.id, w.name, w.whole, p.id = any (p_known) as known, exists (select 1 from public.projects o where o.business_id = p_business and o.id <> p.id
+      and w.first = any (regexp_split_to_array(lower(concat_ws(' ', o.locality, o.city)), '[^[:alnum:]]+'))) as place
+    from public.projects p, lateral (select btrim(regexp_replace(lower(p.name), '[^[:alnum:]]+', ' ', 'g')) as name) n,
+      lateral (select n.name, split_part(n.name, ' ', 1) as first, position(' ' || n.name || ' ' in t) > 0 as whole, t
+        from (select ' ' || regexp_replace(lower(p_text), '[^[:alnum:]]+', ' ', 'g') || ' ') y(t)) w
+    where p.business_id = p_business and (w.whole or (position(' ' || w.first || ' ' in w.t) > 0 and w.first not in ('the', 'my', 'new', 'one', 'our')))),
+  hit as (select coalesce((select id from x where whole order by length(name) desc limit 1),
+    (select case when count(*) = 1 then min(id::text)::uuid end from x where known),
+    (select case when count(*) = 1 and not bool_or(place) then min(id::text)::uuid end from x)) as id)
+  select hit.id, hit.id is null and exists (select 1 from x) from hit $$;
+
+-- What a message says about a visit. It only reads the words; whatsapp_chat decides.
+-- pick: a choice from our list in figures or words ("2", "option two", "the 2nd one please"). day, hour: a day of the coming week and
+-- a clock time (99: not on the hour, so never one of ours). alone: it says nothing besides them. asks: it is a question.
+-- wants: they want to come and see. other: it is about something else too (a price, the location, a loan, a call).
+create function private.visit_words(t text, today date, p_named boolean, out pick int, out day date, out hour int, out alone boolean, out asks boolean,
+  out wants boolean, out other boolean, out negated boolean)
+language plpgsql stable set search_path = '' as $$
+declare
+  m text[]; days text; clock text; rest text;
+  polite text := '(?:ok|okay|yes|yeah|yep|ya|sure|hi|hello|please|pls|plz|sir|madam|ji|thanks|thank you)';
+  place text := '(?:flats?|apartments?|house|homes?|property|properties|projects?|sites?|place|villas?|bungalows?|units?|building|\d ?bhk)';
+begin
+  m := regexp_match(btrim(t, ' .,!()#👍🙏👌😊🙂'), '^(?:' || polite || '[ ,.!]+)*(?:(?:i want|i would like|i''d like|i prefer|i(?: wi|'')?ll (?:take|go with)|go with|let''?s (?:do|take|go with)|take|choose|select|pick|confirm|book) )?'
+    || '(?:the )?(?:(?:option|number|no|slot|choice)[ .:#]*)?(?:(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)'
+    || '|((?:[1-9]|10)(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)(?: (?:one|option|slot|choice))?)'
+    || '(?: (?:is|will be) (?:fine|ok|okay|good|perfect)| works?| for (?:me|us))*(?:[ ,.!]+' || polite || ')*$');
+  if t !~ '\m(want|like|book|take|do|no) one\M' then  -- "I want one", "no one": not number one
+    pick := coalesce(substring(coalesce(m[1], m[2]) from '^\d+')::int, array_position(array['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], m[1]),
+      array_position(array['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'], m[2]));
+  end if;
+
+  with x(o, d, p) as (
+    select 0, today, '\m(today|aaj)\M'
+    union all select 1, today + 2, '\m(day after tom+or+ow|parson?)\M'
+    union all select 2, today + 1, '\m(tom+or+ow|tmrw?|kal)\M'
+    union all select 3 + i, today + i, '\m(' || to_char(today + i, 'dy') || '(rs?|s)?|' || to_char(today + i, 'FMday') || '|' || to_char(today + i, 'FMDD') || '(st|nd|rd|th)? ('
+      || to_char(today + i, 'mon|FMmonth') || ')|(' || to_char(today + i, 'mon|FMmonth') || ') ' || to_char(today + i, 'FMDD') || '(st|nd|rd|th)?)\M' from generate_series(0, 6) i
+    union all select 10, today + greatest(6 - extract(isodow from today)::int, 0), '\mweekend\M'),
+  hit as (select x.d from x where t ~ x.p order by x.o limit 1)
+  select x.d, string_agg(x.p, '|') into day, days from hit join x on x.d = hit.d group by x.d;
+
+  clock := (select x.p from (values (1, '\m(?:by )?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm|a\.m|p\.m|noon|o''? ?clock|baje)\M'), (2, '\m(\d{1,2})[:.](\d{2})()\M'), (3, '\mat (\d{1,2})()()\M')) x(o, p)
+    where t ~ x.p order by x.o limit 1);
+  m := regexp_match(t, clock);
+  hour := case when coalesce(m[2], '') not in ('', '00') or m[1]::int > 23 then 99 when m[3] ~ '^a' then m[1]::int % 12 when m[3] ~ '^p' then m[1]::int % 12 + 12
+    when m[1]::int < 9 then m[1]::int + 12 else m[1]::int end;  -- "at 4" is in the afternoon
+
+  rest := regexp_replace(regexp_replace(t, coalesce(days, '^$'), ' ', 'g'), coalesce(clock, '^$'), ' ');
+  rest := regexp_replace(rest, '^\s*(?:' || polite || '[ ,.!]+)*(?:confirm|fix|(?:i |i''ll |i will |let''?s )?(?:take|go with|prefer))\M', ' ');  -- "I will confirm tomorrow" is no answer
+  rest := regexp_replace(rest, '\m(' || polite || '|on|this|coming|at|around|for|in|the|is|will|would|be|can|could|may|maybe|i|i''ll|ill|i''m|im|we|we''ll|am|are|us|me|come|visit|visiting|there|do|let''?s'
+    || '|how|what|about|fine|good|great|perfect|best|better|possible|available|free|works?|suits?|suitable|then|(want|like|love|plan|planning|wish) to|morning|afternoon|evening|sharp|only|time|slot|book'
+    || '|confirmed|final|make it|weekend|haan|kya|ko|hai|chalega|theek|thik|aana|aaunga|aayenge|aa|sakt[aei]|hu|hoon|hain|subah|sham|shaam|dopahar)\M', ' ', 'g');
+  alone := (day is not null or hour is not null) and rest !~ '[[:alnum:]]|[\u0900-\u097F]';
+  asks := t ~ ('\?|\m(kya|maybe|may be)\M|^(?:' || polite || '[ ,.!]+)*(?:is|are|can|could|may|what|how)\M');
+  negated := t ~ '\m(not|no|never|unable|busy|dont|cant|wont|cannot|nahi|nahin|nhi|mat)\M|n''t\M|नहीं|नही|मत';
+
+  other := t ~ ('\m(price|prices|pricing|rates?|costs?|budget|loans?|emi|pay|payments?|discounts?|offers?|brochures?|photos?|pics?|pictures?|images?|videos?|layouts?|(floor|unit|flat|house|site|master|payment|the) ?plans?'
+    || '|maps?|location|address|where|directions?|reach|website|link|documents?|docs|papers?|sign|signing|agreement|registration|possession|details?|info|information|parking|cab|office|call|calls|calling|callback'
+    || '|brokerage|carpet|sq ?ft|rent|resale|options|lakhs?|lacs?|crores?|how (much|many|far|long)|kitn[aei]|kahan?|kidhar|daam|keemat)\M|\mhow\M.*\m(come|go)\M|कीमत|दाम|रेट|कितन|कहाँ|कहां|फोटो|लोन|पता');
+  wants := t ~ '\m(visits?|visiting(?! card)|appointments?|slots?)\M|विजिट'
+    or (not other and (
+      (t ~ '\m(book|schedule)\M' and t !~ '\m(flats?|apartments?|house|homes?|property|villas?|bungalows?|units?|\d ?bhk|shop|office|plot|token)\M')  -- to buy: a person's work
+      or t ~ ('\m(?:see|view|look(?:ing)? at|check(?:ing)? out|show (?:me|us|the|your)|come to|coming to)(?: (?:the|your|this|that|a|an|any|some|actual|ready|sample|show|model|project|\d ?bhk))* ' || place || '\M')
+      or t ~ '\mcom(?:e|ing)(?: (?:and|to|over|down|there|&))* (?:see|look|check)\M'
+      or t ~ '\m(?:can|could|may|should) (?:i|we) (?:come(?! back)|(?:see|view) (?:it|this|that))\M|\mwhen can (?:i|we) see\M'
+      or t ~ ('\m(?:want|like|love|plan|planning|wish) to (?:see|come)(?: it| this)?(?: in person)?(?:[ ,.!]+' || polite || ')*[ .!]*$')
+      or (p_named and t ~ '\m(see|view|look at|check out|show|come to|dekhn[aei]|dikh[a-z]+)\M')
+      or (t ~ '\m(dekhn[aei](?! pad)|dekh sakt[aei]|dikhao|dikha ?do|dikha dijiye|dikhaiye|dikhaye|dikhana)\M' and t ~ ('\m(?:' || place || '|ghar|makan|jagah)\M'))
+      or (t ~ 'देखन[ाीे](?! पड)|देख सक|दिखाओ|दिखाइए|दिखाइये|दिखा दो|दिखा दीजिए' and t ~ 'साइट|साईट|फ्लैट|फ्लॅट|घर|मकान|प्रोजेक्ट|प्रॉपर्टी|जगह')));
+end $$;
 
 -- ── A lead for everyone who writes ───────────────────────────────────────
 
@@ -457,15 +525,16 @@ end $$;
 
 -- ── The chat about a visit ───────────────────────────────────────────────
 
--- Copied from 20261223000500_whatsapp_reschedule.sql; new: STOP is answered once and after it nothing is, a guessed project counts as
--- unknown, and a lead just made for a new number (p_new) gets no answer to its greeting: the platform greets new numbers.
+-- Copied from 20261223000500_whatsapp_reschedule.sql; new: it reads more words (private.visit_words): wishes to come, a choice in words or
+-- by clock time, a day alone, a cancellation. STOP is answered once and after it nothing is. A guessed project counts as unknown. A lead
+-- just made for a new number (p_new) gets no answer to its greeting: the platform greets new numbers.
 drop function private.whatsapp_chat(public.messaging_connections, uuid, text, text, text, text, text);
 create function private.whatsapp_chat(k public.messaging_connections, p_hook uuid, p_secret text, p_phone text, p_name text, p_text text,
   p_message_id text, p_new boolean) returns boolean language plpgsql volatile security definer set search_path = '' as $$
 declare
-  b public.businesses; c public.whatsapp_chats; l public.leads; p public.projects; named uuid; old public.site_visits; moving boolean := false; a jsonb; s jsonb; lead uuid;
-  t text := private.plain_text(p_text); wish text := private.stop_or_start(p_text); guess boolean; n int; active boolean; wants boolean; greets boolean;
-  today date := (now() at time zone 'Asia/Kolkata')::date; day date; lead_in text;
+  b public.businesses; c public.whatsapp_chats; l public.leads; p public.projects; own uuid; named uuid; unclear boolean; old public.site_visits; moving boolean := false;
+  a jsonb; s jsonb; lead uuid; t text := private.plain_text(p_text); wish text := private.stop_or_start(p_text); w record; guess boolean; n int; active boolean; greets boolean;
+  today date := (now() at time zone 'Asia/Kolkata')::date; lead_in text;
 begin
   if not k.wa_chat or k.wa_mode <> 'api' or k.wa_secret_id is null or k.wa_phone_number_id is null then return false; end if;
   select * into b from public.businesses where id = k.business_id;
@@ -480,24 +549,32 @@ begin
 
   select * into l from public.leads where business_id = k.business_id and phone_e164 = p_phone order by created_at desc limit 1;
   if l.communication = 'opted_out' and wish is distinct from 'start' then return false; end if;  -- after STOP nothing is answered by itself
-  guess := coalesce(l.requirements ->> 'projectGuess' = l.project_id::text, false);  -- nobody has chosen the project yet
-  named := private.named_project(k.business_id, p_text);
+  active := c.asked is not null and c.offered_at > now() - interval '1 day';
+  -- The project this is about: the one of our last list, else the lead's own, unless nobody has chosen that one yet.
+  guess := coalesce(l.requirements ->> 'projectGuess' = l.project_id::text, false);
+  own := coalesce(case when active then c.project_id end, case when not guess then l.project_id end);
+  select x.project, x.unclear into named, unclear from private.named_project(k.business_id, p_text,
+    case when active and c.asked = 'project' then array(select (o ->> 'id')::uuid from jsonb_array_elements(c.options) o) else array[own] end) x;
   select v.* into old from public.site_visits v join public.leads x on x.id = v.lead_id
     where x.business_id = k.business_id and x.phone_e164 = p_phone and v.status in ('scheduled', 'confirmed') and v.at >= now()
     order by (v.project_id is not distinct from named) desc, (v.id is not distinct from c.moves_visit) desc, v.at limit 1;
-  day := case when t ~ '\mtoday\M' then today when t ~ '\mday after tomorrow\M' then today + 2 when t ~ '\mtomorrow\M' then today + 1
-    else (select today + i from generate_series(0, 6) i where t ~ ('\m(' || to_char(today + i, 'dy') || '|' || to_char(today + i, 'FMday') || ')\M') order by i limit 1) end;
 
-  active := c.asked is not null and c.offered_at > now() - interval '1 day';
-  n := (regexp_match(t, '^(?:no\.?|number|option)?\s*#?\s*(\d{1,2})\s*[.)]?$'))[1]::int;
-  wants := t ~ '\m(visit|visits|appointment|appointments|book|schedule|slot|slots)\M';
+  select * into w from private.visit_words(t, today, named is not null or unclear);
+  n := w.pick;
   greets := t ~ '^(hi+|hello|hey|hlo|namaste|good (morning|afternoon|evening)|yes|yeah|yep|ya|ok|okay|sure|interested|i am interested|i''?m interested)( (there|sir|madam|team|please|pls))?[ .!👋🙏]*$';
+  -- A clock time among the times we offered: the one that fits is the choice; of several, only those are listed.
+  if active and c.asked = 'slot' and n is null and w.alone and w.hour is not null then
+    select jsonb_agg(o.x order by o.i), min(o.i) into s, n from jsonb_array_elements(c.options) with ordinality o(x, i),
+        lateral (select (o.x ->> 'id')::timestamptz at time zone 'Asia/Kolkata' as at) z
+      where extract(hour from z.at) = w.hour and (w.day is null or z.at::date = w.day);
+    if jsonb_array_length(s) > 1 or w.asks then n := null; else s := null; end if;
+  end if;
 
   -- "Reschedule", "postpone", "change the time": new times for the visit they have. At another project, a person decides.
   moving := old.id is not null and (named is null or named = old.project_id) and t !~ '\m(cancel|dont|don.t|do not)\M'
     and (t ~ '\m(re[ -]?s(c|h|ch)[a-z]*d[a-z]*l[a-z]*|postpone[a-z]*|prepone[a-z]*)\M' or t ~ '^(yes,? )?change[ .!]*$'
       or t ~ '\m(change|move(?! in)|shift)\M.*\m(visit|time|timing|date|day|slot|appointment|booking|it)\M'
-      or (active and c.moves_visit = old.id and (n is not null or (day is not null and t !~ '\m(not|cant|can.t|cannot)\M'))));
+      or (active and c.moves_visit = old.id and (n is not null or (not w.negated and not w.other and (w.day is not null or (w.hour is not null and w.alone))))));
 
   if wish = 'stop' or (wish = 'start' and l.communication = 'opted_out') then
     a := jsonb_build_object('result', 'noted', 'text', case wish when 'stop' then 'You will not get automatic messages from us any more. Reply START to get them again.'
@@ -516,16 +593,21 @@ begin
   elsif moving then
     select * into p from public.projects where id = old.project_id;
     lead_in := 'Your visit to ' || p.name || ' is on ' || private.visit_label(old.at) || '. Pick a new time:';
-  elsif t ~ '\m(cancel|change|reschedule|not|no|dont|don.t|cant|can.t|cannot)\M' then
+  elsif old.id is not null and t ~ '\mcancel(ling)?\M' and t !~ '\m(don''?t|do not|not|never|no need)( (want|need|going|to|please))* cancel|\m(did|why|if|who|charges?|fees?|policy|refund|token|loan|agreement|flat|unit|deal)\M' then
+    a := jsonb_build_object('result', 'noted', 'text', 'Our team will cancel your visit on ' || private.visit_label(old.at)
+      || ' and confirm it to you. To pick another time instead, reply RESCHEDULE.');
+  elsif w.negated or t ~ '\m(cancel|change|reschedule)\M' then
     return false;
-  elsif wants or (active and (named is not null or day is not null)) then
-    select * into p from public.projects x where x.business_id = k.business_id and x.id = coalesce(named, case when active then c.project_id end, case when not guess then l.project_id end);
+  elsif w.wants or (active and not w.other and (named is not null or unclear or w.day is not null or (w.hour is not null and w.alone and c.asked = 'slot')))
+      -- Our own messages ask for "a day that suits you". A buyer's day is for signing.
+      or (w.day is not null and w.alone and not p_new and old.id is null and l.qualification <> 'not_qualified' and l.stage <> 'booking') then
+    select * into p from public.projects x where x.business_id = k.business_id and x.id = coalesce(named, case when not unclear then own end);
     if old.id is not null then
       a := jsonb_build_object('result', 'has_visit', 'text', 'You already have a visit booked for ' || private.visit_label(old.at) || '. To change it, reply RESCHEDULE.');
     end if;
   elsif greets and not p_new and l.qualification <> 'not_qualified' and l.stage not in ('site_visit', 'negotiation', 'booking')
       and old.id is null and (c.offered_at is null or c.offered_at < now() - interval '7 days') then
-    select * into p from public.projects where id = l.project_id and not guess;
+    select * into p from public.projects where id = own;
     lead_in := 'Hi ' || private.first_name(l.customer_name) || case when p.id is null then '! Which project would you like to visit?' else '! Would you like to visit ' || p.name || '? Free times:' end;
   else
     return false;
@@ -537,10 +619,10 @@ begin
     a := jsonb_build_object('result', 'projects', 'text', coalesce(lead_in, 'Which project would you like to visit?') || E'\n' || private.slots_text(s) || E'\nReply with a number.');
   elsif a is null then  -- the project is known: its free times, on the day asked for if it has any
     if guess then perform private.chat_lead(k.business_id, p, p_phone, p_name, false); end if;  -- the customer has chosen: the lead moves there
-    if day is not null then
+    if s is null and w.day is not null then
       select jsonb_agg(jsonb_build_object('id', v.slot_at, 'label', v.label) order by v.slot_at) into s from private.visit_slots(p.id) v
-        where v.free and (v.slot_at at time zone 'Asia/Kolkata')::date = day;
-      lead_in := case when s is null then 'There are no free times left on ' || to_char(day, 'Dy FMDD Mon') || '. Free times at ' || p.name || ':' else lead_in end;
+        where v.free and (v.slot_at at time zone 'Asia/Kolkata')::date = w.day;
+      lead_in := case when s is null then 'There are no free times left on ' || to_char(w.day, 'Dy FMDD Mon') || '. Free times at ' || p.name || ':' else lead_in end;
     end if;
     a := private.slots_answer('slots', coalesce(s, private.free_slots(p.id)), coalesce(lead_in, 'Free visit times at ' || p.name || ':'));
     if a ->> 'result' = 'slots' then a := a || jsonb_build_object('text', (a ->> 'text') || E'\nFor another day, send its name, like Saturday.'); end if;
@@ -559,7 +641,7 @@ begin
     order by (x.project_id is not distinct from p.id) desc, x.created_at desc limit 1;
   end if;
   perform private.whatsapp_text(k, p_phone, lead, a ->> 'text');
-  -- A STOP still leaves the task for the salesperson.
+  -- What is only noted (STOP, a cancellation) still leaves the task for the salesperson.
   return wish is not distinct from 'start' or a ->> 'result' in ('slots', 'projects', 'again', 'booked', 'slot_full', 'too_soon', 'outside_hours', 'has_visit')
     and (a ->> 'result' = 'booked' or a ->> 'result' = 'has_visit' or c.asked is not null);
 end $$;
@@ -588,7 +670,7 @@ declare
   typed text := nullif(btrim(coalesce(msg #>> '{text,body}', msg #>> '{button,text}', msg #>> '{interactive,button_reply,title}', msg #>> '{interactive,list_reply,title}')), '');
   said text := coalesce(typed, msg #>> array[kind, 'caption']); shown text := left(coalesce(typed, private.whatsapp_shown(msg)), 1000);
   t text := private.plain_text(said); wish text := private.stop_or_start(said); same text := 'Customer replied on WhatsApp: ';
-  name text; l public.leads; p public.projects; lead uuid; active boolean; fresh boolean := false; chatted boolean := false;
+  name text; l public.leads; p public.projects; named uuid; lead uuid; active boolean; fresh boolean := false; chatted boolean := false;
   -- An echo of what we sent.
   ours boolean := regexp_replace(coalesce(v #>> '{metadata,display_phone_number}', ''), '\D', '', 'g') = ltrim(phone, '+');
 begin
@@ -602,8 +684,9 @@ begin
   name := (select c #>> '{profile,name}' from jsonb_path_query(v, '$.contacts[*]') c
     where coalesce(regexp_replace(c ->> 'wa_id', '\D', '', 'g'), ltrim(phone, '+')) = ltrim(phone, '+') limit 1);
   -- The project they name, or the one in the ad they came from.
-  select x.* into p from public.projects x where x.id = coalesce(private.named_project(k.business_id, said),
-    private.named_project(k.business_id, concat_ws(' ', msg #>> '{referral,headline}', msg #>> '{referral,body}')));
+  named := coalesce((private.named_project(k.business_id, said)).project,
+    (private.named_project(k.business_id, concat_ws(' ', msg #>> '{referral,headline}', msg #>> '{referral,body}'))).project);
+  select * into p from public.projects where id = named;
   select * into l from public.leads where business_id = k.business_id and phone_e164 = phone order by created_at desc limit 1;
   lead := l.id;
   if l.id is null then
@@ -707,6 +790,6 @@ end $$;
 
 revoke all on function private.post_message(public.messaging_connections, text, uuid, jsonb), private.message_failed(public.messages, text, text),
   private.message_block(public.leads, text, text, uuid), private.whatsapp_status(uuid, jsonb), private.plain_text(text), private.stop_or_start(text),
-  private.whatsapp_shown(jsonb), private.named_project(uuid, text),
+  private.whatsapp_shown(jsonb), private.named_project(uuid, text, uuid[]), private.visit_words(text, date, boolean),
   private.whatsapp_chat(public.messaging_connections, uuid, text, text, text, text, text, boolean),
   private.whatsapp_message(public.messaging_connections, uuid, text, jsonb, jsonb) from public, anon, authenticated;

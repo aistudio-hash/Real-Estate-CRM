@@ -45,7 +45,7 @@ select private.book_visit('00000000-0000-0000-0000-00000000f001', '00000000-0000
 select matches(pg_temp.says('+919830000001', 'book a visit'), 'You already have a visit booked for .*To change it, reply RESCHEDULE', 'who has a visit is told how to change it');
 select matches(pg_temp.says('+919830000001', m), '^Your visit to Aaranya Residences is on ' || pg_temp.d(2) || ', 11 AM. Pick a new time:\n1\. ', 'new times for: ' || m)
   from unnest(array['Reschedule', 'I can''t come, please reschedule my visit', 'I want to change the time', 'yes change it']) m;
-select is(pg_temp.says('+919830000001', 'please cancel my visit'), null, 'a cancellation still goes to the salesperson');
+select ok(pg_temp.says('+919830000001', 'please cancel my visit') like 'Our team will cancel your visit on %', 'a cancellation is not a reschedule: the salesperson does it');
 select is(pg_temp.says('+919830000001', 'When can I move in, any time soon?'), null, 'a question about moving in is not a reschedule');
 select is(pg_temp.says('+919830000001', 'reschedule my visit to zenith'), null, 'nor is another project: a person decides');
 select matches(pg_temp.says('+919830000001', 'reschedule to ' || pg_temp.d(4, 'FMDay')), 'Pick a new time:\n1\. ' || pg_temp.d(4) || ', 10 AM', 'a day in the same message lists that day');
