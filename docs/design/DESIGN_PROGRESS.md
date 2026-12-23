@@ -184,3 +184,10 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 
 * Notification bell: the unread number is readable, and each notification has room for its text.
 * Real data only: the lead side panel has no simulated Call and WhatsApp buttons, Settings has no notification switches (nothing sends them yet), and Automations describes the follow-up cycle as it runs.
+
+## Long links in messages · open PR, 23 December 2026
+
+* A long link or word wraps inside its box on every screen (set once, on the page body). Before, the calendar link in a WhatsApp message ran over the Tasks card and made the page scroll sideways on a phone.
+* Messages in a lead's activity keep their line breaks.
+* Inbox: conversations and messages fit the width of a phone.
+* Home: the last month on the Sales performance chart is no longer cut, and a task due today says "Today" instead of a raw date.

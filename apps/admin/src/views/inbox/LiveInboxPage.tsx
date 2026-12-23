@@ -37,7 +37,7 @@ export function LiveInboxPage() {
         : inbox.isPending ? <Skeleton className="h-96" />
         : leads.length === 0 ? <EmptyState icon={<MessageCircle />} title="No messages yet" body="Messages appear here as soon as a lead gets its first WhatsApp or e-mail." />
         : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
             <Card className="overflow-hidden">
               <ul aria-label="Conversations" className="max-h-[70vh] divide-y divide-default overflow-y-auto">
                 {leads.map((l) => (
