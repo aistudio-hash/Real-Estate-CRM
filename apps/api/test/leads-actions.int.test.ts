@@ -57,6 +57,16 @@ describe('leads: actions', () => {
     expect(long.json.error?.message).toBe('Keep notes under 1000 characters');
   });
 
+  it('says plainly when a text holds a character that cannot be saved', async () => {
+    const id = await create('exec1.a', { ownerId: IDS.exec1A });
+    const broken = { status: 422, json: { error: { message: 'This text has a character that cannot be saved. Remove it and try again.' } } };
+    expect(await call('exec1.a', 'POST', '/leads', leadInput({ customerName: 'Test \u0000 Broken' }))).toMatchObject(broken);
+    expect(await call('exec1.a', 'POST', `/leads/${id}/notes`, { body: 'Called\u0000 him' })).toMatchObject(broken);
+    expect(await call('exec1.a', 'POST', `/leads/${id}/tasks`, { title: 'Call\u0000 back', due: '2026-12-20' })).toMatchObject(broken);
+    expect(await call('admin.a', 'POST', '/projects', { name: 'Test\u0000 Towers', status: 'selling', reraId: 'P1234567', possession: 'Jun 2029', locality: 'Ulwe', city: 'Navi Mumbai', pincode: '410206',
+      unitTypes: [{ configuration: '1 BHK', carpetSqft: 450, priceLakh: 48.5, total: 20 }] })).toMatchObject(broken);
+  });
+
   it('adds and toggles tasks, and hides other businesses’ tasks', async () => {
     const id = await create('exec1.a', { ownerId: IDS.exec1A });
     const t = await call('exec1.a', 'POST', `/leads/${id}/tasks`, { title: 'Call back after 6', due: '2026-12-20' });
