@@ -10,7 +10,7 @@ import { useAssignLeads, useLeads, useProjects, useRemoveLeads, useTeam } from '
 import { env } from '@/lib/env';
 import { useSession } from '@/store/session';
 import { useLeadForm } from '@/store/leadForm';
-import { formatINRRange } from '@/lib/format';
+import { formatCount, formatINRRange } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -23,6 +23,7 @@ import { Avatar, EmptyState, ErrorState, confirmAction, toast } from '@/componen
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
 import { Donut, HBars } from '@/components/ui/viz';
 import { stageVar } from '@fms/design-tokens';
+import { LEAD_LIST_LIMIT } from '@fms/shared/leads';
 
 const STATUS_KEYS: QualificationStatus[] = ['new', 'in_progress', 'qualified', 'not_qualified'];
 const stageLabel = (id: Lead['stage']) => STAGES.find((s) => s.id === id)!.label;
@@ -59,6 +60,7 @@ export function LeadsPage() {
   const columns = useMemo(() => makeColumns((id) => id ? nameOf(team, id) ?? 'Assigned' : 'Unassigned', projects), [team, projects]);
   const allQuery = useLeads({}, true);
   const all = allQuery.data;
+  const cut = (all?.length ?? 0) > LEAD_LIST_LIMIT - 10; // a few are missing when leads moved while the list was read
   const selected = all?.find((l) => l.id === selectedId);
   const change = (key: string, value?: string) => {
     const next = new URLSearchParams(params);
@@ -113,7 +115,7 @@ export function LeadsPage() {
 
   return (
     <div className="fms-page">
-      <PageHeader title="Leads" description={env.data === 'api' ? `${all?.length ?? 0} in total` : <>2,480 in total · showing a sample of {all?.length ?? 0} <SimulatedBadge label="Demo data" /></>}
+      <PageHeader title="Leads" description={env.data === 'api' ? (cut ? `Newest ${formatCount(LEAD_LIST_LIMIT)} leads. Search finds older ones.` : `${all?.length ?? 0} in total`) : <>2,480 in total · showing a sample of {all?.length ?? 0} <SimulatedBadge label="Demo data" /></>}
         actions={<Button onClick={openCreate}><Plus />Add lead</Button>} />
       {/* Lead distribution for the current filters (search and status tab excluded), drawn from the same counts as the tabs.
           Clicking a status sets the status tab; clicking a stage sets the existing Sales stage filter. Pressing the active one again clears it. */}

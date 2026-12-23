@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import { LEAD_LIST_LIMIT } from '@fms/shared/leads';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
@@ -19,7 +20,7 @@ export async function body(c: Context<AppEnv>): Promise<unknown> {
 export const leadsController = {
   list: async (c: Context<AppEnv>) => {
     const q = c.req.query();
-    const pageSize = Math.min(Math.max(Number(q.pageSize) || 500, 1), 500); // shortcut: no paging in the screens yet, plan 6 adds page + total
+    const pageSize = Math.min(Math.max(Number(q.pageSize) || LEAD_LIST_LIMIT, 1), LEAD_LIST_LIMIT);
     return ok(c, await service.listLeads(dbOf(c), { search: q.search, qualification: q.qualification, stage: q.stage as never, projectId: q.projectId, ownerId: q.ownerId, businessId: c.get('caller').viewBusinessId, pageSize }));
   },
   get: async (c: Context<AppEnv>) => ok(c, await service.getLead(dbOf(c), idParam(c))),

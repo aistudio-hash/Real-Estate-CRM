@@ -39,7 +39,7 @@ export function PipelinePage() {
   const [search, setSearch] = useState('');
   const [ownerId, setOwnerId] = useState('');
   const [projectId, setProjectId] = useState('');
-  const q = useLeads({ search, ownerId: ownerId || undefined, projectId: projectId || undefined });
+  const q = useLeads({ search: search || undefined, ownerId: ownerId || undefined, projectId: projectId || undefined });
   const { data: team = [] } = useTeam();
   const { data: projects = [] } = useProjects();
   const openCreate = useLeadForm((s) => s.openCreate);
@@ -149,7 +149,7 @@ function Column({ stage, index, leads }: { stage: FunnelStage; index: number; le
       <ul className="flex min-h-28 flex-1 flex-col gap-2 px-2 pb-2">
         {leads.length === 0
           ? <li className="grid flex-1 place-items-center rounded-md border border-dashed border-default p-4 text-center text-xs text-fg-muted">No leads here</li>
-          : leads.map((l) => <li key={l.id}><DraggableCard lead={l} /></li>)}
+          : <Cards leads={leads} card={(l) => <DraggableCard lead={l} />} />}
       </ul>
     </section>
   );
@@ -169,6 +169,18 @@ function DraggableCard({ lead }: { lead: Lead }) {
         </button>
       } />
     </div>
+  );
+}
+
+const CARDS = 50;
+/** The first cards of a stage, and 50 more on request: a few thousand cards at once freeze the page for seconds. */
+function Cards({ leads, card }: { leads: Lead[]; card: (l: Lead) => ReactNode }) {
+  const [shown, setShown] = useState(CARDS);
+  return (
+    <>
+      {leads.slice(0, shown).map((l) => <li key={l.id}>{card(l)}</li>)}
+      {leads.length > shown && <li><Button size="sm" variant="ghost" className="w-full" onClick={() => setShown(shown + CARDS)}>Show more ({leads.length - shown})</Button></li>}
+    </>
   );
 }
 
@@ -215,7 +227,7 @@ function StageList({ byStage }: { byStage: Record<FunnelStage, Lead[]> }) {
         </div>
       </div>
       {leads.length === 0 ? <EmptyState icon={<SquareKanban />} title={`No leads in ${label(stage)}`} body="Pick another stage, or clear the filters." />
-        : <ul className="flex flex-col gap-2" aria-label={`${label(stage)} leads`}>{leads.map((l) => <li key={l.id}><LeadCard lead={l} /></li>)}</ul>}
+        : <ul className="flex flex-col gap-2" aria-label={`${label(stage)} leads`}><Cards key={stage} leads={leads} card={(l) => <LeadCard lead={l} />} /></ul>}
     </div>
   );
 }

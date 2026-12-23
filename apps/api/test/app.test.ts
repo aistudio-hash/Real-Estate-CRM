@@ -220,3 +220,34 @@ describe('a change the database refuses on a lead that nobody has', () => {
       .toEqual([409, 'NOT_READY', 'This is not ready yet. Run the latest database update first.']);
   });
 });
+
+describe('the lead list', () => {
+  const uuid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+  const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+  /** A database with this many leads that answers at most 1,000 rows per request, as the real one does. */
+  async function list(total: number, rowOf = (n: number) => n) {
+    const reads: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: unknown) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('/rpc/api_session')) return json([{ user_id: uuid(1), business_id: uuid(1), role: 'sales_manager', real_role: 'sales_manager', full_name: 'Asha', user_status: 'active', business_status: 'active', mfa_satisfied: true }]);
+      const from = Number(url.searchParams.get('offset') ?? 0), rows = Math.min(Number(url.searchParams.get('limit') ?? 1000), 1000, Math.max(0, total - from));
+      reads.push(url.searchParams.get('order') ?? '');
+      return json(Array.from({ length: rows }, (_, i) => ({ id: uuid(rowOf(from + i)), phone: '+91 98•• ••0000', created_at: '2026-12-01T06:00:00Z', last_activity_at: '2026-12-01T06:00:00Z' })));
+    }));
+    try {
+      const res = await createApp().request('/api/v1/leads', { headers: { Authorization: 'Bearer t' } }, env);
+      return { ids: ((await res.json()) as { data: { id: string }[] }).data.map((l) => l.id), reads };
+    } finally { vi.unstubAllGlobals(); }
+  }
+
+  it.each([[400, 400, 1], [2500, 2500, 3], [20730, 3000, 3]])('of a business with %i leads has %i of them, after %i reads', async (total, shown, reads) => {
+    const r = await list(total);
+    expect(r.ids).toHaveLength(shown);
+    expect(r.ids.at(-1)).toBe(uuid(shown - 1));
+    expect(r.reads).toEqual(Array(reads).fill('last_activity_at.desc,created_at.desc,id.asc')); // the same order every time, or a page would miss leads
+  });
+
+  it('counts a lead once when it moved between two reads', async () => {
+    expect((await list(1500, (n) => (n === 1000 ? 999 : n))).ids).toHaveLength(1499);
+  });
+});
