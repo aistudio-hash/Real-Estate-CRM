@@ -4,7 +4,7 @@
 -- The API address points at bolify.invalid, and the transaction is rolled back, so pg_net never sends anything.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(45);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -158,6 +158,16 @@ select results_eq($$select a.summary, a.recording_url, a.duration_sec, l.require
   where l.id in (pg_temp.lead(32), pg_temp.lead(33)) order by l.id$$,
   $$select x, 'https://cdn.example/s.mp3', 60, '{"budgetMax": 7000000, "propertyType": "3 BHK"}'::jsonb, x, 'https://cdn.example/s.mp3' from unnest(array['Wants a 2 BHK.', 'She asked for Monday.']) x$$,
   'only what was missing is added: answers, recording, duration, and the summary when there was no note');
+-- A first report without any words, then the full one.
+select pg_temp.on_call(37); select pg_temp.report(37, '{"call_duration": "42"}');
+select is(array[pg_temp.report(37, '{"call_outcome": "Interested", "call_duration": "42"}')] || pg_temp.ended(37),
+  array['applied', 'completed', 'interested', 'AI call: interested. Propose a site visit', 'details'], 'a fuller second report still counts, and the "unclear" task is ticked');
+-- An older call of the same lead never got its report: a repeated report is not put on it.
+select pg_temp.new_lead(38); update public.ai_calls set status = 'no_result', created_at = now() - interval '2 hours' where lead_id = pg_temp.lead(38);
+select pg_temp.call_by_hand(38); select pg_temp.report(38, '{"call_outcome": "Interested", "recording_url": "https://cdn.example/t.mp3"}');
+select is(array[pg_temp.report(38, '{"call_outcome": "Interested", "recording_url": "https://cdn.example/t.mp3"}'), pg_temp.report(38, '{"call_outcome": "Interested", "call_summary": "Again.", "recording_url": "https://cdn.example/t.mp3"}'),
+    (select string_agg(status, ' ' order by created_at) from public.ai_calls where lead_id = pg_temp.lead(38))],
+  array['unmatched', 'unmatched', 'no_result completed'], 'a report belongs to one call, also when it comes again');
 select pg_temp.on_call(34);
 update public.ai_calls set status = 'no_result', created_at = now() - interval '25 hours' where lead_id = pg_temp.lead(34);
 select is(pg_temp.report(34, '{"call_outcome": "Interested"}'), 'unmatched', 'after a day a report is too old');
