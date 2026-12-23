@@ -41,7 +41,7 @@ export const AiCalling = env.data === 'api'
   : screen(() => import('@/views/calling/AiCallingPage').then((m) => m.AiCallingPage), 'business', undefined, 'calling');
 export const CallDetail = screen(() => import('@/views/calling/CallDetailPage').then((m) => m.CallDetailPage), 'business', undefined, 'calling');
 export const AgentSettings = screen(() => import('@/views/calling/AgentSettingsPage').then((m) => m.AgentSettingsPage), 'business', undefined, 'calling');
-// Real data: automations that send wait for messaging (phase 3), so the page lists the rules that already run by themselves.
+// Real data: the page lists the rules that already run by themselves (building your own automation arrives later).
 export const Automations = env.data === 'api'
   ? screen(() => import('@/views/automations/RunningRulesPage').then((m) => m.RunningRulesPage), 'business')
   : screen(() => import('@/views/automations/AutomationsPage').then((m) => m.AutomationsPage), 'business', undefined, 'automations');

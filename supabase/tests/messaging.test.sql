@@ -3,7 +3,7 @@
 -- The addresses point at .invalid and the transaction is rolled back, so pg_net never sends anything.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(29);
 
 create function pg_temp.act_as(uid uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text, true) $$;
@@ -96,6 +96,17 @@ set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b5');
 select is((select count(*)::int from public.messages), 0, 'another business sees none of these messages');
 select throws_ok($$select * from public.whatsapp_events$$, '42501', null, 'nobody signed in reads the raw WhatsApp events');
+
+-- The platform's own template name and language replace the FMS's.
+reset role;
+update public.messaging_connections set wa_templates = '{"fms_enquiry_received": {"name": "adsfgh_4365", "language": "az"}}'
+where business_id = '00000000-0000-0000-0000-0000000000a1';
+update public.businesses set test_numbers = array['+919830000004'] where id = '00000000-0000-0000-0000-0000000000a1';
+insert into public.leads (business_id, project_id, customer_name, phone_e164, source, owner_id) values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Asha Rao', '+919830000004', 'Walk-in', '00000000-0000-0000-0000-0000000000a5');
+select results_eq($$select convert_from(body, 'utf8')::jsonb #>> '{template,name}', convert_from(body, 'utf8')::jsonb #>> '{template,language,code}'
+                   from net.http_request_queue where url like 'https://wa.invalid/%' and convert_from(body, 'utf8')::jsonb ->> 'to' = '919830000004'$$,
+  $$values ('adsfgh_4365', 'az')$$, 'the platform''s own template name and language are used');
 
 select * from finish();
 rollback;

@@ -103,7 +103,7 @@ function Assignment({ t }: { t: TeamOverview }) {
           <FormField label="Most open leads per person" hint="Above this, the person is skipped until they close some" error={errors.maxOpenLeads?.message} className={cn(rule === 'manual' && 'opacity-60')}>
             {(a) => <Input {...a} type="number" inputMode="numeric" className="w-32" {...register('maxOpenLeads', { valueAsNumber: true })} />}
           </FormField>
-          {real && <p className="text-xs text-fg-muted">Saved for your business. Leads are shared this way once lead capture is connected; until then you pick an owner when adding a lead.</p>}
+          {real && <p className="text-xs text-fg-muted">Saved for your business. Leads that arrive on their own are shared this way. When you add a lead by hand, you pick its owner.</p>}
           {canEdit ? <Button type="submit" variant="secondary" className="self-start" disabled={!isDirty} loading={save.isPending}>Save</Button>
             : <p className="text-xs text-fg-muted">Only the business admin can change this.</p>}
         </form>

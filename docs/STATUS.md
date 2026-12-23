@@ -97,10 +97,10 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   4 characters) and the phone number it calls from; picking another provider deletes the saved key. The key is not checked
   with the provider and no call is made: live calls, step 3 (teach and test) and call details are backend phase 5.
 - System health (admins and managers): each active lead source (needs a look after 3 quiet days), Crocodial sync, team
-  invites, AI calling setup, and messaging marked "not set up"; leads captured, repeats and refused enquiries in the last
+  invites, and AI calling and messaging with their last call and last message; leads captured, repeats and refused enquiries in the last
   24 hours; incidents from refused enquiries, failed invites and Crocodial errors. No outside service is pinged.
 - Automations: lists the rules that already run by themselves (lead sharing, repeat enquiries, Crocodial sync, the
-  follow-up cycle check). Automations that send messages wait for messaging (phase 3).
+  follow-up cycle).
 
 ## Simulated (demo mode only; "not connected yet" in real-data mode)
 
@@ -159,6 +159,8 @@ Backend phase 1 (core), in plans:
 | Pitch demo | Notification bell on real data (new leads, AI call results, visits, WhatsApp replies); search box moved next to the theme button | Merged |
 | Pitch demo | Public photo-led landing page for Kharghar Horizon Residency (`/kharghar-horizon`); its "Book a visit" panel creates a lead through the business's 3D website source, counted as typed in for the pitch-demo switch | Merged |
 | Pitch demo | Each project stores its website link: a page builder (n8n) sets it with the project's lead source secret (`PUT /api/v1/capture/:id/website`), a business admin can edit it on the Website tab | In review |
+| Pitch demo | WhatsApp sent straight through the platform's sending API can use the platform's own template names and languages (`messaging_connections.wa_templates`), so messages do not depend on the platform's workflow | In review |
+| Pitch demo | Fixes from the full feature test: the notification bell loads and shows its number, System health shows AI calling and messages as they are, a booked visit becomes the lead's next step, the edit form keeps the lead's project after a reload, no simulated call buttons or unsent notification switches on real data | In review |
 | Visit booking | At most 2 open visits per project per hour, checked in the database for every way of booking (screen, AI call, WhatsApp, landing page); the visits screen says "That hour already has 2 visits" | Merged (PR #64) |
 | Visit booking | WhatsApp panel chatbot: free times, book and chat result (`/api/v1/hooks/whatsapp/:id/:secret/slots`, `/book`, `/result`); chat results move the lead's status and give its owner a task, as AI call results do | Merged (PR #65, #66) |
 | Visit booking | Landing pages: a time picker that books a free time straight away, and a "Chat with us" window that answers from the project's data and books in the chat (name, mobile, optional e-mail) | In review (PR #67) |

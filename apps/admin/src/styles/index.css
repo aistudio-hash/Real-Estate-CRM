@@ -145,9 +145,10 @@
   background-size: 200% 100%;
   animation: fms-shimmer 1.4s ease-in-out infinite;
 }
-/* Notification bell: one gentle ring on arrival, a soft ping around the unread dot three times. */
+/* Notification bell: one gentle ring on arrival, a soft ping around the unread dot three times (behind its number). */
+.fms-bell .fms-dot { isolation: isolate; }
 .fms-bell svg { transform-origin: 50% 10%; animation: fms-ring 1.2s var(--fms-ease-out) 900ms 1; }
-.fms-bell .fms-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: fms-ping 1.6s var(--fms-ease-out) 3; }
+.fms-bell .fms-dot::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; animation: fms-ping 1.6s var(--fms-ease-out) 3; }
 /* Glass: translucent surfaces where content scrolls beneath them. */
 .fms-glass { background: color-mix(in srgb, var(--fms-bg-surface) 82%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); }
 /*

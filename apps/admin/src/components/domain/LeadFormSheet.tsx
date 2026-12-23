@@ -66,10 +66,11 @@ function LeadForm({ lead, onDone }: { lead: Lead | null; onDone: () => void }) {
   const phone = watch('phone');
   useEffect(() => setDuplicateOf(null), [phone]);
   useEffect(() => setFocus('customerName'), [setFocus]);
-  // The select shows the first project when the saved id isn't in the list; keep the form value in step with what's shown.
+  // The options can load after the form opens, and a select then shows its first one: set the value again so both agree.
   useEffect(() => {
-    if (projects.length && !projects.some((p) => p.id === getValues('projectId'))) setValue('projectId', projects[0]!.id);
+    if (projects.length) setValue('projectId', projects.some((p) => p.id === getValues('projectId')) ? getValues('projectId') : projects[0]!.id);
   }, [projects, getValues, setValue]);
+  useEffect(() => { if (team.length) setValue('ownerId', getValues('ownerId')); }, [team, getValues, setValue]);
 
   const onError = (e: Error) => {
     if (e instanceof RepositoryError && e.field === 'phone') { setDuplicateOf(e.message); setError('phone', { message: e.message }); return; }

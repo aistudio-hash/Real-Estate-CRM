@@ -21,7 +21,7 @@ select throws_ok($$select public.connect_calling('key_0123456789', '+91987654321
 select lives_ok($$select public.connect_calling('key_0123456789', '+919876543210', 'https://api.acme.example/v1')$$, 'the admin connects it');
 select is((select row(connected, phone, key_hint)::text from public.calling_connection()), '(t,+919876543210,6789)', 'it shows the number and the key''s last 4');
 select throws_ok($$select * from public.calling_connections$$, '42501', null, 'nobody signed in can read the connection table');
-select ok(public.system_health() -> 'services' @> '[{"id": "calling", "status": "off"}]', 'system health lists AI calling as not live yet');
+select ok(public.system_health() -> 'services' @> '[{"id": "calling", "status": "operational"}, {"id": "messaging", "status": "off"}]', 'system health shows AI calling as connected and messaging as not');
 
 reset role;
 select is((select decrypted_secret from vault.decrypted_secrets where name = 'calling:00000000-0000-0000-0000-0000000000a1'), 'key_0123456789', 'the key is kept in Vault');

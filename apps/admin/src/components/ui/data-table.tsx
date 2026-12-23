@@ -28,23 +28,26 @@ export interface DataTableProps<T> {
   onSelectionChange?: (ids: string[]) => void;
 }
 
+// Outside the component: a header or cell rebuilt on each render is a new component to React, so every render replaced the
+// checkboxes, dropping keyboard focus and any click in progress.
+const selectCol: ColumnDef<unknown, unknown> = {
+  id: '_select', enableSorting: false, size: 44,
+  header: ({ table }) => (
+    <Checkbox aria-label="Select all rows on this page"
+      checked={table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? 'indeterminate' : false}
+      onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)} />
+  ),
+  cell: ({ row }) => (
+    <Checkbox aria-label="Select row" checked={row.getIsSelected()} onClick={(e) => e.stopPropagation()}
+      onCheckedChange={(v) => row.toggleSelected(!!v)} />
+  ),
+};
+
 export function DataTable<T>({ data, columns, caption, getRowId, renderCard, onRowClick, selectedId, selectable, loading, pageSize = 8, empty, onSelectionChange }: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const selectCol: ColumnDef<T, unknown> = {
-    id: '_select', enableSorting: false, size: 44,
-    header: ({ table }) => (
-      <Checkbox aria-label="Select all rows on this page"
-        checked={table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? 'indeterminate' : false}
-        onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)} />
-    ),
-    cell: ({ row }) => (
-      <Checkbox aria-label="Select row" checked={row.getIsSelected()} onClick={(e) => e.stopPropagation()}
-        onCheckedChange={(v) => row.toggleSelected(!!v)} />
-    ),
-  };
   const table = useReactTable({
-    data, columns: selectable ? [selectCol, ...columns] : columns, getRowId: (r) => getRowId(r),
+    data, columns: selectable ? [selectCol as ColumnDef<T, unknown>, ...columns] : columns, getRowId: (r) => getRowId(r),
     state: { sorting, rowSelection },
     onSortingChange: setSorting,
     onRowSelectionChange: setRowSelection,

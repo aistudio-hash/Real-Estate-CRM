@@ -22,4 +22,15 @@ describe('DataTable on a list that reloads itself', () => {
     expect(await screen.findByText(/Page 2 of 2/)).toBeTruthy();
     expect(screen.getAllByText('Lead 9').length).toBeGreaterThan(0);
   });
+
+  it('keeps its checkboxes in place, so a click in progress or keyboard focus is not lost', () => {
+    const list = (data: Row[]) => <DataTable data={data} columns={columns} caption="Leads" selectable getRowId={(r) => r.id} renderCard={(r) => r.name} />;
+    const { rerender } = render(list(rows(1)));
+    const all = screen.getByLabelText('Select all rows on this page');
+    const row = screen.getAllByLabelText('Select row')[0];
+    all.focus();
+    rerender(list(rows(2)));
+    expect(all).toHaveFocus();
+    expect(row).toBeInTheDocument();
+  });
 });

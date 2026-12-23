@@ -63,11 +63,12 @@ export function BusinessSettingsPage() {
             )} />
           </CardBody></Card>
         </div>
-        <Card className="lg:col-span-2"><CardHeader title="Notifications" /><CardBody className="flex flex-col gap-2">
-          <Controller control={control} name="notifyNewLead" render={({ field }) => <ToggleRow id="n-lead" label="New lead assigned to me" hint={real ? 'Saved now; sending starts when messaging is connected' : 'In-app and e-mail (simulated)'} checked={!!field.value} onChange={field.onChange} />} />
+        {/* Nothing sends these on real data yet, so the switches would promise mail that never comes. */}
+        {!real && <Card className="lg:col-span-2"><CardHeader title="Notifications" /><CardBody className="flex flex-col gap-2">
+          <Controller control={control} name="notifyNewLead" render={({ field }) => <ToggleRow id="n-lead" label="New lead assigned to me" hint="In-app and e-mail (simulated)" checked={!!field.value} onChange={field.onChange} />} />
           <Controller control={control} name="notifyVisitBooked" render={({ field }) => <ToggleRow id="n-visit" label="Site visit booked or cancelled" hint="Owner of the lead is told straight away" checked={!!field.value} onChange={field.onChange} />} />
           <Controller control={control} name="dailySummary" render={({ field }) => <ToggleRow id="n-daily" label="Daily summary at 09:00" hint="Yesterday’s leads, visits and bookings" checked={!!field.value} onChange={field.onChange} />} />
-        </CardBody></Card>
+        </CardBody></Card>}
       </div>
       </fieldset>
       {isDirty && canEdit && (
