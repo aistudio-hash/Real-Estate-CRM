@@ -1,7 +1,7 @@
 # First contact that looks good: photo message, project cards, booking page and e-mails
 
 *   **Author:** Supriya Gupta
-*   **Status:** Approved (first part built)
+*   **Status:** Approved (first part built). Sections 3 and 4 and pull requests 2 and 3 are replaced by `whatsapp_bot_flow.md`
 *   **Date:** 2026-12-23
 
 --------------------------------------------------------------------------------
