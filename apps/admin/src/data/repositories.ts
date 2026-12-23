@@ -446,7 +446,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (dup && !opts.allowDuplicate) return fail(`This number may belong to ${dup.customerName}.`, 'phone');
         const lead: Lead = {
           id: 'L' + ++seq, customerName: i.customerName, phoneMasked: masked, email: i.email || undefined,
-          language: i.language, projectId: i.projectId, source: i.source, stage: 'acquisition', qualification: 'new',
+          language: i.language || null, projectId: i.projectId, source: i.source, stage: 'acquisition', qualification: 'new',
           automation: 'not_enrolled', communication: 'none', ownerId: i.ownerId || null, score: 40,
           requirements: toRequirements(i), lastActivity: 'Added manually · just now', nextStep: 'First contact', createdAt: new Date().toISOString().slice(0, 10),
           flow: startStage('awareness', new Date()),
@@ -461,7 +461,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const parsed = leadEditSchema.safeParse(raw);
         if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
         const i = parsed.data;
-        Object.assign(l, { customerName: i.customerName, email: i.email || undefined, language: i.language, projectId: i.projectId, source: i.source, ownerId: i.ownerId || null, requirements: { ...l.requirements, ...toRequirements(i) } });
+        Object.assign(l, { customerName: i.customerName, email: i.email || undefined, language: i.language || null, projectId: i.projectId, source: i.source, ownerId: i.ownerId || null, requirements: { ...l.requirements, ...toRequirements(i) } });
         // A person saving the form confirms what the AI only heard.
         if (l.requirementsState) for (const k of ['propertyType', 'budgetMin', 'budgetMax'] as const) if (l.requirements[k] !== undefined) l.requirementsState[k] = 'confirmed';
         timeline.unshift({ id: 't' + ++seq, leadId: id, at: new Date().toISOString(), kind: 'edit', actor: 'Kavya Rao', title: 'Details updated' });

@@ -12,7 +12,7 @@ export type QualificationStatus = 'new' | 'in_progress' | 'qualified' | 'not_qua
 export type AutomationStatus = 'not_enrolled' | 'running' | 'paused' | 'failed' | 'completed' | 'exited';
 export type CommunicationStatus = 'none' | 'unread' | 'awaiting_reply' | 'callback_requested' | 'opted_out';
 export type Language = 'Hindi' | 'English' | 'Marathi' | 'Gujarati';
-export type LeadSource = '3D website' | 'Meta Ads' | '99acres' | 'Google Ads' | 'MagicBricks' | 'Housing.com' | 'Website chat' | 'Walk-in' | 'Reference' | 'WhatsApp';
+export type LeadSource = '3D website' | 'Meta Ads' | '99acres' | 'Google Ads' | 'MagicBricks' | 'Housing.com' | 'Website chat' | 'Walk-in' | 'Reference' | 'WhatsApp' | 'Crocodial';
 
 export interface Business { id: ID; name: string; city: string; status: 'active' | 'suspended'; }
 

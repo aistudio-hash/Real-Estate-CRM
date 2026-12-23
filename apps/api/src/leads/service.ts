@@ -55,7 +55,7 @@ export async function createLead(db: SupabaseClient, caller: Caller, body: unkno
   try {
     const id = await repo.insertLead(db, {
       business_id: businessId, project_id: i.projectId, customer_name: i.customerName, phone_e164: phone, email: i.email || null,
-      language: i.language, source: i.source, owner_id: i.ownerId || null, requirements: toRequirements(i),
+      language: i.language || null, source: i.source, owner_id: i.ownerId || null, requirements: toRequirements(i),
     });
     return getLead(db, id);
   } catch (e) {
@@ -74,7 +74,7 @@ export async function updateLead(db: SupabaseClient, caller: Caller, id: string,
   if (caller.role === 'sales_executive' && (i.ownerId || null) !== current.owner_id)
     throw new ApiError(422, 'INVALID', 'Ask your manager to reassign this lead', 'ownerId');
   const patch = {
-    customer_name: i.customerName, email: i.email || null, language: i.language, project_id: i.projectId, source: i.source,
+    customer_name: i.customerName, email: i.email || null, language: i.language || null, project_id: i.projectId, source: i.source,
     owner_id: i.ownerId || null, requirements: { ...current.requirements, ...toRequirements(i) },
   };
   let changed: boolean;

@@ -87,14 +87,14 @@ export const PROJECT_STEPS = [
 export type ProjectInput = z.infer<typeof projectSchema>;
 
 /* ---------- Sprint 4: leads ---------- */
-const LEAD_SOURCES = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBricks', 'Housing.com', 'Website chat', 'Walk-in', 'Reference', 'WhatsApp'] as const;
+const LEAD_SOURCES = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBricks', 'Housing.com', 'Website chat', 'Walk-in', 'Reference', 'WhatsApp', 'Crocodial'] as const;
 const optionalLakh = z.union([z.literal(''), z.coerce.number().min(5, 'Budgets start at ₹5 L').max(5000, 'Enter the budget in lakh')]).optional();
 
 const leadFields = z.object({
   customerName: z.string().trim().min(2, 'Enter the customer’s name').max(80),
   phone: leadPhone,
   email: z.union([z.literal(''), z.string().trim().email('Enter a valid email address')]).optional(),
-  language: z.enum(['Hindi', 'English', 'Marathi', 'Gujarati']),
+  language: z.enum(['', 'Hindi', 'English', 'Marathi', 'Gujarati']), // empty: not known yet
   projectId: z.string().min(1, 'Pick a project'),
   source: z.enum(LEAD_SOURCES),
   ownerId: z.string(),

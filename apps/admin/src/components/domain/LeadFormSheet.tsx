@@ -29,7 +29,7 @@ const lakh = (v?: number) => (v ? String(Math.round(v / 1e3) / 100) : '');
 function defaults(lead: Lead | null): LeadInput {
   if (!lead) return { customerName: '', phone: '', email: '', language: 'Hindi', projectId: 'p1', source: 'Walk-in', ownerId: '', propertyType: '', budgetMinLakh: '', budgetMaxLakh: '', notes: '' };
   return {
-    customerName: lead.customerName, phone: '', email: lead.email ?? '', language: lead.language ?? 'English', projectId: lead.projectId,
+    customerName: lead.customerName, phone: '', email: lead.email ?? '', language: lead.language ?? '', projectId: lead.projectId,
     source: lead.source, ownerId: lead.ownerId ?? '', propertyType: lead.requirements.propertyType ?? '',
     budgetMinLakh: lakh(lead.requirements.budgetMin), budgetMaxLakh: lakh(lead.requirements.budgetMax), notes: lead.requirements.notes ?? '',
   };
@@ -122,7 +122,7 @@ function LeadForm({ lead, onDone }: { lead: Lead | null; onDone: () => void }) {
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <FormField label="Project" error={errors.projectId?.message}>{(a) => <Select {...a} {...register('projectId')}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>}</FormField>
           <FormField label="Source" error={errors.source?.message}>{(a) => <Select {...a} {...register('source')}>{LEAD_SOURCE_OPTIONS.map((s) => <option key={s}>{s}</option>)}</Select>}</FormField>
-          <FormField label="Preferred language">{(a) => <Select {...a} {...register('language')}>{LANGS.map((l) => <option key={l}>{l}</option>)}</Select>}</FormField>
+          <FormField label="Preferred language">{(a) => <Select {...a} {...register('language')}><option value="">Not known yet</option>{LANGS.map((l) => <option key={l}>{l}</option>)}</Select>}</FormField>
           <FormField label="Owner">{(a) => <Select {...a} {...register('ownerId')}><option value="">Unassigned</option>{team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>}</FormField>
         </div>
         <fieldset className="space-y-3 border-t border-subtle pt-4">
