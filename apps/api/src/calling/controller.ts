@@ -5,6 +5,7 @@ import { userDb } from '../db';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
 import { asText } from '../http/fields';
+import { refusedLead } from '../leads/service';
 
 type C = Context<AppEnv>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -154,7 +155,9 @@ export const callingController = {
   request: async (c: C) => {
     const id = c.req.param('id') ?? '';
     if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Lead not found');
-    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('request_ai_call', { p_lead: id });
+    const db = userDb(c.env, c.get('caller').token);
+    const { data, error } = await db.rpc('request_ai_call', { p_lead: id });
+    if (error?.hint === 'NOT_FOUND') throw await refusedLead(db, id);
     if (error) throw dbError(error, 'request ai call');
     return ok(c, { id: data as string }, 201);
   },

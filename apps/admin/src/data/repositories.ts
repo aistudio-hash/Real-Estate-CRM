@@ -58,6 +58,8 @@ export interface LeadRepository {
   toggleTask(taskId: ID): Promise<LeadTask>;
   /** Real-data mode only: the full number, for people allowed to see it (the server checks and records each look). */
   revealPhone?(id: ID): Promise<string>;
+  /** Real-data mode only: a salesperson takes a lead nobody has; the first one wins. */
+  claim?(id: ID): Promise<Lead>;
   /** Real-data mode only: removes the lead and its history (owner, manager or admin; the server checks and audits). */
   remove?(id: ID): Promise<void>;
   /** Real-data mode only: whether an AI call to this lead is going on right now. */

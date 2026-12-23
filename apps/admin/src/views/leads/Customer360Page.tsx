@@ -6,11 +6,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from '@/lib/router';
 import { Pencil, Plus, RotateCcw, Trash2, UserRoundX } from 'lucide-react';
-import { MessageCircle, Phone } from '@/components/ui/icons';
+import { MessageCircle, Phone, UserCheck } from '@/components/ui/icons';
 import { repositories } from '@/data/repositories';
 import { env } from '@/lib/env';
 import { actsAsBusinessAdmin, useSession } from '@/store/session';
-import { useAddTask, useAssignLeads, useCallLive, useLead, useLeadTasks, useProjects, useRemoveLead, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
+import { useAddTask, useAssignLeads, useCallLive, useClaimLead, useLead, useLeadTasks, useProjects, useRemoveLead, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
 import { QUALIFICATION_LABEL } from '@/data/stages';
 import type { Lead, Requirements } from '@/data/types';
 import { formatDue, formatINRRange, todayIST } from '@/lib/format';
@@ -43,6 +43,7 @@ function Profile({ lead, live }: { lead: Lead; live: boolean }) {
   const reopen = useReopenFlow();
   // Real data: the server lets admins, managers and the lead's owner reopen; a Super Admin who is only viewing cannot.
   const canReopen = useSession((st) => env.data !== 'api' || actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager' || (!!st.session && st.session.userId === lead.ownerId));
+  const canTake = useSession((st) => env.data === 'api' && st.session?.role === 'sales_executive' && !lead.ownerId);
   const openEdit = useLeadForm((s) => s.openEdit);
   const { data: projects = [] } = useProjects();
   const project = projects.find((p) => p.id === lead.projectId);
@@ -59,6 +60,7 @@ function Profile({ lead, live }: { lead: Lead; live: boolean }) {
           <span>{project?.name ?? '—'} · {lead.source} · {lead.language ?? 'Language not detected'}</span>
         </span>}
         actions={<>
+          {canTake && <TakeLead lead={lead} />}
           {env.data === 'api' ? <ShowNumber lead={lead} /> : <>
             <Button variant="secondary" onClick={() => simulated('call')}><Phone />Call</Button>
             <Button variant="secondary" onClick={() => simulated('WhatsApp message')}><MessageCircle />WhatsApp</Button>
@@ -217,6 +219,15 @@ function DetailsCard({ lead, projectName }: { lead: Lead; projectName?: string }
       </CardBody>
     </Card>
   );
+}
+
+/** A salesperson can change only their own leads: this makes one that nobody has theirs. */
+function TakeLead({ lead }: { lead: Lead }) {
+  const take = useClaimLead();
+  return <Button loading={take.isPending} onClick={() => take.mutate(lead.id, {
+    onSuccess: () => toast({ tone: 'success', title: 'This lead is yours now', body: lead.customerName }),
+    onError: (e) => toast({ tone: 'error', title: 'Couldn’t take the lead', body: e.message }),
+  })}><UserCheck />Take this lead</Button>;
 }
 
 /**

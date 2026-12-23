@@ -16,6 +16,20 @@ describe('leads: actions', () => {
     expect(data?.owner_id).toBe(winner);
   });
 
+  it('tells an executive to take an unassigned lead first; a colleague’s lead stays "not found"', async () => {
+    const id = await create('exec1.a');
+    const { phone: _phone, ...edit } = leadInput({ customerName: 'Test Taken' });
+    const date = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const changes = (as: string) => Promise.all([
+      call(as, 'POST', `/leads/${id}/stage`, { to: 'awareness' }), call(as, 'PATCH', `/leads/${id}`, edit), call(as, 'PATCH', `/leads/${id}`, { ...edit, ownerId: IDS.exec1A })]);
+    for (const r of await changes('exec1.a')) expect(r).toMatchObject({ status: 409, json: { error: { code: 'UNASSIGNED', message: 'Take this lead first, then you can change it.' } } });
+    expect((await call('exec1.a', 'POST', `/leads/${id}/claim`)).json.data.ownerId).toBe(IDS.exec1A);
+    expect((await call('exec1.a', 'POST', `/leads/${id}/stage`, { to: 'awareness' })).status).toBe(200);
+    const others = await Promise.all([call('exec2.a', 'DELETE', `/leads/${id}`), call('exec2.a', 'POST', `/leads/${id}/ai-calls`),
+      call('exec2.a', 'POST', '/site-visits', { leadId: id, projectId: IDS.projectA, date, time: '11:00' })]);
+    for (const r of [...await changes('exec2.a'), ...others]) expect(r).toMatchObject({ status: 404, json: { error: { code: 'NOT_FOUND' } } });
+  });
+
   it('writes a stage event with the mover’s name', async () => {
     const id = await create('exec1.a', { ownerId: IDS.exec1A });
     const moved = await call('exec1.a', 'POST', `/leads/${id}/stage`, { to: 'awareness' });

@@ -165,6 +165,11 @@ export function useAssignLeads() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { ids: ID[]; ownerId: ID | null }) => repo.leads.assign(v.ids, v.ownerId), onSuccess: () => invalidateLeads(qc) });
 }
+/** Taking a lead nobody has. Reloads after a refusal too: a colleague was faster, so the lead is gone from this person's screens. */
+export function useClaimLead() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: ID) => repo.leads.claim!(id), onSettled: () => invalidateLeads(qc) });
+}
 export function useCreateLead() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { input: LeadInput; allowDuplicate?: boolean }) => repo.leads.create(v.input, { allowDuplicate: v.allowDuplicate }), onSuccess: () => invalidateLeads(qc) });

@@ -186,3 +186,26 @@ describe('one odd field never loses the enquiry or the report', () => {
     expect(r).toMatchObject({ status: 422, json: { error: { message: 'A mobile number is needed (with its country code if outside India)' } } });
   });
 });
+
+describe('a change the database refuses on a lead that nobody has', () => {
+  const ID = '00000000-0000-0000-0000-000000000001';
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  /** A signed-in salesperson; the database hides the lead (NOT_FOUND) from the change, and the list shows it with this owner. */
+  async function change(owner: string | null, method: string, path: string, body: unknown = {}) {
+    vi.stubGlobal('fetch', vi.fn(async (url: unknown) => {
+      if (String(url).includes('/rpc/api_session')) return json([{ user_id: ID, business_id: ID, role: 'sales_executive', real_role: 'sales_executive', full_name: 'Asha', user_status: 'active', business_status: 'active', mfa_satisfied: true }]);
+      if (String(url).includes('/rpc/')) return json({ code: 'P0001', message: 'Lead not found', hint: 'NOT_FOUND', details: null }, 400);
+      return json([{ id: ID, owner_id: owner }]);
+    }));
+    try {
+      const res = await createApp().request(`/api/v1${path}`, { method, headers: { Authorization: 'Bearer t', 'Content-Type': 'application/json' }, body: method === 'DELETE' ? undefined : JSON.stringify(body) }, env);
+      return [res.status, ((await res.json()) as { error: { code: string } }).error.code];
+    } finally { vi.unstubAllGlobals(); }
+  }
+  const visit = { leadId: ID, projectId: ID, date: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), time: '11:00' };
+  it.each([['DELETE', `/leads/${ID}`, undefined], ['POST', `/leads/${ID}/flow/reopen`, {}], ['POST', '/site-visits', visit], ['POST', `/leads/${ID}/ai-calls`, {}]] as const)(
+    '%s %s says to take the lead first, and hides a colleague’s', async (method, path, body) => {
+      expect(await change(null, method, path, body)).toEqual([409, 'UNASSIGNED']);
+      expect(await change('00000000-0000-0000-0000-000000000002', method, path, body)).toEqual([404, 'NOT_FOUND']);
+    });
+});

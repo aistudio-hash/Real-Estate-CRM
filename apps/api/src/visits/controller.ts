@@ -6,7 +6,7 @@ import type { AppEnv } from '../app';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
 import { body, dbOf, idParam } from '../leads/controller';
-import { parse } from '../leads/service';
+import { parse, refusedLead } from '../leads/service';
 
 type C = Context<AppEnv>;
 type VisitRow = {
@@ -60,6 +60,7 @@ export const visitsController = {
     if (!UUID.test(i.projectId)) throw new ApiError(422, 'INVALID', 'Pick a project', 'projectId');
     if (i.ownerId && !UUID.test(i.ownerId)) throw new ApiError(422, 'INVALID', 'Pick an active team member', 'ownerId');
     const { data, error } = await db.rpc('schedule_site_visit', { p_lead: i.leadId, p_project: i.projectId, p_date: i.date, p_time: i.time, p_owner: i.ownerId || null });
+    if (error?.hint === 'NOT_FOUND') throw await refusedLead(db, i.leadId);
     if (error) fromDb(error);
     return ok(c, await one(c, data as string), 201);
   },

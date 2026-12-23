@@ -13,6 +13,7 @@ import { useCreateLead, useProjects, useTeam, useUpdateLead } from '@/data/queri
 import { LEAD_SOURCE_OPTIONS, leadEditSchema, leadSchema, type LeadInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
 import type { Lead } from '@/data/types';
+import { env } from '@/lib/env';
 import { useLeadForm } from '@/store/leadForm';
 import { useSession } from '@/store/session';
 import { Button } from '@/components/ui/button';
@@ -71,6 +72,10 @@ function LeadForm({ lead, onDone }: { lead: Lead | null; onDone: () => void }) {
     if (projects.length) setValue('projectId', projects.some((p) => p.id === getValues('projectId')) ? getValues('projectId') : projects[0]!.id);
   }, [projects, getValues, setValue]);
   useEffect(() => { if (team.length) setValue('ownerId', getValues('ownerId')); }, [team, getValues, setValue]);
+  // A salesperson's new lead starts as theirs: they cannot work with one that nobody has. (Demo staff and sign-ins share only the name.)
+  const seller = useSession((s) => (s.session?.role === 'sales_executive' ? s.session : null));
+  const mine = !editing && seller ? team.find((t) => (env.data === 'api' ? t.id === seller.userId : t.name === seller.name))?.id : undefined;
+  useEffect(() => { if (mine) setValue('ownerId', mine); }, [mine, setValue]);
 
   const onError = (e: Error) => {
     if (e instanceof RepositoryError && e.field === 'phone') { setDuplicateOf(e.message); setError('phone', { message: e.message }); return; }
