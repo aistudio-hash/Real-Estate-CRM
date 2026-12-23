@@ -10,6 +10,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer,
 import { useReducedMotion } from 'motion/react';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage, ProjectDetail, ReportRange } from '@/data/types';
+import { HeroPhoto } from './home/HeroPhoto';
 import { HotLeads } from './home/Showcase';
 import { useDashboard, useLeads, useProjects, useReport, useSiteVisits, useToggleTask } from '@/data/queries';
 import { env } from '@/lib/env';
@@ -31,11 +32,7 @@ import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { Segmented } from '@/components/ui/controls';
 import { CountUp } from '@/components/ui/count-up';
 import { ProgressRing } from '@/components/ui/viz';
-import villa from '@/assets/hero-villa.webp';
 import { ProjectCover } from './projects/ProjectCover';
-
-// Next.js imports an image as { src }, Vite (tests) as a plain URL.
-const villaUrl = typeof villa === 'string' ? villa : villa.src;
 
 // Real data: AI calling arrives with a later phase; the header shows today's date.
 const real = env.data === 'api';
@@ -93,7 +90,7 @@ export function HomePage() {
       <section aria-labelledby="welcome" onPointerMove={follow} onPointerLeave={settle}
         className="fms-hero fms-enter relative isolate overflow-hidden rounded-xl text-white shadow-lg">
         <div className="fms-hero-photo absolute inset-y-0 right-0 -z-20 w-[64%] max-md:w-full max-md:opacity-45" aria-hidden>
-          <img src={villaUrl} alt="" width={1500} height={810} fetchPriority="high" className="size-full object-cover object-[50%_58%]" />
+          <HeroPhoto />
         </div>
         <div className="fms-hero-wash absolute inset-0 -z-10" aria-hidden />
         <div className="fms-hero-glow absolute -bottom-32 left-[28%] -z-10 size-80" aria-hidden />
