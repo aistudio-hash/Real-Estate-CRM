@@ -75,7 +75,7 @@ export function LiveAiCallsPage() {
           <DataTable data={recent} loading={calls.isPending} columns={columns} caption="Recent AI calls" getRowId={(c) => c.id} onRowClick={(c) => navigate(`/leads/${c.leadId}`)}
             renderCard={(c) => (
               <span className="block">
-                <span className="flex items-center justify-between gap-2"><span className="font-semibold text-fg">{c.customerName}</span><Badge tone={resultTone(c)}>{result(c)}</Badge></span>
+                <span className="flex items-center justify-between gap-2"><span className="min-w-0 font-semibold text-fg [overflow-wrap:anywhere]">{c.customerName}</span><Badge tone={resultTone(c)} className="shrink-0">{result(c)}</Badge></span>
                 <span className="mt-1 block text-xs text-fg-muted">{c.durationSec ? mmss(c.durationSec) : 'no length'} · {formatWhen(c.createdAt)}</span>
               </span>
             )} />

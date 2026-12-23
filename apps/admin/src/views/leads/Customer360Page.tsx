@@ -55,7 +55,7 @@ function Profile({ lead, live }: { lead: Lead; live: boolean }) {
   return (
     <div className="fms-page">
       <PageHeader crumbs={[{ label: 'Leads', to: '/leads' }]}
-        title={<span className="flex flex-wrap items-center gap-3"><Avatar name={lead.customerName} size="lg" />{lead.customerName}</span>}
+        title={<span className="flex flex-wrap items-center gap-3"><Avatar name={lead.customerName} size="lg" /><span className="min-w-0 [overflow-wrap:anywhere]">{lead.customerName}</span></span>}
         description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <QualificationPill status={lead.qualification} />
           {lead.qualification === 'not_qualified' && lead.requirements.closeReason && <span className="min-w-0 break-words">{lead.requirements.closeReason}</span>}
