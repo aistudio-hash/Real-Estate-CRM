@@ -6,17 +6,18 @@ import type { AppEnv } from '../app';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
 import { body, dbOf, idParam } from '../leads/controller';
-import { parse } from '../leads/service';
+import { leadTakenFirst, parse, refusedLead } from '../leads/service';
 
 type C = Context<AppEnv>;
 type VisitRow = {
   id: string; lead_id: string; project_id: string; at: string; owner_id: string | null; status: SiteVisit['status']; booked_via: SiteVisit['bookedVia'];
   outcome_interest: 'hot' | 'warm' | 'cold' | null; outcome_note: string | null; outcome_next_step: string | null;
+  leads: { customer_name: string } | null;
 };
-const COLUMNS = 'id, lead_id, project_id, at, owner_id, status, booked_via, outcome_interest, outcome_note, outcome_next_step';
+const COLUMNS = 'id, lead_id, project_id, at, owner_id, status, booked_via, outcome_interest, outcome_note, outcome_next_step, leads(customer_name)';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const toVisit = (r: VisitRow): SiteVisit => ({
-  id: r.id, leadId: r.lead_id, projectId: r.project_id, at: r.at, ownerId: r.owner_id, status: r.status, bookedVia: r.booked_via,
+  id: r.id, leadId: r.lead_id, projectId: r.project_id, at: r.at, ownerId: r.owner_id, status: r.status, bookedVia: r.booked_via, customerName: r.leads?.customer_name,
   ...(r.outcome_interest ? { outcome: { interest: r.outcome_interest, note: r.outcome_note ?? '', nextStep: r.outcome_next_step ?? '' } } : {}),
 });
 const statusBody = z.object({ status: z.enum(['confirmed', 'no_show', 'cancelled'], { message: 'Unknown status' }) });
@@ -51,7 +52,7 @@ export const visitsController = {
     if (view) q = q.eq('business_id', view);
     const { data, error } = await q;
     if (error) fromDb(error);
-    return ok(c, (data as VisitRow[]).map(toVisit));
+    return ok(c, (data as unknown as VisitRow[]).map(toVisit));
   },
   schedule: async (c: C) => {
     const db = writer(c);
@@ -60,6 +61,7 @@ export const visitsController = {
     if (!UUID.test(i.projectId)) throw new ApiError(422, 'INVALID', 'Pick a project', 'projectId');
     if (i.ownerId && !UUID.test(i.ownerId)) throw new ApiError(422, 'INVALID', 'Pick an active team member', 'ownerId');
     const { data, error } = await db.rpc('schedule_site_visit', { p_lead: i.leadId, p_project: i.projectId, p_date: i.date, p_time: i.time, p_owner: i.ownerId || null });
+    if (error?.hint === 'NOT_FOUND') throw await refusedLead(db, i.leadId);
     if (error) fromDb(error);
     return ok(c, await one(c, data as string), 201);
   },
@@ -68,6 +70,7 @@ export const visitsController = {
     const id = idParam(c);
     const { status } = parse(statusBody, await body(c));
     const { error } = await db.rpc('set_site_visit_status', { p_visit: id, p_status: status });
+    if (error?.hint === 'NOT_FOUND') await leadTakenFirst(db, 'site_visits', id);
     if (error) fromDb(error);
     return ok(c, await one(c, id));
   },
@@ -76,6 +79,7 @@ export const visitsController = {
     const id = idParam(c);
     const i = parse(visitOutcomeSchema, await body(c));
     const { error } = await db.rpc('record_site_visit_outcome', { p_visit: id, p_interest: i.interest, p_note: i.note, p_next: i.nextStep });
+    if (error?.hint === 'NOT_FOUND') await leadTakenFirst(db, 'site_visits', id);
     if (error) fromDb(error);
     return ok(c, await one(c, id));
   },

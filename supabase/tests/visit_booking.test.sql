@@ -48,10 +48,13 @@ select is(pg_temp.book('f003', ((now() at time zone 'Asia/Kolkata')::date - 1 + 
 select is(pg_temp.book('f003', '2099-12-21 09:30+05:30', false), 'booked', 'the screen and the AI call keep their own hours');
 select is(pg_temp.book('f005', '2099-12-22 11:00+05:30', true), 'not_a_fit', 'a lead marked Not a fit is refused');
 
--- The CRM screen.
+-- The CRM screen. It takes dates within a year only, so the full hour first moves to 100 days from now.
+create temp table near as select (now() at time zone 'Asia/Kolkata')::date + 100 as d;
+grant select on near to authenticated;
+update public.site_visits set at = ((select d from near) + time '11:00') at time zone 'Asia/Kolkata' where lead_id in ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-00000000f002');
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
-select throws_like($$select public.schedule_site_visit('00000000-0000-0000-0000-00000000f006', '00000000-0000-0000-0000-0000000000a2', '2099-12-20', '11:15', null)$$,
+select throws_like($$select public.schedule_site_visit('00000000-0000-0000-0000-00000000f006', '00000000-0000-0000-0000-0000000000a2', (select d from near), '11:15', null)$$,
   '%already has 2 visits%', 'the screen says the hour is full');
 reset role;
 

@@ -18,7 +18,8 @@ import { stageVar } from '@fms/design-tokens';
 import { useLeads, useProjects, useTeam } from '@/data/queries';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage, Lead } from '@/data/types';
-import { formatINR, formatINRRange } from '@/lib/format';
+import { formatCount, formatINR, formatINRRange } from '@/lib/format';
+import { LEAD_LIST_LIMIT, leadsLeftOut } from '@fms/shared/leads';
 import { cn } from '@/lib/cn';
 import { useViewport } from '@/lib/useMediaQuery';
 import { useLeadForm } from '@/store/leadForm';
@@ -39,7 +40,7 @@ export function PipelinePage() {
   const [search, setSearch] = useState('');
   const [ownerId, setOwnerId] = useState('');
   const [projectId, setProjectId] = useState('');
-  const q = useLeads({ search, ownerId: ownerId || undefined, projectId: projectId || undefined });
+  const q = useLeads({ search: search || undefined, ownerId: ownerId || undefined, projectId: projectId || undefined });
   const { data: team = [] } = useTeam();
   const { data: projects = [] } = useProjects();
   const openCreate = useLeadForm((s) => s.openCreate);
@@ -52,7 +53,7 @@ export function PipelinePage() {
 
   return (
     <div className="fms-page">
-      <PageHeader title="Pipeline" description={<>Drag a card to change its stage, or use its menu. <SimulatedBadge label="Demo data" /></>}
+      <PageHeader title="Pipeline" description={<>Drag a card to change its stage, or use its menu. {leadsLeftOut(q.data?.length ?? 0) && `Shows the newest ${formatCount(LEAD_LIST_LIMIT)} leads; search finds older ones. `}<SimulatedBadge label="Demo data" /></>}
         actions={<Button onClick={openCreate}><Plus />Add lead</Button>} />
       <div className="flex flex-wrap items-center gap-3">
         <SearchField aria-label="Search pipeline" placeholder="Search by name or phone" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />
@@ -149,7 +150,7 @@ function Column({ stage, index, leads }: { stage: FunnelStage; index: number; le
       <ul className="flex min-h-28 flex-1 flex-col gap-2 px-2 pb-2">
         {leads.length === 0
           ? <li className="grid flex-1 place-items-center rounded-md border border-dashed border-default p-4 text-center text-xs text-fg-muted">No leads here</li>
-          : leads.map((l) => <li key={l.id}><DraggableCard lead={l} /></li>)}
+          : <Cards leads={leads} card={(l) => <DraggableCard lead={l} />} />}
       </ul>
     </section>
   );
@@ -169,6 +170,18 @@ function DraggableCard({ lead }: { lead: Lead }) {
         </button>
       } />
     </div>
+  );
+}
+
+const CARDS = 50;
+/** The first cards of a stage, and 50 more on request: a few thousand cards at once freeze the page for seconds. */
+function Cards({ leads, card }: { leads: Lead[]; card: (l: Lead) => ReactNode }) {
+  const [shown, setShown] = useState(CARDS);
+  return (
+    <>
+      {leads.slice(0, shown).map((l) => <li key={l.id}>{card(l)}</li>)}
+      {leads.length > shown && <li><Button size="sm" variant="ghost" className="w-full" onClick={() => setShown(shown + CARDS)}>Show more ({leads.length - shown})</Button></li>}
+    </>
   );
 }
 
@@ -215,7 +228,7 @@ function StageList({ byStage }: { byStage: Record<FunnelStage, Lead[]> }) {
         </div>
       </div>
       {leads.length === 0 ? <EmptyState icon={<SquareKanban />} title={`No leads in ${label(stage)}`} body="Pick another stage, or clear the filters." />
-        : <ul className="flex flex-col gap-2" aria-label={`${label(stage)} leads`}>{leads.map((l) => <li key={l.id}><LeadCard lead={l} /></li>)}</ul>}
+        : <ul className="flex flex-col gap-2" aria-label={`${label(stage)} leads`}><Cards key={stage} leads={leads} card={(l) => <LeadCard lead={l} />} /></ul>}
     </div>
   );
 }

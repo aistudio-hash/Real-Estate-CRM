@@ -14,3 +14,5 @@ export const STAGES: { id: FunnelStage; label: string; formal: string }[] = [
 export const QUALIFICATION_LABEL: Record<QualificationStatus, string> = {
   new: 'New', in_progress: 'In progress', qualified: 'Qualified', not_qualified: 'Not a fit',
 };
+/** What the history and the confirmation say when a person marks a lead. */
+export const markTitle = (q: QualificationStatus) => (q === 'in_progress' ? 'Back to in progress' : `Marked ${QUALIFICATION_LABEL[q]}`);

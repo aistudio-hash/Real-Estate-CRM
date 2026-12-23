@@ -13,6 +13,7 @@ import { useCreateLead, useProjects, useTeam, useUpdateLead } from '@/data/queri
 import { LEAD_SOURCE_OPTIONS, leadEditSchema, leadSchema, type LeadInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
 import type { Lead } from '@/data/types';
+import { env } from '@/lib/env';
 import { useLeadForm } from '@/store/leadForm';
 import { useSession } from '@/store/session';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ const lakh = (v?: number) => (v ? String(Math.round(v / 1e3) / 100) : '');
 function defaults(lead: Lead | null): LeadInput {
   if (!lead) return { customerName: '', phone: '', email: '', language: 'Hindi', projectId: 'p1', source: 'Walk-in', ownerId: '', propertyType: '', budgetMinLakh: '', budgetMaxLakh: '', notes: '' };
   return {
-    customerName: lead.customerName, phone: '', email: lead.email ?? '', language: lead.language ?? 'English', projectId: lead.projectId,
+    customerName: lead.customerName, phone: '', email: lead.email ?? '', language: lead.language ?? '', projectId: lead.projectId,
     source: lead.source, ownerId: lead.ownerId ?? '', propertyType: lead.requirements.propertyType ?? '',
     budgetMinLakh: lakh(lead.requirements.budgetMin), budgetMaxLakh: lakh(lead.requirements.budgetMax), notes: lead.requirements.notes ?? '',
   };
@@ -71,6 +72,10 @@ function LeadForm({ lead, onDone }: { lead: Lead | null; onDone: () => void }) {
     if (projects.length) setValue('projectId', projects.some((p) => p.id === getValues('projectId')) ? getValues('projectId') : projects[0]!.id);
   }, [projects, getValues, setValue]);
   useEffect(() => { if (team.length) setValue('ownerId', getValues('ownerId')); }, [team, getValues, setValue]);
+  // A salesperson's new lead starts as theirs: they cannot work with one that nobody has. (Demo staff and sign-ins share only the name.)
+  const seller = useSession((s) => (s.session?.role === 'sales_executive' ? s.session : null));
+  const mine = !editing && seller ? team.find((t) => (env.data === 'api' ? t.id === seller.userId : t.name === seller.name))?.id : undefined;
+  useEffect(() => { if (mine) setValue('ownerId', mine); }, [mine, setValue]);
 
   const onError = (e: Error) => {
     if (e instanceof RepositoryError && e.field === 'phone') { setDuplicateOf(e.message); setError('phone', { message: e.message }); return; }
@@ -117,7 +122,7 @@ function LeadForm({ lead, onDone }: { lead: Lead | null; onDone: () => void }) {
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <FormField label="Project" error={errors.projectId?.message}>{(a) => <Select {...a} {...register('projectId')}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>}</FormField>
           <FormField label="Source" error={errors.source?.message}>{(a) => <Select {...a} {...register('source')}>{LEAD_SOURCE_OPTIONS.map((s) => <option key={s}>{s}</option>)}</Select>}</FormField>
-          <FormField label="Preferred language">{(a) => <Select {...a} {...register('language')}>{LANGS.map((l) => <option key={l}>{l}</option>)}</Select>}</FormField>
+          <FormField label="Preferred language">{(a) => <Select {...a} {...register('language')}><option value="">Not known yet</option>{LANGS.map((l) => <option key={l}>{l}</option>)}</Select>}</FormField>
           <FormField label="Owner">{(a) => <Select {...a} {...register('ownerId')}><option value="">Unassigned</option>{team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>}</FormField>
         </div>
         <fieldset className="space-y-3 border-t border-subtle pt-4">

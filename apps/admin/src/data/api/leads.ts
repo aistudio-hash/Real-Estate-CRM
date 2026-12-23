@@ -1,5 +1,5 @@
 import type { FlowRunResult, Lead, LeadTask, TimelineEvent } from '../types';
-import type { FlowRepository, LeadRepository, InboxLine, LiveAiCall, Notice } from '../repositories';
+import { RepositoryError, type FlowRepository, type LeadRepository, type InboxLine, type LiveAiCall, type Notice } from '../repositories';
 import { formatWhen } from '@/lib/format';
 import { query, type ApiFetch } from './client';
 
@@ -10,13 +10,15 @@ export function createApiLeadRepository(api: ApiFetch): LeadRepository {
   return {
     list: async (q = {}) => (await api<Lead[]>(`/leads${query({ search: q.search, qualification: q.qualification, stage: q.stage, projectId: q.projectId, ownerId: q.ownerId })}`)).map(show),
     get: async (id) => {
-      try { return show(await api<Lead>(`/leads/${id}`)); } catch (e) { if (e instanceof Error && e.message === 'Lead not found') return undefined; throw e; }
+      try { return show(await api<Lead>(`/leads/${id}`)); } catch (e) { if (e instanceof RepositoryError && e.code === 'NOT_FOUND') return undefined; throw e; }
     },
     create: async (input, opts = {}) => show(await api<Lead>(`/leads${opts.allowDuplicate ? '?allowDuplicate=1' : ''}`, { method: 'POST', body: input })),
     update: async (id, input) => show(await api<Lead>(`/leads/${id}`, { method: 'PATCH', body: input })),
     // The acting person comes from the sign-in token, never from the browser: the actor arguments are ignored.
     moveStage: async (id, to) => show(await api<Lead>(`/leads/${id}/stage`, { method: 'POST', body: { to } })),
+    setQualification: async (id, input) => show(await api<Lead>(`/leads/${id}/qualification`, { method: 'POST', body: input })),
     assign: async (ids, ownerId) => (await api<Lead[]>('/leads/assign', { method: 'POST', body: { ids, ownerId } })).map(show),
+    claim: async (id) => show(await api<Lead>(`/leads/${id}/claim`, { method: 'POST' })),
     timeline: (id) => api<TimelineEvent[]>(`/leads/${id}/timeline`),
     addNote: (id, body) => api<TimelineEvent>(`/leads/${id}/notes`, { method: 'POST', body: { body } }),
     tasks: (id) => api<LeadTask[]>(`/leads/${id}/tasks`),

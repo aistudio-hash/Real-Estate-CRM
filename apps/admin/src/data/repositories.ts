@@ -12,10 +12,10 @@ import type {
 } from './types';
 import {
   agentSchema, automationSchema, replySchema, type AgentInput, type AutomationInput, type ReplyInput,
-  businessSchema, leadEditSchema, leadSchema, noteSchema, projectSchema, settingsSchema, signInSchema, taskSchema,
-  type BusinessInput, type LeadEditInput, type LeadInput, type ProjectInput, type SettingsInput, type SignInInput,
+  businessSchema, leadEditSchema, leadSchema, noteSchema, projectSchema, qualificationSchema, settingsSchema, signInSchema, taskSchema,
+  type BusinessInput, type LeadEditInput, type LeadInput, type ProjectInput, type QualificationInput, type SettingsInput, type SignInInput,
 } from './schemas';
-import { STAGES } from './stages';
+import { markTitle, STAGES } from './stages';
 import * as db from './mock/dataset';
 import * as pf from './mock/platform';
 import * as act from './mock/activity';
@@ -50,6 +50,8 @@ export interface LeadRepository {
   update(id: ID, input: LeadEditInput): Promise<Lead>;
   /** A lead marked "Not a fit" cannot move past Qualifying until it is requalified. */
   moveStage(id: ID, to: FunnelStage, actor?: string): Promise<Lead>;
+  /** Marks a lead Qualified or Not a fit (with the reason), or takes the mark back. */
+  setQualification(id: ID, input: QualificationInput): Promise<Lead>;
   assign(ids: ID[], ownerId: ID | null, actor?: string): Promise<Lead[]>;
   timeline(id: ID): Promise<TimelineEvent[]>;
   addNote(id: ID, body: string, actor?: string): Promise<TimelineEvent>;
@@ -58,6 +60,8 @@ export interface LeadRepository {
   toggleTask(taskId: ID): Promise<LeadTask>;
   /** Real-data mode only: the full number, for people allowed to see it (the server checks and records each look). */
   revealPhone?(id: ID): Promise<string>;
+  /** Real-data mode only: a salesperson takes a lead nobody has; the first one wins. */
+  claim?(id: ID): Promise<Lead>;
   /** Real-data mode only: removes the lead and its history (owner, manager or admin; the server checks and audits). */
   remove?(id: ID): Promise<void>;
   /** Real-data mode only: whether an AI call to this lead is going on right now. */
@@ -71,7 +75,7 @@ export interface LeadRepository {
 }
 export interface Notice { id: ID; leadId: ID; customerName: string; kind: string; title: string; at: string }
 export interface InboxLine { id: ID; leadId: ID; customerName: string; channel: 'whatsapp' | 'email'; title: string; body: string | null; at: string; inbound: boolean }
-export interface LiveAiCall { id: ID; leadId: ID; customerName: string; status: 'simulated' | 'placing' | 'placed' | 'completed' | 'no_result' | 'failed';
+export interface LiveAiCall { id: ID; leadId: ID; customerName: string; status: 'simulated' | 'waiting' | 'placing' | 'placed' | 'completed' | 'no_result' | 'failed';
   createdAt: string; outcome: 'interested' | 'call_back' | 'not_interested' | 'unknown' | null; summary: string | null; durationSec: number | null }
 export interface ConnectedSource { id: ID; name: string; secret: string; address: string }
 export interface SourceRepository {
@@ -442,9 +446,9 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (dup && !opts.allowDuplicate) return fail(`This number may belong to ${dup.customerName}.`, 'phone');
         const lead: Lead = {
           id: 'L' + ++seq, customerName: i.customerName, phoneMasked: masked, email: i.email || undefined,
-          language: i.language, projectId: i.projectId, source: i.source, stage: 'acquisition', qualification: 'new',
+          language: i.language || null, projectId: i.projectId, source: i.source, stage: 'acquisition', qualification: 'new',
           automation: 'not_enrolled', communication: 'none', ownerId: i.ownerId || null, score: 40,
-          requirements: toRequirements(i), lastActivity: 'Added manually · just now', nextStep: 'First contact', createdAt: new Date().toISOString().slice(0, 10),
+          requirements: toRequirements(i), lastActivity: 'Added manually · just now', nextStep: 'First contact', createdAt: todayIST(),
           flow: startStage('awareness', new Date()),
         };
         leads.unshift(lead);
@@ -457,7 +461,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const parsed = leadEditSchema.safeParse(raw);
         if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
         const i = parsed.data;
-        Object.assign(l, { customerName: i.customerName, email: i.email || undefined, language: i.language, projectId: i.projectId, source: i.source, ownerId: i.ownerId || null, requirements: { ...l.requirements, ...toRequirements(i) } });
+        Object.assign(l, { customerName: i.customerName, email: i.email || undefined, language: i.language || null, projectId: i.projectId, source: i.source, ownerId: i.ownerId || null, requirements: { ...l.requirements, ...toRequirements(i) } });
         // A person saving the form confirms what the AI only heard.
         if (l.requirementsState) for (const k of ['propertyType', 'budgetMin', 'budgetMax'] as const) if (l.requirements[k] !== undefined) l.requirementsState[k] = 'confirmed';
         timeline.unshift({ id: 't' + ++seq, leadId: id, at: new Date().toISOString(), kind: 'edit', actor: 'Kavya Rao', title: 'Details updated' });
@@ -471,6 +475,19 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
           return fail(`${l.customerName} is marked “Not a fit”. Requalify before moving past Qualifying.`);
         const from = l.stage; l.stage = to; l.lastActivity = `Moved to ${stageLabel(to)} · just now`;
         timeline.unshift({ id: 't' + ++seq, leadId: id, at: new Date().toISOString(), kind: 'stage', actor, title: `Moved to ${stageLabel(to)}`, meta: { from, to } });
+        return delay(l);
+      },
+      setQualification: (id, raw) => {
+        const parsed = qualificationSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0]));
+        const { value } = parsed.data;
+        const l = leads.find((x) => x.id === id);
+        if (!l) return fail('Lead not found');
+        if (l.qualification === value) return delay(l);
+        const reason = (value === 'not_qualified' && parsed.data.reason) || undefined;
+        l.qualification = value; l.lastActivity = `${markTitle(value)} · just now`;
+        if (reason) l.requirements.closeReason = reason; else delete l.requirements.closeReason;
+        timeline.unshift({ id: 't' + ++seq, leadId: id, at: new Date().toISOString(), kind: 'edit', actor: 'Kavya Rao', title: markTitle(value), body: reason });
         return delay(l);
       },
       assign: (ids, ownerId, actor = 'Kavya Rao') => {
@@ -676,7 +693,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (businesses.some((b) => b.name.toLowerCase() === i.name.toLowerCase())) return fail('A business with this name already exists', 'name');
         const b: BusinessDetail = {
           id: 'b' + ++seq, name: i.name, legalName: i.legalName, city: i.city, plan: i.plan, ownerName: i.ownerName, ownerEmail: i.ownerEmail,
-          status: 'active', createdAt: new Date().toISOString().slice(0, 10), users: 1, projects: 0, leadsThisMonth: 0, aiMinutesThisMonth: 0,
+          status: 'active', createdAt: todayIST(), users: 1, projects: 0, leadsThisMonth: 0, aiMinutesThisMonth: 0,
           health: 'attention', healthNote: 'Owner invited — waiting for first sign-in', languages: i.languages,
         };
         businesses.unshift(b); log('Platform Owner', 'Created business', b.name);

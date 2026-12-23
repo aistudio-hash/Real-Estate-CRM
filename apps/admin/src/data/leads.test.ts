@@ -53,6 +53,20 @@ describe('leads repository', () => {
     await expect(r.leads.moveStage(nf.id, 'site_visit')).rejects.toThrow(/Not a fit/);
     await expect(r.leads.moveStage(nf.id, 'awareness')).resolves.toMatchObject({ stage: 'awareness' });
   });
+  it('marks a lead Qualified or Not a fit, keeps the reason only while it is Not a fit, and logs each change once', async () => {
+    const r = fresh();
+    const mark = (value: 'qualified' | 'not_qualified' | 'in_progress', reason?: string) => r.leads.setQualification('L1', { value, reason });
+    const titles = async () => (await r.leads.timeline('L1')).filter((e) => /^Marked|^Back to/.test(e.title)).map((e) => [e.title, e.body]);
+    expect((await mark('not_qualified', '  Budget too low ')).requirements.closeReason).toBe('Budget too low');
+    await mark('not_qualified', 'Wrong number');
+    expect((await r.leads.get('L1'))).toMatchObject({ qualification: 'not_qualified', requirements: { closeReason: 'Budget too low' } });
+    expect(await titles()).toEqual([['Marked Not a fit', 'Budget too low']]);
+    expect((await mark('qualified', 'Wrong number')).requirements).not.toHaveProperty('closeReason');
+    expect((await mark('in_progress')).qualification).toBe('in_progress');
+    expect(await titles()).toEqual([['Back to in progress', undefined], ['Marked Qualified', undefined], ['Marked Not a fit', 'Budget too low']]);
+    await expect(r.leads.setQualification('nobody', { value: 'qualified' })).rejects.toThrow('Lead not found');
+    await expect(mark('not_qualified', 'x'.repeat(121))).rejects.toThrow('Keep the reason under 120 characters');
+  });
   it('bulk-assigns leads and logs each one', async () => {
     const r = fresh();
     const changed = await r.leads.assign(['L1', 'L2'], 'e3');

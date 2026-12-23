@@ -66,8 +66,8 @@ Leads added to a Google Sheet reach the FMS on their own, within seconds, throug
 The script can only be made on that screen, because the secret is never shown again. For a new script later, turn the
 source off and connect it again.
 
-Each row gets a note in a new **Sent to FMS** column ("Sent 14 Dec, 12:40" or "Skipped … needs a name and a 10-digit Indian
-mobile"), so nothing is sent twice. Clear a note to send that row again. The first row must have the column names: a name
+Each row gets a note in a new **Sent to FMS** column ("Sent 14 Dec, 12:40" or "Skipped … needs a mobile number (with
+its country code if outside India)"), so nothing is sent twice. Clear a note to send that row again. The first row must have the column names: a name
 column (or first and last name) and a phone column; email, project and message are optional. Remove any older timer
 (for example one that ran another sync function) so two scripts don't send the same rows.
 

@@ -4,7 +4,7 @@ import type { ComponentType } from 'react';
 import { Skeleton } from '@/components/ui/feedback';
 import { isConnected, type Area } from '@/data/connected';
 
-export type Guard = 'none' | 'business' | 'platform';
+export type Guard = 'none' | 'business' | 'managers' | 'platform';
 
 /**
  * One screen per route, rendered in the browser only (the screens use browser storage and were built as a single-page app),
@@ -21,6 +21,7 @@ export function screen<P extends object>(load: () => Promise<ComponentType<P>>, 
     const Screen = () => {
       const page = <Page {...(props ?? ({} as P))} />;
       if (guard === 'business') return <g.RequireBusiness>{page}</g.RequireBusiness>;
+      if (guard === 'managers') return <g.RequireBusiness><g.ManagersOnly>{page}</g.ManagersOnly></g.RequireBusiness>;
       if (guard === 'platform') return <g.RequireRole roles={['super_admin']}>{page}</g.RequireRole>;
       return page;
     };

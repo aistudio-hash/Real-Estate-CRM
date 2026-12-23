@@ -87,18 +87,18 @@ export const PROJECT_STEPS = [
 export type ProjectInput = z.infer<typeof projectSchema>;
 
 /* ---------- Sprint 4: leads ---------- */
-const LEAD_SOURCES = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBricks', 'Housing.com', 'Website chat', 'Walk-in', 'Reference', 'WhatsApp'] as const;
+const LEAD_SOURCES = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBricks', 'Housing.com', 'Website chat', 'Walk-in', 'Reference', 'WhatsApp', 'Crocodial'] as const;
 const optionalLakh = z.union([z.literal(''), z.coerce.number().min(5, 'Budgets start at ₹5 L').max(5000, 'Enter the budget in lakh')]).optional();
 
 const leadFields = z.object({
   customerName: z.string().trim().min(2, 'Enter the customer’s name').max(80),
   phone: leadPhone,
   email: z.union([z.literal(''), z.string().trim().email('Enter a valid email address')]).optional(),
-  language: z.enum(['Hindi', 'English', 'Marathi', 'Gujarati']),
+  language: z.enum(['', 'Hindi', 'English', 'Marathi', 'Gujarati']), // empty: not known yet
   projectId: z.string().min(1, 'Pick a project'),
   source: z.enum(LEAD_SOURCES),
   ownerId: z.string(),
-  propertyType: z.string().optional(),
+  propertyType: z.string().max(80, 'Keep the property type under 80 characters').optional(),
   budgetMinLakh: optionalLakh,
   budgetMaxLakh: optionalLakh,
   notes: z.string().max(500, 'Keep notes under 500 characters').optional(),
@@ -116,7 +116,7 @@ export type LeadParsed = z.output<typeof leadSchema>;
 export const LEAD_SOURCE_OPTIONS = LEAD_SOURCES;
 
 export const noteSchema = z.object({ body: z.string().trim().min(1, 'Write a note first').max(1000, 'Keep notes under 1000 characters') });
-export const taskSchema = z.object({ title: z.string().trim().min(3, 'Describe the task'), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date') });
+export const taskSchema = z.object({ title: z.string().trim().min(3, 'Describe the task'), due: z.iso.date('Pick a date') });
 
 /* ---------- Sprint 5: inbox, AI agent, automation ---------- */
 export const replySchema = z.object({
@@ -180,13 +180,15 @@ export const websiteSchema = z.object({
 });
 export type WebsiteInput = z.input<typeof websiteSchema>;
 
-const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date');
+const ymd = z.iso.date('Pick a date'); // also refuses 31 February
+/** Today's date in India, one year on. */
+const yearAhead = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).replace(/^\d+/, (y) => String(Number(y) + 1));
 /** Visits happen in daylight, when the sales office is open. */
 const visitTime = hhmm.refine((t) => t >= '09:00' && t <= '18:30', 'Visits run between 09:00 and 18:30');
 export const visitSchema = z.object({
   leadId: z.string().min(1, 'Pick a lead'),
   projectId: z.string().min(1, 'Pick a project'),
-  date: ymd,
+  date: ymd.refine((d) => d <= yearAhead(), 'Pick a date within the next year'),
   time: visitTime,
   ownerId: z.string().optional(),
 });
@@ -227,9 +229,9 @@ export type TeamSettingsInput = z.input<typeof teamSettingsSchema>;
 export const businessSettingsSchema = z.object({
   displayName: z.string().trim().min(2, 'Enter the business name').max(80),
   legalName: z.string().trim().min(2, 'Enter the registered legal name'),
-  // GSTIN: 2-digit state code, PAN, entity number, Z, check character.
-  gstin: z.string().trim().toUpperCase().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'GSTIN has 15 characters, like 27ABCDE1234F1Z5'),
-  supportPhone: indianMobile,
+  // GSTIN: 2-digit state code, PAN, entity number, Z, check character. It and the support number may stay empty.
+  gstin: z.string().trim().toUpperCase().regex(/^(\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z])?$/, 'GSTIN has 15 characters, like 27ABCDE1234F1Z5'),
+  supportPhone: z.string().trim().pipe(z.union([z.literal(''), indianMobile])),
   officeStart: hhmm, officeEnd: hhmm,
   quietStart: hhmm, quietEnd: hhmm,
   languages: z.array(z.enum(LANGS)).min(1, 'Pick at least one language'),
@@ -243,6 +245,12 @@ export type BusinessSettingsInput = z.input<typeof businessSettingsSchema>;
 /* ---------- Backend phase 1 ---------- */
 const STAGE_IDS = ['acquisition', 'awareness', 'qualification', 'sales_conversation', 'site_visit', 'negotiation', 'booking'] as const;
 export const stageMoveSchema = z.object({ to: z.enum(STAGE_IDS, 'Pick a stage') });
+export const qualificationSchema = z.object({
+  value: z.enum(['qualified', 'not_qualified', 'in_progress'], 'Pick Qualified or Not a fit'),
+  /** Kept only for a lead that is Not a fit. */
+  reason: z.string().trim().max(120, 'Keep the reason under 120 characters').optional(),
+});
+export type QualificationInput = z.infer<typeof qualificationSchema>;
 export const assignSchema = z.object({
   ids: z.array(z.guid()).min(1, 'Pick at least one lead'),
   ownerId: z.guid('Pick a team member').nullable(),

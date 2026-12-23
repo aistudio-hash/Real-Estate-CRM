@@ -88,7 +88,7 @@ export const workspaceController = {
     const r = businessSettingsSchema.safeParse(await c.req.json().catch(() => ({})));
     if (!r.success) { const issue = r.error.issues[0]!; throw new ApiError(422, 'INVALID', issue.message, issue.path.length ? String(issue.path[0]) : undefined); }
     // The form allows a number with or without +91; the database keeps one form.
-    const supportPhone = r.data.supportPhone.startsWith('+91') ? r.data.supportPhone : `+91${r.data.supportPhone}`;
+    const supportPhone = r.data.supportPhone.replace(/^(?=\d)/, '+91');
     const { data, error } = await userDb(c.env, c.get('caller').token).rpc('save_business_settings', { p: { ...r.data, supportPhone } });
     if (error) {
       if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change business settings');

@@ -39,7 +39,7 @@ select is((select count(*)::int from public.timeline_events where lead_id = '000
   'filling the requirements adds no "Updated lead" line');
 select is((select stage from public.leads where id = '00000000-0000-0000-0000-00000000c001'), 'qualification', 'the outcome rules still run');
 
-select is(private.ai_call_answers('{"budget_max_lakh": "1.5 crore", "budget_min_lakh": "0"}'), '{}'::jsonb, 'a budget that is not a lakh figure is ignored');
+select is(private.ai_call_answers('{"budget_max_lakh": "flexible", "budget_min_lakh": "0"}'), '{}'::jsonb, 'a budget that is not a figure is ignored');
 select is(private.ai_call_answers('{"budget_max_lakh": "120.5"}'), '{"budgetMax": 12050000}'::jsonb, 'a single figure stays on its own side');
 
 select * from finish();

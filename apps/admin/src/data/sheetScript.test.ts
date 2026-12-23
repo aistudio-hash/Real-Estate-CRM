@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HEADERS } from './importFile';
 import { sheetScript } from './sheetScript';
 
 describe('sheetScript', () => {
@@ -9,5 +10,9 @@ describe('sheetScript', () => {
     expect(s).toContain("headers: { Authorization: 'Bearer ' + FMS_SECRET }");
     expect(s).not.toContain('getScriptProperties');
     expect(() => new Function(s)).not.toThrow();
+  });
+  it('knows the same column names as the file import', () => {
+    expect(new Function(`${sheetScript('Meta Ads', 'https://fms.example', 'k')}; return HEADERS;`)()).toEqual(HEADERS);
+    expect(HEADERS.phone).toContain('mobile no');
   });
 });

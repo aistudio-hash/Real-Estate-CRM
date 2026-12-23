@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { call, cleanLeads, IDS, leadInput } from './support/local';
+import { admin, call, cleanLeads, IDS, leadInput } from './support/local';
 
 afterAll(cleanLeads);
 
@@ -19,6 +19,22 @@ describe('leads: list, read, create, edit', () => {
     expect(r.json.error).toMatchObject({ field: 'projectId' });
   });
 
+  it('keeps "language not known yet" empty, for a new lead and after an edit', async () => {
+    const { phone, ...edit } = leadInput({ ownerId: IDS.exec1A, language: '' });
+    const r = await call('exec1.a', 'POST', '/leads', { ...edit, phone });
+    expect(r).toMatchObject({ status: 201, json: { data: { language: null } } });
+    expect(await call('exec1.a', 'PATCH', `/leads/${r.json.data.id}`, edit)).toMatchObject({ status: 200, json: { data: { language: null } } });
+  });
+
+  it('settles a guessed project when a person saves the form', async () => {
+    const { phone, ...edit } = leadInput({ ownerId: IDS.exec1A });
+    const { data } = (await call('exec1.a', 'POST', '/leads', { ...edit, phone })).json;
+    await admin.from('leads').update({ requirements: { projectGuess: data.projectId, location: 'Panvel' } }).eq('id', data.id);
+    const saved = await call('exec1.a', 'PATCH', `/leads/${data.id}`, edit);
+    expect(saved.json.data.requirements).toMatchObject({ location: 'Panvel', propertyType: '3 BHK' });
+    expect(saved.json.data.requirements).not.toHaveProperty('projectGuess');
+  });
+
   it('warns about the same number typed differently, and saves it when asked to', async () => {
     const r = await call('exec2.a', 'POST', '/leads', leadInput({ phone: '+91-98765-43210' }));
     expect(r.status).toBe(409);
@@ -26,6 +42,12 @@ describe('leads: list, read, create, edit', () => {
     expect(r.json.error?.message).toMatch(/^This number may belong to रोहन शर्मा\.$/);
     const anyway = await call('exec2.a', 'POST', '/leads?allowDuplicate=1', leadInput({ phone: '+91-98765-43210' }));
     expect(anyway.status).toBe(201);
+  });
+
+  it('saves one lead when the same one is sent three times in one moment', async () => {
+    const input = leadInput({ ownerId: IDS.exec1A });
+    const answers = await Promise.all([1, 2, 3].map(() => call('exec1.a', 'POST', '/leads', input)));
+    expect(answers.map((r) => r.status).sort()).toEqual([201, 409, 409]);
   });
 
   it('rejects an invalid phone with the form message on the phone field', async () => {

@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import { LEAD_LIST_LIMIT } from '@fms/shared/leads';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
@@ -19,7 +20,7 @@ export async function body(c: Context<AppEnv>): Promise<unknown> {
 export const leadsController = {
   list: async (c: Context<AppEnv>) => {
     const q = c.req.query();
-    const pageSize = Math.min(Math.max(Number(q.pageSize) || 500, 1), 500); // shortcut: no paging in the screens yet, plan 6 adds page + total
+    const pageSize = Math.min(Math.max(Number(q.pageSize) || LEAD_LIST_LIMIT, 1), LEAD_LIST_LIMIT);
     return ok(c, await service.listLeads(dbOf(c), { search: q.search, qualification: q.qualification, stage: q.stage as never, projectId: q.projectId, ownerId: q.ownerId, businessId: c.get('caller').viewBusinessId, pageSize }));
   },
   get: async (c: Context<AppEnv>) => ok(c, await service.getLead(dbOf(c), idParam(c))),
@@ -27,6 +28,7 @@ export const leadsController = {
     ok(c, await service.createLead(dbOf(c), c.get('caller'), await body(c), c.req.query('allowDuplicate') === '1'), 201),
   update: async (c: Context<AppEnv>) => ok(c, await service.updateLead(dbOf(c), c.get('caller'), idParam(c), await body(c))),
   moveStage: async (c: Context<AppEnv>) => ok(c, await service.moveStage(dbOf(c), c.get('caller'), idParam(c), await body(c))),
+  setQualification: async (c: Context<AppEnv>) => ok(c, await service.setQualification(dbOf(c), c.get('caller'), idParam(c), await body(c))),
   assign: async (c: Context<AppEnv>) => ok(c, await service.assign(dbOf(c), c.get('caller'), await body(c))),
   claim: async (c: Context<AppEnv>) => ok(c, await service.claim(dbOf(c), c.get('caller'), idParam(c))),
   remove: async (c: Context<AppEnv>) => ok(c, await service.remove(dbOf(c), c.get('caller'), idParam(c))),

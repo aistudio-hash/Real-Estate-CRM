@@ -13,6 +13,8 @@ create function pg_temp.typed_lead(phone text, email text) returns void language
     ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Client ' || split_part(email, '@', 1), phone, email,
      'Walk-in', '00000000-0000-0000-0000-0000000000a5') $$;
 create function pg_temp.lead(email text) returns uuid language sql as $$ select id from public.leads where leads.email = lead.email $$;
+-- This test may run at night: AI calls to real customers wait for the morning then (ai_call_quiet_hours.test.sql).
+create or replace function private.quiet_now(p_business uuid) returns boolean language sql stable security definer set search_path = '' as $$ select false $$;
 
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');

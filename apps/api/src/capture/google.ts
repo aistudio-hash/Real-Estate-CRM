@@ -12,5 +12,5 @@ export function fromGoogleAds(body: unknown): { secret: string; test: boolean; p
     return typeof v === 'string' && v.trim() ? v.trim() : undefined;
   };
   const name = col('FULL_NAME') ?? ([col('FIRST_NAME'), col('LAST_NAME')].filter(Boolean).join(' ') || undefined);
-  return { secret: b.google_key, test: b.is_test === true, payload: { name, phone: col('PHONE_NUMBER'), email: col('EMAIL') } };
+  return { secret: b.google_key, test: b.is_test === true, payload: { name, phone: col('PHONE_NUMBER') ?? col('WORK_PHONE'), email: col('EMAIL') ?? col('WORK_EMAIL') } };
 }

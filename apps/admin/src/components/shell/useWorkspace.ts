@@ -11,5 +11,5 @@ export function useWorkspace() {
   const business = businesses?.find((b) => b.id === businessId);
   const mode: 'platform' | 'business' = isSuper && !businessId ? 'platform' : 'business';
   return { mode, isSuper, business, businesses: businesses ?? [], nav: mode === 'platform' ? PLATFORM_NAV : BUSINESS_NAV,
-    secondary: mode === 'platform' ? SECONDARY_NAV : BUSINESS_SECONDARY_NAV, session };
+    secondary: mode === 'platform' ? SECONDARY_NAV : BUSINESS_SECONDARY_NAV.filter((i) => !i.managersOnly || session?.role !== 'sales_executive'), session };
 }

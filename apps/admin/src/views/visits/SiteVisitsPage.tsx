@@ -77,7 +77,7 @@ export function SiteVisitsPage() {
         : <ul className="flex flex-col gap-3" data-testid="visit-list">{shown.map((v) => <VisitRow key={v.id} v={v} lead={leads.find((l) => l.id === v.leadId)} onOutcome={() => setOutcomeFor(v)} />)}</ul>}
 
       <Dialog open={scheduling} onOpenChange={setScheduling}>{scheduling && <ScheduleDialog leads={leads} onDone={() => setScheduling(false)} />}</Dialog>
-      <Dialog open={!!outcomeFor} onOpenChange={(o) => !o && setOutcomeFor(null)}>{outcomeFor && <OutcomeDialog v={outcomeFor} name={leads.find((l) => l.id === outcomeFor.leadId)?.customerName ?? ''} onDone={() => setOutcomeFor(null)} />}</Dialog>
+      <Dialog open={!!outcomeFor} onOpenChange={(o) => !o && setOutcomeFor(null)}>{outcomeFor && <OutcomeDialog v={outcomeFor} name={leads.find((l) => l.id === outcomeFor.leadId)?.customerName ?? outcomeFor.customerName ?? ''} onDone={() => setOutcomeFor(null)} />}</Dialog>
     </div>
   );
 }
@@ -123,6 +123,7 @@ function WeekGlance({ visits }: { visits: SiteVisit[] }) {
 }
 
 function VisitRow({ v, lead, onOutcome }: { v: SiteVisit; lead?: Lead; onOutcome: () => void }) {
+  const name = lead?.customerName ?? v.customerName; // the list of leads holds the newest ones only
   const projects = useProjects().data ?? [];
   const team = useTeam().data ?? [];
   const status = useVisitStatus();
@@ -130,7 +131,7 @@ function VisitRow({ v, lead, onOutcome }: { v: SiteVisit; lead?: Lead; onOutcome
   const open = v.status === 'scheduled' || v.status === 'confirmed';
   const due = new Date(v.at) <= new Date();
   const set = (s: 'confirmed' | 'no_show' | 'cancelled') => status.mutate({ id: v.id, status: s }, {
-    onSuccess: () => toast({ tone: 'success', title: STATUS[s].label, body: lead?.customerName }),
+    onSuccess: () => toast({ tone: 'success', title: STATUS[s].label, body: name }),
     onError: (e) => toast({ tone: 'error', title: 'Couldn’t update the visit', body: e.message }),
   });
   return (
@@ -141,7 +142,7 @@ function VisitRow({ v, lead, onOutcome }: { v: SiteVisit; lead?: Lead; onOutcome
           <p className="text-xs text-fg-muted">{formatDue(visitDay(v))}</p>
         </div>
         <div className="min-w-0 flex-1 basis-60">
-          <p className="font-semibold text-fg">{lead ? <Link to={`/leads/${lead.id}`} className="hover:underline">{lead.customerName}</Link> : 'Unknown lead'}</p>
+          <p className="font-semibold text-fg">{name ? <Link to={`/leads/${v.leadId}`} className="hover:underline">{name}</Link> : 'A colleague’s customer'}</p>
           <p className="text-sm text-fg-secondary">{projects.find((p) => p.id === v.projectId)?.name} · {lead?.requirements.propertyType ?? 'Home type not known'} · with {team.find((t) => t.id === v.ownerId)?.name ?? 'no one yet'}</p>
           {v.outcome && <p className="mt-1 text-sm text-fg-secondary"><Badge tone="outline" className="mr-1.5">{(() => { const I = INTEREST[v.outcome.interest]; return <><I.Icon aria-hidden />{I.label}</>; })()}</Badge>{v.outcome.note} <span className="text-fg-muted">Next: {v.outcome.nextStep}</span></p>}
         </div>

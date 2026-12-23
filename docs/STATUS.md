@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 22 December 2026, with visit reminders and calendar invites (pull request #68). Update this file in every pull request that changes
+Last updated: 23 December 2026, with the fixes from the full test (live-update file 32). Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -17,15 +17,20 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   for, admins included. The authenticator screens are still there but unused.
 - Forgot password, reset link, new password (asks for the authenticator code when the person has one).
 - Account suspended and business suspended: signed out with a clear message, mid-session too.
-- Leads: list, search, filters, add (with duplicate check), edit, stage moves, assignment, notes, tasks, history.
+- Leads: list, search, filters, add (with duplicate check), edit, stage moves, assignment, notes, tasks, history. Anyone who may edit a lead marks
+  it Qualified or Not a fit (with a reason), and a salesperson takes a lead nobody has. Lists hold the newest 3,000 leads. Leads and Pipeline
+  say when older ones are left out, and their search looks at all of them; the search window, the Follow-up cycle counts and
+  the lead box for a new visit cover the newest 3,000 only.
 - Pipeline board.
 - Home: new leads this month (against last month), qualified, bookings and conversion, the pipeline by stage with the leads in
   the chosen stage, and "needs your attention" (overdue and today's tasks, new leads without an owner). Ticking a task marks it
   done. Numbers count every lead of the business, whoever is looking.
 - Lead capture: the business admin connects a source (99acres, MagicBricks, Housing.com, Meta Ads, Google Ads, website) and gets
   a private address and secret key (shown once). Enquiries posted there become leads within seconds, with a clean phone number;
-  a repeat enquiry is added to the existing lead's history instead of creating a second lead. With "take turns", each captured
-  lead goes to the sales executive with the fewest open leads under the limit.
+  a repeat enquiry is added to the existing lead's history instead of creating a second lead, and leaves its salesperson a task. An enquiry with a
+  usable phone number is never refused for a missing name, a second number or a project name that is written differently. With "take turns", each
+  captured lead goes to the sales executive with the fewest open leads under the limit (Not a fit leads don't count). More than 30 website
+  enquiries within 10 minutes are saved without calls, messages or bookings, with one task to look at them.
 - Crocodial (staff calling app): the business admin pastes Crocodial's Outbound API token on the Lead sources page. Every
   10 minutes the database itself (Supabase Cron with pg_net; the token stays in Supabase Vault) reads Crocodial, read only, and
   copies each staff call onto the lead with that phone number (who called, when, how long, connected or not, "Play recording"),
@@ -48,11 +53,21 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   Day 1/3/7/15/21 messages are due. "Check replies and bookings now" (admins and managers) moves leads whose stage moved on and
   closes leads marked "Not a fit" or silent three days after Day 21; anyone who may edit a lead can reopen it. Each change is one
   line in the lead's history. Every minute the database runs the same check by itself and sends each lead's due day on
-  WhatsApp (template `fms_flow_<stage>_d<day>`) and e-mail through the sending mode; a day missed by more than 2 hours is
-  skipped, not sent late. Demo speed (admin switch) makes a cycle day one minute for pitches.
+  WhatsApp (template `fms_flow_<stage>_d<day>`) and e-mail through the sending mode, to at most 10 leads a minute per business, the longest
+  waiting first; a day missed by more than 8 hours is skipped, not sent late. Customers who asked us to stop, Not a fit leads and
+  suspended businesses are left out, and it waits while "not interested" from an AI call is not confirmed. Demo speed (admin switch)
+  makes a cycle day one minute for pitches.
+- WhatsApp and e-mail messages: a busy platform is asked again after 1, 5 and 30 minutes, and what still fails is one plain line on the lead's
+  history, with the platform's reason kept with the message. A template that is not set up on the platform is skipped. A customer who writes STOP
+  gets no automatic WhatsApp messages, AI calls or follow-ups until they write START; e-mails about a visit they booked still go.
+- WhatsApp replies: a new number that writes becomes a lead (source "WhatsApp"), quietly: no welcome message, no AI call. When it names no
+  project, the lead gets the first project, marked as a guess that is never named to the customer. One open task per lead holds the newest message.
+- AI calls between 9 PM and 9 AM (the quiet hours of Settings) wait for the morning; test numbers are called at any hour. A call that cannot
+  start, that nobody answers or whose report does not arrive leaves a task for the salesperson.
 - Site visits: book a visit for a lead (the lead moves to Site visit), confirm, cancel, mark a no-show and record how it went
   (interest, note, next step, which becomes the lead's next step). Admins and managers handle every visit; an executive handles
-  visits of their own leads and the ones they host. Home shows this month's visits and the coming Saturday's. The
+  visits of their own leads and the ones they host. Two hours after a visit its salesperson gets a task to write down how it went, and a
+  no-show leaves a task to call. Home shows this month's visits and the coming Saturday's. The
   customer is reminded on WhatsApp and e-mail the day before and 2 hours before; the customer and the host get a calendar
   invite by e-mail, taken back when the visit is cancelled, moved to another salesperson or its lead removed.
 - Reports: for the last 30 days, 90 days or 12 months, the funnel (leads that reached each step), leads and bookings by week or
@@ -62,7 +77,7 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   background job (`npm run job:invites -w @fms/api`) sends the e-mail through Supabase Auth and adds them to the business; the
   link lets them set a password, then they sign in (with two-step verification if their role needs it).
 - Business settings: name, legal name, GSTIN, support number, office and quiet hours, languages, notification switches. The
-  business admin saves them; everyone else can read them.
+  business admin saves them (GSTIN and support number may stay empty); everyone else can read them.
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
   adds a project with the four-step form (checked again on the server).
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
@@ -80,7 +95,7 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Lead sharing: captured leads are shared automatically ("take turns"); a lead added by hand still goes to the owner the
   person adding it picks.
 - Home: AI calling says "not connected yet"; booking value is hidden until bookings carry a price.
-- Lead sources: cost per lead needs ad spend from the ad accounts; "by project" sharing leaves captured leads unassigned until
+- Lead sources: cost per lead needs ad spend from the ad accounts; "by project" sharing works like "take turns" and is not offered until
   projects have owners; Google Ads lead forms post straight to their address in Google's own format; Meta lead forms go through n8n and portals through their "CRM lead push" (`docs/deploy/lead-sources-guide.md`); a direct Meta connection waits for a Meta app approved for lead access.
 - Capture addresses are for servers (portals, ad accounts, the site's own server). A secret placed in a public web page's code
   can be read by anyone, so the 3D website and website chat must post through their own server, not from the browser.
@@ -164,6 +179,7 @@ Backend phase 1 (core), in plans:
 | Pitch demo | Site visits booked inside WhatsApp by the FMS itself: free times as a numbered list, a day by name, the project first for a new customer; questions and cancellations stay with the salesperson. Off until `messaging_connections.wa_chat` is set | Done |
 | Pitch demo | Customers move their own visit inside WhatsApp: "reschedule" lists the free times, a number moves the visit, and reminders and calendar entries follow. Cancelling still goes to the salesperson | Done |
 | Pitch demo | Layout fixes: long links in messages, notes and tasks wrap inside their box on every screen; the Inbox fits a phone; the last month on the Home chart is no longer cut | In review |
+| Full test | Every step from a new lead to the booking was tested to find where it breaks (350 checks, 121 broke), and the breaks were fixed: lost enquiries, missed messages and calls, STOP, night calls, 20,000 leads, odd input. Needs live-update file 32, after the merge | In review |
 | Visit booking | At most 2 open visits per project per hour, checked in the database for every way of booking (screen, AI call, WhatsApp, landing page); the visits screen says "That hour already has 2 visits" | Merged (PR #64) |
 | Visit booking | WhatsApp panel chatbot: free times, book and chat result (`/api/v1/hooks/whatsapp/:id/:secret/slots`, `/book`, `/result`); chat results move the lead's status and give its owner a task, as AI call results do | Merged (PR #65, #66) |
 | Visit booking | Landing pages: a time picker that books a free time straight away, and a "Chat with us" window that answers from the project's data and books in the chat (name, mobile, optional e-mail) | In review (PR #67) |

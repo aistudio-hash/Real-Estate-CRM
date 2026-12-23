@@ -12,7 +12,20 @@ export class DbError extends Error {
 }
 const raise = (e: PostgrestError): never => { throw new DbError(e.code, e.message, e.hint ?? undefined); };
 
+/** The database answers at most this many rows per request (max_rows). */
+const PAGE = 1000;
+
+/** The newest leads, read page by page: the first page alone, because most lists fit in it, the rest at the same time. */
 export async function listLeads(db: SupabaseClient, q: LeadListQuery): Promise<LeadRow[]> {
+  const first = await listPage(db, q, 0);
+  if (first.length < PAGE) return first;
+  const starts = Array.from({ length: Math.ceil(q.pageSize / PAGE) - 1 }, (_, i) => (i + 1) * PAGE);
+  const rest = await Promise.all(starts.map((from) => listPage(db, q, from)));
+  // A lead that somebody touched between the reads can be in two pages.
+  return [...new Map([first, ...rest].flat().map((r) => [r.id, r])).values()];
+}
+
+async function listPage(db: SupabaseClient, q: LeadListQuery, from: number): Promise<LeadRow[]> {
   let req = db.from('lead_list').select(LEAD_COLUMNS);
   if (q.businessId) req = req.eq('business_id', q.businessId);
   const phone = phoneSearch(q.search ?? '');
@@ -23,7 +36,8 @@ export async function listLeads(db: SupabaseClient, q: LeadListQuery): Promise<L
   if (q.projectId) req = req.eq('project_id', q.projectId);
   if (q.ownerId === 'unassigned') req = req.is('owner_id', null);
   else if (q.ownerId) req = req.eq('owner_id', q.ownerId);
-  const { data, error } = await req.order('last_activity_at', { ascending: false }).order('created_at', { ascending: false }).limit(q.pageSize);
+  const { data, error } = await req.order('last_activity_at', { ascending: false }).order('created_at', { ascending: false }).order('id')
+    .range(from, Math.min(from + PAGE, q.pageSize) - 1);
   if (error) raise(error);
   return (data ?? []) as unknown as LeadRow[];
 }
@@ -40,8 +54,9 @@ export async function findDuplicate(db: SupabaseClient, phone: string): Promise<
   return data;
 }
 
-export async function insertLead(db: SupabaseClient, row: Record<string, unknown>): Promise<string> {
-  const { data, error } = await db.from('leads').insert(row).select('id').single<{ id: string }>();
+export async function insertLead(db: SupabaseClient, row: Record<string, unknown>, allowDuplicate: boolean): Promise<string> {
+  // The header tells the trigger leads_twice that a second lead with this number is meant.
+  const { data, error } = await db.from('leads').insert(row).select('id').setHeader('x-allow-duplicate', allowDuplicate ? '1' : '0').single<{ id: string }>();
   if (error) raise(error);
   return data!.id;
 }
