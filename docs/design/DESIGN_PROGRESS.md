@@ -185,6 +185,12 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 * Notification bell: the unread number is readable, and each notification has room for its text.
 * Real data only: the lead side panel has no simulated Call and WhatsApp buttons, Settings has no notification switches (nothing sends them yet), and Automations describes the follow-up cycle as it runs.
 
+## Changing pictures in the Home banner · 23 December 2026
+
+* The welcome banner shows one of 12 property renders, picked at random on each load and never the same one twice in a row (the last one is remembered in the browser as `fms-hero-photo`). It fades in; a picture that fails to load falls back to the first.
+* Pictures: `apps/admin/src/assets/hero`, listed in `src/views/home/heroPhotos.ts`. Layout, text, buttons and data are unchanged.
+* Sources: `ocean-villa` was generated with Gamma. The rest are from Pexels (free licence, no credit required), cropped, by photo number: glass-house 13203190, garden-pool 34378029, poolside-villa 34378030, contemporary-duplex 28681441, classic-mansion 14603131, palm-mansion 16573669, lakeside-mansion 31875838, garden-bungalow 36871546, garden-estate 38279917, courtyard-apartments 38289824, residential-complex 38565906 (`https://www.pexels.com/photo/<number>/`).
+
 ## Long links in messages · open PR, 23 December 2026
 
 * A long link or word wraps inside its box on every screen (set once, on the page body). Before, the calendar link in a WhatsApp message ran over the Tasks card and made the page scroll sideways on a phone.
