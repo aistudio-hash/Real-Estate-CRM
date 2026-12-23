@@ -128,3 +128,194 @@ begin
 end $$;
 revoke all on function public.set_lead_qualification(uuid, text, text) from public, anon;
 grant execute on function public.set_lead_qualification(uuid, text, text) to authenticated;
+
+-- 4. An enquiry with a usable phone number is never lost, and what could not be used is said on the lead.
+-- One phone number, however it is written: a label in front ("p:"), spaces, brackets, dashes and invisible characters go, so do a 0 or a second
+-- 91 after the country code, and a leading 00 means +. Null when the text is not exactly one number that can be right.
+create function private.one_phone(p text) returns text language sql immutable set search_path = '' as $$
+  select case
+    when v ~ '^(\+?91|0)*[6-9][0-9]{9}$' then '+91' || right(v, 10)
+    when v ~ '^\+91' then null
+    when v ~ '^\+[1-9][0-9]{7,14}$' then v
+  end
+  from (select regexp_replace(regexp_replace(regexp_replace(coalesce(p, ''), '\(0\)|[^0-9[:alpha:]+/,;|&]', '', 'g'), '^[^0-9+]+', ''), '^00', '+') as v) n $$;
+
+-- The first usable number of a phone field. Copied from 20261218000200_international_phones.sql; new: a field may hold more than one number
+-- ("98765 43210 / 91234 56789") or words after it. toE164 in packages/shared/src/phone.ts stays stricter: a person who types one number sees the error.
+create or replace function private.normalize_phone(p text) returns text language sql immutable set search_path = '' as $$
+  select coalesce(private.one_phone(p), (
+    select x.phone from regexp_split_to_table(p, '[/,;|&\n]+|[\s(]+[[:alpha:]]+') with ordinality t(part, n),
+      lateral (select coalesce(private.one_phone(t.part),  -- else two Indian numbers with only spaces or dashes between them
+        private.one_phone(substring(regexp_replace(t.part, '[\s-]', '', 'g') from '^((?:\+?91|0)*[6-9][0-9]{9})(?:\+?91|0)*[6-9][0-9]{9}$'))) as phone) x
+    where x.phone is not null order by t.n limit 1)) $$;
+
+-- The project an enquiry names (or its id): the same name; else one project's name inside the text, or the text (4 letters or more) inside one
+-- project's name, whatever the case, spaces and punctuation; else a first word only one project has. Two that fit are no match.
+create function private.match_project(p_business uuid, p_text text) returns uuid language sql stable security definer set search_path = '' as $$
+  with fits as (
+    select p.id, p.created_at, case
+      when lower(btrim(p_text)) in (p.id::text, lower(p.name)) then 1
+      when length(n.flat) >= 4 and position(n.flat in t.flat) > 0 or length(t.flat) >= 4 and position(t.flat in n.flat) > 0 then 2
+      when lower(split_part(p.name, ' ', 1)) = any (regexp_split_to_array(lower(p_text), '[^[:alnum:]]+')) and p.name !~* '^(the|new) ' then 3 end as step
+    from public.projects p, lateral (select regexp_replace(lower(p.name), '[^[:alnum:]]+', '', 'g') as flat) n,
+      lateral (select regexp_replace(lower(p_text), '[^[:alnum:]]+', '', 'g') as flat) t
+    where p.business_id = p_business)
+  select case when count(*) = 1 or min(step) = 1 then (array_agg(id order by created_at))[1] end from fits where step = (select min(step) from fits) $$;
+
+-- Copied from 20261219000100_landing_enquiry_calls_again.sql; new: an odd name, an untidy phone field or an unknown project no longer loses or hides
+-- the enquiry, and a customer who comes back leaves a task.
+create or replace function private.capture_row(s public.lead_sources, p_payload jsonb) returns table (result text, lead_id uuid)
+language plpgsql volatile security definer set search_path = '' as $$
+declare phone text; known public.leads; project uuid; lead uuid; name text; sent text; asked text;
+begin
+  -- Keep only the known fields, trimmed to size, whatever was sent; "website" marks what private.capture_website counts.
+  p_payload := jsonb_strip_nulls(jsonb_build_object('name', left(p_payload ->> 'name', 200), 'phone', left(p_payload ->> 'phone', 120),
+    'email', left(p_payload ->> 'email', 200), 'project', left(p_payload ->> 'project', 120), 'message', left(p_payload ->> 'message', 2000),
+    'website', nullif(current_setting('fms.landing', true), '')));
+  name := btrim(left(btrim(regexp_replace(coalesce(p_payload ->> 'name', ''), '\s+', ' ', 'g')), 80));
+  name := case when name ~ '^[[:punct:][:space:]]*$' then 'Name not given' when length(name) = 1 then name || '.' else name end;
+  phone := private.normalize_phone(p_payload ->> 'phone');
+  if phone is null then
+    insert into public.capture_events (business_id, source_id, payload, result) values (s.business_id, s.id, p_payload, 'invalid');
+    return query select 'invalid'::text, null::uuid; return;
+  end if;
+  -- One capture at a time per phone in a business, so two posts at once can't create two leads.
+  perform pg_advisory_xact_lock(hashtext(s.business_id::text || phone));
+  asked := btrim(regexp_replace(coalesce(p_payload ->> 'project', ''), '\s+', ' ', 'g'));
+  project := private.match_project(s.business_id, asked);
+  asked := case when project is null and asked !~ '^[[:punct:][:space:]]*$' then 'Asked about “' || asked || '”, which is not one of your projects' end;
+  sent := case when private.one_phone(p_payload ->> 'phone') is null then 'Phone as sent: ' || btrim(p_payload ->> 'phone') end;
+  project := coalesce(project, s.project_id, (select p.id from public.projects p where p.business_id = s.business_id order by p.created_at limit 1));
+  if project is null then
+    insert into public.capture_events (business_id, source_id, payload, result) values (s.business_id, s.id, p_payload, 'invalid');
+    return query select 'invalid'::text, null::uuid; return;
+  end if;
+  -- The same person may be a lead of several projects: a known number is a new lead for another project.
+  select l.* into known from public.leads l where l.business_id = s.business_id and l.phone_e164 = phone and l.project_id = project limit 1;
+  if known.id is not null then
+    lead := known.id;
+    if not exists (select 1 from public.timeline_events t where t.lead_id = lead and t.title like 'Enquired again via %' and t.at > now() - interval '1 day') then
+      insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body)
+      values (s.business_id, lead, 'note', 'Lead capture', 'Enquired again via ' || s.name, nullif(concat_ws(E'\n', left(p_payload ->> 'message', 1000), sent), ''));
+    end if;
+    if known.customer_name = 'Name not given' and name <> known.customer_name then
+      update public.leads set customer_name = name where id = lead;
+    end if;
+    -- A returning customer needs a call; a double click, a row of an imported file or one of a flood of website enquiries does not.
+    if known.created_at < now() - interval '1 hour' and coalesce(current_setting('fms.no_task', true), '') <> '1'
+       and not exists (select 1 from public.lead_tasks t where t.lead_id = lead and t.title like 'Enquired again via %' and t.created_at > now() - interval '1 day') then
+      perform private.task_once(lead, 'Enquired again via ' || s.name || '. Call them', 'Enquired again via');
+    end if;
+  else
+    perform set_config('fms.capture', '1', true);
+    insert into public.leads (business_id, project_id, customer_name, phone_e164, email, source, owner_id, requirements)
+    values (s.business_id, project, name, phone, nullif(left(trim(p_payload ->> 'email'), 200), ''), s.name, private.assign_captured(s.business_id),
+            jsonb_strip_nulls(jsonb_build_object('notes', nullif(concat_ws(E'\n', left(p_payload ->> 'message', 1000), sent, asked), ''))))
+    returning id into lead;
+    perform set_config('fms.capture', '', true);
+  end if;
+  if asked is not null and not exists (select 1 from public.timeline_events t where t.lead_id = lead and t.title = asked and t.at > now() - interval '1 day') then
+    insert into public.timeline_events (business_id, lead_id, kind, actor_name, title) values (s.business_id, lead, 'note', 'Lead capture', asked);
+  end if;
+  insert into public.capture_events (business_id, source_id, payload, result, lead_id)
+  values (s.business_id, s.id, p_payload, case when known.id is null then 'created' else 'duplicate' end, lead);
+  update public.lead_sources set last_lead_at = now() where id = s.id;
+  return query select case when known.id is null then 'created' else 'duplicate' end, lead;
+end $$;
+
+-- Copied from 20261214000300_lead_import.sql; new: a known lead in a file makes no task.
+create or replace function public.import_leads(p_source uuid, p_rows jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  b uuid := (select private.my_business_id()); s public.lead_sources; r record; res text;
+  created int := 0; duplicate int := 0; bad int[] := '{}';
+begin
+  if not (select private.is_active()) or (select private.my_role()) not in ('business_admin', 'sales_manager') or b is null then
+    raise exception 'Only a business admin or sales manager can import leads' using errcode = '42501';
+  end if;
+  select * into s from public.lead_sources where id = p_source and business_id = b and active;
+  if s.id is null then raise exception 'Pick one of your connected sources' using errcode = '22023'; end if;
+  if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) = 0 then raise exception 'The file has no rows' using errcode = '22023'; end if;
+  if jsonb_array_length(p_rows) > 2000 then raise exception 'Import at most 2000 rows at a time' using errcode = '22023'; end if;
+  perform set_config('fms.no_task', '1', true);
+  for r in select value as row, ordinality as n from jsonb_array_elements(p_rows) with ordinality loop
+    select c.result into res from private.capture_row(s, case when jsonb_typeof(r.row) = 'object' then r.row else '{}' end) c;
+    if res = 'created' then created := created + 1; elsif res = 'duplicate' then duplicate := duplicate + 1; else bad := bad || r.n::int; end if;
+  end loop;
+  perform set_config('fms.no_task', '', true);
+  insert into public.audit_events (business_id, actor_id, action, target)
+  values (b, auth.uid(), 'Imported leads', s.name || ': ' || created || ' new, ' || duplicate || ' already known, ' || coalesce(array_length(bad, 1), 0) || ' skipped');
+  return jsonb_build_object('created', created, 'duplicate', duplicate, 'invalid', coalesce(array_length(bad, 1), 0), 'invalidRows', to_jsonb(bad[1:50]));
+end $$;
+
+-- 5. The website's enquiry form and visit booking are open to everybody, and a bot can call them around the API's limit of 5 a minute. After 30
+-- enquiries of a business in 10 minutes the next ones are saved without starting anything, and one task asks a person to look.
+create function private.capture_website(s public.lead_sources, p_payload jsonb, p_quiet boolean, out result text, out lead_id uuid, out flood boolean)
+language plpgsql volatile security definer set search_path = '' as $$
+declare note text := 'Many website enquiries at once. Check if they are real, then call them. Automatic calls and messages are paused for them.';
+begin
+  -- One at a time per business, so that enquiries sent at the same moment are counted too.
+  perform pg_advisory_xact_lock(hashtext('website:' || s.business_id::text));
+  flood := (select count(*) from public.lead_sources x join public.capture_events e on e.source_id = x.id
+            where x.business_id = s.business_id and x.name = '3D website' and e.received_at > now() - interval '10 minutes'
+              and e.payload ? 'website' and e.result in ('created', 'duplicate')) >= 30;
+  perform set_config('fms.landing', '1', true), set_config('fms.quiet', case when flood or p_quiet then '1' else '' end, true),
+          set_config('fms.no_task', case when flood then '1' else '' end, true);
+  select c.result, c.lead_id into result, lead_id from private.capture_row(s, p_payload) c;
+  perform set_config('fms.landing', '', true), set_config('fms.quiet', '', true), set_config('fms.no_task', '', true);
+  if flood and lead_id is not null then
+    if result = 'created' then  -- else the follow-up messages start tomorrow; "Reopen follow-ups" starts them for a real customer
+      perform set_config('fms.flow', '1', true);
+      update public.leads l set flow_closed_at = now(), flow_closed_reason = 'Many website enquiries at once' where l.id = capture_website.lead_id;
+      perform set_config('fms.flow', '0', true);
+    end if;
+    if not exists (select 1 from public.lead_tasks t where t.business_id = s.business_id and t.title = note
+                   and (not t.done or t.created_at > now() - interval '10 minutes')) then
+      perform private.task_once(lead_id, note);
+    end if;
+  end if;
+end $$;
+
+-- Copied from 20261219000100_landing_enquiry_calls_again.sql; new: goes through capture_website, and no AI call in a flood.
+create or replace function public.capture_landing_lead(p_project uuid, p_payload jsonb) returns table (result text, lead_id uuid)
+language plpgsql volatile security definer set search_path = '' as $$
+declare s public.lead_sources := private.landing_source(p_project); r record;
+begin
+  if s.id is null then return query select 'refused'::text, null::uuid; return; end if;
+  select * into r from private.capture_website(s, jsonb_set(coalesce(p_payload, '{}'), '{project}', to_jsonb(p_project)), false);
+  if r.result = 'duplicate' and not r.flood
+     and not exists (select 1 from public.ai_calls a where a.lead_id = r.lead_id and a.created_at > now() - interval '5 minutes') then
+    perform private.place_ai_call(l, null, true) from public.leads l where l.id = r.lead_id;
+  end if;
+  return query select r.result, r.lead_id;
+end $$;
+
+-- Copied from 20261221000200_chatbot_and_landing_booking.sql; new: goes through capture_website; in a flood no visit is booked, the lead's history
+-- has the time they wanted, and the answer is the usual one for "the team will call".
+create or replace function public.book_landing_visit(p_project uuid, p_payload jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare s public.lead_sources := private.landing_source(p_project); p public.projects; at timestamptz; c record; r record; l public.leads;
+begin
+  if s.id is null then return jsonb_build_object('result', 'refused'); end if;
+  select * into p from public.projects where id = p_project;
+  begin at := (p_payload ->> 'slot')::timestamptz; exception when others then at := null; end;
+  if at is null then return jsonb_build_object('result', 'invalid', 'text', 'Pick a time.'); end if;
+  select * into c from private.capture_website(s, jsonb_set(p_payload, '{project}', to_jsonb(p_project)), true);
+  if c.lead_id is null then return jsonb_build_object('result', 'invalid', 'text', 'Check your name and phone number.'); end if;
+  select * into l from public.leads where id = c.lead_id;
+  if c.flood then
+    insert into public.timeline_events (business_id, lead_id, kind, actor_name, title) values (l.business_id, l.id, 'note', 'Landing page',
+      'Wanted a visit on ' || private.visit_label(at) || '. Not booked: many website enquiries at once');
+    return jsonb_build_object('result', 'no_slots', 'slots', '[]'::jsonb, 'text', 'Thank you. Our team will call you to fix the time.');
+  end if;
+  select * into r from private.book_visit(l.id, p.id, at, l.owner_id, '3D website', 'Landing page',
+    'Site visit booked on the landing page for ' || private.visit_label(at), true);
+  if r.result <> 'booked' and c.result = 'created' then
+    insert into public.lead_tasks (business_id, lead_id, title, due, owner_id)
+    values (l.business_id, l.id, 'Landing page: wanted a visit, none booked yet. Call back', (now() at time zone 'Asia/Kolkata')::date, l.owner_id);
+  end if;
+  return private.booking_answer(r.result, p, at, l.id);
+end $$;
+
+revoke all on function private.one_phone(text), private.match_project(uuid, text), private.capture_website(public.lead_sources, jsonb, boolean)
+  from public, anon, authenticated;
