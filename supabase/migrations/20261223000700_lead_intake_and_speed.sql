@@ -1,10 +1,18 @@
 -- Fixes after the full test of 23 Dec 2026, part "leads": no enquiry is lost, nobody is missed, and the lists open with many leads.
--- * With 20,000 leads every list, Home and the bell took more than 8 seconds and stopped: who may see a lead is now worked out
---   once per page and not once per lead. Who sees what stays the same.
--- * A salesperson could change or delete a lead that nobody owns: comparing an empty owner with the caller gives "unknown", not "no".
--- * A person can mark a lead Qualified or Not a fit (new: set_lead_qualification).
--- Rollback: run again, from the files named below, the functions "copied from", the policy leads_read (20261212000300) and the view
--- lead_list (20261212000900); drop function public.set_lead_qualification(uuid, text, text).
+-- 1. With 20,000 leads every list, Home and the bell took more than 8 seconds and were stopped: who may see a lead is now worked out once per
+--    page, not once per lead. Who sees what stays the same.
+-- 2. A salesperson could change or delete a lead that nobody owns: an empty owner compared with the caller gives "unknown", not "no".
+-- 3. Nobody could mark a lead Qualified or Not a fit: set_lead_qualification.
+-- 4. An enquiry without a proper name or with an untidy phone field was lost; a project name written differently landed on the first project; nobody
+--    was told when a known customer enquired again.
+-- 5. A bot on the website could start any number of AI calls and messages.
+-- 6. Leads marked Not a fit used up a salesperson's places, and the rule "By project" gave leads to nobody.
+-- 7. One unreadable row stopped the whole import, and the Crocodial sync for ever.
+-- 8. Leads from WhatsApp were counted as "Offline".
+-- 9. Strangers could call 15 functions meant for signed-in people (they refused inside).
+-- Rollback: run again, from the files named below, the functions marked "Copied from", the policy leads_read (20261212000300_leads.sql) and the view
+-- lead_list (20261212000900_followups.sql); then drop function public.set_lead_qualification(uuid, text, text), private.one_phone(text),
+-- private.match_project(uuid, text), private.capture_website(public.lead_sources, jsonb, boolean). Number 9 can stay.
 
 -- 1. The lists. The same rule as private.can_see_lead, written so that the caller's role and business are read once per query.
 drop policy leads_read on public.leads;
@@ -242,7 +250,8 @@ begin
   for r in select value as row, ordinality as n from jsonb_array_elements(p_rows) with ordinality loop
     begin
       select c.result into res from private.capture_row(s, case when jsonb_typeof(r.row) = 'object' then r.row else '{}' end) c;
-    exception when others then res := 'invalid';  -- this row is reported as skipped, the others are saved
+    exception when others then  -- this row is reported as skipped, the others are saved
+      res := 'invalid'; raise warning 'Import: skipped row %: %', r.n, sqlerrm;
     end;
     if res = 'created' then created := created + 1; elsif res = 'duplicate' then duplicate := duplicate + 1; else bad := bad || r.n::int; end if;
   end loop;

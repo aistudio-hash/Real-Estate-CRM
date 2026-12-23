@@ -2,8 +2,10 @@
 -- Everything is rolled back, and the AI caller and WhatsApp addresses do not exist (.invalid).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(58);
+select plan(60);
 
+-- An automatic AI call may wait for the morning; here it is always day.
+create or replace function private.quiet_now(p_business uuid) returns boolean language sql stable security definer set search_path = '' as 'select false';
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 set local role authenticated;
@@ -82,6 +84,14 @@ select is((select count(*)::int from public.timeline_events where lead_id = (pg_
 select is(pg_temp.send('{"name":"No Project","phone":"9810000203","project":" - "}'), 'created', 'an enquiry that names no project');
 select is((select count(*)::int from public.timeline_events where lead_id = (pg_temp.lead('+919810000203')).id and title like 'Asked about%'), 0, 'has nothing to explain');
 
+-- Two projects of the same name: a landing page stands for one of them, a portal's text for the older one.
+insert into public.projects (id, business_id, name, locality, city, created_at) values
+  ('00000000-0000-0000-0000-00000000dd06', '00000000-0000-0000-0000-0000000000a1', 'Saffron Hills', 'Panvel', 'Navi Mumbai', now() + interval '6 seconds');
+select is((select result from public.capture_landing_lead('00000000-0000-0000-0000-00000000dd06', '{"name":"Page Visitor","phone":"9810000204"}')) || ', ' || pg_temp.send('{"name":"Portal Buyer","phone":"9810000205","project":"Saffron Hills"}'),
+  'created, created', 'two projects are called Saffron Hills');
+select is(array[(pg_temp.lead('+919810000204')).project_id, (pg_temp.lead('+919810000205')).project_id],
+  array['00000000-0000-0000-0000-00000000dd06', '00000000-0000-0000-0000-00000000dd03']::uuid[], 'an enquiry on a landing page belongs to the project of that page, one from a portal to the older project');
+
 -- 4. A customer who comes back.
 insert into public.leads (id, business_id, project_id, customer_name, phone_e164, source, owner_id, created_at) values
   ('00000000-0000-0000-0000-00000000dd11', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Old Customer', '+919810000301', 'Walk-in', '00000000-0000-0000-0000-0000000000a5', now() - interval '40 days');
@@ -113,6 +123,7 @@ select pg_temp.send('{"name":"In The File","phone":"9810000303"}');
 select is(pg_temp.open_tasks('+919810000303'), 'Enquired again via 99acres. Call them', 'an enquiry of their own on the same day does');
 
 -- 5. A bot on the website: up to 30 enquiries in 10 minutes are normal; the ones after that are saved, but nothing starts for them.
+update public.capture_events set received_at = received_at - interval '11 minutes';  -- the ones above came earlier
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
 select public.save_calling_provider('bolify');

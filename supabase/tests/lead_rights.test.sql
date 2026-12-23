@@ -3,6 +3,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(42);
 
+-- A call may be refused at night; here it is always day.
+create or replace function private.quiet_now(p_business uuid) returns boolean language sql stable security definer set search_path = '' as 'select false';
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 -- What a call answers: "done", or its hint or error code with the message.
@@ -35,6 +37,13 @@ create function pg_temp.visit_for(lead text) returns text language sql as $$
 create function pg_temp.state() returns text language sql security definer as $$
   select (select string_agg(l::text, ';' order by l.id) from public.leads l where l.id::text like '%db0_') || (select string_agg(v::text, ';' order by v.id) from public.site_visits v)
     || (select count(*) from public.timeline_events) || '/' || (select count(*) from public.audit_events) || '/' || (select count(*) from public.ai_calls) || '/' || (select count(*) from public.lead_tasks) $$;
+-- The AI caller is connected; the sending mode is Simulated, so no call is placed.
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+select public.save_calling_provider('bolify');
+select public.connect_calling('key_0123456789', '+919876543210', 'https://bolify.invalid');
+select * from public.set_bolify_agent('agent_1', 'dialer_1');
+reset role;
 create temp table before as select pg_temp.state() as s;
 grant select on before to authenticated;
 
@@ -55,7 +64,7 @@ select public.claim_lead('00000000-0000-0000-0000-00000000db02');
 select is(pg_temp.try($$select public.reopen_follow_ups('00000000-0000-0000-0000-00000000db02')$$), 'done', 'after taking the lead they reopen its follow-ups');
 select is(pg_temp.try($$select public.set_lead_qualification('00000000-0000-0000-0000-00000000db02', 'qualified')$$), 'done', 'mark it');
 select is(pg_temp.try(pg_temp.visit_for('db02')), 'done', 'book a visit');
-select ok(pg_temp.try($$select public.request_ai_call('00000000-0000-0000-0000-00000000db02')$$) not like 'NOT_FOUND%', 'may ask for an AI call');
+select is(pg_temp.try($$select public.request_ai_call('00000000-0000-0000-0000-00000000db02')$$), 'done', 'ask for an AI call');
 select is(pg_temp.try($$select public.delete_lead('00000000-0000-0000-0000-00000000db02')$$), 'done', 'and remove it');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
@@ -63,7 +72,7 @@ select is(pg_temp.try($$select public.reopen_follow_ups('00000000-0000-0000-0000
 select is(pg_temp.try($$select public.set_lead_qualification('00000000-0000-0000-0000-00000000db01', 'qualified')$$), 'done', 'marks it');
 select is(pg_temp.try($$select public.set_site_visit_status('00000000-0000-0000-0000-00000000dc01', 'cancelled')$$), 'done', 'cancels its visit');
 select is(pg_temp.try(pg_temp.visit_for('db01')), 'done', 'books another');
-select ok(pg_temp.try($$select public.request_ai_call('00000000-0000-0000-0000-00000000db01')$$) not like 'NOT_FOUND%', 'may ask for an AI call');
+select is(pg_temp.try($$select public.request_ai_call('00000000-0000-0000-0000-00000000db01')$$), 'done', 'asks for an AI call');
 select is(pg_temp.try($$select public.delete_lead('00000000-0000-0000-0000-00000000db01')$$), 'done', 'and removes it');
 
 -- 2. Qualified, Not a fit, and back.
