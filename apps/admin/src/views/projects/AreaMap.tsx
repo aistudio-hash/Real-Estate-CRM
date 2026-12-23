@@ -10,10 +10,14 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 
 export interface Area { key: string; locality: string; city: string; projects: number; leads: number; bookings: number; available: number }
 
+/** Localities are typed by hand: "Sector 35, Kharghar", "Sector 35, kharghar" and "Sector - 35, Kharghar" are one place. */
+export const placeKey = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+
 export function areasOf(projects: ProjectDetail[]): Area[] {
   const map = new Map<string, Area>();
-  for (const p of projects) {
-    const key = `${p.locality}, ${p.city}`;
+  // Busiest project first, so an area is shown under that project's spelling.
+  for (const p of [...projects].sort((a, b) => b.leads - a.leads)) {
+    const key = `${placeKey(p.locality)}|${placeKey(p.city)}`;
     const a = map.get(key) ?? { key, locality: p.locality, city: p.city, projects: 0, leads: 0, bookings: 0, available: 0 };
     a.projects += 1; a.leads += p.leads; a.bookings += p.bookings;
     a.available += p.unitTypes.reduce((n, u) => n + u.available, 0);
@@ -32,6 +36,7 @@ const spot = (i: number, n: number) => {
 export function AreaMap({ projects, active, onPick }: { projects: ProjectDetail[]; active?: string; onPick: (locality: string) => void }) {
   const areas = areasOf(projects);
   if (!areas.length) return null;
+  const picked = placeKey(active ?? '');
   const max = Math.max(1, ...areas.map((a) => a.leads));
   return (
     <Card className="fms-enter overflow-hidden">
@@ -48,9 +53,9 @@ export function AreaMap({ projects, active, onPick }: { projects: ProjectDetail[
             {areas.map((a, i) => {
               const [x, y] = spot(i, areas.length);
               const r = 7 + 9 * Math.sqrt(a.leads / max);
-              const on = active === a.locality;
+              const on = picked === placeKey(a.locality);
               return (
-                <g key={a.key} role="button" tabIndex={0} aria-pressed={on} aria-label={`${a.key}: ${formatCount(a.projects)} projects, ${formatCount(a.leads)} leads`}
+                <g key={a.key} role="button" tabIndex={0} aria-pressed={on} aria-label={`${a.locality}, ${a.city}: ${formatCount(a.projects)} projects, ${formatCount(a.leads)} leads`}
                   onClick={() => onPick(on ? '' : a.locality)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(on ? '' : a.locality); } }}
                   className="cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-[var(--fms-focus)]">
                   <circle cx={x} cy={y} r={r + 6} fill="var(--fms-highlight)" fillOpacity={on ? 0.35 : 0.16} stroke="transparent" strokeWidth="2" />
@@ -66,7 +71,7 @@ export function AreaMap({ projects, active, onPick }: { projects: ProjectDetail[
         </figure>
         <ul className="fms-stagger flex flex-col gap-1.5" aria-label="Area insights">
           {areas.map((a) => {
-            const on = active === a.locality;
+            const on = picked === placeKey(a.locality);
             return (
               <li key={a.key}>
                 <button type="button" aria-pressed={on} onClick={() => onPick(on ? '' : a.locality)}

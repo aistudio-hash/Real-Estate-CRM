@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from '@/lib/router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { LayoutGrid, List, Plus } from 'lucide-react';
@@ -16,7 +16,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { useWorkspace } from '@/components/shell/useWorkspace';
 import { ProjectCover } from './ProjectCover';
-import { AreaMap } from './AreaMap';
+import { AreaMap, placeKey } from './AreaMap';
 import { env } from '@/lib/env';
 import { actsAsBusinessAdmin, useSession } from '@/store/session';
 
@@ -54,14 +54,21 @@ export function ProjectsPage() {
   const [view, setView] = useState<'grid' | 'table'>('grid');
   const [status, setStatus] = useState<ProjectStatus | 'all'>('all');
   const [search, setSearch] = useState('');
-  const rows = useMemo(() => (q.data ?? []).filter((p) => (status === 'all' || p.status === status) && `${p.name} ${p.locality}`.toLowerCase().includes(search.trim().toLowerCase())), [q.data, status, search]);
+  const filters = useRef<HTMLDivElement>(null);
+  const pickArea = (area: string) => {
+    setSearch(area);
+    setStatus('all'); // the pin counts every project, so none may stay hidden by a status filter
+    // The list sits above the map: bring it into view, or on a phone the result is off screen.
+    if (area) filters.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  const rows = useMemo(() => (q.data ?? []).filter((p) => (status === 'all' || p.status === status) && placeKey(`${p.name} ${p.locality}`).includes(placeKey(search))), [q.data, status, search]);
   const empty = <EmptyState icon={<Building2 />} title={q.data?.length ? 'No projects match' : 'No projects yet'} body={q.data?.length ? 'Clear the search or status filter.' : 'Add your first project to start capturing leads for it.'}
     action={!q.data?.length && canAdd && <Link to="/projects/new" className={buttonVariants()}><Plus />New project</Link>} />;
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Projects" description={`${business?.name ?? ''} · ${q.data?.length ?? 0} projects`} actions={canAdd && <Link to="/projects/new" className={buttonVariants()}><Plus />New project</Link>} />
-      <div className="flex flex-wrap items-center gap-3">
+      <div ref={filters} className="flex scroll-mt-20 flex-wrap items-center gap-3">
         <SearchField aria-label="Search projects" placeholder="Search name or locality" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />
         <div className="min-w-0 max-w-full"><Segmented label="Filter by status" value={status} onChange={setStatus} options={[{ value: 'all', label: 'All' }, { value: 'selling', label: 'Selling' }, { value: 'pre_launch', label: 'Pre-launch' }, { value: 'paused', label: 'Paused' }]} /></div>
         <Segmented className="ml-auto" label="View" value={view} onChange={setView} options={[{ value: 'grid', label: <><LayoutGrid className="size-4" aria-hidden />Gallery</> }, { value: 'table', label: <><List className="size-4" aria-hidden />Table</> }]} />
@@ -94,7 +101,7 @@ export function ProjectsPage() {
           ))}
         </ul>
       )}
-      {q.data && q.data.length > 0 && <AreaMap projects={q.data} active={search} onPick={setSearch} />}
+      {q.data && q.data.length > 0 && <AreaMap projects={q.data} active={search} onPick={pickArea} />}
     </div>
   );
 }
