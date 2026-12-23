@@ -448,7 +448,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
           id: 'L' + ++seq, customerName: i.customerName, phoneMasked: masked, email: i.email || undefined,
           language: i.language || null, projectId: i.projectId, source: i.source, stage: 'acquisition', qualification: 'new',
           automation: 'not_enrolled', communication: 'none', ownerId: i.ownerId || null, score: 40,
-          requirements: toRequirements(i), lastActivity: 'Added manually · just now', nextStep: 'First contact', createdAt: new Date().toISOString().slice(0, 10),
+          requirements: toRequirements(i), lastActivity: 'Added manually · just now', nextStep: 'First contact', createdAt: todayIST(),
           flow: startStage('awareness', new Date()),
         };
         leads.unshift(lead);
@@ -693,7 +693,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (businesses.some((b) => b.name.toLowerCase() === i.name.toLowerCase())) return fail('A business with this name already exists', 'name');
         const b: BusinessDetail = {
           id: 'b' + ++seq, name: i.name, legalName: i.legalName, city: i.city, plan: i.plan, ownerName: i.ownerName, ownerEmail: i.ownerEmail,
-          status: 'active', createdAt: new Date().toISOString().slice(0, 10), users: 1, projects: 0, leadsThisMonth: 0, aiMinutesThisMonth: 0,
+          status: 'active', createdAt: todayIST(), users: 1, projects: 0, leadsThisMonth: 0, aiMinutesThisMonth: 0,
           health: 'attention', healthNote: 'Owner invited — waiting for first sign-in', languages: i.languages,
         };
         businesses.unshift(b); log('Platform Owner', 'Created business', b.name);

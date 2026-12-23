@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
+import { toLead, type LeadRow } from '../src/leads/mappers';
 
 const env: Env = { SUPABASE_URL: 'http://127.0.0.1:1', SUPABASE_ANON_KEY: 'anon', API_ALLOWED_ORIGINS: 'http://localhost:5173' };
 
@@ -250,6 +251,10 @@ describe('the lead list', () => {
     expect(r.ids).toHaveLength(shown);
     expect(r.ids.at(-1)).toBe(uuid(shown - 1));
     expect(r.reads).toEqual(Array(reads).fill('last_activity_at.desc,created_at.desc,id.asc')); // the same order every time, or a page would miss leads
+  });
+
+  it.each([['2026-12-23T18:29:59Z', '2026-12-23'], ['2026-12-23T20:00:00Z', '2026-12-24'], ['2026-12-24T01:30:00+05:30', '2026-12-24']])('dates a lead added at %s by the day in India: %s', (at, day) => {
+    expect(toLead({ phone: '+91 98•• ••0000', created_at: at } as LeadRow).createdAt).toBe(day);
   });
 
   it('counts a lead once when it moved between two reads', async () => {
