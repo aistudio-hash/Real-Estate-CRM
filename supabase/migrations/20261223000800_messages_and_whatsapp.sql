@@ -5,9 +5,17 @@
 --   without an answer (Resend knows a repeat by its Idempotency-Key). A WhatsApp message without an answer is not: it may have gone out;
 -- * the salesperson reads one plain sentence. The platform's own words stay in messages.error, also for a failed delivery;
 -- * nobody is messaged who must not be, and a template that is not set up on the platform is not sent.
--- Rollback: run the definitions named under "Copied from" again, then
--- drop function private.post_message(public.messaging_connections, text, uuid, jsonb), private.message_failed(public.messages, text, text),
--- private.message_block(public.leads, text, text, uuid), private.whatsapp_status(uuid, jsonb); drop table private.message_tries;
+-- Receiving:
+-- * a message delivered twice counts once; one open task per lead with the newest message, none for a thank-you or a reaction;
+-- * the salesperson reads what came: a photo's caption, a file name, a place, "Voice message. Listen to it on WhatsApp";
+-- * STOP stops our automatic messages on every lead of that number, START takes it back;
+-- * a new number that writes becomes a lead (the owner said yes on 23 Dec 2026), quietly: no welcome message, no AI call.
+-- Rollback: drop function private.whatsapp_chat(public.messaging_connections, uuid, text, text, text, text, text, boolean); run the
+-- definitions named under "Copied from" again; then drop function private.whatsapp_message(public.messaging_connections, uuid, text, jsonb, jsonb),
+-- private.post_message(public.messaging_connections, text, uuid, jsonb), private.message_failed(public.messages, text, text),
+-- private.message_block(public.leads, text, text, uuid), private.whatsapp_status(uuid, jsonb), private.plain_text(text),
+-- private.stop_or_start(text), private.whatsapp_shown(jsonb), private.named_project(uuid, text);
+-- drop table private.message_tries, private.whatsapp_seen;
 
 -- ── The way out, and the tries ───────────────────────────────────────────
 
@@ -21,7 +29,7 @@ create table private.message_tries (
 );
 
 -- The one way out for every WhatsApp message and e-mail, for the first try and the later ones. The address and the headers come from
--- the connection as it is now. No p_message: an answer in the chat to a number without a lead, which is not tried again.
+-- the connection as it is now.
 create function private.post_message(k public.messaging_connections, p_channel text, p_message uuid, p_body jsonb) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare secret text; address text; req bigint;
@@ -40,7 +48,6 @@ begin
   exception when others then
     raise exception '%', replace(sqlerrm, address, '(the address)');  -- everyone in the business can read this reason
   end;
-  if p_message is null then return; end if;
   update public.messages set request_id = req where id = p_message;
   insert into private.message_tries as t (message_id, body) values (p_message, p_body)
   on conflict (message_id) do update set tries = t.tries + 1, tried_at = now(), next_at = null;
@@ -90,7 +97,8 @@ declare
   name text := private.first_name(l.customer_name);
   -- A message about a visit names the visit's project, which may not be the lead's own.
   project text := coalesce((select p.name from public.projects p where p.id = coalesce(
-    (select v.project_id from public.site_visits v where v.id = nullif(p_extra ->> 'visitId', '')::uuid), l.project_id)), 'our project');
+    (select v.project_id from public.site_visits v where v.id = nullif(p_extra ->> 'visitId', '')::uuid),
+    nullif(l.project_id::text, l.requirements ->> 'projectGuess')::uuid)), 'our project');  -- a guessed project is not named to the customer
   company text := coalesce((select b.name from public.businesses b where b.id = l.business_id), 'our team');
   vdate text := coalesce(p_extra ->> 'date', ''); vtime text := coalesce(p_extra ->> 'time', '');
   fs text := split_part(p_template, ':', 2); fd text := split_part(p_template, ':', 3); t text;
@@ -262,16 +270,14 @@ exception when others then
   perform private.message_failed(msg, sqlerrm);
 end $$;
 
--- Copied from 20261223000400_whatsapp_visit_chat.sql; new: the shared way out.
+-- Copied from 20261223000400_whatsapp_visit_chat.sql; new: the shared way out, and there is always a lead (whatsapp_message makes one).
 create or replace function private.whatsapp_text(k public.messaging_connections, p_phone text, p_lead uuid, p_text text) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare mid uuid;
 begin
-  if p_lead is not null then
-    insert into public.messages (business_id, lead_id, channel, template, status) values (k.business_id, p_lead, 'whatsapp', 'chat', 'sending') returning id into mid;
-    insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body, at)
-    values (k.business_id, p_lead, 'whatsapp', 'Automation', 'WhatsApp sent: Visit chat', p_text, clock_timestamp());  -- after the customer's line
-  end if;
+  insert into public.messages (business_id, lead_id, channel, template, status) values (k.business_id, p_lead, 'whatsapp', 'chat', 'sending') returning id into mid;
+  insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body, at)
+  values (k.business_id, p_lead, 'whatsapp', 'Automation', 'WhatsApp sent: Visit chat', p_text, clock_timestamp());  -- after the customer's line
   perform private.post_message(k, 'whatsapp', mid, jsonb_build_object('messaging_product', 'whatsapp', 'recipient_type', 'individual',
     'to', ltrim(p_phone, '+'), 'type', 'text', 'text', jsonb_build_object('body', p_text, 'preview_url', false)));
 end $$;
@@ -362,13 +368,297 @@ begin
   end loop;
 end $$;
 
+-- ── Reading a message ────────────────────────────────────────────────────
+
+-- A message as the rules below read it: small letters, plain quotes and digits, one spelling for Hindi words, no emoji variants.
+create function private.plain_text(p_text text) returns text language sql immutable set search_path = '' as $$
+  select btrim(regexp_replace(regexp_replace(translate(lower(normalize(coalesce(p_text, ''), NFKC)), '’‘`´०१२३४५६७८९', '''''''''0123456789'),
+    '[\u093C\u200B-\u200D\u20E3\uFE0F\uFEFF\U0001F3FB-\U0001F3FF]', '', 'g'), '\s+', ' ', 'g')) $$;
+
+-- 'stop' when the whole message asks us to stop, 'start' when it takes that back, else null ("where is the bus stop?").
+create function private.stop_or_start(p_text text) returns text language sql immutable set search_path = '' as $$
+  select case
+    when t ~ ('^((please|pls|plz|kindly|ok|okay),? )?('
+      || 'stop( (it|this|now|all|the|your|these|any|more|sending|messaging|texting|messages?|msgs?|texts?|sms|whatsapp|promotions?|offers?|updates?|me|us|to|on))*'
+      || '|unsubscribe( me)?|opt[ -]?out'
+      || '|(don''?t|do not|never) (message|msg|text|contact|disturb|whatsapp|sms)( (me|us|again|any ?more|now|here))*'
+      || '|(don''?t|do not|never) send( (me|us|any|more|the|your|these|such))* (messages?|msgs?|texts?|sms|whatsapp)( (again|any ?more|now|to me|here))*'
+      || '|no more (messages?|msgs?|sms)'
+      || '|((messages?|msgs?|sms|whatsapp|ye|yeh|ab) )*bandh? (kar ?do|karo|kara|karen?|karein|kijiye|kar dijiye)'
+      || '|((messages?|msgs?|sms|whatsapp) mat (karo|karna|kijiye)|((messages?|msgs?|sms|whatsapp) )?mat bhej(o|na|iye))'
+      || '|((मैसेज|मेसेज|संदेश|एसएमएस|ये|यह|अब) )*बंद (करो|कर ?दो|करा|करे|करें|कीजिए|कीजिये|कर दीजिए|कर दीजिये)'
+      || '|(मैसेज|मेसेज|संदेश) मत (करो|भेजो|भेजिए|कीजिए)|मत भेजो'
+      || ')( (please|pls|plz|sir|ji|bhai|thanks|thank you))*[ .!।]*$') then 'stop'
+    when t ~ '^((please|pls|plz) )?start( (again|now|please|pls|messages?|msgs?|sending|me))*[ .!]*$' then 'start' end
+  from (select private.plain_text(p_text)) x(t) $$;
+
+-- What the salesperson reads for a message without text.
+create function private.whatsapp_shown(msg jsonb) returns text language sql immutable set search_path = '' as $$
+  select coalesce(case msg ->> 'type'
+      when 'image' then concat('Photo', ': ' || nullif(msg #>> '{image,caption}', ''))
+      when 'video' then concat('Video', ': ' || nullif(msg #>> '{video,caption}', ''))
+      when 'document' then concat('Document', ': ' || coalesce(nullif(msg #>> '{document,caption}', ''), nullif(msg #>> '{document,filename}', '')))
+      when 'audio' then 'Voice message. Listen to it on WhatsApp'
+      when 'reaction' then coalesce('Reacted ' || nullif(msg #>> '{reaction,emoji}', ''), 'Removed a reaction')
+      when 'location' then 'Location: ' || coalesce(nullif(msg #>> '{location,name}', ''), nullif(msg #>> '{location,address}', ''),
+        'https://maps.google.com/?q=' || (msg #>> '{location,latitude}') || ',' || (msg #>> '{location,longitude}'))
+      when 'contacts' then 'Contact card'
+      when 'sticker' then 'Sticker' end, 'A message this screen cannot show. Open it on WhatsApp') $$;
+
+-- The project a text names: in full, or by a first word that only one project has ("altair"), if that is not a place or a small word.
+create function private.named_project(p_business uuid, p_text text) returns uuid language sql stable security definer set search_path = '' as $$
+  with x as (select p.id, w.name, split_part(w.name, ' ', 1) as first, position(' ' || w.name || ' ' in t) > 0 as whole
+    from public.projects p, lateral (select btrim(regexp_replace(lower(p.name), '[^[:alnum:]]+', ' ', 'g')) as name) w,
+      (select ' ' || regexp_replace(lower(p_text), '[^[:alnum:]]+', ' ', 'g') || ' ') y(t)
+    where p.business_id = p_business and position(' ' || split_part(w.name, ' ', 1) || ' ' in t) > 0)
+  select coalesce((select id from x where whole order by length(name) desc limit 1),
+    (select case when count(*) = 1 then min(id::text)::uuid end from x where first not in ('the', 'my', 'new', 'one', 'our')
+      and not exists (select 1 from public.projects o where o.business_id = p_business and first = any (regexp_split_to_array(lower(concat_ws(' ', o.locality, o.city)), '[^[:alnum:]]+')))))
+$$;
+
+-- ── A lead for everyone who writes ───────────────────────────────────────
+
+-- Copied from 20261221000200_chatbot_and_landing_booking.sql; new: a lead always has a project, so without one it gets the fallback
+-- project, marked as a guess (requirements.projectGuess holds its id). While the two are the same nobody has chosen: the lead moves
+-- to the project the customer picks, instead of getting a twin.
+create or replace function private.chat_lead(p_business uuid, p_project public.projects, p_phone text, p_name text, p_create boolean) returns uuid
+language plpgsql volatile security definer set search_path = '' as $$
+declare phone text := private.normalize_phone(p_phone); l public.leads; s public.lead_sources; r record; nm text := btrim(coalesce(p_name, ''));
+begin
+  if phone is null then return null; end if;
+  select * into l from public.leads x where x.business_id = p_business and x.phone_e164 = phone
+      and (x.project_id = p_project.id or x.requirements ->> 'projectGuess' = x.project_id::text)
+    order by (x.project_id is not distinct from p_project.id) desc, x.created_at desc limit 1;
+  if p_project.id is not null and l.requirements ->> 'projectGuess' = l.project_id::text then
+    perform set_config('fms.flow', '1', true);  -- one line of our own instead of "Details updated"
+    update public.leads set project_id = p_project.id, requirements = requirements - 'projectGuess',
+      next_step = case next_step when 'Ask which project they want' then 'First contact' else next_step end where id = l.id;
+    perform set_config('fms.flow', '', true);
+    insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body, at)
+    values (p_business, l.id, 'edit', 'WhatsApp chatbot', 'Project is now ' || p_project.name, 'The customer chose it on WhatsApp.', clock_timestamp());
+  end if;
+  if l.id is not null or not p_create then return l.id; end if;
+  select * into s from public.lead_sources src where src.business_id = p_business and src.name = 'WhatsApp' and src.active order by src.created_at limit 1;
+  if s.id is null then  -- the chatbot uses the WhatsApp hook's secret; this one is never handed out
+    insert into public.lead_sources (business_id, name, secret_hash)
+    values (p_business, 'WhatsApp', encode(extensions.digest(gen_random_uuid()::text, 'sha256'), 'hex')) returning * into s;
+  end if;
+  if length(nm) not between 2 and 80 then nm := 'WhatsApp customer'; end if;
+  perform set_config('fms.quiet', '1', true);
+  select * into r from private.capture_row(s, jsonb_build_object('name', nm, 'phone', phone, 'project', p_project.name));
+  perform set_config('fms.quiet', '', true);
+  if p_project.id is null then
+    perform set_config('fms.flow', '1', true);
+    update public.leads set requirements = requirements || jsonb_build_object('projectGuess', project_id), next_step = 'Ask which project they want' where id = r.lead_id;
+    perform set_config('fms.flow', '', true);
+  end if;
+  return r.lead_id;
+end $$;
+
+-- ── The chat about a visit ───────────────────────────────────────────────
+
+-- Copied from 20261223000500_whatsapp_reschedule.sql; new: STOP is answered once and after it nothing is, a guessed project counts as
+-- unknown, and a lead just made for a new number (p_new) gets no answer to its greeting: the platform greets new numbers.
+drop function private.whatsapp_chat(public.messaging_connections, uuid, text, text, text, text, text);
+create function private.whatsapp_chat(k public.messaging_connections, p_hook uuid, p_secret text, p_phone text, p_name text, p_text text,
+  p_message_id text, p_new boolean) returns boolean language plpgsql volatile security definer set search_path = '' as $$
+declare
+  b public.businesses; c public.whatsapp_chats; l public.leads; p public.projects; named uuid; old public.site_visits; moving boolean := false; a jsonb; s jsonb; lead uuid;
+  t text := private.plain_text(p_text); wish text := private.stop_or_start(p_text); guess boolean; n int; active boolean; wants boolean; greets boolean;
+  today date := (now() at time zone 'Asia/Kolkata')::date; day date; lead_in text;
+begin
+  if not k.wa_chat or k.wa_mode <> 'api' or k.wa_secret_id is null or k.wa_phone_number_id is null then return false; end if;
+  select * into b from public.businesses where id = k.business_id;
+  if b.status <> 'active' or b.sending_mode = 'simulated' or not (b.live_for_typed_leads or p_phone = any (b.test_numbers)) then return false; end if;
+
+  delete from public.whatsapp_chats where updated_at < now() - interval '30 days';
+  insert into public.whatsapp_chats (business_id, phone_e164) values (k.business_id, p_phone) on conflict do nothing;
+  select * into c from public.whatsapp_chats where business_id = k.business_id and phone_e164 = p_phone for update;  -- one message at a time
+  if p_message_id is not null and c.last_message_id = p_message_id then return true; end if;  -- the platform sent it again
+  if c.replies_since < now() - interval '1 day' then c.replies := 0; c.replies_since := now(); end if;
+  if c.replies >= 30 then return false; end if;
+
+  select * into l from public.leads where business_id = k.business_id and phone_e164 = p_phone order by created_at desc limit 1;
+  if l.communication = 'opted_out' and wish is distinct from 'start' then return false; end if;  -- after STOP nothing is answered by itself
+  guess := coalesce(l.requirements ->> 'projectGuess' = l.project_id::text, false);  -- nobody has chosen the project yet
+  named := private.named_project(k.business_id, p_text);
+  select v.* into old from public.site_visits v join public.leads x on x.id = v.lead_id
+    where x.business_id = k.business_id and x.phone_e164 = p_phone and v.status in ('scheduled', 'confirmed') and v.at >= now()
+    order by (v.project_id is not distinct from named) desc, (v.id is not distinct from c.moves_visit) desc, v.at limit 1;
+  day := case when t ~ '\mtoday\M' then today when t ~ '\mday after tomorrow\M' then today + 2 when t ~ '\mtomorrow\M' then today + 1
+    else (select today + i from generate_series(0, 6) i where t ~ ('\m(' || to_char(today + i, 'dy') || '|' || to_char(today + i, 'FMday') || ')\M') order by i limit 1) end;
+
+  active := c.asked is not null and c.offered_at > now() - interval '1 day';
+  n := (regexp_match(t, '^(?:no\.?|number|option)?\s*#?\s*(\d{1,2})\s*[.)]?$'))[1]::int;
+  wants := t ~ '\m(visit|visits|appointment|appointments|book|schedule|slot|slots)\M';
+  greets := t ~ '^(hi+|hello|hey|hlo|namaste|good (morning|afternoon|evening)|yes|yeah|yep|ya|ok|okay|sure|interested|i am interested|i''?m interested)( (there|sir|madam|team|please|pls))?[ .!👋🙏]*$';
+
+  -- "Reschedule", "postpone", "change the time": new times for the visit they have. At another project, a person decides.
+  moving := old.id is not null and (named is null or named = old.project_id) and t !~ '\m(cancel|dont|don.t|do not)\M'
+    and (t ~ '\m(re[ -]?s(c|h|ch)[a-z]*d[a-z]*l[a-z]*|postpone[a-z]*|prepone[a-z]*)\M' or t ~ '^(yes,? )?change[ .!]*$'
+      or t ~ '\m(change|move(?! in)|shift)\M.*\m(visit|time|timing|date|day|slot|appointment|booking|it)\M'
+      or (active and c.moves_visit = old.id and (n is not null or (day is not null and t !~ '\m(not|cant|can.t|cannot)\M'))));
+
+  if wish = 'stop' or (wish = 'start' and l.communication = 'opted_out') then
+    a := jsonb_build_object('result', 'noted', 'text', case wish when 'stop' then 'You will not get automatic messages from us any more. Reply START to get them again.'
+      else 'You will get messages from us again. To stop them, reply STOP.' end);
+  elsif active and n is not null then
+    if n not between 1 and jsonb_array_length(c.options) then
+      a := jsonb_build_object('result', 'again', 'text', 'Please reply with a number from 1 to ' || jsonb_array_length(c.options) || '.');
+    elsif c.asked = 'project' then
+      select * into p from public.projects where id = (c.options -> (n - 1) ->> 'id')::uuid and business_id = k.business_id;
+    else
+      select * into p from public.projects where id = c.project_id;
+      if moving then a := private.move_visit(old, p, (c.options -> (n - 1) ->> 'id')::timestamptz); else
+      a := public.whatsapp_book(p_hook, p_secret, jsonb_build_object('phone', p_phone, 'name', p_name, 'project', p.id, 'slot', c.options -> (n - 1) ->> 'id'));
+      end if;
+    end if;
+  elsif moving then
+    select * into p from public.projects where id = old.project_id;
+    lead_in := 'Your visit to ' || p.name || ' is on ' || private.visit_label(old.at) || '. Pick a new time:';
+  elsif t ~ '\m(cancel|change|reschedule|not|no|dont|don.t|cant|can.t|cannot)\M' then
+    return false;
+  elsif wants or (active and (named is not null or day is not null)) then
+    select * into p from public.projects x where x.business_id = k.business_id and x.id = coalesce(named, case when active then c.project_id end, case when not guess then l.project_id end);
+    if old.id is not null then
+      a := jsonb_build_object('result', 'has_visit', 'text', 'You already have a visit booked for ' || private.visit_label(old.at) || '. To change it, reply RESCHEDULE.');
+    end if;
+  elsif greets and not p_new and l.qualification <> 'not_qualified' and l.stage not in ('site_visit', 'negotiation', 'booking')
+      and old.id is null and (c.offered_at is null or c.offered_at < now() - interval '7 days') then
+    select * into p from public.projects where id = l.project_id and not guess;
+    lead_in := 'Hi ' || private.first_name(l.customer_name) || case when p.id is null then '! Which project would you like to visit?' else '! Would you like to visit ' || p.name || '? Free times:' end;
+  else
+    return false;
+  end if;
+
+  if a is null and p.id is null then
+    select jsonb_agg(jsonb_build_object('id', x.id, 'label', x.name) order by x.name) into s from public.projects x where x.business_id = k.business_id;
+    if s is null then return false; end if;
+    a := jsonb_build_object('result', 'projects', 'text', coalesce(lead_in, 'Which project would you like to visit?') || E'\n' || private.slots_text(s) || E'\nReply with a number.');
+  elsif a is null then  -- the project is known: its free times, on the day asked for if it has any
+    if guess then perform private.chat_lead(k.business_id, p, p_phone, p_name, false); end if;  -- the customer has chosen: the lead moves there
+    if day is not null then
+      select jsonb_agg(jsonb_build_object('id', v.slot_at, 'label', v.label) order by v.slot_at) into s from private.visit_slots(p.id) v
+        where v.free and (v.slot_at at time zone 'Asia/Kolkata')::date = day;
+      lead_in := case when s is null then 'There are no free times left on ' || to_char(day, 'Dy FMDD Mon') || '. Free times at ' || p.name || ':' else lead_in end;
+    end if;
+    a := private.slots_answer('slots', coalesce(s, private.free_slots(p.id)), coalesce(lead_in, 'Free visit times at ' || p.name || ':'));
+    if a ->> 'result' = 'slots' then a := a || jsonb_build_object('text', (a ->> 'text') || E'\nFor another day, send its name, like Saturday.'); end if;
+  end if;
+
+  if a ->> 'result' = 'projects' then c.asked := 'project'; c.options := s; c.project_id := null; c.offered_at := now();
+  elsif jsonb_array_length(coalesce(a -> 'slots', '[]')) > 0 then c.asked := 'slot'; c.options := a -> 'slots'; c.project_id := p.id; c.offered_at := now();
+  elsif a ->> 'result' <> 'again' then c.asked := null; c.options := '[]'; end if;
+  if a ->> 'result' <> 'again' then c.moves_visit := case when moving and c.asked = 'slot' then old.id end; end if;
+  update public.whatsapp_chats set moves_visit = c.moves_visit, asked = c.asked, options = c.options, project_id = c.project_id, offered_at = c.offered_at,
+    last_message_id = coalesce(p_message_id, last_message_id), replies = c.replies + 1, replies_since = c.replies_since, updated_at = now()
+  where business_id = k.business_id and phone_e164 = p_phone;
+
+  if moving then lead := old.lead_id; else
+  select x.id into lead from public.leads x where x.business_id = k.business_id and x.phone_e164 = p_phone
+    order by (x.project_id is not distinct from p.id) desc, x.created_at desc limit 1;
+  end if;
+  perform private.whatsapp_text(k, p_phone, lead, a ->> 'text');
+  -- A STOP still leaves the task for the salesperson.
+  return wish is not distinct from 'start' or a ->> 'result' in ('slots', 'projects', 'again', 'booked', 'slot_full', 'too_soon', 'outside_hours', 'has_visit')
+    and (a ->> 'result' = 'booked' or a ->> 'result' = 'has_visit' or c.asked is not null);
+end $$;
+
 -- ── Receiving ────────────────────────────────────────────────────────────
 
+-- The platform's ids of the messages we have taken in: it may deliver one twice.
+create table private.whatsapp_seen (
+  business_id uuid not null references public.businesses (id) on delete cascade,
+  message_id text not null,
+  seen_at timestamptz not null default now(),
+  primary key (business_id, message_id)
+);
+
+-- Copied from 20261216000100_messaging.sql; new: the ids too.
+create or replace function private.purge_whatsapp_events() returns void language sql security definer set search_path = '' as $$
+  delete from public.whatsapp_events where received_at < now() - interval '30 days';
+  delete from private.whatsapp_seen where seen_at < now() - interval '30 days' $$;
+
+-- One message of a customer: its lead (made here for a new number), its history, the chat's turn, STOP and START, and the task for
+-- the salesperson. False when there was nothing to do with it.
+create function private.whatsapp_message(k public.messaging_connections, p_hook uuid, p_secret text, v jsonb, msg jsonb) returns boolean
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  phone text := '+' || regexp_replace(coalesce(msg ->> 'from', ''), '\D', '', 'g'); kind text := coalesce(msg ->> 'type', '');
+  typed text := nullif(btrim(coalesce(msg #>> '{text,body}', msg #>> '{button,text}', msg #>> '{interactive,button_reply,title}', msg #>> '{interactive,list_reply,title}')), '');
+  said text := coalesce(typed, msg #>> array[kind, 'caption']); shown text := left(coalesce(typed, private.whatsapp_shown(msg)), 1000);
+  t text := private.plain_text(said); wish text := private.stop_or_start(said); same text := 'Customer replied on WhatsApp: ';
+  name text; l public.leads; p public.projects; lead uuid; active boolean; fresh boolean := false; chatted boolean := false;
+  -- An echo of what we sent.
+  ours boolean := regexp_replace(coalesce(v #>> '{metadata,display_phone_number}', ''), '\D', '', 'g') = ltrim(phone, '+');
+begin
+  if msg ->> 'id' <> '' then  -- an error later undoes this too, so that message is not taken for a known one
+    insert into private.whatsapp_seen (business_id, message_id) values (k.business_id, msg ->> 'id') on conflict do nothing;
+    if not found then return false; end if;
+  end if;
+  -- One message of a number at a time (the lock lead capture takes), so two at once cannot make two leads.
+  perform pg_advisory_xact_lock(hashtext(k.business_id::text || phone));
+  active := (select b.status = 'active' from public.businesses b where b.id = k.business_id);
+  name := (select c #>> '{profile,name}' from jsonb_path_query(v, '$.contacts[*]') c
+    where coalesce(regexp_replace(c ->> 'wa_id', '\D', '', 'g'), ltrim(phone, '+')) = ltrim(phone, '+') limit 1);
+  -- The project they name, or the one in the ad they came from.
+  select x.* into p from public.projects x where x.id = coalesce(private.named_project(k.business_id, said),
+    private.named_project(k.business_id, concat_ws(' ', msg #>> '{referral,headline}', msg #>> '{referral,body}')));
+  select * into l from public.leads where business_id = k.business_id and phone_e164 = phone order by created_at desc limit 1;
+  lead := l.id;
+  if l.id is null then
+    if not active or ours or kind in ('reaction', 'system', 'request_welcome') then return false; end if;
+    lead := private.chat_lead(k.business_id, p, phone, name, true); fresh := true;
+  elsif p.id is not null and l.requirements ->> 'projectGuess' = l.project_id::text then
+    lead := private.chat_lead(k.business_id, p, phone, name, false);
+  end if;
+  if lead is null then return false; end if;
+  select * into l from public.leads where id = lead;
+
+  if msg #>> '{referral,headline}' <> '' then
+    insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, at)
+    values (l.business_id, l.id, 'note', 'Lead capture', 'Came from the ad: ' || left(msg #>> '{referral,headline}', 150), clock_timestamp());
+  end if;
+  insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body, at)
+  values (l.business_id, l.id, 'whatsapp', l.customer_name, 'Replied on WhatsApp', shown, clock_timestamp());
+  perform set_config('fms.flow', '1', true);  -- a reply is not an edit: no "Updated lead" line
+  update public.leads set flow_last_reply_at = now(), last_activity_at = now() where id = l.id;
+  perform set_config('fms.flow', '', true);
+
+  -- A chat that fails must not lose the customer's reply.
+  if active and not ours and said is not null then
+    begin
+      chatted := private.whatsapp_chat(k, p_hook, p_secret, phone, name, said, msg ->> 'id', fresh);
+    exception when others then
+      raise warning 'WhatsApp chat skipped: %', sqlerrm;
+    end;
+  end if;
+
+  if wish is not null then
+    perform set_config('fms.flow', '1', true);
+    with changed as (update public.leads set communication = case wish when 'stop' then 'opted_out' else 'none' end
+      where business_id = k.business_id and phone_e164 = phone and (communication = 'opted_out') <> (wish = 'stop') returning id)
+    insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, at)
+    select l.business_id, changed.id, 'note', l.customer_name, case wish when 'stop' then 'Asked us to stop messages' else 'Asked to get messages again' end, clock_timestamp() from changed;
+    perform set_config('fms.flow', '', true);
+  end if;
+
+  if chatted or kind = 'reaction'
+    or t ~ '^((ok+|okay)[ ,.!]*)?((thank ?(you|u|s)|thanx|thn?x|tnx|tq|ty|tysm|dhan[iy]?a?[vwb]a+d|shukriya|धन्यवाद|शुक्रिया)( (so|very) much| a lot| sir| madam| ma''am| ji| team| bhai)*[ ,.!]*)+[ 🙏👍👌😊🙂]*$'
+    or t ~ '^[ 🙏👍👌😊🙂]+$'
+    or (t ~ '^(ok+|okay)[ .!🙏👍👌😊🙂]*$' and exists (select 1 from public.site_visits s join public.leads x on x.id = s.lead_id
+      where x.business_id = k.business_id and x.phone_e164 = phone and s.status in ('scheduled', 'confirmed') and s.at >= now())) then
+    return true;  -- answered, or nothing to answer
+  end if;
+  perform private.task_once(l.id, same || left(shown, 80), same);
+  return true;
+end $$;
+
 -- Copied from 20261223000400_whatsapp_visit_chat.sql; new: a delivery report in the first minute finds its message, and a failed one
--- keeps the platform's reason.
+-- keeps the platform's reason; one message is private.whatsapp_message's work.
 create or replace function public.receive_whatsapp_event(p_hook uuid, p_secret text, p_payload jsonb) returns text
 language plpgsql volatile security definer set search_path = '' as $$
-declare k public.messaging_connections; ev uuid; v jsonb; s jsonb; msg jsonb; phone text; l public.leads; body text; n int := 0; chatted boolean; ticked boolean := false;
+declare k public.messaging_connections; ev uuid; v jsonb; s jsonb; msg jsonb; n int := 0; ticked boolean := false;
 begin
   select * into k from public.messaging_connections where wa_hook_id = p_hook;
   if k.business_id is null then return 'refused'; end if;
@@ -404,30 +694,7 @@ begin
         n := n + 1;
       end loop;
       for msg in select * from jsonb_array_elements(coalesce(v -> 'messages', '[]')) loop
-        phone := '+' || regexp_replace(coalesce(msg ->> 'from', ''), '\D', '', 'g');
-        select * into l from public.leads where business_id = k.business_id and phone_e164 = phone order by created_at desc limit 1;
-        body := left(coalesce(msg #>> '{text,body}', msg #>> '{button,text}', msg #>> '{interactive,button_reply,title}', msg #>> '{interactive,list_reply,title}', '(' || coalesce(msg ->> 'type', 'message') || ')'), 1000);
-        if l.id is not null then
-          insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body)
-          values (l.business_id, l.id, 'whatsapp', l.customer_name, 'Replied on WhatsApp', body);
-          perform set_config('fms.flow', '1', true);  -- a reply is not an edit: no "Updated lead" line
-          update public.leads set flow_last_reply_at = now(), last_activity_at = now() where id = l.id;
-          perform set_config('fms.flow', '', true);
-        end if;
-        chatted := false;
-        -- Never our own number (an echo of what we sent). A chat that fails must not lose the customer's reply.
-        if regexp_replace(coalesce(v #>> '{metadata,display_phone_number}', ''), '\D', '', 'g') <> ltrim(phone, '+') and phone ~ '^\+[1-9]\d{7,14}$' then
-          begin
-            chatted := private.whatsapp_chat(k, p_hook, p_secret, phone, v #>> '{contacts,0,profile,name}', body, msg ->> 'id');
-          exception when others then
-            raise warning 'WhatsApp chat skipped: %', sqlerrm;
-          end;
-        end if;
-        if chatted then n := n + 1; continue; end if;
-        if l.id is null then continue; end if;
-        insert into public.lead_tasks (business_id, lead_id, title, due, owner_id)
-        values (l.business_id, l.id, 'Customer replied on WhatsApp: ' || left(body, 80), (now() at time zone 'Asia/Kolkata')::date, l.owner_id);
-        n := n + 1;
+        if private.whatsapp_message(k, p_hook, p_secret, v, msg) then n := n + 1; end if;
       end loop;
     end loop;
     update public.whatsapp_events set result = case when n > 0 then 'applied' else 'ignored' end where id = ev;
@@ -439,4 +706,7 @@ begin
 end $$;
 
 revoke all on function private.post_message(public.messaging_connections, text, uuid, jsonb), private.message_failed(public.messages, text, text),
-  private.message_block(public.leads, text, text, uuid), private.whatsapp_status(uuid, jsonb) from public, anon, authenticated;
+  private.message_block(public.leads, text, text, uuid), private.whatsapp_status(uuid, jsonb), private.plain_text(text), private.stop_or_start(text),
+  private.whatsapp_shown(jsonb), private.named_project(uuid, text),
+  private.whatsapp_chat(public.messaging_connections, uuid, text, text, text, text, text, boolean),
+  private.whatsapp_message(public.messaging_connections, uuid, text, jsonb, jsonb) from public, anon, authenticated;
