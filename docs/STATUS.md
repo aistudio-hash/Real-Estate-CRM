@@ -18,8 +18,9 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Forgot password, reset link, new password (asks for the authenticator code when the person has one).
 - Account suspended and business suspended: signed out with a clear message, mid-session too.
 - Leads: list, search, filters, add (with duplicate check), edit, stage moves, assignment, notes, tasks, history. Anyone who may edit a lead marks
-  it Qualified or Not a fit (with a reason), and a salesperson takes a lead nobody has. Lists hold the newest 3,000 leads and say when older ones
-  are left out; search looks at all of them.
+  it Qualified or Not a fit (with a reason), and a salesperson takes a lead nobody has. Lists hold the newest 3,000 leads. Leads and Pipeline
+  say when older ones are left out, and their search looks at all of them; the search window, the Follow-up cycle counts and
+  the lead box for a new visit cover the newest 3,000 only.
 - Pipeline board.
 - Home: new leads this month (against last month), qualified, bookings and conversion, the pipeline by stage with the leads in
   the chosen stage, and "needs your attention" (overdue and today's tasks, new leads without an owner). Ticking a task marks it

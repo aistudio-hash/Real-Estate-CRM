@@ -81,4 +81,18 @@ describe('Lead work queues', () => {
       expect(screen.queryByText(/in total/)).toBeNull();
     } finally { env.data = 'mock'; spy.mockRestore(); }
   });
+
+  it('opens an older lead that only the search finds', async () => {
+    const [lead] = await repositories.leads.list();
+    const spy = vi.spyOn(repositories.leads, 'list').mockImplementation(async (filters) =>
+      [filters?.search ? { ...lead, id: 'old', customerName: 'Older Customer' } : { ...lead, id: 'new', customerName: 'Newer Customer' }]);
+    try {
+      renderList();
+      expect(await screen.findAllByText('Newer Customer')).not.toHaveLength(0);
+      await userEvent.click(screen.getByLabelText('Search leads'));
+      await userEvent.paste('Older');
+      await userEvent.click((await screen.findAllByRole('button', { name: /Older Customer/ }))[0]);
+      expect(await screen.findByRole('dialog', { name: /Older Customer/ })).toBeInTheDocument();
+    } finally { spy.mockRestore(); }
+  });
 });

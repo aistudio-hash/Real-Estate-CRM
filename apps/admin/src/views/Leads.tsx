@@ -61,7 +61,7 @@ export function LeadsPage() {
   const allQuery = useLeads({}, true);
   const all = allQuery.data;
   const cut = leadsLeftOut(all?.length ?? 0);
-  const selected = all?.find((l) => l.id === selectedId);
+  const selected = [...(filtered.data ?? []), ...(all ?? [])].find((l) => l.id === selectedId); // the search also finds leads older than the list
   const change = (key: string, value?: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
