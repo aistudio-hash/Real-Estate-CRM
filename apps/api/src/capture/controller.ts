@@ -4,6 +4,7 @@ import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
+import { text } from '../http/fields';
 import { fromGoogleAds } from './google';
 
 type C = Context<AppEnv>;
@@ -11,10 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CONNECTABLE = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBricks', 'Housing.com', 'Website chat'] as const;
 const sourceBody = z.object({ name: z.enum(CONNECTABLE, { message: 'Pick a source' }), projectId: z.string().regex(UUID, 'Pick a project').optional() });
 // Only these fields are kept from what a portal sends; anything else is dropped before it is stored.
-const capturePayload = z.object({
-  name: z.string().max(200).optional(), phone: z.union([z.string().max(40), z.number().transform(String)]).optional(), email: z.string().max(200).optional(),
-  project: z.string().max(120).optional(), message: z.string().max(2000).optional(),
-});
+const capturePayload = z.object({ name: text(200), phone: text(40), email: text(200), project: text(120), message: text(2000) });
 const importBody = z.object({ rows: z.array(z.unknown()).min(1, 'The file has no rows').max(2000, 'Import at most 2000 rows at a time') });
 const refused = () => new ApiError(401, 'UNAUTHORIZED', 'Not accepted');
 
@@ -37,7 +35,7 @@ export const captureController = {
     if (error) throw new Error(`capture failed: ${error.code}`);
     if (data.result === 'refused') throw refused();
     if (google) return c.json({ success: true as const, data: { accepted: true } }, 200);  // Google wants 200, also for its test
-    if (data.result === 'invalid') throw new ApiError(422, 'INVALID', 'A name and a mobile number are needed (with its country code if outside India)');
+    if (data.result === 'invalid') throw new ApiError(422, 'INVALID', 'A mobile number is needed (with its country code if outside India)');
     // New or already known: the same answer, so the address can't be used to test which numbers are customers.
     return c.json({ success: true as const, data: { accepted: true } }, 202);
   },

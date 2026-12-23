@@ -4,6 +4,7 @@ import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
+import { asText } from '../http/fields';
 
 type C = Context<AppEnv>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,7 +22,8 @@ const outcomeBody = z.object({
   note: z.string().max(2000).optional(),
 });
 // Only these fields are kept from Bolify's end-of-call report (they are the Body Parameters set on the agent's webhook).
-const text = (max: number) => z.union([z.string(), z.number().transform(String)]).transform((s) => s.slice(0, max)).optional();
+// One that is there but empty goes on as '': the database sees by which fields are there that the call has ended.
+const text = (max: number) => z.unknown().transform((v) => (v === null ? '' : asText(v, max))).optional();
 const reportBody = z.object({
   phone_number: text(40), call_outcome: text(120), call_summary: text(2000), sentiment_analysis: text(40), recording_url: text(500), call_duration: text(12),
   // The customer's answers (receive_ai_call_report trims them again and fills the lead's requirements).

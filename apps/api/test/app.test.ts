@@ -110,3 +110,54 @@ describe('API skeleton', () => {
     expect(bad.status).toBe(401);
   });
 });
+
+describe('one odd field never loses the enquiry or the report', () => {
+  const ID = '00000000-0000-0000-0000-000000000001';
+  /** Posts to a public address and gives back what reached the database. */
+  async function reaches(path: string, body: unknown, answer: unknown) {
+    const fetchMock = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const res = await createApp().request(`/api/v1${path}`, { method: 'POST', headers: { Authorization: 'Bearer s3cret', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, env);
+      const init = fetchMock.mock.calls[0]?.[1];
+      return { status: res.status, json: await res.json(), payload: init && JSON.parse(String(init.body)).p_payload as Record<string, unknown> };
+    } finally { vi.unstubAllGlobals(); }
+  }
+  const created = { result: 'created', lead_id: 'x' };
+
+  it('a portal lead with an empty e-mail, a list, a long message and a broken character', async () => {
+    const r = await reaches(`/capture/${ID}`, { name: 'Asha\u0000 Rao', phone: 9830000021, email: null, project: ['Horizon'], message: 'm'.repeat(5000), junk: 'x' }, created);
+    expect(r.status).toBe(202);
+    expect(r.payload).toEqual({ name: 'Asha Rao', phone: '9830000021', message: 'm'.repeat(2000) });
+  });
+
+  it('a name over 200 letters is cut, never in the middle of an emoji', async () => {
+    const r = await reaches(`/landing/${ID}`, { name: `${'a'.repeat(199)}😀`, phone: '9830000021', email: {} }, created);
+    expect(r.status).toBe(202);
+    expect(r.payload).toEqual({ name: 'a'.repeat(199), phone: '9830000021' });
+  });
+
+  it('a visit booked in the chat or on a landing page; without a time it is still an error', async () => {
+    const chat = await reaches(`/hooks/whatsapp/${ID}/${'0'.repeat(64)}/book`, { phone: '9830000021', name: null, slot: '2026-12-27T05:30:00Z', note: ['a'] }, { result: 'booked' });
+    expect(chat.status).toBe(200);
+    expect(chat.payload).toEqual({ phone: '9830000021', slot: '2026-12-27T05:30:00Z' });
+    const page = await reaches(`/landing/${ID}/book`, { name: 'Asha Rao', phone: '9830000021', email: null, home: null, slot: '2026-12-27T05:30:00Z' }, { result: 'booked' });
+    expect(page.status).toBe(200);
+    expect(page.payload).toEqual({ name: 'Asha Rao', phone: '9830000021', slot: '2026-12-27T05:30:00Z' });
+    for (const slot of [undefined, null, '', {}]) {
+      const none = await reaches(`/landing/${ID}/book`, { name: 'Asha Rao', phone: '9830000021', slot }, { result: 'booked' });
+      expect(none).toMatchObject({ status: 422, payload: undefined, json: { error: { message: 'Enter your name and mobile number, and pick a time' } } });
+    }
+  });
+
+  it('an AI call report keeps its empty fields: their presence says that the call has ended', async () => {
+    const r = await reaches(`/hooks/bolify/${ID}`, { phone_number: '9830000021', call_outcome: null, call_summary: 's'.repeat(3000), call_duration: 42, home_loan: null }, 'applied');
+    expect(r.status).toBe(200);
+    expect(r.payload).toEqual({ phone_number: '9830000021', call_outcome: '', call_summary: 's'.repeat(2000), call_duration: '42', home_loan: '' });
+  });
+
+  it('a portal lead without a usable number says what is missing', async () => {
+    const r = await reaches(`/capture/${ID}`, { name: 'Asha Rao' }, { result: 'invalid', lead_id: null });
+    expect(r).toMatchObject({ status: 422, json: { error: { message: 'A mobile number is needed (with its country code if outside India)' } } });
+  });
+});

@@ -65,7 +65,7 @@ function sendNewLeads() {
       const code = res.getResponseCode();
       const now = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd MMM, HH:mm');
       if (code === 202) sheet.getRange(i + 1, status + 1).setValue('Sent ' + now);
-      else if (code === 422) sheet.getRange(i + 1, status + 1).setValue('Skipped ' + now + ': needs a name and a mobile number (with its country code if outside India)');
+      else if (code === 422) sheet.getRange(i + 1, status + 1).setValue('Skipped ' + now + ': needs a mobile number (with its country code if outside India)');
       else if (code === 401) throw new Error('The FMS refused the secret key. Connect the source again in the FMS and use its new script.');
       else break;  // busy (429) or a hiccup: the rest go on the next run
     }
