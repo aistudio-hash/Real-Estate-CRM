@@ -15,7 +15,7 @@ create function pg_temp.ics(cancel boolean) returns text language sql as $$
 create function pg_temp.mails(who text, m text) returns int language sql as $$
   select count(*)::int from net.http_request_queue q, lateral (select convert_from(q.body, 'UTF8')::jsonb b) x
   where q.url = 'https://api.resend.com/emails' and b #>> '{to,0}' = who and b #>> '{attachments,0,content_type}' = 'text/calendar; charset=utf-8; method=' || m
-    and convert_from(decode(b #>> '{attachments,0,content}', 'base64'), 'UTF8') like '%METHOD:' || m || '%ATTENDEE%mailto:' || who || '%END:VCALENDAR%' $$;
+    and replace(convert_from(decode(b #>> '{attachments,0,content}', 'base64'), 'UTF8'), E'\r\n ', '') like '%METHOD:' || m || '%ATTENDEE%mailto:' || who || '%END:VCALENDAR%' $$;
 
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');

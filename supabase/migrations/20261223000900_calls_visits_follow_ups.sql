@@ -6,7 +6,8 @@
 -- * Follow-ups: they wait while "not interested" is not confirmed, and go out in small groups instead of all in one second.
 -- Rollback: update public.ai_calls set status = 'failed' where status = 'waiting'; then restore each function from the file its
 -- comment names ("Copied from ..."), the check and both indexes on public.ai_calls from 20261215000100_ai_calls.sql, the trigger
--- ai_calls_journey from 20261216000100_messaging.sql, and drop the new functions private.visit_task and private.ics_fold.
+-- ai_calls_journey from 20261216000100_messaging.sql, and drop the new functions private.ai_call_has_answers,
+-- private.ai_call_visit, private.visit_task and private.ics_fold.
 
 -- ---------- AI calls: starting one ----------
 alter table public.ai_calls drop constraint ai_calls_status_check;
@@ -480,3 +481,160 @@ begin
   if new.error is null then perform private.ai_call_visit(new.call_id, new.payload ->> 'site_visit_time', new.result = 'applied'); end if;
   return null;
 end $$;
+
+-- ---------- Site visits ----------
+-- A task about a visit for the visit's salesperson, else the lead's. Once per visit: not again after it was ticked.
+create function private.visit_task(v public.site_visits, p_title text) returns void language sql volatile security definer set search_path = '' as $$
+  insert into public.lead_tasks (business_id, lead_id, title, due, owner_id)
+  select l.business_id, l.id, p_title, (now() at time zone 'Asia/Kolkata')::date, coalesce(v.owner_id, l.owner_id) from public.leads l
+  where l.id = v.lead_id and not exists (select 1 from public.lead_tasks t where t.lead_id = l.id and t.title = p_title) $$;
+
+-- Copied from 20261222000100_visit_reminders.sql; new: a task for a passed visit whose outcome nobody wrote down.
+create or replace function private.visit_reminders_tick() returns void language plpgsql volatile security definer set search_path = '' as $$
+declare v public.site_visits; t text; ch text;
+begin
+  for v in select * from public.site_visits s where s.status in ('scheduled', 'confirmed') and s.at > now() and s.at <= now() + interval '24 hours' loop
+    t := case when v.at > now() + interval '20 hours' and v.created_at < v.at - interval '26 hours' then 'visit_tomorrow'
+              when v.at between now() + interval '30 minutes' and now() + interval '2 hours' and v.created_at < v.at - interval '3 hours' then 'visit_soon' end;
+    if t is null then continue; end if;
+    foreach ch in array array['whatsapp', 'email'] loop
+      -- Once per channel, skipped included (send_message's own check lets a skipped one try again).
+      if not exists (select 1 from public.messages m where m.site_visit_id = v.id and m.channel = ch and m.template = t) then
+        perform private.visit_message(v, ch, t);
+      end if;
+    end loop;
+  end loop;
+  -- A visit that passed without an outcome: ask how it went, from 2 hours after its start. After 3 days nobody remembers.
+  for v in select * from public.site_visits s where s.status in ('scheduled', 'confirmed') and s.at between now() - interval '3 days' and now() - interval '2 hours' loop
+    perform private.visit_task(v, 'Site visit on ' || private.visit_label(v.at) || ': write down how it went');
+  end loop;
+end $$;
+
+-- Copied from 20261223000300_visit_next_step.sql; new: the tasks around a visit (how it went, the customer did not come) are made and
+-- ticked here, and a booked lead keeps its own next step.
+create or replace function private.visit_next_step() returns trigger language plpgsql security definer set search_path = '' as $$
+declare went text := 'Site visit on ' || private.visit_label(new.at) || ': write down how it went';
+  missed text := 'Did not come to the site visit on ' || private.visit_label(new.at) || '. Call to agree a new time';
+begin
+  if new.status in ('cancelled', 'no_show') then
+    update public.leads set next_step = 'Agree a new visit time' where id = new.lead_id and stage <> 'booking';
+  elsif tg_op = 'INSERT' and new.status in ('scheduled', 'confirmed') then
+    update public.leads set next_step = 'Site visit on ' || private.visit_label(new.at) where id = new.lead_id;
+    -- Every task that asked for a visit is answered.
+    update public.lead_tasks set done = true where lead_id = new.lead_id and not done and (title like '%: interested. Propose a site visit'
+      or title like 'Did not come to the site visit on %' or title like 'Book the site visit the customer asked for on the AI call%'
+      or title like 'AI call agreed a visit on %' or title like 'AI call: the customer asked for a visit on %');
+  end if;
+  if new.status in ('completed', 'cancelled', 'no_show') then
+    update public.lead_tasks set done = true where lead_id = new.lead_id and not done and (title = went or (title = missed and new.status <> 'no_show'));
+  end if;
+  if new.status = 'no_show' then perform private.visit_task(new, missed); end if;
+  return null;
+end $$;
+
+-- Copied from 20261216000100_messaging.sql; new: the next step of a booked lead.
+create or replace function private.journey_booked() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update public.leads set next_step = 'Share the booking steps: documents and payment' where id = new.id;
+  perform private.send_message(new.id, 'whatsapp', 'booking');
+  perform private.send_message(new.id, 'email', 'booking');
+  return null;
+end $$;
+
+-- One line of a calendar file, cut after at most 75 bytes; the next part starts with a space (RFC 5545, 3.1). It counts letters, so
+-- a Hindi letter of 3 bytes is never cut in two.
+create function private.ics_fold(p text) returns text language plpgsql immutable set search_path = '' as $$
+declare folded text := ''; n int;
+begin
+  while octet_length(p) > 75 loop
+    n := 75;
+    while octet_length(left(p, n)) > 75 loop n := n - 1; end loop;
+    folded := folded || left(p, n) || E'\r\n';
+    p := ' ' || substr(p, n + 1);
+  end loop;
+  return folded || p;
+end $$;
+
+-- Copied from 20261222000100_visit_reminders.sql; new: long lines are folded.
+create or replace function private.visit_ics(v public.site_visits, p_host boolean, p_cancel boolean, p_to text) returns text
+language sql stable security definer set search_path = '' as $$
+  select (select string_agg(private.ics_fold(line), E'\r\n' order by n) from unnest(array[
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Real Estate FMS//Site visits//EN', 'METHOD:' || case when p_cancel then 'CANCEL' else 'REQUEST' end,
+    'BEGIN:VEVENT', 'UID:' || v.id || case when p_host then '-' || v.owner_id else '' end || '@site-visits.fms', 'SEQUENCE:' || case when p_host then extract(epoch from clock_timestamp())::int when p_cancel then 1 else 0 end,
+    'DTSTAMP:' || to_char(now() at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
+    'DTSTART:' || to_char(v.at at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
+    'DTEND:' || to_char((v.at + interval '1 hour') at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
+    'SUMMARY:' || private.ics_text('Site visit: ' || case when p_host then l.customer_name || ', ' else '' end || p.name),
+    'LOCATION:' || private.ics_text(concat_ws(', ', p.name, p.locality, p.city)),
+    'STATUS:' || case when p_cancel then 'CANCELLED' else 'CONFIRMED' end,
+    'ORGANIZER:mailto:' || coalesce(substring(k.email_from from '<([^<>]+)>'), btrim(k.email_from)),
+    'ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:' || regexp_replace(p_to, '[[:cntrl:][:space:]]', '', 'g'),
+    'END:VEVENT', 'END:VCALENDAR', '']) with ordinality x(line, n))
+  from public.projects p, public.leads l, public.messaging_connections k
+  where p.id = v.project_id and l.id = v.lead_id and k.business_id = v.business_id $$;
+
+-- Copied from 20261221000100_visit_booking.sql; new: not more than a year ahead.
+create or replace function public.schedule_site_visit(p_lead uuid, p_project uuid, p_date date, p_time text, p_owner uuid)
+returns uuid language plpgsql volatile security definer set search_path = '' as $$
+declare
+  l public.leads := private.editable_lead(p_lead);
+  r record;
+begin
+  if l.qualification = 'not_qualified' then
+    raise exception '% is marked “Not a fit”. Requalify before booking a visit.', l.customer_name using hint = 'NOT_A_FIT';
+  end if;
+  if p_date < (now() at time zone 'Asia/Kolkata')::date then raise exception 'Pick today or a later date' using hint = 'FIELD:date'; end if;
+  if p_date > (now() at time zone 'Asia/Kolkata')::date + interval '1 year' then raise exception 'Pick a date within the next year' using hint = 'FIELD:date'; end if;
+  if p_time !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then raise exception 'Pick a time' using hint = 'FIELD:time'; end if;
+  if (p_date + p_time::time) at time zone 'Asia/Kolkata' <= now() then raise exception 'Pick a later time' using hint = 'FIELD:time'; end if;
+  if not exists (select 1 from public.projects p where p.id = p_project and p.business_id = l.business_id) then
+    raise exception 'Pick one of your projects' using hint = 'FIELD:projectId';
+  end if;
+  if p_owner is not null and not exists (select 1 from public.profiles o where o.id = p_owner and o.business_id = l.business_id and o.status = 'active') then
+    raise exception 'Pick an active team member' using hint = 'FIELD:ownerId';
+  end if;
+  select * into r from private.book_visit(p_lead, p_project, (p_date + p_time::time) at time zone 'Asia/Kolkata', coalesce(p_owner, l.owner_id),
+    'Executive', null, 'Site visit booked for ' || to_char(p_date, 'YYYY-MM-DD') || ' at ' || p_time, false);
+  if r.result = 'has_visit' then
+    raise exception '% already has a visit booked. Change that one instead.', l.customer_name using hint = 'FIELD:leadId';
+  elsif r.result = 'slot_full' then
+    raise exception 'That hour already has 2 visits. Pick another time.' using hint = 'SLOT_FULL';
+  end if;
+  return r.visit_id;
+end $$;
+
+-- ---------- Follow-ups ----------
+-- Copied from 20261217000600_live_follow_up_cycle.sql. Every minute: move and close, then send each open lead's latest due day once.
+-- New: at most 10 leads per business in one run, longest waiting first, because an e-mail service takes only so many at once. A day
+-- therefore stays due for 8 hours (2 minutes at demo speed), so that a list of thousands gets through; after that it is skipped, and
+-- a lead never gets a backlog of old days at once. Nobody is written to who may not be contacted, or whose "not interested" a person
+-- still has to confirm.
+create or replace function private.flow_tick() returns void language plpgsql volatile security definer set search_path = '' as $$
+declare b record; r record; ch text;
+begin
+  for b in select s.id, private.flow_day(s.id) as day, case when s.flow_demo_speed then interval '2 minutes' else interval '8 hours' end as fresh,
+             -- Only what is connected counts as still to send, else the same 10 leads would come back every minute.
+             array_remove(array[case when k.wa_secret_id is not null then 'whatsapp' end, case when k.email_secret_id is not null then 'email' end], null) as channels
+           from public.businesses s left join public.messaging_connections k on k.business_id = s.id
+           where exists (select 1 from public.leads l where l.business_id = s.id and l.flow_closed_at is null) loop
+    perform private.flow_check(b.id, null);
+    for r in select l.id, x.key from public.leads l, lateral (
+                 select l.flow_started_at + (d - 1) * b.day as due, 'flow:' || l.flow_stage || ':' || d || ':' || extract(epoch from l.flow_started_at)::bigint as key
+                 from unnest(array[1, 3, 7, 15, 21]) d where l.flow_started_at + (d - 1) * b.day <= now() order by d desc limit 1) x
+             where l.business_id = b.id and l.flow_closed_at is null and x.due > now() - b.fresh
+               and exists (select 1 from unnest(b.channels) c where not exists (select 1 from public.messages m where m.lead_id = l.id and m.channel = c and m.template = x.key))
+               and not exists (select 1 from public.lead_tasks t where t.lead_id = l.id and not t.done and t.title like '%not interested. Confirm before closing')
+               and private.contact_block(l) is null
+             order by x.due, l.id limit 10 loop
+      foreach ch in array b.channels loop
+        -- Once per channel, skipped included (send_message's own check lets a skipped one try again).
+        if not exists (select 1 from public.messages m where m.lead_id = r.id and m.channel = ch and m.template = r.key) then
+          perform private.send_message(r.id, ch, r.key);
+        end if;
+      end loop;
+    end loop;
+  end loop;
+end $$;
+
+revoke all on function private.ai_call_has_answers(uuid), private.ai_call_visit(uuid, text, boolean), private.visit_task(public.site_visits, text),
+  private.ics_fold(text) from public, anon, authenticated;
