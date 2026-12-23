@@ -28,4 +28,17 @@ describe('AI calling page (real data)', () => {
     expect(table.getByText('1:35')).toBeInTheDocument();
     expect(table.queryByText('Krupa Shah')).toBeNull();
   });
+
+  it('shows a call that waits for the morning, and does not break on a status or outcome it does not know', async () => {
+    const odd = { status: 'paused_by_provider', outcome: 'asked_for_brochure' } as unknown as Pick<LiveAiCall, 'status' | 'outcome'>;
+    repositories.leads.recentAiCalls = async () => [{ ...calls[2]!, status: 'waiting' }, { ...calls[2]!, id: 'c4', customerName: 'Imran Khan', status: odd.status }, { ...calls[1]!, outcome: odd.outcome }];
+    memoryRouter.reset('/ai-calling');
+    render(<QueryClientProvider client={createQueryClient()}><LiveAiCallsPage /></QueryClientProvider>);
+    await screen.findByRole('table', { name: 'Recent AI calls' });
+    expect(screen.getByText('Live now · 0')).toBeInTheDocument();
+    const row = (name: string) => screen.getAllByRole('row').find((r) => r.textContent!.includes(name))!;
+    expect(row('Asha Patil')).toHaveTextContent('Waits for the morning');
+    expect(row('Imran Khan')).toHaveTextContent('Not known');
+    expect(row('Siddhesh Rane')).toHaveTextContent('Unclear');
+  });
 });

@@ -16,6 +16,7 @@ import { mmss } from './callUtils';
 
 type Tone = 'success' | 'neutral' | 'warning' | 'error' | 'ai';
 const STATUS: Record<LiveAiCall['status'], { label: string; tone: Tone }> = {
+  waiting: { label: 'Waits for the morning', tone: 'neutral' },
   placing: { label: 'Calling', tone: 'ai' }, placed: { label: 'On the call', tone: 'ai' }, completed: { label: 'Done', tone: 'success' },
   no_result: { label: 'No result', tone: 'warning' }, failed: { label: 'Failed', tone: 'error' }, simulated: { label: 'Simulated', tone: 'neutral' },
 };
@@ -23,8 +24,10 @@ const OUTCOME: Record<NonNullable<LiveAiCall['outcome']>, string> = {
   interested: 'Interested', call_back: 'Call back', not_interested: 'Not interested', unknown: 'Unclear',
 };
 const isLive = (c: LiveAiCall) => c.status === 'placing' || c.status === 'placed';
-const result = (c: LiveAiCall) => (c.outcome ? OUTCOME[c.outcome] : STATUS[c.status].label);
-const resultTone = (c: LiveAiCall): Tone => (c.outcome === 'interested' ? 'success' : c.outcome === 'not_interested' ? 'neutral' : c.outcome ? 'warning' : STATUS[c.status].tone);
+/** The database can know a status or an outcome before this page does. */
+const statusOf = (c: LiveAiCall) => STATUS[c.status] ?? { label: 'Not known', tone: 'neutral' };
+const result = (c: LiveAiCall) => (c.outcome ? OUTCOME[c.outcome] ?? OUTCOME.unknown : statusOf(c).label);
+const resultTone = (c: LiveAiCall): Tone => (c.outcome === 'interested' ? 'success' : c.outcome === 'not_interested' ? 'neutral' : c.outcome ? 'warning' : statusOf(c).tone);
 
 export function LiveAiCallsPage() {
   const calls = useRecentAiCalls();
