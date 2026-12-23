@@ -5,7 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { env } from '@/lib/env';
 import { createQueryClient } from '@/data/queries';
 import { createMockRepositories, repositories } from '@/data/repositories';
-import type { Role } from '@/data/types';
+import type { Lead, Role } from '@/data/types';
 import { memoryRouter } from '@/test/router';
 import { useSession } from '@/store/session';
 import { Customer360Page } from './Customer360Page';
@@ -14,10 +14,10 @@ const demo = createMockRepositories({ latency: 0 });
 afterEach(() => { env.data = 'mock'; useSession.setState({ session: null }); delete repositories.leads.claim; vi.restoreAllMocks(); });
 
 /** The lead page as it is on real data: what a person may do depends on their role and on who owns the lead. */
-function open(id: string, role: Role = 'sales_executive', userId = 'u-exec') {
+function open(id: string, role: Role = 'sales_executive', userId = 'u-exec', over: Partial<Lead> = {}) {
   env.data = 'api';
   useSession.setState({ session: { userId, name: 'Arjun', email: 'a@x.invalid', role, businessId: 'b1', issuedAt: '', simulated: false } });
-  vi.spyOn(repositories.leads, 'get').mockImplementation((i) => demo.leads.get(i));
+  vi.spyOn(repositories.leads, 'get').mockImplementation(async (i) => ({ ...(await demo.leads.get(i))!, ...over }));
   memoryRouter.reset(`/leads/${id}`, { id });
   render(<QueryClientProvider client={createQueryClient()}><Customer360Page /></QueryClientProvider>);
 }
@@ -70,5 +70,13 @@ describe('marking a lead', () => {
     open('L4', 'sales_executive');
     await screen.findByRole('button', { name: 'Move stage' });
     expect(screen.queryByRole('button', { name: 'Mark as…' })).toBeNull();
+  });
+});
+
+describe('a customer who wrote STOP', () => {
+  it.each([['opted_out', 1], ['none', 0]] as const)('with communication "%s" the label shows %i times', async (communication, times) => {
+    open('L4', 'sales_manager', 'u', { communication });
+    await screen.findByRole('button', { name: 'Move stage' });
+    expect(screen.queryAllByText('Asked to stop messages')).toHaveLength(times);
   });
 });

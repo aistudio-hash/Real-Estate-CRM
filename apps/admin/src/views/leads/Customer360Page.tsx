@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from '@/lib/router';
-import { Pencil, Plus, RotateCcw, Trash2, UserRoundX } from 'lucide-react';
+import { MessageCircleOff, Pencil, Plus, RotateCcw, Trash2, UserRoundX } from 'lucide-react';
 import { MessageCircle, Phone, UserCheck } from '@/components/ui/icons';
 import { repositories } from '@/data/repositories';
 import { env } from '@/lib/env';
@@ -16,6 +16,7 @@ import type { Lead, Requirements } from '@/data/types';
 import { formatDue, formatINRRange, todayIST } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useLeadForm } from '@/store/leadForm';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
@@ -57,6 +58,7 @@ function Profile({ lead, live }: { lead: Lead; live: boolean }) {
         description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <QualificationPill status={lead.qualification} />
           {lead.qualification === 'not_qualified' && lead.requirements.closeReason && <span className="min-w-0 break-words">{lead.requirements.closeReason}</span>}
+          {lead.communication === 'opted_out' && <Badge tone="warning"><MessageCircleOff aria-hidden />Asked to stop messages</Badge>}
           <AutomationPill status={lead.automation} />
           {lead.flow && <Link to="/follow-ups" className="rounded-full"><span className="sr-only">Follow-up cycle: </span><FlowBadge flow={lead.flow} /></Link>}
           {lead.flow?.closedAt && canEdit && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: env.data === 'api' ? 'Day 1 goes out at 09:00 (in a minute at demo speed)' : 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
