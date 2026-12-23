@@ -2,9 +2,12 @@
 -- * a lead saved without a name is greeted as "there", never as "Name" or "WhatsApp";
 -- * one open task of a kind per lead: a second event changes its text instead of adding another;
 -- * when the system may not contact a customer by itself: a suspended business, a lead marked Not a fit, a customer who wrote STOP;
--- * quiet hours (Settings, always 21:00 to 09:00 at least): no AI call in them.
--- Rollback: drop function private.first_name(text), private.task_once(uuid, text, text, date), private.contact_block(public.leads),
--- private.quiet_now(uuid);
+-- * quiet hours (Settings, always 21:00 to 09:00 at least): no AI call in them;
+-- * a lead from a WhatsApp message that names no project has the fallback project, marked as a guess (requirements.projectGuess holds its
+--   id): the guess ends when the customer or a colleague names one.
+-- Rollback: drop trigger leads_project_known on public.leads; then drop function private.first_name(text), private.task_once(uuid, text,
+-- text, date), private.contact_block(public.leads), private.quiet_now(uuid), private.lead_project_known(),
+-- private.project_chosen(public.leads, uuid, text, text);
 
 -- The word a customer is greeted with ("Hi there" when nobody gave a name).
 create function private.first_name(p_name text) returns text language sql immutable set search_path = '' as $$
@@ -32,5 +35,28 @@ create function private.quiet_now(p_business uuid) returns boolean language sql 
   select x.t >= b.quiet_start or x.t < b.quiet_end
   from public.businesses b, (select to_char(now() at time zone 'Asia/Kolkata', 'HH24:MI') as t) x where b.id = p_business $$;
 
+-- When the project changes, or somebody takes the mark away (saving the lead's form does).
+create function private.lead_project_known() returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.requirements := new.requirements - 'projectGuess';
+  if new.next_step = 'Ask which project they want' then new.next_step := 'First contact'; end if;
+  return new;
+end $$;
+create trigger leads_project_known before update on public.leads for each row
+  when (old.requirements ->> 'projectGuess' = old.project_id::text and (new.project_id <> old.project_id or not new.requirements ? 'projectGuess'))
+  execute function private.lead_project_known();
+
+-- The customer named their project: a lead with a guessed one moves there, with one line of our own instead of "Details updated".
+create function private.project_chosen(l public.leads, p_project uuid, p_actor text, p_how text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if l.requirements ->> 'projectGuess' is distinct from l.project_id::text then return; end if;
+  perform set_config('fms.flow', '1', true);
+  update public.leads set project_id = p_project, requirements = requirements - 'projectGuess' where id = l.id;
+  perform set_config('fms.flow', '', true);
+  insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body, at)
+  select l.business_id, l.id, 'edit', p_actor, 'Project is now ' || p.name, p_how, clock_timestamp() from public.projects p where p.id = p_project;
+end $$;
+
 revoke all on function private.first_name(text), private.task_once(uuid, text, text, date), private.contact_block(public.leads),
-  private.quiet_now(uuid) from public, anon, authenticated;
+  private.quiet_now(uuid), private.lead_project_known(), private.project_chosen(public.leads, uuid, text, text) from public, anon, authenticated;

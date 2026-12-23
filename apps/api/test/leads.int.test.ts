@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { call, cleanLeads, IDS, leadInput } from './support/local';
+import { admin, call, cleanLeads, IDS, leadInput } from './support/local';
 
 afterAll(cleanLeads);
 
@@ -24,6 +24,15 @@ describe('leads: list, read, create, edit', () => {
     const r = await call('exec1.a', 'POST', '/leads', { ...edit, phone });
     expect(r).toMatchObject({ status: 201, json: { data: { language: null } } });
     expect(await call('exec1.a', 'PATCH', `/leads/${r.json.data.id}`, edit)).toMatchObject({ status: 200, json: { data: { language: null } } });
+  });
+
+  it('settles a guessed project when a person saves the form', async () => {
+    const { phone, ...edit } = leadInput({ ownerId: IDS.exec1A });
+    const { data } = (await call('exec1.a', 'POST', '/leads', { ...edit, phone })).json;
+    await admin.from('leads').update({ requirements: { projectGuess: data.projectId, location: 'Panvel' } }).eq('id', data.id);
+    const saved = await call('exec1.a', 'PATCH', `/leads/${data.id}`, edit);
+    expect(saved.json.data.requirements).toMatchObject({ location: 'Panvel', propertyType: '3 BHK' });
+    expect(saved.json.data.requirements).not.toHaveProperty('projectGuess');
   });
 
   it('warns about the same number typed differently, and saves it when asked to', async () => {

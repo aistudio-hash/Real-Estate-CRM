@@ -171,10 +171,10 @@ create function private.match_project(p_business uuid, p_text text) returns uuid
   select case when count(*) = 1 or min(step) = 1 then (array_agg(id order by created_at))[1] end from fits where step = (select min(step) from fits) $$;
 
 -- Copied from 20261219000100_landing_enquiry_calls_again.sql; new: an odd name, an untidy phone field or an unknown project no longer loses or hides
--- the enquiry, and a customer who comes back leaves a task.
+-- the enquiry, a customer who comes back leaves a task and gives what their lead lacks (a name, an e-mail address, the project they mean).
 create or replace function private.capture_row(s public.lead_sources, p_payload jsonb) returns table (result text, lead_id uuid)
 language plpgsql volatile security definer set search_path = '' as $$
-declare phone text; known public.leads; project uuid; lead uuid; name text; sent text; asked text;
+declare phone text; mail text; known public.leads; project uuid; chosen boolean; lead uuid; name text; sent text; asked text;
 begin
   -- Keep only the known fields, trimmed to size, whatever was sent; "website" marks what private.capture_website counts.
   p_payload := jsonb_strip_nulls(jsonb_build_object('name', left(p_payload ->> 'name', 200), 'phone', left(p_payload ->> 'phone', 120),
@@ -182,6 +182,7 @@ begin
     'website', nullif(current_setting('fms.landing', true), '')));
   name := btrim(left(btrim(regexp_replace(coalesce(p_payload ->> 'name', ''), '\s+', ' ', 'g')), 80));
   name := case when name ~ '^[[:punct:][:space:]]*$' then 'Name not given' when length(name) = 1 then name || '.' else name end;
+  mail := nullif(btrim(p_payload ->> 'email'), '');
   phone := private.normalize_phone(p_payload ->> 'phone');
   if phone is null then
     insert into public.capture_events (business_id, source_id, payload, result) values (s.business_id, s.id, p_payload, 'invalid');
@@ -193,21 +194,26 @@ begin
   project := private.match_project(s.business_id, asked);
   asked := case when project is null and asked !~ '^[[:punct:][:space:]]*$' then 'Asked about “' || asked || '”, which is not one of your projects' end;
   sent := case when private.one_phone(p_payload ->> 'phone') is null then 'Phone as sent: ' || btrim(p_payload ->> 'phone') end;
-  project := coalesce(project, s.project_id, (select p.id from public.projects p where p.business_id = s.business_id order by p.created_at limit 1));
+  project := coalesce(project, s.project_id);
+  chosen := project is not null;
+  project := coalesce(project, (select p.id from public.projects p where p.business_id = s.business_id order by p.created_at limit 1));
   if project is null then
     insert into public.capture_events (business_id, source_id, payload, result) values (s.business_id, s.id, p_payload, 'invalid');
     return query select 'invalid'::text, null::uuid; return;
   end if;
-  -- The same person may be a lead of several projects: a known number is a new lead for another project.
-  select l.* into known from public.leads l where l.business_id = s.business_id and l.phone_e164 = phone and l.project_id = project limit 1;
+  -- The same person may be a lead of several projects: a known number is a new lead for another project, unless the known lead's is only a guess.
+  select l.* into known from public.leads l where l.business_id = s.business_id and l.phone_e164 = phone
+    and (l.project_id = project or (chosen and l.requirements ->> 'projectGuess' = l.project_id::text)) order by (l.project_id = project) desc limit 1;
   if known.id is not null then
     lead := known.id;
+    if chosen then perform private.project_chosen(known, project, 'Lead capture', 'They enquired about it via ' || s.name || '.'); end if;
     if not exists (select 1 from public.timeline_events t where t.lead_id = lead and t.title like 'Enquired again via %' and t.at > now() - interval '1 day') then
       insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body)
       values (s.business_id, lead, 'note', 'Lead capture', 'Enquired again via ' || s.name, nullif(concat_ws(E'\n', left(p_payload ->> 'message', 1000), sent), ''));
     end if;
-    if known.customer_name = 'Name not given' and name <> known.customer_name then
-      update public.leads set customer_name = name where id = lead;
+    -- What the lead lacks, like the e-mail address of someone who wrote on WhatsApp first.
+    if (known.email is null and mail is not null) or (private.first_name(known.customer_name) = 'there' and private.first_name(name) <> 'there') then
+      update public.leads l set email = coalesce(l.email, mail), customer_name = case private.first_name(l.customer_name) when 'there' then name else l.customer_name end where l.id = lead;
     end if;
     -- A returning customer needs a call; a double click, a row of an imported file or one of a flood of website enquiries does not.
     if known.created_at < now() - interval '1 hour' and coalesce(current_setting('fms.no_task', true), '') <> '1'
@@ -217,7 +223,7 @@ begin
   else
     perform set_config('fms.capture', '1', true);
     insert into public.leads (business_id, project_id, customer_name, phone_e164, email, source, owner_id, requirements)
-    values (s.business_id, project, name, phone, nullif(left(trim(p_payload ->> 'email'), 200), ''), s.name, private.assign_captured(s.business_id),
+    values (s.business_id, project, name, phone, mail, s.name, private.assign_captured(s.business_id),
             jsonb_strip_nulls(jsonb_build_object('notes', nullif(concat_ws(E'\n', left(p_payload ->> 'message', 1000), sent, asked), ''))))
     returning id into lead;
     perform set_config('fms.capture', '', true);

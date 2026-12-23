@@ -76,7 +76,7 @@ begin
   end if;
   first_name := private.first_name(l.customer_name);
   last_name := case when first_name <> 'there' then nullif(btrim(substr(btrim(l.customer_name), length(first_name) + 1)), '') end;
-  select p.name into project from public.projects p where p.id = l.project_id;
+  select p.name into project from public.projects p where p.id = nullif(l.project_id::text, l.requirements ->> 'projectGuess')::uuid;  -- a guess is not named
   select decrypted_secret into key from vault.decrypted_secrets where id = k.secret_id;
   delete from public.ai_calls where lead_id = l.id and status = 'waiting';  -- this is the call it waited for
   insert into public.ai_calls (business_id, lead_id, status, requested_by) values (l.business_id, l.id, 'placing', p_by) on conflict do nothing returning id into c;

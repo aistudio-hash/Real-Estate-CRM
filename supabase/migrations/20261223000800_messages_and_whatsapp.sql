@@ -498,14 +498,7 @@ begin
   select * into l from public.leads x where x.business_id = p_business and x.phone_e164 = phone
       and (x.project_id = p_project.id or x.requirements ->> 'projectGuess' = x.project_id::text)
     order by (x.project_id is not distinct from p_project.id) desc, x.created_at desc limit 1;
-  if p_project.id is not null and l.requirements ->> 'projectGuess' = l.project_id::text then
-    perform set_config('fms.flow', '1', true);  -- one line of our own instead of "Details updated"
-    update public.leads set project_id = p_project.id, requirements = requirements - 'projectGuess',
-      next_step = case next_step when 'Ask which project they want' then 'First contact' else next_step end where id = l.id;
-    perform set_config('fms.flow', '', true);
-    insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body, at)
-    values (p_business, l.id, 'edit', 'WhatsApp chatbot', 'Project is now ' || p_project.name, 'The customer chose it on WhatsApp.', clock_timestamp());
-  end if;
+  if p_project.id is not null and l.id is not null then perform private.project_chosen(l, p_project.id, 'WhatsApp chatbot', 'The customer chose it on WhatsApp.'); end if;
   if l.id is not null or not p_create then return l.id; end if;
   select * into s from public.lead_sources src where src.business_id = p_business and src.name = 'WhatsApp' and src.active order by src.created_at limit 1;
   if s.id is null then  -- the chatbot uses the WhatsApp hook's secret; this one is never handed out

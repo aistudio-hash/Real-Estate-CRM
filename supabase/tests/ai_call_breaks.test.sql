@@ -4,7 +4,7 @@
 -- The API address points at bolify.invalid, and the transaction is rolled back, so pg_net never sends anything.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(46);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -95,6 +95,11 @@ select pg_temp.new_lead(9, 'Name not given'); select pg_temp.new_lead(10, 'Whats
 select results_eq('select pg_temp.sent_names(n) from generate_series(9, 11) n',
   $$values (array['there', '-', 'there']), (array['there', '-', 'there']), (array['Rohan', 'Kulkarni', 'Rohan Kulkarni'])$$,
   'a lead without a name is greeted as "there", never "Name not given"');
+update public.ai_calls set status = 'failed' where lead_id = pg_temp.lead(11);
+update public.leads set requirements = jsonb_build_object('projectGuess', project_id) where id = pg_temp.lead(11);
+select pg_temp.call_by_hand(11);
+select is((select (convert_from(q.body, 'utf8')::jsonb ->> 'description')::jsonb ->> 'project_name' from net.http_request_queue q order by q.id desc limit 1), 'our project',
+  'a project nobody has chosen yet is not named');
 
 -- C4. Every end-of-call report ends the call, also one without an outcome.
 select pg_temp.on_call(n) from generate_series(20, 29) n;

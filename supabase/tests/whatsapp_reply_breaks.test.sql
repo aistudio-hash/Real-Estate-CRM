@@ -3,7 +3,7 @@
 -- The address is .invalid and everything is rolled back, so nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(74);
+select plan(79);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -213,6 +213,20 @@ select pg_temp.says(30, 'Hi, I want details');
 select is((select public.whatsapp_book((select id from hook), (select secret from hook), jsonb_build_object('phone', pg_temp.phone(30), 'project', 'Aaranya Residences',
   'slot', (select id from (select (s ->> 'id')::text id from jsonb_array_elements(private.free_slots('00000000-0000-0000-0000-0000000000a2')) s limit 1) x))) ->> 'result'), 'booked', 'a booking through the chatbot');
 select is(array[(pg_temp.new_lead(30))[1][3], (pg_temp.new_lead(30))[1][4]], array['Aaranya Residences', 'known'], 'settles it too, also when the guess was right');
+
+-- An enquiry on a project's website after the message: the same lead, now with its project, name and e-mail address. A portal's enquiry
+-- that names no project leaves the guess.
+select pg_temp.send(pg_temp.phone(33), '{"text": "Hi"}', '.');
+insert into public.lead_sources (business_id, name, secret_hash) values ('00000000-0000-0000-0000-0000000000a1', '3D website', repeat('0', 64));
+select is(pg_temp.new_lead(33), array[array['WhatsApp customer', 'WhatsApp', 'Aaranya Residences', 'true', 'Ask which project they want']], 'someone without a name or a project writes first');
+select private.capture_row(s, jsonb_build_object('name', 'Kiran Rao', 'phone', pg_temp.phone(33))) from public.lead_sources s where s.name = 'WhatsApp' and s.business_id = '00000000-0000-0000-0000-0000000000a1';
+select is((pg_temp.new_lead(33))[1][4], 'true', 'an enquiry without a project leaves the guess');
+select public.capture_landing_lead('00000000-0000-0000-0000-0000000000f1', jsonb_build_object('name', 'Kiran Rao', 'phone', pg_temp.phone(33), 'email', 'kiran@example.invalid'));
+select is(pg_temp.new_lead(33), array[array['Kiran Rao', 'WhatsApp', 'Zenith Heights', 'known', 'First contact']], 'an enquiry on a website settles it, on the same lead');
+select is(array[(select email from public.leads where phone_e164 = pg_temp.phone(33)), pg_temp.lines(33, 'Project is now Zenith Heights')::text], array['kiran@example.invalid', '1'], 'which gets the e-mail address and a line');
+select pg_temp.send(pg_temp.phone(34), '{"text": "Hi"}');
+update public.leads set requirements = requirements - 'projectGuess' where phone_e164 = pg_temp.phone(34);
+select is(pg_temp.new_lead(34), array[array['Ravi Kumar', 'WhatsApp', 'Aaranya Residences', 'known', 'First contact']], 'a colleague who saves the lead settles it too');
 
 -- Two people in one delivery keep their own names.
 select public.receive_whatsapp_event((select id from hook), (select secret from hook), '{"entry": [{"changes": [{"value": {"metadata": {"display_phone_number": "919999999999"},

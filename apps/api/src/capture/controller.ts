@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CONNECTABLE = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBricks', 'Housing.com', 'Website chat'] as const;
 const sourceBody = z.object({ name: z.enum(CONNECTABLE, { message: 'Pick a source' }), projectId: z.string().regex(UUID, 'Pick a project').optional() });
 // Only these fields are kept from what a portal sends; anything else is dropped before it is stored.
-const capturePayload = z.object({ name: text(200), phone: text(40), email: text(200), project: text(120), message: text(2000) });
+const capturePayload = z.object({ name: text(200), phone: text(120), email: text(200), project: text(120), message: text(2000) });
 const importBody = z.object({ rows: z.array(z.unknown()).min(1, 'The file has no rows').max(2000, 'Import at most 2000 rows at a time') });
 const refused = () => new ApiError(401, 'UNAUTHORIZED', 'Not accepted');
 

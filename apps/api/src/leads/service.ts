@@ -81,7 +81,7 @@ export async function updateLead(db: SupabaseClient, caller: Caller, id: string,
     throw new ApiError(422, 'INVALID', 'Ask your manager to reassign this lead', 'ownerId');
   const patch = {
     customer_name: i.customerName, email: i.email || null, language: i.language || null, project_id: i.projectId, source: i.source,
-    owner_id: i.ownerId || null, requirements: { ...current.requirements, ...toRequirements(i) },
+    owner_id: i.ownerId || null, requirements: { ...current.requirements, projectGuess: undefined, ...toRequirements(i) }, // a person saving the form settles a guessed project
   };
   let changed: boolean;
   try { changed = await repo.updateLead(db, id, patch); } catch (e) {
