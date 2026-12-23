@@ -111,6 +111,31 @@ describe('API skeleton', () => {
   });
 });
 
+describe('the limit on a public form', () => {
+  // An address without a project is refused before the database, but it counts. (With a length header Hono passes the request on as it is;
+  // without one it makes a copy, and Node's copy, unlike Cloudflare's, has no `cf`.)
+  const post = async (app: ReturnType<typeof createApp>, i: number, headers: Record<string, string>, cf?: object) => {
+    const req = new Request('http://app/api/v1/landing/nope', { method: 'POST', body: '{}', headers: { 'Content-Length': '2', 'CF-Connecting-IP': `10.0.0.${i}`, ...headers } });
+    return (await app.fetch(cf ? Object.assign(req, { cf }) : req, env)).status;
+  };
+  const six = [1, 2, 3, 4, 5, 6];
+
+  it('is not reset by a CF-Connecting-IP header the caller makes up', async () => {
+    const app = createApp();
+    const all = []; for (const i of six) all.push(await post(app, i, { 'X-Forwarded-For': '203.0.113.7, 10.1.1.1' }));
+    expect(all).toEqual([422, 422, 422, 422, 422, 429]);
+    expect(await post(app, 1, { 'X-Forwarded-For': '203.0.113.8' })).toBe(422);
+  });
+
+  it('believes that header when the request really came through Cloudflare', async () => {
+    const app = createApp();
+    const all = []; for (const i of six) all.push(await post(app, i, { 'X-Forwarded-For': '203.0.113.7' }, { colo: 'BOM' }));
+    expect(all).toEqual([422, 422, 422, 422, 422, 422]);
+    for (let i = 0; i < 4; i++) await post(app, 1, {}, { colo: 'BOM' });
+    expect(await post(app, 1, {}, { colo: 'BOM' })).toBe(429);
+  });
+});
+
 describe('one odd field never loses the enquiry or the report', () => {
   const ID = '00000000-0000-0000-0000-000000000001';
   /** Posts to a public address and gives back what reached the database. */
