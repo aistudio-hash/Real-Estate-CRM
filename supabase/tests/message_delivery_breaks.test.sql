@@ -3,7 +3,7 @@
 -- must not be. Answers of the platform are written into net._http_response. Addresses are .invalid and everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(72);
+select plan(75);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -163,6 +163,20 @@ update public.site_visits set status = 'cancelled' where lead_id = pg_temp.id(35
 select pg_temp.next_try(35, 'whatsapp', 'site_visit');
 select is(array[pg_temp.status(35, 'whatsapp', 'site_visit'), pg_temp.status(35, 'whatsapp', 'visit_cancelled')], array['skipped', 'sending'],
   'nor does "your visit is booked" after "your visit is cancelled"');
+
+select pg_temp.lead(n) from generate_series(71, 72) n;
+select pg_temp.answer(71, 'whatsapp', 503, 'oops'), pg_temp.answer(71, 'email', 503, 'oops');
+update public.leads set phone_e164 = '+919831009951', email = 'right@example.com' where id = pg_temp.id(71);
+select pg_temp.next_try(71, 'whatsapp'), pg_temp.next_try(71, 'email');
+select is(array[pg_temp.status(71, 'whatsapp'), pg_temp.status(71, 'email'), pg_temp.error(71, 'email')], array['skipped', 'skipped', 'The lead has another number or address now'],
+  'a waiting message does not go to a number or address that was corrected in the meantime');
+select pg_temp.visit(72);
+select pg_temp.answer(72, 'whatsapp', 503, 'oops'), pg_temp.answer(72, 'email', 503, 'oops', pg_temp.host(72));
+update public.businesses set live_for_typed_leads = false where id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.next_try(72, 'whatsapp'), pg_temp.next_try(72, 'email', pg_temp.host(72));
+select is(array[pg_temp.status(72, 'whatsapp'), pg_temp.error(72, 'whatsapp')], array['skipped', 'Test mode: not a test number'], 'nor to a customer after sending was limited to test numbers');
+select is(pg_temp.status(72, 'email', pg_temp.host(72)), 'sending', 'the salesperson''s own invite still goes');
+update public.businesses set live_for_typed_leads = true where id = '00000000-0000-0000-0000-0000000000a1';
 
 -- One message that cannot be sent again does not stop the others.
 select is(pg_temp.answer(36, 'whatsapp', 503, 'oops'), 'sending', 'two messages wait');

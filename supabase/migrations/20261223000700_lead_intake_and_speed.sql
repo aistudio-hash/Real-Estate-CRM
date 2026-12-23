@@ -160,8 +160,9 @@ create or replace function private.normalize_phone(p text) returns text language
     where x.phone is not null order by t.n limit 1)) $$;
 
 -- The project an enquiry names (or its id): the same name; else one project's name inside the text, or the text (4 letters or more) inside one
--- project's name, whatever the case, spaces and punctuation; else a first word only one project has. Two that fit are no match.
-create function private.match_project(p_business uuid, p_text text) returns uuid language sql stable security definer set search_path = '' as $$
+-- project's name, whatever the case, spaces and punctuation; else a first word only one project has (by_word: they may mean something else, like
+-- "Green Valley" for Green Park, so the lead shows what they wrote). Two that fit are no match.
+create function private.match_project(p_business uuid, p_text text, out project uuid, out by_word boolean) language sql stable security definer set search_path = '' as $$
   with fits as (
     select p.id, p.created_at, case
       when lower(btrim(p_text)) in (p.id::text, lower(p.name)) then 1
@@ -170,13 +171,13 @@ create function private.match_project(p_business uuid, p_text text) returns uuid
     from public.projects p, lateral (select regexp_replace(lower(p.name), '[^[:alnum:]]+', '', 'g') as flat) n,
       lateral (select regexp_replace(lower(p_text), '[^[:alnum:]]+', '', 'g') as flat) t
     where p.business_id = p_business)
-  select case when count(*) = 1 or min(step) = 1 then (array_agg(id order by created_at))[1] end from fits where step = (select min(step) from fits) $$;
+  select case when count(*) = 1 or min(step) = 1 then (array_agg(id order by created_at))[1] end, coalesce(min(step) = 3, false) from fits where step = (select min(step) from fits) $$;
 
 -- Copied from 20261219000100_landing_enquiry_calls_again.sql; new: an odd name, an untidy phone field or an unknown project no longer loses or hides
 -- the enquiry, a customer who comes back leaves a task and gives what their lead lacks (a name, an e-mail address, the project they mean).
 create or replace function private.capture_row(s public.lead_sources, p_payload jsonb) returns table (result text, lead_id uuid)
 language plpgsql volatile security definer set search_path = '' as $$
-declare phone text; mail text; known public.leads; project uuid; chosen boolean; lead uuid; name text; sent text; asked text;
+declare phone text; mail text; known public.leads; project uuid; chosen boolean; loose boolean; lead uuid; name text; sent text; asked text;
 begin
   -- Keep only the known fields, trimmed to size, whatever was sent; "website" marks what private.capture_website counts.
   p_payload := jsonb_strip_nulls(jsonb_build_object('name', left(p_payload ->> 'name', 200), 'phone', left(p_payload ->> 'phone', 120),
@@ -193,8 +194,9 @@ begin
   -- One capture at a time per phone in a business, so two posts at once can't create two leads.
   perform pg_advisory_xact_lock(hashtext(s.business_id::text || phone));
   asked := btrim(regexp_replace(coalesce(p_payload ->> 'project', ''), '\s+', ' ', 'g'));
-  project := private.match_project(s.business_id, asked);
-  asked := case when project is null and asked !~ '^[[:punct:][:space:]]*$' then 'Asked about “' || asked || '”, which is not one of your projects' end;
+  select m.project, m.by_word into project, loose from private.match_project(s.business_id, asked) m;
+  asked := case when asked ~ '^[[:punct:][:space:]]*$' then null when project is null then 'Asked about “' || asked || '”, which is not one of your projects'
+    when loose then 'Asked about “' || asked || '”, taken as ' || (select p.name from public.projects p where p.id = project) end;
   sent := case when private.one_phone(p_payload ->> 'phone') is null then 'Phone as sent: ' || btrim(p_payload ->> 'phone') end;
   project := coalesce(project, s.project_id);
   chosen := project is not null;
@@ -204,8 +206,10 @@ begin
     return query select 'invalid'::text, null::uuid; return;
   end if;
   -- The same person may be a lead of several projects: a known number is a new lead for another project, unless the known lead's is only a guess.
+  -- An enquiry that names none belongs to their newest lead.
   select l.* into known from public.leads l where l.business_id = s.business_id and l.phone_e164 = phone
-    and (l.project_id = project or (chosen and l.requirements ->> 'projectGuess' = l.project_id::text)) order by (l.project_id = project) desc limit 1;
+    and (not chosen or l.project_id = project or l.requirements ->> 'projectGuess' = l.project_id::text)
+    order by (chosen and l.project_id = project) desc, l.created_at desc limit 1;
   if known.id is not null then
     lead := known.id;
     if chosen then perform private.project_chosen(known, project, 'Lead capture', 'They enquired about it via ' || s.name || '.'); end if;

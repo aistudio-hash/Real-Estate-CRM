@@ -15,7 +15,7 @@
 -- Rollback: drop function private.whatsapp_chat(public.messaging_connections, uuid, text, text, text, text, text, boolean); run the
 -- definitions named under "Copied from" again; then drop function private.whatsapp_message(public.messaging_connections, uuid, text, jsonb, jsonb),
 -- private.post_message(public.messaging_connections, text, uuid, jsonb), private.message_failed(public.messages, text, text),
--- private.message_block(public.leads, text, text, uuid), private.whatsapp_status(uuid, jsonb), private.plain_text(text),
+-- private.message_block(public.leads, text, text, uuid), private.test_mode_block(public.leads, text, text, uuid), private.whatsapp_status(uuid, jsonb), private.plain_text(text),
 -- private.stop_or_start(text), private.whatsapp_shown(jsonb), private.named_project(uuid, text, uuid[]), private.visit_words(text, date, boolean);
 -- drop table private.message_tries, private.whatsapp_seen;
 
@@ -90,6 +90,18 @@ begin
   return private.contact_block(l);
 end $$;
 
+-- Why this customer gets nothing while only test numbers and leads typed in by hand do; null when they may. A visit booked in the
+-- chat, and an answer in it, need no lead typed in by hand. The salesperson's own invite always goes.
+create function private.test_mode_block(l public.leads, p_channel text, p_template text, p_visit uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select case
+    when b.sending_mode = 'simulated' or p_template like 'host\_%' then null
+    when b.live_for_typed_leads and (l.entered_by_hand or p_template = 'chat'
+      or exists (select 1 from public.site_visits v where v.id = p_visit and v.booked_via = 'WhatsApp')) then null
+    when p_channel = 'whatsapp' and not (l.phone_e164 = any (b.test_numbers)) then 'Test mode: not a test number'
+    when p_channel = 'email' and not (lower(l.email) = any (b.test_emails)) then 'Test mode: not a test e-mail address' end
+  from public.businesses b where b.id = l.business_id $$;
+
 -- ── Sending ──────────────────────────────────────────────────────────────
 
 -- Copied from 20261222000100_visit_reminders.sql; new: a lead without a name is greeted as "there".
@@ -163,7 +175,7 @@ end $$;
 create or replace function private.send_message(p_lead uuid, p_channel text, p_template text, p_extra jsonb default '{}') returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare
-  live boolean; msg public.messages;
+  msg public.messages;
   l public.leads; b public.businesses; k public.messaging_connections; m jsonb; mid uuid; why text;
   esc text; visit uuid; panel jsonb; body jsonb;
 begin
@@ -171,19 +183,15 @@ begin
   select * into l from public.leads where id = p_lead;
   select * into b from public.businesses where id = l.business_id;
   select * into k from public.messaging_connections where business_id = l.business_id;
-  live := b.live_for_typed_leads and (l.entered_by_hand
-    or exists (select 1 from public.site_visits v where v.id = visit and v.booked_via = 'WhatsApp'));
   m := private.message_content(p_template, l, p_extra);
   if m is null or (p_channel = 'email' and m ->> 'subject' is null) then return; end if;
   if (p_channel = 'whatsapp' and k.wa_secret_id is null) or (p_channel = 'email' and k.email_secret_id is null) then return; end if;
   if exists (select 1 from public.messages x where x.lead_id = l.id and x.channel = p_channel and x.template = p_template and x.status <> 'skipped'
              and x.site_visit_id is not distinct from visit) then return; end if;
   why := coalesce(private.message_block(l, p_channel, p_template, visit), case
-    when p_channel = 'email' and l.email is null then 'The lead has no e-mail address'
-    when b.sending_mode = 'simulated' then null
-    when p_channel = 'whatsapp' and not live and not (l.phone_e164 = any (b.test_numbers)) then 'Test mode: not a test number'
-    when p_channel = 'email' and not live and not (lower(l.email) = any (b.test_emails)) then 'Test mode: not a test e-mail address'
-    when p_channel = 'whatsapp' and k.wa_mode = 'api' and k.wa_templates <> '{}' and not k.wa_templates ? (m ->> 'wa') then
+    when p_channel = 'email' and l.email is null then 'The lead has no e-mail address' end,
+    private.test_mode_block(l, p_channel, p_template, visit), case
+    when b.sending_mode <> 'simulated' and p_channel = 'whatsapp' and k.wa_mode = 'api' and k.wa_templates <> '{}' and not k.wa_templates ? (m ->> 'wa') then
       'This WhatsApp template is not set up yet' end);
   if why is not null then
     insert into public.messages (business_id, lead_id, channel, template, status, error, site_visit_id) values (l.business_id, l.id, p_channel, p_template, 'skipped', why, visit);
@@ -324,8 +332,10 @@ begin
             when m.template ~ '^(site_visit|visit_|host_)' and not exists (select 1 from public.site_visits v where v.id = m.site_visit_id
               and case when m.template ~ 'cancelled' then v.status = 'cancelled' else v.status in ('scheduled', 'confirmed') and v.at > now() end) then
               'The visit has changed since'
+            when m.template not like 'host\_%' and coalesce(t.body #>> '{to,0}', t.body ->> 'to') is distinct from
+              case m.channel when 'email' then l.email else ltrim(l.phone_e164, '+') end then 'The lead has another number or address now'
             when m.template = 'chat' and exists (select 1 from public.messages x where x.lead_id = m.lead_id and x.template = 'chat' and x.created_at > m.created_at) then
-              'A newer answer went out' end)
+              'A newer answer went out' end, private.test_mode_block(l, m.channel, m.template, m.site_visit_id))
           into why from public.leads l where l.id = m.lead_id;
         if why is null then
           perform private.post_message(k, m.channel, m.id, t.body);
@@ -381,15 +391,16 @@ create function private.plain_text(p_text text) returns text language sql immuta
 create function private.stop_or_start(p_text text) returns text language sql immutable set search_path = '' as $$
   select case
     when t ~ ('^((please|pls|plz|kindly|ok|okay),? )?('
-      || 'stop( (it|this|now|all|the|your|these|any|more|sending|messaging|texting|messages?|msgs?|texts?|sms|whatsapp|promotions?|offers?|updates?|me|us|to|on))*'
+      || 'stop( (stop|it|this|now|all|the|your|these|any|more|sending|messaging|texting|calling|messages?|msgs?|texts?|calls?|sms|whatsapp|promotions?|offers?|updates?|me|us|to|on))*'
       || '|unsubscribe( me)?|opt[ -]?out'
       || '|(don''?t|do not|never) (message|msg|text|contact|disturb|whatsapp|sms)( (me|us|again|any ?more|now|here))*'
+      || '|(don''?t|do not|never) call( (me|us|again|any ?more))*'
       || '|(don''?t|do not|never) send( (me|us|any|more|the|your|these|such))* (messages?|msgs?|texts?|sms|whatsapp)( (again|any ?more|now|to me|here))*'
-      || '|no more (messages?|msgs?|sms)'
-      || '|((messages?|msgs?|sms|whatsapp|ye|yeh|ab) )*bandh? (kar ?do|karo|kara|karen?|karein|kijiye|kar dijiye)'
-      || '|((messages?|msgs?|sms|whatsapp) mat (karo|karna|kijiye)|((messages?|msgs?|sms|whatsapp) )?mat bhej(o|na|iye))'
-      || '|((मैसेज|मेसेज|संदेश|एसएमएस|ये|यह|अब) )*बंद (करो|कर ?दो|करा|करे|करें|कीजिए|कीजिये|कर दीजिए|कर दीजिये)'
-      || '|(मैसेज|मेसेज|संदेश) मत (करो|भेजो|भेजिए|कीजिए)|मत भेजो'
+      || '|no more (messages?|msgs?|sms|calls?)'
+      || '|((messages?|msgs?|sms|whatsapp|calls?|phone|ye|yeh|ab) )*bandh? (kar ?do|karo|kara|karen?|karein|kijiye|kar dijiye)'
+      || '|((messages?|msgs?|sms|whatsapp|calls?|phone) mat (karo|karna|kijiye)|((messages?|msgs?|sms|whatsapp) )?mat bhej(o|na|iye))'
+      || '|((मैसेज|मेसेज|संदेश|एसएमएस|कॉल|फोन|ये|यह|अब) )*बंद (करो|कर ?दो|करा|करे|करें|कीजिए|कीजिये|कर दीजिए|कर दीजिये)'
+      || '|(मैसेज|मेसेज|संदेश|कॉल|फोन) मत (करो|भेजो|भेजिए|कीजिए)|मत भेजो'
       || '),?( (please|pls|plz|sir|ji|bhai|thanks|thank you))*[ .!।🙏]*$') then 'stop'
     when t ~ '^((please|pls|plz) )?start,?( (again|now|please|pls|messages?|msgs?|sending|me))*[ .!🙏]*$' then 'start' end
   from (select private.plain_text(p_text)) x(t) $$;
@@ -573,7 +584,7 @@ begin
       or (active and c.moves_visit = old.id and (n is not null or (not w.negated and not w.other and (w.day is not null or (w.hour is not null and w.alone))))));
 
   if wish = 'stop' or (wish = 'start' and l.communication = 'opted_out') then
-    a := jsonb_build_object('result', 'noted', 'text', case wish when 'stop' then 'You will not get automatic messages from us any more. Reply START to get them again.'
+    a := jsonb_build_object('result', 'noted', 'text', case wish when 'stop' then 'You will not get automatic messages or calls from us any more. Reply START to get them again.'
       else 'You will get messages from us again. To stop them, reply STOP.' end);
   elsif active and n is not null then
     if n not between 1 and jsonb_array_length(c.options) then
@@ -666,7 +677,7 @@ declare
   typed text := nullif(btrim(coalesce(msg #>> '{text,body}', msg #>> '{button,text}', msg #>> '{interactive,button_reply,title}', msg #>> '{interactive,list_reply,title}')), '');
   said text := coalesce(typed, msg #>> array[kind, 'caption']); shown text := left(coalesce(typed, private.whatsapp_shown(msg)), 1000);
   t text := private.plain_text(said); wish text := private.stop_or_start(said); same text := 'Customer replied on WhatsApp: ';
-  name text; l public.leads; p public.projects; named uuid; lead uuid; active boolean; fresh boolean := false; chatted boolean := false;
+  name text; l public.leads; p public.projects; named uuid; lead uuid; visitor uuid; active boolean; fresh boolean := false; chatted boolean := false;
   -- An echo of what we sent.
   ours boolean := regexp_replace(coalesce(v #>> '{metadata,display_phone_number}', ''), '\D', '', 'g') = ltrim(phone, '+');
 begin
@@ -729,7 +740,13 @@ begin
       where x.business_id = k.business_id and x.phone_e164 = phone and s.status in ('scheduled', 'confirmed') and s.at >= now())) then
     return true;  -- answered, or nothing to answer
   end if;
-  perform private.task_once(l.id, same || left(shown, 80), same);
+  -- Someone with a visit coming who writes about cancelling or moving it: a task of its own, which the next message does not overwrite.
+  if t ~ '\m(cancel|re-?schedul|postpone|prepone)|कैंसल|कैंसिल|रद्द' then
+    select s.lead_id into visitor from public.site_visits s join public.leads x on x.id = s.lead_id
+      where x.business_id = k.business_id and x.phone_e164 = phone and s.status in ('scheduled', 'confirmed') and s.at >= now() order by s.at limit 1;
+    if found then same := 'Customer wrote about changing the site visit: '; end if;
+  end if;
+  perform private.task_once(coalesce(visitor, l.id), same || left(shown, 80), same);
   return true;
 end $$;
 
@@ -785,7 +802,7 @@ begin
 end $$;
 
 revoke all on function private.post_message(public.messaging_connections, text, uuid, jsonb), private.message_failed(public.messages, text, text),
-  private.message_block(public.leads, text, text, uuid), private.whatsapp_status(uuid, jsonb), private.plain_text(text), private.stop_or_start(text),
+  private.message_block(public.leads, text, text, uuid), private.test_mode_block(public.leads, text, text, uuid), private.whatsapp_status(uuid, jsonb), private.plain_text(text), private.stop_or_start(text),
   private.whatsapp_shown(jsonb), private.named_project(uuid, text, uuid[]), private.visit_words(text, date, boolean),
   private.whatsapp_chat(public.messaging_connections, uuid, text, text, text, text, text, boolean),
   private.whatsapp_message(public.messaging_connections, uuid, text, jsonb, jsonb) from public, anon, authenticated;

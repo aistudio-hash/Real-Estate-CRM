@@ -1,12 +1,13 @@
 -- Small rules the fixes after the full test of 23 Dec 2026 share:
 -- * a lead saved without a name is greeted as "there", never as "Name" or "WhatsApp";
 -- * one open task of a kind per lead: a second event changes its text instead of adding another;
--- * when the system may not contact a customer by itself: a suspended business, a lead marked Not a fit, a customer who wrote STOP;
+-- * when the system may not contact a customer by itself: a suspended business, a lead marked Not a fit, a customer who wrote STOP
+--   (which holds for the number, so also for a lead added later);
 -- * quiet hours (Settings, always 21:00 to 09:00 at least): no AI call in them;
 -- * a lead from a WhatsApp message that names no project has the fallback project, marked as a guess (requirements.projectGuess holds its
 --   id): the guess ends when the customer or a colleague names one.
--- Rollback: drop trigger leads_project_known on public.leads; then drop function private.first_name(text), private.task_once(uuid, text,
--- text, date), private.contact_block(public.leads), private.quiet_now(uuid), private.lead_project_known(),
+-- Rollback: drop trigger leads_project_known on public.leads; drop trigger leads_stopped on public.leads; then drop function private.first_name(text), private.task_once(uuid, text,
+-- text, date), private.contact_block(public.leads), private.quiet_now(uuid), private.lead_project_known(), private.lead_stopped(),
 -- private.project_chosen(public.leads, uuid, text, text);
 
 -- The word a customer is greeted with ("Hi there" when nobody gave a name).
@@ -30,6 +31,16 @@ create function private.contact_block(l public.leads) returns text language sql 
     when (select b.status from public.businesses b where b.id = l.business_id) <> 'active' then 'The business is suspended'
     when l.qualification = 'not_qualified' then 'The lead is marked Not a fit'
     when l.communication = 'opted_out' then 'The customer asked us to stop messages' end $$;
+
+-- STOP is about a number: a new lead with it, or a lead that gets it, starts stopped too. START takes it back on all of them.
+create function private.lead_stopped() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.leads l where l.business_id = new.business_id and l.phone_e164 = new.phone_e164 and l.id <> new.id and l.communication = 'opted_out') then
+    new.communication := 'opted_out';
+  end if;
+  return new;
+end $$;
+create trigger leads_stopped before insert or update of phone_e164 on public.leads for each row execute function private.lead_stopped();
 
 create function private.quiet_now(p_business uuid) returns boolean language sql stable security definer set search_path = '' as $$
   select x.t >= b.quiet_start or x.t < b.quiet_end
@@ -59,4 +70,4 @@ begin
 end $$;
 
 revoke all on function private.first_name(text), private.task_once(uuid, text, text, date), private.contact_block(public.leads),
-  private.quiet_now(uuid), private.lead_project_known(), private.project_chosen(public.leads, uuid, text, text) from public, anon, authenticated;
+  private.quiet_now(uuid), private.lead_project_known(), private.lead_stopped(), private.project_chosen(public.leads, uuid, text, text) from public, anon, authenticated;

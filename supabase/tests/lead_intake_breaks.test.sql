@@ -2,7 +2,7 @@
 -- Everything is rolled back, and the AI caller and WhatsApp addresses do not exist (.invalid).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(60);
+select plan(64);
 
 -- An automatic AI call may wait for the morning; here it is always day.
 create or replace function private.quiet_now(p_business uuid) returns boolean language sql stable security definer set search_path = '' as 'select false';
@@ -69,9 +69,10 @@ insert into named values
   (19, 'Riverfront Heights', null);
 select pg_temp.send(jsonb_build_object('name', 'Project Test', 'phone', '98100004' || lpad(n::text, 2, '0'), 'project', said)) from named;
 select is((select string_agg(said || ' -> ' || p.name || case when a.told then ', not found' else '' end, '; ' order by n) from named, lateral (select pg_temp.lead('+9198100004' || lpad(n::text, 2, '0')) as l) x
-    join public.projects p on p.id = (x.l).project_id, lateral (select exists (select 1 from public.timeline_events t where t.lead_id = (x.l).id and t.title like 'Asked about%') as told) a
+    join public.projects p on p.id = (x.l).project_id, lateral (select exists (select 1 from public.timeline_events t where t.lead_id = (x.l).id and t.title like 'Asked about%, which is not one of your projects') as told) a
   where (p.name, a.told) is distinct from (coalesce(project, 'Aaranya Residences'), project is null)), null,
   'a project name written a little differently finds its project; two that fit, or another business''s project, are no match');
+select is((pg_temp.lead('+919810000410')).requirements ->> 'notes', 'Asked about “Altair Heights”, taken as Altair Sky Residences', 'when only the first word fits, the lead shows what they wrote');
 select is(pg_temp.send('{"name":"Sky Buyer","phone":"9810000201","project":"altair sky residences - Kharghar"}'), 'created', 'an enquiry for "altair sky residences - Kharghar"');
 select is((select p.name from public.projects p where p.id = (pg_temp.lead('+919810000201')).project_id) || '|' || (pg_temp.lead('+919810000201')).requirements::text, 'Altair Sky Residences|{}', 'lands on Altair Sky Residences, with nothing to explain');
 select is(pg_temp.send('{"name":"Lost Buyer","phone":"9810000202","project":" Lodha  Palava ","message":"Is it ready?"}'), 'created', 'an enquiry for a project nobody here sells is kept');
@@ -92,7 +93,19 @@ select is((select result from public.capture_landing_lead('00000000-0000-0000-00
 select is(array[(pg_temp.lead('+919810000204')).project_id, (pg_temp.lead('+919810000205')).project_id],
   array['00000000-0000-0000-0000-00000000dd06', '00000000-0000-0000-0000-00000000dd03']::uuid[], 'an enquiry on a landing page belongs to the project of that page, one from a portal to the older project');
 
+-- A place that is also the first word of a project: the project may be right, and the lead shows what they wrote.
+insert into public.projects (id, business_id, name, locality, city, created_at) values
+  ('00000000-0000-0000-0000-00000000dd07', '00000000-0000-0000-0000-0000000000a1', 'Panvel Greens', 'Panvel', 'Navi Mumbai', now() + interval '7 seconds');
+select pg_temp.send('{"name":"Area Buyer","phone":"9810000206","project":"3 BHK in Panvel"}');
+select is((select p.name from public.projects p where p.id = (pg_temp.lead('+919810000206')).project_id) || ': ' || ((pg_temp.lead('+919810000206')).requirements ->> 'notes'),
+  'Panvel Greens: Asked about “3 BHK in Panvel”, taken as Panvel Greens', 'an area that is in a project''s name is not taken for it silently');
+
 -- 4. A customer who comes back.
+insert into public.leads (id, business_id, project_id, customer_name, phone_e164, source, created_at) values
+  ('00000000-0000-0000-0000-00000000dd14', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000dd05', 'Oak Customer', '+919810000304', 'Walk-in', now() - interval '40 days');
+select is(pg_temp.send('{"name":"Oak Customer","phone":"9810000304"}') || ', ' || (select count(*) from public.leads where phone_e164 = '+919810000304'), 'duplicate, 1',
+  'a customer of another project who names none this time stays the lead they are');
+select is(pg_temp.open_tasks('+919810000304'), 'Enquired again via 99acres. Call them', 'and the salesperson hears about it');
 insert into public.leads (id, business_id, project_id, customer_name, phone_e164, source, owner_id, created_at) values
   ('00000000-0000-0000-0000-00000000dd11', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Old Customer', '+919810000301', 'Walk-in', '00000000-0000-0000-0000-0000000000a5', now() - interval '40 days');
 select is(pg_temp.send('{"name":"Old Customer","phone":"9810000301"}'), 'duplicate', 'a lead from 40 days ago enquires again');

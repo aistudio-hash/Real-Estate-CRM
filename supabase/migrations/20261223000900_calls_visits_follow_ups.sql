@@ -541,7 +541,8 @@ begin
       or title like 'AI call agreed a visit on %' or title like 'AI call: the customer asked for a visit on %');
   end if;
   if new.status in ('completed', 'cancelled', 'no_show') then
-    update public.lead_tasks set done = true where lead_id = new.lead_id and not done and (title = went or (title = missed and new.status <> 'no_show'));
+    update public.lead_tasks set done = true where lead_id = new.lead_id and not done and (title = went or (title = missed and new.status <> 'no_show')
+      or title like 'Customer wrote about changing the site visit: %');
   end if;
   if new.status = 'no_show' then perform private.visit_task(new, missed); end if;
   return null;
@@ -620,12 +621,13 @@ end $$;
 
 -- ---------- Follow-ups ----------
 -- Copied from 20261217000600_live_follow_up_cycle.sql. Every minute: move and close, then send each open lead's latest due day once.
--- New: at most 10 leads per business in one run, longest waiting first, because an e-mail service takes only so many at once. A day
--- therefore stays due for 8 hours (2 minutes at demo speed), so that a list of thousands gets through; after that it is skipped, and
--- a lead never gets a backlog of old days at once. Nobody is written to who may not be contacted, or whose "not interested" a person
+-- New: messages for at most 10 leads per business in one run, longest waiting first, because an e-mail service takes only so many at
+-- once; up to 500 more that only get a "skipped" line (test mode) do not count. A day therefore stays due for 8 hours (2 minutes at
+-- demo speed), so that a list of thousands gets through; after that it is skipped, and a lead never gets a backlog of old days at once.
+-- shortcut: 4,800 leads with real messages on one day, raise the 10 when a business gets there. Nobody is written to who may not be contacted, or whose "not interested" a person
 -- still has to confirm.
 create or replace function private.flow_tick() returns void language plpgsql volatile security definer set search_path = '' as $$
-declare b record; r record; ch text;
+declare b record; r record; ch text; n int;
 begin
   for b in select s.id, private.flow_day(s.id) as day, case when s.flow_demo_speed then interval '2 minutes' else interval '8 hours' end as fresh,
              -- Only what is connected counts as still to send, else the same 10 leads would come back every minute.
@@ -633,6 +635,7 @@ begin
            from public.businesses s left join public.messaging_connections k on k.business_id = s.id
            where exists (select 1 from public.leads l where l.business_id = s.id and l.flow_closed_at is null) loop
     perform private.flow_check(b.id, null);
+    n := 0;
     for r in select l.id, x.key from public.leads l, lateral (
                  select l.flow_started_at + (d - 1) * b.day as due, 'flow:' || l.flow_stage || ':' || d || ':' || extract(epoch from l.flow_started_at)::bigint as key
                  from unnest(array[1, 3, 7, 15, 21]) d where l.flow_started_at + (d - 1) * b.day <= now() order by d desc limit 1) x
@@ -640,13 +643,15 @@ begin
                and exists (select 1 from unnest(b.channels) c where not exists (select 1 from public.messages m where m.lead_id = l.id and m.channel = c and m.template = x.key))
                and not exists (select 1 from public.lead_tasks t where t.lead_id = l.id and not t.done and t.title like '%not interested. Confirm before closing')
                and private.contact_block(l) is null
-             order by x.due, l.id limit 10 loop
+             order by x.due, l.id limit 500 loop
       foreach ch in array b.channels loop
         -- Once per channel, skipped included (send_message's own check lets a skipped one try again).
         if not exists (select 1 from public.messages m where m.lead_id = r.id and m.channel = ch and m.template = r.key) then
           perform private.send_message(r.id, ch, r.key);
         end if;
       end loop;
+      if exists (select 1 from public.messages m where m.lead_id = r.id and m.template = r.key and m.status <> 'skipped') then n := n + 1; end if;
+      exit when n >= 10;
     end loop;
   end loop;
 end $$;

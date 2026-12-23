@@ -3,7 +3,7 @@
 -- not confirmed and go out in small groups. Simulated mode and a rollback: nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -110,6 +110,15 @@ update public.messaging_connections set email_secret_id = null where business_id
 select pg_temp.new_lead(n) from generate_series(41, 52) n; select pg_temp.due(n, n * interval '1 minute') from generate_series(41, 52) n;
 select private.flow_tick(); select private.flow_tick();
 select is(cardinality(pg_temp.sent(41, 52)), 12, 'one channel that is not connected does not block the list');
+
+-- An imported list in test mode (only "skipped" lines) does not take the places of a lead that is really written to.
+update public.businesses set sending_mode = 'test', live_for_typed_leads = true where id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.new_lead(n) from generate_series(71, 95) n; select pg_temp.due(n, n * interval '1 minute') from generate_series(71, 95) n;
+update public.leads set entered_by_hand = false where id in (select pg_temp.lead(n) from generate_series(72, 95) n);
+select private.flow_tick();
+select is((select array_agg(m.status || ' ' || x.c order by m.status) from (select m.status, count(*) c from public.messages m where m.template like 'flow:%' and m.lead_id between pg_temp.lead(71) and pg_temp.lead(95) group by 1) x(status, c), lateral (select x.status) m),
+  array['sending 1', 'skipped 24'], 'one live lead behind 24 that only get a skipped line is written to in the same run');
+update public.businesses set sending_mode = 'simulated' where id = '00000000-0000-0000-0000-0000000000a1';
 
 -- C13. "Not interested" waits for a person; nobody who may not be contacted is even considered.
 select pg_temp.new_lead(61); select pg_temp.new_lead(62); select pg_temp.new_lead(63, 'opted_out'); select pg_temp.due(n, '5 minutes') from generate_series(61, 63) n;

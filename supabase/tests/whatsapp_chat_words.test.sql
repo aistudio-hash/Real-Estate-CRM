@@ -132,8 +132,8 @@ select ok(pg_temp.tries(1, 'is 4 pm possible?') like E'Free visit times at %:\n1
 select is(pg_temp.wrong(2, 'please cancel my visit', 'cancel', 'Cancel it please', 'I want to cancel the appointment', 'can''t come, please cancel', 'visit cancel kar do'), null, 'all of these cancel');
 select is(pg_temp.wrong(2, null, 'don''t cancel my visit', 'I don''t want to cancel', 'why did you cancel my visit?', 'are there cancellation charges?', 'I can''t visit', 'not visiting'), null, 'and these do not');
 select is(pg_temp.says(2, 'Please cancel my visit.'), 'Our team will cancel your visit on ' || pg_temp.d(5, 'Dy FMDD Mon') || ', 11 AM and confirm it to you. To pick another time instead, reply RESCHEDULE.', 'they are told what happens now');
-select is((select array[(select status from public.site_visits where lead_id = pg_temp.id(2)), (select string_agg(title, '|') from public.lead_tasks where lead_id = pg_temp.id(2) and title like 'Customer replied%')]),
-  array['scheduled', 'Customer replied on WhatsApp: Please cancel my visit.'], 'the visit stays until the salesperson cancels it: their task says so');
+select is((select array[(select status from public.site_visits where lead_id = pg_temp.id(2)), (select string_agg(title, '|') from public.lead_tasks where lead_id = pg_temp.id(2) and title like 'Customer %')]),
+  array['scheduled', 'Customer wrote about changing the site visit: Please cancel my visit.'], 'the visit stays until the salesperson cancels it: their task says so');
 select pg_temp.says(2, 'reschedule to ' || pg_temp.d(4));
 select is(pg_temp.wrong(2, '7', '4 pm', pg_temp.d(4) || ' 4 pm', 'the seventh one'), null, 'and a new time can be picked in the same words');
 

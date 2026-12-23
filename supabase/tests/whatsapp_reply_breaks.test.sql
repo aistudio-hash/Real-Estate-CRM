@@ -3,7 +3,7 @@
 -- The address is .invalid and everything is rolled back, so nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(79);
+select plan(84);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -99,6 +99,13 @@ select is(pg_temp.with_task(3, 'no thanks', 'Yes, thank you', 'Thanks, what is t
 select pg_temp.visit(4);
 select is(pg_temp.with_task(4, 'ok', 'Okay.', 'OK 👍', 'Yes', 'ok but later'), array['Yes', 'ok but later'], 'a bare "ok" from someone with a visit coming does not');
 
+-- A wish to cancel is not lost under the next message.
+select pg_temp.lead(10); select pg_temp.visit(10);
+select pg_temp.send(pg_temp.phone(10), jsonb_build_object('text', x)) from unnest(array['Please cancel my visit', 'do you also have shops?', 'or an office']) x;
+select is(pg_temp.tasks(10), array['Customer replied on WhatsApp: or an office', 'Customer wrote about changing the site visit: Please cancel my visit'], 'a cancellation keeps its own task when more messages follow');
+update public.site_visits set status = 'cancelled' where lead_id = pg_temp.id(10);
+select is(pg_temp.tasks(10), array['Customer replied on WhatsApp: or an office'], 'cancelling the visit ticks it');
+
 -- ── What the salesperson reads ──
 create function pg_temp.reads(p_msg jsonb) returns text language plpgsql as $$
 begin
@@ -144,16 +151,27 @@ begin
   return found_;
 end $$;
 create function pg_temp.want() returns text[] language sql as $$ select array['stop', 'STOP', 'Stop.', 'stop!!', 'please stop', 'stop it', 'Stop promotions', 'stop messages', 'Stop sending me messages', 'unsubscribe', 'opt out',
-  'don''t message me', 'don’t message me again', 'dont msg me', 'do not send messages', 'do not disturb', 'no more messages', 'band karo', 'message band karo please', 'mat bhejo', 'message mat karo', 'बंद करो', 'मैसेज बंद करो', 'बंद कर दो।', 'stop, please', 'STOP 🙏'] $$;
+  'don''t message me', 'don’t message me again', 'dont msg me', 'do not send messages', 'do not disturb', 'no more messages', 'STOP STOP', 'Stop calling me', 'Do not call me', 'don''t call me again', 'no more calls', 'call mat karo', 'कॉल मत करो', 'band karo', 'message band karo please', 'mat bhejo', 'message mat karo', 'बंद करो', 'मैसेज बंद करो', 'बंद कर दो।', 'stop, please', 'STOP 🙏'] $$;
 select is(pg_temp.stops(variadic pg_temp.want()), pg_temp.want(), 'a clear stop is one, on every lead of that number in the business, not in another one');
-select is(pg_temp.stops('where is the bus stop?', 'bus stop', 'stop', 'Is there a bus stop nearby', 'when does the work stop', 'don''t stop', 'stop by on Sunday?', 'can you stop at the gate', 'I will stop there at 4', 'don''t call me, message me',
+select is(pg_temp.stops('where is the bus stop?', 'don''t call me now', 'Don''t call, I will visit', 'bus stop', 'stop', 'Is there a bus stop nearby', 'when does the work stop', 'don''t stop', 'stop by on Sunday?', 'can you stop at the gate', 'I will stop there at 4', 'don''t call me, message me',
   'no', 'cancel', 'the shop is band', 'non stop water supply?', 'start'), array['stop'], 'a sentence with the word in it is not');
 
 update public.messaging_connections set wa_chat = true;
-select is(pg_temp.says(11, 'STOP'), 'You will not get automatic messages from us any more. Reply START to get them again.', 'it is answered');
+select is(pg_temp.says(11, 'STOP'), 'You will not get automatic messages or calls from us any more. Reply START to get them again.', 'it is answered');
 select is(pg_temp.comm(), array['opted_out', 'opted_out', 'none'], '(and noted)');
 select is(pg_temp.lines(11, 'Asked us to stop messages'), 2, 'with a line on each lead''s history');
 select is(pg_temp.tasks(11), array['Customer replied on WhatsApp: STOP'], 'and a task for the salesperson');
+-- The number is stopped, not only the leads it has today.
+select set_config('fms.quiet', '', true);
+insert into public.leads (id, business_id, project_id, customer_name, phone_e164, source) values
+  (pg_temp.id(15), '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000f2', 'Meera Joshi', pg_temp.phone(11), 'Walk-in');
+select is((select array_agg(distinct status || ': ' || error) from public.messages where lead_id = pg_temp.id(15)), array['skipped: The customer asked us to stop messages'], 'the same number as a lead of another project gets no welcome');
+select is((select communication from public.leads where id = pg_temp.id(15)), 'opted_out', 'and shows that they asked us to stop');
+insert into public.leads (id, business_id, project_id, customer_name, phone_e164, source) values
+  (pg_temp.id(16), '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000f2', 'Wrong Digit', pg_temp.phone(16), 'Walk-in');
+update public.leads set phone_e164 = pg_temp.phone(11), project_id = '00000000-0000-0000-0000-0000000000f3' where id = pg_temp.id(16);
+select is((select communication from public.leads where id = pg_temp.id(16)), 'opted_out', 'so does a lead whose number is corrected to it');
+delete from public.leads where id in (pg_temp.id(15), pg_temp.id(16));
 select is(pg_temp.says(11, 'stop'), null, 'a second STOP is not answered again');
 select is(pg_temp.lines(11, 'Asked us to stop messages'), 2, 'nor noted again');
 select is(pg_temp.says(11, 'I want to visit'), null, 'the chat is silent now');
