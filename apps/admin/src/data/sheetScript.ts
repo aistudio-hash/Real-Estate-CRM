@@ -1,3 +1,5 @@
+import { HEADERS } from './importFile';
+
 /**
  * Builds the Google Sheets Apps Script for one lead source, with that source's address and secret filled in, so the
  * dashboard hands each business its own ready-to-paste script (the secret exists in readable form only at creation).
@@ -21,13 +23,7 @@ const FMS_ADDRESS = ${JSON.stringify(address)};
 const FMS_SECRET = ${JSON.stringify(secret)};
 const SHEET_NAME = '';                 // leave blank for the first tab, or type the tab's name
 const STATUS_HEADER = 'Sent to FMS';
-const HEADERS = {
-  name: ['full name', 'fullname', 'name', 'customer name', 'lead name', 'client name'],
-  phone: ['phone number', 'phone', 'mobile', 'mobile number', 'contact', 'contact number', 'whatsapp', 'whatsapp number'],
-  email: ['email', 'email address', 'e mail'],
-  project: ['project', 'project name', 'property'],
-  message: ['message', 'notes', 'note', 'remarks', 'comments', 'requirement', 'requirements'],
-};
+const HEADERS = ${JSON.stringify(HEADERS)};
 
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
