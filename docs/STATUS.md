@@ -185,6 +185,8 @@ Backend phase 1 (core), in plans:
 | Visit booking | Landing pages: a time picker that books a free time straight away, and a "Chat with us" window that answers from the project's data and books in the chat (name, mobile, optional e-mail) | In review (PR #67) |
 | Visit booking | Customer reminders, calendar invites for the customer and the host, a cancellation message, and a visit that follows its lead to a new salesperson (live-update files 26 and 27; WhatsApp needs 3 more approved templates). A visit booked in the WhatsApp chat gets the same, with a Google Calendar link in the chat instead of the e-mailed invite | In review (PR #68) |
 | Landing pages | Open to customers who are not signed in; the sign-in gate had sent them to the staff sign-in page | In review (PR #68) |
+| First contact | A small booking page behind a personal "Book a visit" link (`/visit/<code>`): it greets the customer, shows the week's free times and books in two taps. Customer e-mails have one design with the project's photo and a button. Needs live-update file 33, after the merge | In review |
+| First contact, next | A photo on the first WhatsApp, and the project cards within 5 minutes (`docs/designs/first_contact.md`): waits for two approved templates and a hand test on the panel | Not built |
 | Visit booking, not built | Direct Google Calendar connection, rescheduling by the buyer, a booking link, visit hours per project | Not built |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations

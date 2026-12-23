@@ -197,3 +197,9 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 * Messages in a lead's activity keep their line breaks.
 * Inbox: conversations and messages fit the width of a phone.
 * Home: the last month on the Sales performance chart is no longer cut, and a task due today says "Today" instead of a raw date.
+
+## Booking page and e-mail design · open PR, 23 December 2026
+
+* New customer page `/visit/<code>`, outside the signed-in app: photo, project, the week's days, times and one button. Plain white and the brand's navy, so that it suits every project. States: loading, lost connection, unknown link, old link (the usual form), no free time, time just taken, visit already booked, booked.
+* Customer e-mails: company name, project photo, message, button and the "Demo project, not for sale" line. The words are unchanged.
+* Next: the photo on the first WhatsApp and the project cards, once Meta has approved the templates (`docs/designs/first_contact.md`).

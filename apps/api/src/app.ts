@@ -47,6 +47,9 @@ export function createApp() {
   // A landing page's visit form and chat window: free times, then a booking (tight limit, as the enquiry form).
   app.get('/api/v1/landing/:projectId/slots', ipRateLimit(60), bookingController.landingSlots);
   app.post('/api/v1/landing/:projectId/book', ipRateLimit(5), bookingController.landingBook);
+  // The personal "Book a visit" link of a message: the code in the body is what lets them in.
+  app.post('/api/v1/visit/open', ipRateLimit(60), bookingController.openVisitLink);
+  app.post('/api/v1/visit/book', ipRateLimit(5), bookingController.bookVisitLink);
 
   app.use('/api/v1/*', authenticate);
   registerRoutes(app);
