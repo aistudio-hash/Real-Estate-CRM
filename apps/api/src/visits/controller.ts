@@ -6,7 +6,7 @@ import type { AppEnv } from '../app';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
 import { body, dbOf, idParam } from '../leads/controller';
-import { parse, refusedLead } from '../leads/service';
+import { leadTakenFirst, parse, refusedLead } from '../leads/service';
 
 type C = Context<AppEnv>;
 type VisitRow = {
@@ -69,6 +69,7 @@ export const visitsController = {
     const id = idParam(c);
     const { status } = parse(statusBody, await body(c));
     const { error } = await db.rpc('set_site_visit_status', { p_visit: id, p_status: status });
+    if (error?.hint === 'NOT_FOUND') await leadTakenFirst(db, 'site_visits', id);
     if (error) fromDb(error);
     return ok(c, await one(c, id));
   },
@@ -77,6 +78,7 @@ export const visitsController = {
     const id = idParam(c);
     const i = parse(visitOutcomeSchema, await body(c));
     const { error } = await db.rpc('record_site_visit_outcome', { p_visit: id, p_interest: i.interest, p_note: i.note, p_next: i.nextStep });
+    if (error?.hint === 'NOT_FOUND') await leadTakenFirst(db, 'site_visits', id);
     if (error) fromDb(error);
     return ok(c, await one(c, id));
   },

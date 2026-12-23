@@ -5,7 +5,7 @@ import { userDb } from '../db';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
 import { asText } from '../http/fields';
-import { refusedLead } from '../leads/service';
+import { leadTakenFirst, refusedLead } from '../leads/service';
 
 type C = Context<AppEnv>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -207,7 +207,9 @@ export const callingController = {
     if (!UUID.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Call not found');
     const r = outcomeBody.safeParse(await c.req.json().catch(() => ({})));
     if (!r.success) throw new ApiError(422, 'INVALID', r.error.issues[0]!.message, String(r.error.issues[0]!.path[0] ?? ''));
-    const { error } = await userDb(c.env, c.get('caller').token).rpc('record_ai_call_outcome', { p_call: id, p_outcome: r.data.outcome, p_note: r.data.note ?? null });
+    const db = userDb(c.env, c.get('caller').token);
+    const { error } = await db.rpc('record_ai_call_outcome', { p_call: id, p_outcome: r.data.outcome, p_note: r.data.note ?? null });
+    if (error?.hint === 'NOT_FOUND') await leadTakenFirst(db, 'ai_calls', id);
     if (error) throw dbError(error, 'record ai call outcome', 'outcome');
     return ok(c, { id, outcome: r.data.outcome });
   },

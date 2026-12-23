@@ -24,6 +24,12 @@ export async function refusedLead(db: SupabaseClient, id: string): Promise<ApiEr
   const lead = await repo.getLead(db, id);
   return lead && !lead.owner_id ? unassigned() : notFound();
 }
+/** The same for a refused change to a visit or an AI call, which belongs to a lead; returns when the lead is not the reason. */
+export async function leadTakenFirst(db: SupabaseClient, table: 'site_visits' | 'ai_calls', id: string): Promise<void> {
+  const { data } = await db.from(table).select('lead_id').eq('id', id).maybeSingle<{ lead_id: string }>();
+  const why = data && await refusedLead(db, data.lead_id);
+  if (why?.code === 'UNASSIGNED') throw why;
+}
 
 function businessOf(caller: Caller): string {
   if (!caller.businessId && caller.realRole === 'super_admin') throw new ApiError(403, 'ACT_ON_BEHALF_REQUIRED', 'Act on behalf of this business to make changes');

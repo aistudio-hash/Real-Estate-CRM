@@ -201,7 +201,7 @@ describe('a change the database refuses on a lead that nobody has', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: unknown) => {
       if (String(url).includes('/rpc/api_session')) return json([{ user_id: ID, business_id: ID, role: 'sales_executive', real_role: 'sales_executive', full_name: 'Asha', user_status: 'active', business_status: 'active', mfa_satisfied: true }]);
       if (String(url).includes('/rpc/')) return json(refusal, 400);
-      return json([{ id: ID, owner_id: owner }]);
+      return json([{ id: ID, lead_id: ID, owner_id: owner }]);
     }));
     try {
       const res = await createApp().request(`/api/v1${path}`, { method, headers: { Authorization: 'Bearer t', 'Content-Type': 'application/json' }, body: method === 'DELETE' ? undefined : JSON.stringify(body) }, env);
@@ -211,8 +211,10 @@ describe('a change the database refuses on a lead that nobody has', () => {
   }
   const visit = { leadId: ID, projectId: ID, date: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), time: '11:00' };
   const mark = { value: 'not_qualified', reason: 'Budget too low' };
+  const came = { interest: 'hot', note: 'Liked the 2 BHK on the 9th floor', nextStep: 'Send the price list' };
   it.each([['DELETE', `/leads/${ID}`, undefined], ['POST', `/leads/${ID}/flow/reopen`, {}], ['POST', '/site-visits', visit], ['POST', `/leads/${ID}/ai-calls`, {}],
-    ['POST', `/leads/${ID}/qualification`, mark]] as const)('%s %s says to take the lead first, and hides a colleague’s', async (method, path, body) => {
+    ['POST', `/leads/${ID}/qualification`, mark], ['POST', `/site-visits/${ID}/status`, { status: 'confirmed' }], ['POST', `/site-visits/${ID}/outcome`, came],
+    ['POST', `/ai-calls/${ID}/outcome`, { outcome: 'interested' }]] as const)('%s %s says to take the lead first, and hides a colleague’s', async (method, path, body) => {
     expect(await change(null, method, path, body)).toEqual([409, 'UNASSIGNED', 'Take this lead first, then you can change it.']);
     expect(await change('00000000-0000-0000-0000-000000000002', method, path, body)).toEqual([404, 'NOT_FOUND', 'Lead not found']);
   });
