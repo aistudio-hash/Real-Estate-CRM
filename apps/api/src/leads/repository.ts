@@ -54,8 +54,9 @@ export async function findDuplicate(db: SupabaseClient, phone: string): Promise<
   return data;
 }
 
-export async function insertLead(db: SupabaseClient, row: Record<string, unknown>): Promise<string> {
-  const { data, error } = await db.from('leads').insert(row).select('id').single<{ id: string }>();
+export async function insertLead(db: SupabaseClient, row: Record<string, unknown>, allowDuplicate: boolean): Promise<string> {
+  // The header tells the trigger leads_twice that a second lead with this number is meant.
+  const { data, error } = await db.from('leads').insert(row).select('id').setHeader('x-allow-duplicate', allowDuplicate ? '1' : '0').single<{ id: string }>();
   if (error) raise(error);
   return data!.id;
 }

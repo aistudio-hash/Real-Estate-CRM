@@ -8,10 +8,11 @@ import { createMockRepositories, repositories } from '@/data/repositories';
 import type { Lead, Role } from '@/data/types';
 import { memoryRouter } from '@/test/router';
 import { useSession } from '@/store/session';
+import { Confirmer } from '@/components/ui/feedback';
 import { Customer360Page } from './Customer360Page';
 
 const demo = createMockRepositories({ latency: 0 });
-afterEach(() => { env.data = 'mock'; useSession.setState({ session: null }); delete repositories.leads.claim; vi.restoreAllMocks(); });
+afterEach(() => { env.data = 'mock'; useSession.setState({ session: null }); delete repositories.leads.claim; delete repositories.leads.remove; vi.restoreAllMocks(); });
 
 /** The lead page as it is on real data: what a person may do depends on their role and on who owns the lead. */
 function open(id: string, role: Role = 'sales_executive', userId = 'u-exec', over: Partial<Lead> = {}) {
@@ -78,5 +79,20 @@ describe('a customer who wrote STOP', () => {
     open('L4', 'sales_manager', 'u', { communication });
     await screen.findByRole('button', { name: 'Move stage' });
     expect(screen.queryAllByText('Asked to stop messages')).toHaveLength(times);
+  });
+});
+
+describe('removing a lead', () => {
+  it('goes back to the list, never past a "Lead not found" on the way', async () => {
+    let gone = false;
+    repositories.leads.remove = async () => { gone = true; };
+    open('L4', 'sales_manager');
+    const get = vi.spyOn(repositories.leads, 'get').mockImplementation((id) => (gone ? Promise.resolve(undefined) : demo.leads.get(id)));
+    render(<Confirmer />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+    get.mockClear();
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove lead' }));
+    await waitFor(() => expect(memoryRouter.path).toBe('/leads'));
+    expect(get).not.toHaveBeenCalled();
   });
 });

@@ -199,6 +199,8 @@ export interface ProjectWebsite {
 export type VisitStatus = 'scheduled' | 'confirmed' | 'completed' | 'no_show' | 'cancelled';
 export type VisitInterest = 'hot' | 'warm' | 'cold';
 export interface SiteVisit {
+  /** Real data: missing when the lead is a colleague's, whose customers this person may not see. */
+  customerName?: string;
   id: ID; leadId: ID; projectId: ID; at: string; ownerId: ID | null; status: VisitStatus;
   bookedVia: 'Executive' | 'AI call' | '3D website' | 'WhatsApp';
   outcome?: { interest: VisitInterest; note: string; nextStep: string };

@@ -10,9 +10,11 @@
 -- 7. One unreadable row stopped the whole import, and the Crocodial sync for ever.
 -- 8. Leads from WhatsApp were counted as "Offline".
 -- 9. Strangers could call 15 functions meant for signed-in people (they refused inside).
+-- 10. The same new lead saved twice in one moment (two clicks, two people) was two leads and two AI calls.
 -- Rollback: run again, from the files named below, the functions marked "Copied from", the policy leads_read (20261212000300_leads.sql) and the view
 -- lead_list (20261212000900_followups.sql); then drop function public.set_lead_qualification(uuid, text, text), private.one_phone(text),
--- private.match_project(uuid, text), private.capture_website(public.lead_sources, jsonb, boolean). Number 9 and the indexes can stay.
+-- private.match_project(uuid, text), private.capture_website(public.lead_sources, jsonb, boolean), private.lead_twice() with its trigger.
+-- Number 9 and the indexes can stay.
 
 -- 1. The lists. The same rule as private.can_see_lead, written so that the caller's role and business are read once per query.
 drop policy leads_read on public.leads;
@@ -499,3 +501,17 @@ grant execute on function public.create_lead_source(text, uuid), public.deactiva
   public.set_sending_mode(text, text[]), public.set_bolify_agent(text, text), public.request_ai_call(uuid), public.record_ai_call_outcome(uuid, text, text),
   public.messaging_connection(), public.connect_whatsapp(text, text, text, text), public.connect_email(text, text, text), public.disconnect_messaging(text),
   public.set_test_emails(text[]), public.connect_whatsapp_webhook(text, text), public.set_live_for_typed_leads(boolean) to authenticated;
+
+-- 10. The API looks for the number first and saves then, so two requests in one moment both found nothing. "Save anyway" says so in a header.
+create function private.lead_twice() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if nullif(current_setting('request.headers', true), '')::json ->> 'x-allow-duplicate' = '1' then return new; end if;
+  perform pg_advisory_xact_lock(hashtext(new.business_id::text || new.phone_e164));  -- the lock private.capture_row takes
+  if exists (select 1 from public.leads l where l.business_id = new.business_id and l.phone_e164 = new.phone_e164 and l.project_id = new.project_id
+             and l.created_at > clock_timestamp() - interval '5 seconds') then
+    raise exception 'This lead was saved a moment ago.' using errcode = '23505';
+  end if;
+  return new;
+end $$;
+revoke all on function private.lead_twice() from public, anon, authenticated;
+create trigger leads_twice before insert on public.leads for each row when (auth.uid() is not null) execute function private.lead_twice();

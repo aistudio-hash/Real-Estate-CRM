@@ -246,7 +246,8 @@ export function useRunFlow() {
 }
 export function useRemoveLead() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (id: ID) => repo.leads.remove!(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }) });
+  // Only the lists: asking for the removed lead again would put "Lead not found" on screen before the page can move on.
+  return useMutation({ mutationFn: (id: ID) => repo.leads.remove!(id), onSuccess: () => { void reloadLeadLists(qc); } });
 }
 
 /** Removes several leads one after another; stops at the first the server refuses (the ones before it stay removed). */

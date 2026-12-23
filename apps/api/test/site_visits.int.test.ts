@@ -11,7 +11,7 @@ describe('site visits (real data, no reminders sent)', () => {
     const leadId = await create('exec1.a', { ownerId: IDS.exec1A });
     const booked = await call('exec1.a', 'POST', '/site-visits', { leadId, projectId: IDS.projectA, date: tomorrow, time: '11:00' });
     expect(booked.status).toBe(201);
-    expect(booked.json.data).toMatchObject({ leadId, status: 'scheduled', ownerId: IDS.exec1A, bookedVia: 'Executive' });
+    expect(booked.json.data).toMatchObject({ leadId, status: 'scheduled', ownerId: IDS.exec1A, bookedVia: 'Executive', customerName: 'Test Lead' });
     const again = await call('exec1.a', 'POST', '/site-visits', { leadId, projectId: IDS.projectA, date: tomorrow, time: '12:00' });
     expect(again.status).toBe(422);
     expect(again.json.error).toMatchObject({ field: 'leadId' });
@@ -24,6 +24,14 @@ describe('site visits (real data, no reminders sent)', () => {
     const lead = (await call('exec1.a', 'GET', `/leads/${leadId}`)).json.data;
     expect(lead).toMatchObject({ stage: 'site_visit', nextStep: 'Share floor plan' });
     expect((await call('exec1.a', 'GET', '/site-visits')).json.data.map((v: { id: string }) => v.id)).toContain(id);
+  });
+
+  it('does not name a colleague’s customer to the person who only shows them around', async () => {
+    const leadId = await create('manager.a', { ownerId: IDS.exec1A });
+    const { json } = await call('manager.a', 'POST', '/site-visits', { leadId, projectId: IDS.projectA, date: tomorrow, time: '16:00', ownerId: IDS.exec2A });
+    const seen = (await call('exec2.a', 'GET', '/site-visits')).json.data.find((v: { id: string }) => v.id === json.data.id);
+    expect(seen).toMatchObject({ leadId });
+    expect(seen).not.toHaveProperty('customerName');
   });
 
   it('keeps visits inside their business and refuses past dates', async () => {

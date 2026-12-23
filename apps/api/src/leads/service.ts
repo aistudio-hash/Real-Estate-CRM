@@ -62,9 +62,10 @@ export async function createLead(db: SupabaseClient, caller: Caller, body: unkno
     const id = await repo.insertLead(db, {
       business_id: businessId, project_id: i.projectId, customer_name: i.customerName, phone_e164: phone, email: i.email || null,
       language: i.language || null, source: i.source, owner_id: i.ownerId || null, requirements: toRequirements(i),
-    });
+    }, allowDuplicate);
     return getLead(db, id);
   } catch (e) {
+    if (e instanceof repo.DbError && e.code === '23505') throw new ApiError(409, 'DUPLICATE', e.message, 'phone'); // the same lead twice in one moment
     // The ownership rule was checked above, so a refusal here means the project isn't one of this business's.
     if (e instanceof repo.DbError && (e.code === '42501' || e.code === '23503' || e.code === '22P02')) throw new ApiError(422, 'INVALID', 'Pick a project', 'projectId');
     throw e;

@@ -44,6 +44,12 @@ describe('leads: list, read, create, edit', () => {
     expect(anyway.status).toBe(201);
   });
 
+  it('saves one lead when the same one is sent three times in one moment', async () => {
+    const input = leadInput({ ownerId: IDS.exec1A });
+    const answers = await Promise.all([1, 2, 3].map(() => call('exec1.a', 'POST', '/leads', input)));
+    expect(answers.map((r) => r.status).sort()).toEqual([201, 409, 409]);
+  });
+
   it('rejects an invalid phone with the form message on the phone field', async () => {
     const r = await call('exec1.a', 'POST', '/leads', leadInput({ phone: '12345' }));
     expect(r.status).toBe(422);
