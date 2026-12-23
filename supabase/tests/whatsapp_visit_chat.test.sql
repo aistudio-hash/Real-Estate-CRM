@@ -45,7 +45,7 @@ select ok(pg_temp.says('+919830000001', 'Hi') like E'Hi Meera! Would you like to
 select is(pg_temp.open_tasks('00000000-0000-0000-0000-00000000f001'), 1, 'and no task: the chat answered');
 select is(pg_temp.says('+919830000001', '99'), 'Please reply with a number from 1 to 10.', 'a number that is not on the list is asked again');
 select is(pg_temp.says('+919830000001', 'What is the price?'), null, 'a question is left to the salesperson');
-select is(pg_temp.open_tasks('00000000-0000-0000-0000-00000000f001'), 2, 'with a task');
+select is(pg_temp.open_tasks('00000000-0000-0000-0000-00000000f001'), 1, 'with a task, the one that is open');
 select ok((select r like 'Free visit times at Aaranya Residences:%' and r not like '%9. %' and r like '%1. ' || to_char((now() at time zone 'Asia/Kolkata')::date + 3, 'Dy FMDD Mon') || ', 10 AM%'
   from pg_temp.says('+919830000001', to_char((now() at time zone 'Asia/Kolkata')::date + 3, 'FMDay') || ' please') r), 'a day name lists that day only');
 select ok(pg_temp.says('+919830000001', '2', 'dup') like 'Your visit to Aaranya Residences is booked for %, 11 AM. See you there!%', 'a number books that time');
