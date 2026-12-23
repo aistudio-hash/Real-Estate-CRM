@@ -135,6 +135,7 @@ begin
       perform private.apply_ai_call(c.id, 'unknown', 'The customer talked to the AI, but the final report did not arrive. Listen to the recording in Bolify.', null, null, null);
       -- The note tells receive_ai_call_report that no person typed this outcome: a late report still counts in full.
       update public.ai_calls set error = 'No final report within 15 minutes' where id = c.id;
+      perform private.ai_call_visit(c.id, null, true);
       continue;
     end if;
     update public.ai_calls set status = 'no_result', finished_at = now() where id = c.id;
@@ -239,9 +240,9 @@ end $$;
 create or replace function private.ai_call_outcome(p text) returns text language sql immutable set search_path = '' as $$
   select case
     -- "Not sure if interested", "interest not clear": a person listens.
-    when t ~ '\m(not|un|isnt) ?(sure|clear|certain|known|confirmed)( \w+){0,4} inte?rest|\minte?rest(ed)? (is )?(not |un)(sure|clear|certain|known|confirmed)' then 'unknown'
+    when t ~ '\m(not|un|isnt) ?(sure|clear|certain|known|confirmed)( \w+){0,4} inte?rest|\minte?rest( level)? (is )?(not |un)(clear|certain|known|confirmed)' then 'unknown'
     when t ~ ('\m(no|non|not|never|neither|nor|without|zero|lost|lacks?|hardly|(is|was|are|do|does|did|has|had|wo|ca)nt)(?! only| just)( (?!and\M|still\M)\w+){0,5} inte?rest(?! rate)'
-      || '|\m(un|dis|not)inte?rest|\minte?rest(ed)?( \|)? (no|none|nil|false|zero)( \||$)') then 'not_interested'
+      || '|\m(un|dis|not) ?inte?rest|\minte?rest(ed)?( \|)? (no|none|nil|false|zero)( \||$)') then 'not_interested'
     when t ~ '\minte?rest(?! rate)' then 'interested'
     -- Nobody picked up; "gave no answer about the budget" is not that.
     when t ~ ('\m(no|not|un|never|didnt|isnt|wasnt|nobody|no one) ?(answer(ed|ing)?|respon(se|d|ded|ding)|reply|replied)\M(?![^|]*\m(questions?|about|budget|visit|properly|clearly)\M)'
@@ -260,7 +261,7 @@ create or replace function private.ai_call_outcome(p text) returns text language
 create or replace function private.ai_call_lakh(p text) returns bigint language sql immutable set search_path = '' as $$
   select case when v between 100000 and 10000000000 then round(v)::bigint end
   from (select regexp_match(regexp_replace(lower(coalesce(p, '')), '\s', '', 'g'),
-      '^(?:₹|rs\.?|inr)?(\d+|\d{1,3}(?:,\d{2,3})*,\d{3})(\.\d+)?(?:(crores?|crs?)(?:(\d{1,2})(?:lakhs?|lacs?|la?))?|(lakhs?|lacs?|l))?(?:rupees?|rs\.?|/-)?$') as m) a,
+      '^(?:₹|rs\.?|inr|rupees?)?(\d+|\d{1,3}(?:,\d{2,3})*,\d{3})(\.\d+)?(?:(crores?|crs?)(?:(\d{1,2})(?:lakhs?|lacs?|la?))?|(lakhs?|lacs?|l))?(?:rupees?|rs|/-)?\.?$') as m) a,
     lateral (select (replace(m[1], ',', '') || coalesce(m[2], ''))::numeric as n) b,
     lateral (select case when m[3] is not null then n * 10000000 + coalesce(m[4]::int, 0) * 100000 when m[5] is not null then n * 100000
                          when m[1] like '%,%' or n >= 100000 then n else n * 100000 end as v) c $$;
@@ -410,4 +411,72 @@ begin
     update public.ai_call_reports set result = 'failed', call_id = c.id, error = left(sqlerrm, 300) where id = rep;
     return 'failed';
   end;
+end $$;
+
+-- ---------- AI calls: the visit the customer agreed on ----------
+-- Copied from 20261221000100_visit_booking.sql (private.ai_call_book_visit); new: only visiting hours in the next 60 days, the last time
+-- of the call counts, and a visit booked elsewhere is never moved. Runs with every answer (p_ending false) and once when the call ends.
+create function private.ai_call_visit(p_call uuid, p_want text, p_ending boolean) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  c public.ai_calls; l public.leads; v public.site_visits; want text := private.ai_call_text(p_want); at timestamptz; label text; old_label text; r record;
+begin
+  if want is null and p_ending then  -- the final report may leave out what the customer said during the call
+    select private.ai_call_text(x.payload ->> 'site_visit_time') into want from public.ai_call_reports x
+    where x.call_id = p_call and x.result = 'live' and private.ai_call_text(x.payload ->> 'site_visit_time') is not null order by x.received_at desc limit 1;
+  end if;
+  if want is null then return; end if;
+  select * into c from public.ai_calls where id = p_call;
+  select * into l from public.leads where id = c.lead_id;
+  select * into v from public.site_visits s where s.lead_id = l.id and s.status in ('scheduled', 'confirmed') and s.at >= now() order by s.at limit 1;
+  at := private.ai_visit_at(want);
+  if at is null then
+    if p_ending and v.id is null and l.qualification <> 'not_qualified' then
+      perform private.task_once(l.id, 'Book the site visit the customer asked for on the AI call: ' || want, 'Book the site visit the customer asked for on the AI call');
+    end if;
+    return;
+  end if;
+  if v.at = at then return; end if;
+  label := to_char(at at time zone 'Asia/Kolkata', 'DD Mon YYYY "at" HH12:MI AM');
+  old_label := to_char(v.at at time zone 'Asia/Kolkata', 'DD Mon YYYY "at" HH12:MI AM');
+  if v.id is not null and (v.booked_via <> 'AI call' or v.created_at < c.created_at) then  -- not booked on this call
+    if p_ending then
+      perform private.task_once(l.id, 'AI call: the customer asked for a visit on ' || label || ', but one is booked for ' || old_label || '. Check with them',
+        'AI call: the customer asked for a visit on');
+    end if;
+    return;
+  end if;
+  if (at at time zone 'Asia/Kolkata')::time not between '09:00' and '19:00' or at > now() + interval '60 days' then
+    if p_ending then
+      perform private.task_once(l.id, 'AI call agreed a visit on ' || label || '. Check this time with the customer', 'AI call agreed a visit on');
+    end if;
+    return;
+  end if;
+  begin
+    if v.id is not null then  -- another time on the same call: move the visit, as private.move_visit does it
+      perform set_config('fms.moving', '1', true);
+      update public.site_visits set status = 'cancelled' where id = v.id and status in ('scheduled', 'confirmed');
+      perform set_config('fms.moving', '', true);
+      -- The new visit leaves its own "assign one" task: not two.
+      update public.lead_tasks set done = true where lead_id = l.id and not done and title = 'Site visit booked with no salesperson. Assign one';
+    end if;
+    select * into r from private.book_visit(l.id, l.project_id, at, coalesce(v.owner_id, l.owner_id), 'AI call', 'AI call',
+      case when v.id is null then 'Site visit booked on the AI call for ' else 'Site visit moved on the AI call from ' || old_label || ' to ' end || label, false);
+    if v.id is not null and r.result <> 'booked' then raise exception using errcode = 'FMS01'; end if;
+  exception when sqlstate 'FMS01' then null;  -- undoes the cancel and its messages
+  end;
+  if p_ending and r.result in ('slot_full', 'not_a_fit') then
+    perform private.task_once(l.id, case r.result
+      when 'slot_full' then 'AI call agreed a visit on ' || label || ', but that hour already has 2 visits. Offer another time'
+      else 'AI call agreed a visit on ' || label || ', but the lead is marked Not a fit. Check before booking' end, 'AI call agreed a visit on');
+  end if;
+exception when others then
+  raise warning 'AI call visit booking skipped: %', sqlerrm;  -- the report itself still counts as applied
+end $$;
+
+create or replace function private.ai_call_book_visit() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  -- A note on the report means that a person had typed the outcome: then only the answers are added.
+  if new.error is null then perform private.ai_call_visit(new.call_id, new.payload ->> 'site_visit_time', new.result = 'applied'); end if;
+  return null;
 end $$;

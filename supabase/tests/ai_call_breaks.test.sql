@@ -4,7 +4,7 @@
 -- The API address points at bolify.invalid, and the transaction is rolled back, so pg_net never sends anything.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(42);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -162,6 +162,62 @@ select is(pg_temp.report(99, '{"call_outcome": "Not interested"}'), 'unmatched',
 select is((select array_agg(public.receive_ai_call_report((select id from hook), (select secret from hook), jsonb_build_object('phone_number', x, 'home_loan', 'Yes')))
            from unnest(array['09820000335', '91 98200 00335', '+91-98200-00335', 'withheld', '']) x),
   array['live', 'live', 'live', 'live', 'live'], 'a number is read however it is written, and without one the only open call is meant');
+
+-- C10. Visit times: day d from today at an hour in India, as the AI writes it and as a person reads it.
+create function pg_temp.day(d int, hour text) returns text language sql as $$ select to_char((now() at time zone 'Asia/Kolkata')::date + d, 'YYYY-MM-DD ') || hour $$;
+create function pg_temp.label(d int, hour text) returns text language sql as $$ select to_char(pg_temp.day(d, hour)::timestamp, 'DD Mon YYYY "at" HH12:MI AM') $$;
+create function pg_temp.visits(n int) returns text[] language sql as $$
+  select coalesce(array_agg(to_char(at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI ') || status order by status desc, at), '{}') from public.site_visits where lead_id = pg_temp.lead(n) $$;
+create function pg_temp.visit_tasks(n int) returns text[] language sql as $$
+  select coalesce(array_agg(title order by title), '{}') from public.lead_tasks where lead_id = pg_temp.lead(n) and not done and title ~ 'visit on|site visit the' $$;
+create function pg_temp.ask(n int, d int, hour text) returns text language sql as $$ select pg_temp.report(n, jsonb_build_object('site_visit_time', pg_temp.day(d, hour))) $$;
+select pg_temp.on_call(n) from generate_series(40, 51) n;
+
+select pg_temp.ask(40, 3, '03:00'); select pg_temp.ask(41, 3, '23:00'); select pg_temp.ask(42, 61, '11:00');
+select is((select array_agg(x) from generate_series(40, 42) n, unnest(pg_temp.visits(n) || pg_temp.visit_tasks(n)) x), null, 'a visit at night or months away is not booked, and leaves no task during the call');
+select pg_temp.report(40, '{"call_outcome": "Interested"}'); select pg_temp.report(41, jsonb_build_object('call_outcome', 'Interested', 'site_visit_time', pg_temp.day(3, '23:00')));
+update public.ai_calls set created_at = now() - interval '16 minutes' where lead_id = pg_temp.lead(42);
+select private.ai_calls_tick();
+select results_eq('select pg_temp.visits(n) || pg_temp.visit_tasks(n) from generate_series(40, 42) n',
+  $$select array['AI call agreed a visit on ' || pg_temp.label(d, hour) || '. Check this time with the customer'] from (values (3, '03:00'), (3, '23:00'), (61, '11:00')) x(d, hour)$$,
+  'at the end of the call, also one without a final report, a person checks the time');
+select pg_temp.ask(43, 5, '09:00'); select pg_temp.ask(44, 5, '19:00'); select pg_temp.report(45, jsonb_build_object('site_visit_time', replace(pg_temp.day(6, '11:00:00+05:30'), ' ', 'T')));
+select results_eq('select pg_temp.visits(n) from generate_series(43, 45) n',
+  $$values (array[pg_temp.day(5, '09:00 scheduled')]), (array[pg_temp.day(5, '19:00 scheduled')]), (array[pg_temp.day(6, '11:00 scheduled')])$$,
+  'from 9 AM to 7 PM it is booked, also when the time comes with its time zone');
+
+-- The customer changes the time during the call.
+select pg_temp.ask(46, 4, '11:00'); select pg_temp.ask(46, 4, '15:00');
+select is(pg_temp.visits(46), array[pg_temp.day(4, '15:00 scheduled'), pg_temp.day(4, '11:00 cancelled')], 'the last time counts: the visit moves');
+select is((select array_agg(template order by template) from public.messages where lead_id = pg_temp.lead(46) and channel = 'whatsapp' and site_visit_id is not null), array['site_visit', 'site_visit'],
+  'the customer gets the new time and no "cancelled" message');
+select pg_temp.report(46, jsonb_build_object('call_outcome', 'Interested', 'site_visit_time', pg_temp.day(4, '15:00')));
+select is(cardinality(pg_temp.visits(46) || pg_temp.visit_tasks(46)), 2, 'the same time again changes nothing');
+-- A move to an hour that already has 2 visits keeps the first time.
+select pg_temp.ask(47, 7, '10:00'); select pg_temp.ask(48, 7, '12:00'); select pg_temp.ask(49, 7, '12:30'); select pg_temp.ask(47, 7, '12:00');
+select pg_temp.report(47, '{"call_outcome": "Interested"}');
+select is(pg_temp.visits(47) || pg_temp.visit_tasks(47), array[pg_temp.day(7, '10:00 scheduled'),
+  'AI call agreed a visit on ' || pg_temp.label(7, '12:00') || ', but that hour already has 2 visits. Offer another time'], 'a full hour does not take the booked time away');
+
+-- A visit that was booked elsewhere is not moved by the AI.
+insert into public.site_visits (business_id, lead_id, project_id, at) select business_id, id, project_id, pg_temp.day(8, '12:00')::timestamp at time zone 'Asia/Kolkata' from public.leads
+where id = pg_temp.lead(50);
+select pg_temp.ask(50, 8, '16:00');
+select is(pg_temp.visits(50) || pg_temp.visit_tasks(50), array[pg_temp.day(8, '12:00 scheduled')], 'a visit from elsewhere stays, and during the call nobody is asked');
+select pg_temp.report(50, jsonb_build_object('call_outcome', 'Interested', 'site_visit_time', pg_temp.day(8, '16:00')));
+select is(pg_temp.visits(50) || pg_temp.visit_tasks(50), array[pg_temp.day(8, '12:00 scheduled'), 'AI call: the customer asked for a visit on ' || pg_temp.label(8, '16:00')
+  || ', but one is booked for ' || pg_temp.label(8, '12:00') || '. Check with them'], 'at the end one task names both times');
+select is((select count(*)::int from public.lead_tasks where lead_id = pg_temp.lead(50) and title like '%no salesperson%' and not done), 1, 'the other tasks of that visit stay');
+select pg_temp.on_call(52);
+insert into public.site_visits (business_id, lead_id, project_id, at) select business_id, id, project_id, pg_temp.day(9, '12:00')::timestamp at time zone 'Asia/Kolkata' from public.leads
+where id = pg_temp.lead(52);
+select pg_temp.report(52, jsonb_build_object('call_outcome', 'Interested', 'site_visit_time', pg_temp.day(9, '12:00')));
+select is(pg_temp.visits(52) || pg_temp.visit_tasks(52), array[pg_temp.day(9, '12:00 scheduled')], 'the time that is already booked asks nothing');
+-- A person had already typed the outcome: the late report adds its answers, it books nothing.
+select public.record_ai_call_outcome(id, 'interested', null) from public.ai_calls where lead_id = pg_temp.lead(51);
+select pg_temp.report(51, jsonb_build_object('call_outcome', 'Interested', 'site_visit_time', pg_temp.day(9, '15:00')));
+select is(pg_temp.visits(51) || pg_temp.visit_tasks(51) || (select requirements ->> 'siteVisit' from public.leads where id = pg_temp.lead(51)), array[pg_temp.day(9, '15:00')],
+  'a late report after a typed outcome books nothing');
 
 select * from finish();
 rollback;
