@@ -2,7 +2,9 @@ import { Activity, Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, Lay
 
 export interface NavItem { to: string; label: string; icon: IconComponent; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean;
   /** Sidebar section heading; consecutive items with the same group are shown together. */
-  group?: string }
+  group?: string;
+  /** Not offered to a salesperson: the server answers only managers and admins. */
+  managersOnly?: boolean }
 
 /** Business workspace — nine destinations (direction D: simplified), grouped into sections, in order of daily use within each. */
 export const BUSINESS_NAV: NavItem[] = [
@@ -33,8 +35,8 @@ export const BUSINESS_SECONDARY_NAV: NavItem[] = [
   { to: '/follow-ups', label: 'Follow-up cycle', icon: MessageCircle },
   { to: '/automations', label: 'Automations', icon: Workflow },
   { to: '/sources', label: 'Lead sources', icon: Waypoints },
-  { to: '/team', label: 'Team', icon: Users },
-  { to: '/system-health', label: 'System health', icon: Activity },
+  { to: '/team', label: 'Team', icon: Users, managersOnly: true },
+  { to: '/system-health', label: 'System health', icon: Activity, managersOnly: true },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 

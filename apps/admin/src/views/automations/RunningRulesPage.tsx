@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
+import { useWorkspace } from '@/components/shell/useWorkspace';
 
 type Rule = { name: string; Icon: IconComponent; when: string; does: string; to: string; link: string };
 
@@ -23,6 +24,9 @@ const RULES: Rule[] = [
 ];
 
 export function RunningRulesPage() {
+  const { nav, secondary } = useWorkspace();
+  // No link to a page that this person's menu does not offer.
+  const offered = (to: string) => [...nav, ...secondary].some((p) => p.to === to);
   return (
     <div className="fms-page">
       <PageHeader title="Automations" description="The rules that already run for you." />
@@ -39,9 +43,9 @@ export function RunningRulesPage() {
                 <div><dt className="text-xs text-fg-muted">When</dt><dd className="text-fg">{r.when}</dd></div>
                 <div><dt className="text-xs text-fg-muted">What it does</dt><dd className="text-fg-secondary">{r.does}</dd></div>
               </dl>
-              <div className="mt-auto border-t border-subtle pt-3">
+              {offered(r.to) && <div className="mt-auto border-t border-subtle pt-3">
                 <Link to={r.to} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>{r.link}<ArrowRight /></Link>
-              </div>
+              </div>}
             </Card>
           </li>
         ))}
