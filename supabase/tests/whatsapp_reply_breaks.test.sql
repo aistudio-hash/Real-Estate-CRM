@@ -144,7 +144,7 @@ begin
   return found_;
 end $$;
 create function pg_temp.want() returns text[] language sql as $$ select array['stop', 'STOP', 'Stop.', 'stop!!', 'please stop', 'stop it', 'Stop promotions', 'stop messages', 'Stop sending me messages', 'unsubscribe', 'opt out',
-  'don''t message me', 'don’t message me again', 'dont msg me', 'do not send messages', 'do not disturb', 'no more messages', 'band karo', 'message band karo please', 'mat bhejo', 'message mat karo', 'बंद करो', 'मैसेज बंद करो', 'बंद कर दो।'] $$;
+  'don''t message me', 'don’t message me again', 'dont msg me', 'do not send messages', 'do not disturb', 'no more messages', 'band karo', 'message band karo please', 'mat bhejo', 'message mat karo', 'बंद करो', 'मैसेज बंद करो', 'बंद कर दो।', 'stop, please', 'STOP 🙏'] $$;
 select is(pg_temp.stops(variadic pg_temp.want()), pg_temp.want(), 'a clear stop is one, on every lead of that number in the business, not in another one');
 select is(pg_temp.stops('where is the bus stop?', 'bus stop', 'stop', 'Is there a bus stop nearby', 'when does the work stop', 'don''t stop', 'stop by on Sunday?', 'can you stop at the gate', 'I will stop there at 4', 'don''t call me, message me',
   'no', 'cancel', 'the shop is band', 'non stop water supply?', 'start'), array['stop'], 'a sentence with the word in it is not');
