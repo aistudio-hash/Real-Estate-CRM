@@ -30,7 +30,7 @@ import { QualificationPill, SimulatedBadge } from '@/components/domain/StatusPil
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { Segmented } from '@/components/ui/controls';
 import { CountUp } from '@/components/ui/count-up';
-import { ProgressRing, Sparkline } from '@/components/ui/viz';
+import { ProgressRing } from '@/components/ui/viz';
 import villa from '@/assets/hero-villa.webp';
 import { ProjectCover } from './projects/ProjectCover';
 
@@ -97,11 +97,8 @@ export function HomePage() {
         </div>
         <div className="fms-hero-wash absolute inset-0 -z-10" aria-hidden />
         <div className="fms-hero-glow absolute -bottom-32 left-[28%] -z-10 size-80" aria-hidden />
-        <svg viewBox="0 0 400 240" className="absolute inset-y-0 left-[34%] -z-10 h-full max-lg:hidden" fill="none" aria-hidden>
-          <path d="M10 250C40 130 130 50 330 34" pathLength={1} stroke="var(--fms-highlight)" strokeWidth="1.5" strokeOpacity=".7" strokeDasharray="1" className="motion-safe:animate-[fms-draw_1800ms_var(--fms-ease-out)_300ms_backwards]" />
-        </svg>
         <div className="fms-hero-sweep absolute inset-y-0 left-0 -z-10 w-1/3 motion-reduce:hidden" aria-hidden />
-        <div className="flex items-center justify-between gap-6 p-8 max-lg:p-6 max-sm:p-5">
+        <div className="p-8 max-lg:p-6 max-sm:p-5">
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-white/85">
               <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm">{real ? today() : 'Thursday, 11 December'} · {personal ? 'My sales desk' : 'Sales overview'}</span>
@@ -114,13 +111,6 @@ export function HomePage() {
               <Link to="/pipeline" className={buttonVariants({ variant: 'ghost', className: 'group/go border border-white/35 bg-white/10 text-white backdrop-blur-sm hover:border-white/60 hover:bg-white/20 hover:text-white focus-visible:outline-white' })}>View pipeline<ArrowRight className="transition-transform transition-fms group-hover/go:translate-x-0.5" /></Link>
             </div>
           </div>
-          {trend && trend.length > 1 && (
-            <div className="shrink-0 rounded-lg border border-white/25 bg-[#001d55]/45 px-4 py-3 shadow-lg backdrop-blur-md max-xl:hidden">
-              <p className="text-xs font-medium text-white/85">Leads, last 12 months</p>
-              <p className="tabular mt-0.5 text-xl font-bold"><CountUp value={trend.reduce((a, t) => a + t.leads, 0)} /></p>
-              <div className="mt-2 [--fms-chart-1:#5fe0d3] [--fms-text-muted:rgb(255_255_255/.6)]"><Sparkline data={trend.map((t) => t.leads)} label="Leads per month, last 12 months" width={168} height={44} /></div>
-            </div>
-          )}
         </div>
       </section>
 

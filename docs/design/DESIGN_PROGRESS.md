@@ -176,7 +176,7 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 ## Ocean-blue and teal dashboard · open PR, 22 December 2026
 
 * New palette in both themes (D71), a navy sidebar, a quiet animated page backdrop, Lucide outline icons (D72), and button, card and menu micro-interactions.
-* Home: property-photo banner with a light sweep and pointer parallax, minimal metric cards (D73), a line chart with axes for lead conversion, an icon timeline for recent activities, new section order (D74) and crisp trend lines (D75).
+* Home: property-photo banner with a light sweep and pointer parallax (no figures or decorative line on it, at the owner's request, 23 Dec), minimal metric cards (D73), a line chart with axes for lead conversion, an icon timeline for recent activities, new section order (D74) and crisp trend lines (D75).
 * Home, Sales performance: the average is named in a legend under the chart (with its value) instead of on the plot, at most six evenly spaced dates, a baseline, and a short note in place of an empty plot when a period has leads but no bookings.
 * No change to data, calculations, routes, sign-in or the API. Public landing pages and project cover photos are untouched.
 
