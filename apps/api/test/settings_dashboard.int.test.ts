@@ -50,6 +50,12 @@ describe('business settings', () => {
     expect(r.json.data).toMatchObject({ gstin: '27ABCDE1234F1Z5', supportPhone: '+919876543210', officeStart: '09:30', languages: ['English', 'Marathi'] });
   });
 
+  it('saves a new name while the GSTIN and the support number are empty', async () => {
+    const r = await call('admin.a', 'PUT', '/workspace/settings', { ...settings, displayName: 'Aaranya Homes', gstin: '', supportPhone: '' });
+    expect(r.status).toBe(200);
+    expect(r.json.data).toMatchObject({ displayName: 'Aaranya Homes', gstin: '', supportPhone: '' });
+  });
+
   it('checks the quiet-hours rule on the server', async () => {
     const r = await call('admin.a', 'PUT', '/workspace/settings', { ...settings, quietStart: '22:00' });
     expect(r.status).toBe(422);

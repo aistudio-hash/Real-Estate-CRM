@@ -12,7 +12,7 @@ export type QualificationStatus = 'new' | 'in_progress' | 'qualified' | 'not_qua
 export type AutomationStatus = 'not_enrolled' | 'running' | 'paused' | 'failed' | 'completed' | 'exited';
 export type CommunicationStatus = 'none' | 'unread' | 'awaiting_reply' | 'callback_requested' | 'opted_out';
 export type Language = 'Hindi' | 'English' | 'Marathi' | 'Gujarati';
-export type LeadSource = '3D website' | 'Meta Ads' | '99acres' | 'Google Ads' | 'MagicBricks' | 'Housing.com' | 'Website chat' | 'Walk-in' | 'Reference' | 'WhatsApp';
+export type LeadSource = '3D website' | 'Meta Ads' | '99acres' | 'Google Ads' | 'MagicBricks' | 'Housing.com' | 'Website chat' | 'Walk-in' | 'Reference' | 'WhatsApp' | 'Crocodial';
 
 export interface Business { id: ID; name: string; city: string; status: 'active' | 'suspended'; }
 
@@ -29,6 +29,8 @@ export interface Executive { id: ID; name: string; initials: string; role: 'busi
 export interface Requirements {
   propertyType?: string; budgetMin?: number; budgetMax?: number; location?: string;
   purpose?: string; timeline?: string; financing?: string; siteVisit?: string; callback?: string; notes?: string;
+  /** Why the lead is Not a fit. */
+  closeReason?: string;
 }
 
 export interface Lead {
@@ -120,7 +122,7 @@ export interface TimelineEvent {
   meta?: { from?: FunnelStage; to?: FunnelStage; durationSec?: number; language?: Language; outcome?: string; simulated?: boolean; extracted?: string[]; recordingUrl?: string };
 }
 export interface LeadTask { id: ID; leadId: ID; title: string; due: string; done: boolean; ownerId: ID | null }
-export type SourceChannel = 'Portal' | 'Ads' | 'Website' | 'Offline' | 'Referral';
+export type SourceChannel = 'Portal' | 'Ads' | 'Website' | 'WhatsApp' | 'Offline' | 'Referral';
 export interface LeadSourceStat {
   id: ID; name: LeadSource; channel: SourceChannel; status: 'simulated' | 'manual' | 'connected';
   leads30d: number; qualifiedPct: number; costPerLead?: number; lastLead: string;

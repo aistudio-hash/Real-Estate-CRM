@@ -59,7 +59,7 @@ export function HotLeads() {
   const q = useLeads();
   const { data: team = [] } = useTeam();
   const { data: projects = [] } = useProjects();
-  const hot = (q.data ?? []).filter(isHot).sort((a, b) => b.score - a.score);
+  const hot = (q.data ?? []).filter(isHot).sort((a, b) => b.score - a.score).slice(0, 20);
   if (q.isSuccess && hot.length === 0) return null;
   return (
     <section aria-labelledby="hot-leads" className="fms-enter fms-offscreen">

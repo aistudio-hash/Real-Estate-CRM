@@ -29,6 +29,8 @@ const RULES: Record<AssignmentRule, { label: string; hint: string }> = {
   by_project: { label: 'By project', hint: 'Each project has an owner; its leads go to them.' },
   manual: { label: 'Manually', hint: 'New leads wait in “Unassigned” until someone picks an owner.' },
 };
+// Real data: projects have no owner yet, so "By project" is not offered; where it was saved, people take turns.
+const OFFERED = (Object.keys(RULES) as AssignmentRule[]).filter((k) => !real || k !== 'by_project');
 // Team members are matched to lead owners by name in the demo data (users and executives are separate lists).
 const EXEC_BY_NAME: Record<string, string> = { 'Kavya Rao': 'e1', 'Siddharth Pawar': 'e2', 'Neha Gupta': 'e3' };
 
@@ -83,7 +85,7 @@ function Members({ t }: { t: TeamOverview }) {
 function Assignment({ t }: { t: TeamOverview }) {
   const save = useSaveTeamSettings();
   const canEdit = useSession((st) => !real || actsAsBusinessAdmin(st));
-  const { register, control, handleSubmit, watch, formState: { errors, isDirty } } = useForm<TeamSettingsInput>({ resolver: zodResolver(teamSettingsSchema), defaultValues: t.settings });
+  const { register, control, handleSubmit, watch, formState: { errors, isDirty } } = useForm<TeamSettingsInput>({ resolver: zodResolver(teamSettingsSchema), defaultValues: { ...t.settings, rule: OFFERED.includes(t.settings.rule) ? t.settings.rule : 'round_robin' } });
   const rule = watch('rule');
   return (
     <Card>
@@ -96,7 +98,7 @@ function Assignment({ t }: { t: TeamOverview }) {
           <Controller control={control} name="rule" render={({ field }) => (
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-semibold text-fg">New leads are shared</span>
-              <Segmented label="How new leads are shared" value={field.value} onChange={field.onChange} options={(Object.keys(RULES) as AssignmentRule[]).map((k) => ({ value: k, label: RULES[k].label }))} />
+              <Segmented label="How new leads are shared" value={field.value} onChange={field.onChange} options={OFFERED.map((k) => ({ value: k, label: RULES[k].label }))} />
               <p className="text-xs text-fg-muted">{RULES[rule].hint}</p>
             </div>
           )} />

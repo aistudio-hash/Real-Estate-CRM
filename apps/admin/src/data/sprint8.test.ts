@@ -27,6 +27,13 @@ describe('team and settings', () => {
     expect(u.status).toBe('invited');
     expect((await repo.workspace.team()).members.some((m) => m.id === u.id)).toBe(true);
   });
+  it('saves without a GSTIN or a support number, and still checks one that is filled in', async () => {
+    const saved = await createMockRepositories({ latency: 0 }).workspace.saveSettings({ ...businessSettings, displayName: 'New name', gstin: ' ', supportPhone: ' ' });
+    expect(saved).toMatchObject({ displayName: 'New name', gstin: '', supportPhone: '' });
+    const problem = (patch: object) => businessSettingsSchema.safeParse({ ...businessSettings, ...patch }).error?.issues.map((i) => [i.path[0], i.message]);
+    expect(problem({ gstin: '27ABC' })).toEqual([['gstin', 'GSTIN has 15 characters, like 27ABCDE1234F1Z5']]);
+    expect(problem({ supportPhone: '12345' })).toEqual([['supportPhone', 'Enter a 10-digit Indian mobile number']]);
+  });
   it('checks GSTIN and quiet hours', () => {
     expect(businessSettingsSchema.safeParse(businessSettings).success).toBe(true);
     expect(businessSettingsSchema.safeParse({ ...businessSettings, gstin: '27ABC' }).success).toBe(false);

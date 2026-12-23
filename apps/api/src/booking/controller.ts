@@ -4,14 +4,13 @@ import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
+import { text } from '../http/fields';
 
 type C = Context<AppEnv>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const text = (max: number) => z.union([z.string().max(max), z.number().transform(String)]).optional();
 // Only these fields reach the database; anything else the panel sends is dropped.
 const chatBody = z.object({ phone: text(40), name: text(200), project: text(120), slot: text(40), result: text(40), note: text(500) });
-const landingBody = z.object({ name: z.string().max(200).optional(), phone: text(40), email: z.string().max(200).optional(), slot: z.string().max(40),
-  home: z.string().max(80).optional() });
+const landingBody = z.object({ name: text(200), phone: text(40), email: text(200), slot: text(40), home: text(80) });
 const SORRY = 'Sorry, something went wrong. Please try again.';
 type Answer = { result: string; text?: string; [k: string]: unknown };
 
@@ -46,7 +45,7 @@ export const bookingController = {
   landingBook: async (c: C) => {
     const projectId = c.req.param('projectId') ?? '';
     const body = landingBody.safeParse(await c.req.json().catch(() => ({})));
-    if (!UUID.test(projectId) || !body.success) throw new ApiError(422, 'INVALID', 'Enter your name and mobile number, and pick a time');
+    if (!UUID.test(projectId) || !body.data?.slot) throw new ApiError(422, 'INVALID', 'Enter your name and mobile number, and pick a time');
     const { home, ...payload } = body.data;
     const { data, error } = await userDb(c.env, c.env.SUPABASE_ANON_KEY)
       .rpc('book_landing_visit', { p_project: projectId, p_payload: { ...payload, ...(home ? { message: `Home: ${home}. Booked a visit on the landing page.` } : {}) } });

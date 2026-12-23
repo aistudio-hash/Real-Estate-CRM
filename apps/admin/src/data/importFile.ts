@@ -6,9 +6,10 @@
 export interface ImportRow { name?: string; phone?: string; email?: string; project?: string; message?: string }
 export type ImportField = keyof ImportRow;
 
-const HEADERS: Record<ImportField, string[]> = {
+/** Column names as norm() leaves them; the Google Sheets script (sheetScript.ts) uses the same list. */
+export const HEADERS: Record<ImportField, string[]> = {
   name: ['full name', 'fullname', 'name', 'customer name', 'lead name', 'client name'],
-  phone: ['phone number', 'phone', 'mobile', 'mobile number', 'contact', 'contact number', 'whatsapp', 'whatsapp number'],
+  phone: ['phone number', 'phone', 'phone no', 'mobile', 'mobile number', 'mobile no', 'mob no', 'contact', 'contact number', 'contact no', 'whatsapp', 'whatsapp number', 'whatsapp no'],
   email: ['email', 'email address', 'e mail'],
   project: ['project', 'project name', 'property'],
   message: ['message', 'notes', 'note', 'remarks', 'comments', 'requirement', 'requirements'],

@@ -1,3 +1,5 @@
+import { HEADERS } from './importFile';
+
 /**
  * Builds the Google Sheets Apps Script for one lead source, with that source's address and secret filled in, so the
  * dashboard hands each business its own ready-to-paste script (the secret exists in readable form only at creation).
@@ -21,13 +23,7 @@ const FMS_ADDRESS = ${JSON.stringify(address)};
 const FMS_SECRET = ${JSON.stringify(secret)};
 const SHEET_NAME = '';                 // leave blank for the first tab, or type the tab's name
 const STATUS_HEADER = 'Sent to FMS';
-const HEADERS = {
-  name: ['full name', 'fullname', 'name', 'customer name', 'lead name', 'client name'],
-  phone: ['phone number', 'phone', 'mobile', 'mobile number', 'contact', 'contact number', 'whatsapp', 'whatsapp number'],
-  email: ['email', 'email address', 'e mail'],
-  project: ['project', 'project name', 'property'],
-  message: ['message', 'notes', 'note', 'remarks', 'comments', 'requirement', 'requirements'],
-};
+const HEADERS = ${JSON.stringify(HEADERS)};
 
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -65,7 +61,7 @@ function sendNewLeads() {
       const code = res.getResponseCode();
       const now = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd MMM, HH:mm');
       if (code === 202) sheet.getRange(i + 1, status + 1).setValue('Sent ' + now);
-      else if (code === 422) sheet.getRange(i + 1, status + 1).setValue('Skipped ' + now + ': needs a name and a mobile number (with its country code if outside India)');
+      else if (code === 422) sheet.getRange(i + 1, status + 1).setValue('Skipped ' + now + ': needs a mobile number (with its country code if outside India)');
       else if (code === 401) throw new Error('The FMS refused the secret key. Connect the source again in the FMS and use its new script.');
       else break;  // busy (429) or a hiccup: the rest go on the next run
     }

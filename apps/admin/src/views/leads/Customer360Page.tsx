@@ -5,22 +5,23 @@
  */
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from '@/lib/router';
-import { Pencil, Plus, RotateCcw, Trash2, UserRoundX } from 'lucide-react';
-import { MessageCircle, Phone } from '@/components/ui/icons';
+import { MessageCircleOff, Pencil, Plus, RotateCcw, Trash2, UserRoundX } from 'lucide-react';
+import { MessageCircle, Phone, UserCheck } from '@/components/ui/icons';
 import { repositories } from '@/data/repositories';
 import { env } from '@/lib/env';
 import { actsAsBusinessAdmin, useSession } from '@/store/session';
-import { useAddTask, useAssignLeads, useCallLive, useLead, useLeadTasks, useProjects, useRemoveLead, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
+import { useAddTask, useAssignLeads, useCallLive, useClaimLead, useLead, useLeadTasks, useProjects, useRemoveLead, useReopenFlow, useTeam, useToggleTask } from '@/data/queries';
 import { QUALIFICATION_LABEL } from '@/data/stages';
 import type { Lead, Requirements } from '@/data/types';
 import { formatDue, formatINRRange, todayIST } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useLeadForm } from '@/store/leadForm';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/controls';
-import { Avatar, EmptyState, Skeleton, confirmAction, toast } from '@/components/ui/feedback';
+import { Avatar, EmptyState, ErrorState, Skeleton, confirmAction, toast } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/page-header';
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
 import { FlowBadge } from '@/components/domain/FlowBadge';
@@ -28,21 +29,24 @@ import { ExtractionField, Waveform } from '@/components/domain/LiveCall';
 import { StageStepper } from '@/components/domain/StageStepper';
 import { LeadTimeline } from '@/components/domain/LeadTimeline';
 import { MoveStageMenu } from '@/components/domain/MoveStageMenu';
+import { QualificationMenu } from '@/components/domain/QualificationMenu';
 
 export function Customer360Page() {
   const { id = '' } = useParams();
   const live = useCallLive(id);
   // During an AI call the lead is reloaded every 3 s, so the customer's answers appear as Bolify sends them.
-  const { data: lead, isPending } = useLead(id, live ? 3000 : false);
+  const { data: lead, isPending, error, refetch } = useLead(id, live ? 3000 : false);
   if (isPending) return <div className="space-y-4" aria-busy="true" aria-label="Loading lead"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
+  if (error && !lead) return <ErrorState body={error.message} onRetry={() => refetch()} />;
   if (!lead) return <EmptyState icon={<UserRoundX />} title="Lead not found" body="It may have been removed, or the link is wrong." action={<Link to="/leads" className={buttonVariants({ variant: 'secondary' })}>Back to leads</Link>} />;
   return <Profile lead={lead} live={live} />;
 }
 
 function Profile({ lead, live }: { lead: Lead; live: boolean }) {
   const reopen = useReopenFlow();
-  // Real data: the server lets admins, managers and the lead's owner reopen; a Super Admin who is only viewing cannot.
-  const canReopen = useSession((st) => env.data !== 'api' || actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager' || (!!st.session && st.session.userId === lead.ownerId));
+  // Real data: the server lets admins, managers and the lead's owner change it; a Super Admin who is only viewing cannot.
+  const canEdit = useSession((st) => env.data !== 'api' || actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager' || (!!st.session && st.session.userId === lead.ownerId));
+  const canTake = useSession((st) => env.data === 'api' && st.session?.role === 'sales_executive' && !lead.ownerId);
   const openEdit = useLeadForm((s) => s.openEdit);
   const { data: projects = [] } = useProjects();
   const project = projects.find((p) => p.id === lead.projectId);
@@ -51,21 +55,26 @@ function Profile({ lead, live }: { lead: Lead; live: boolean }) {
   return (
     <div className="fms-page">
       <PageHeader crumbs={[{ label: 'Leads', to: '/leads' }]}
-        title={<span className="flex flex-wrap items-center gap-3"><Avatar name={lead.customerName} size="lg" />{lead.customerName}</span>}
+        title={<span className="flex flex-wrap items-center gap-3"><Avatar name={lead.customerName} size="lg" /><span className="min-w-0 [overflow-wrap:anywhere]">{lead.customerName}</span></span>}
         description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <QualificationPill status={lead.qualification} /><AutomationPill status={lead.automation} />
+          <QualificationPill status={lead.qualification} />
+          {lead.qualification === 'not_qualified' && lead.requirements.closeReason && <span className="min-w-0 break-words">{lead.requirements.closeReason}</span>}
+          {lead.communication === 'opted_out' && <Badge tone="warning"><MessageCircleOff aria-hidden />Asked to stop messages</Badge>}
+          <AutomationPill status={lead.automation} />
           {lead.flow && <Link to="/follow-ups" className="rounded-full"><span className="sr-only">Follow-up cycle: </span><FlowBadge flow={lead.flow} /></Link>}
-          {lead.flow?.closedAt && canReopen && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: env.data === 'api' ? 'Day 1 goes out at 09:00 (in a minute at demo speed)' : 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
+          {lead.flow?.closedAt && canEdit && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: env.data === 'api' ? 'Day 1 goes out at 09:00 (in a minute at demo speed)' : 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
           <span>{project?.name ?? '—'} · {lead.source} · {lead.language ?? 'Language not detected'}</span>
         </span>}
         actions={<>
+          {canTake && <TakeLead lead={lead} />}
           {env.data === 'api' ? <ShowNumber lead={lead} /> : <>
             <Button variant="secondary" onClick={() => simulated('call')}><Phone />Call</Button>
             <Button variant="secondary" onClick={() => simulated('WhatsApp message')}><MessageCircle />WhatsApp</Button>
           </>}
           <Button variant="ghost" onClick={() => openEdit(lead)}><Pencil />Edit</Button>
+          {canEdit && <QualificationMenu lead={lead} />}
           <MoveStageMenu lead={lead} />
-          {env.data === 'api' && canReopen && <RemoveLead lead={lead} />}
+          {env.data === 'api' && canEdit && <RemoveLead lead={lead} />}
         </>} />
 
       <Card><CardBody><StageStepper stage={lead.stage} /></CardBody></Card>
@@ -217,6 +226,15 @@ function DetailsCard({ lead, projectName }: { lead: Lead; projectName?: string }
       </CardBody>
     </Card>
   );
+}
+
+/** A salesperson can change only their own leads: this makes one that nobody has theirs. */
+function TakeLead({ lead }: { lead: Lead }) {
+  const take = useClaimLead();
+  return <Button loading={take.isPending} onClick={() => take.mutate(lead.id, {
+    onSuccess: () => toast({ tone: 'success', title: 'This lead is yours now', body: lead.customerName }),
+    onError: (e) => toast({ tone: 'error', title: 'Couldn’t take the lead', body: e.message }),
+  })}><UserCheck />Take this lead</Button>;
 }
 
 /**

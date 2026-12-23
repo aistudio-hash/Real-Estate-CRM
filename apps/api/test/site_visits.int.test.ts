@@ -38,6 +38,14 @@ describe('site visits (real data, no reminders sent)', () => {
     expect(home.siteVisits).toBeGreaterThanOrEqual(tomorrow.slice(0, 7) === today.slice(0, 7) ? 1 : 0); // tomorrow may be next month
   });
 
+  it('answers a date that does not exist, or ten years away, on the date field', async () => {
+    const leadId = await create('exec1.a', { ownerId: IDS.exec1A });
+    const book = (date: string) => call('exec1.a', 'POST', '/site-visits', { leadId, projectId: IDS.projectA, date, time: '11:00' });
+    expect(await book(`${Number(today.slice(0, 4)) + 1}-02-31`)).toMatchObject({ status: 422, json: { error: { field: 'date', message: 'Pick a date' } } });
+    expect(await book(`${Number(today.slice(0, 4)) + 10}-03-01`)).toMatchObject({ status: 422, json: { error: { field: 'date', message: 'Pick a date within the next year' } } });
+    expect(await call('exec1.a', 'POST', `/leads/${leadId}/tasks`, { title: 'Call back', due: '2026-02-31' })).toMatchObject({ status: 422, json: { error: { field: 'due' } } });
+  });
+
   it('refuses a 3rd visit in the same hour of a project', async () => {
     const date = new Date(Date.now() + 5.5 * 3_600_000 + 3 * 86_400_000).toISOString().slice(0, 10); // 3 days ahead: its own hour
     const book = async (time: string) => call('manager.a', 'POST', '/site-visits', { leadId: await create('manager.a'), projectId: IDS.projectA, date, time });

@@ -19,6 +19,13 @@ describe('leads: list, read, create, edit', () => {
     expect(r.json.error).toMatchObject({ field: 'projectId' });
   });
 
+  it('keeps "language not known yet" empty, for a new lead and after an edit', async () => {
+    const { phone, ...edit } = leadInput({ ownerId: IDS.exec1A, language: '' });
+    const r = await call('exec1.a', 'POST', '/leads', { ...edit, phone });
+    expect(r).toMatchObject({ status: 201, json: { data: { language: null } } });
+    expect(await call('exec1.a', 'PATCH', `/leads/${r.json.data.id}`, edit)).toMatchObject({ status: 200, json: { data: { language: null } } });
+  });
+
   it('warns about the same number typed differently, and saves it when asked to', async () => {
     const r = await call('exec2.a', 'POST', '/leads', leadInput({ phone: '+91-98765-43210' }));
     expect(r.status).toBe(409);

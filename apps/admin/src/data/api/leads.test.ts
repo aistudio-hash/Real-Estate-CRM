@@ -34,6 +34,8 @@ describe('API lead repository', () => {
     expect(await repo.callLive!('L1')).toBe(false);
     vi.stubGlobal('fetch', reply(200, { success: true, data: [] }));
     expect(await repo.callLive!('L1')).toBe(false);
+    vi.stubGlobal('fetch', reply(200, { success: true, data: [{ status: 'waiting' }] })); // until the morning
+    expect(await repo.callLive!('L1')).toBe(false);
   });
 
   it('shows the last activity time the way the timeline does', async () => {

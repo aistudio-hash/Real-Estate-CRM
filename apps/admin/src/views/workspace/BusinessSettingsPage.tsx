@@ -40,8 +40,8 @@ export function BusinessSettingsPage() {
         <Card><CardHeader title="Business details" /><CardBody className="flex flex-col gap-4">
           <FormField label="Name shown to customers" error={errors.displayName?.message}>{(a) => <Input {...a} {...register('displayName')} />}</FormField>
           <FormField label="Registered legal name" error={errors.legalName?.message}>{(a) => <Input {...a} {...register('legalName')} />}</FormField>
-          <FormField label="GSTIN" hint="15 characters, printed on cost sheets" error={errors.gstin?.message}>{(a) => <Input {...a} className="uppercase" {...register('gstin')} />}</FormField>
-          <FormField label="Customer support number" error={errors.supportPhone?.message}>{(a) => <Input {...a} type="tel" inputMode="tel" {...register('supportPhone')} />}</FormField>
+          <FormField label="GSTIN" optional hint="15 characters, printed on cost sheets" error={errors.gstin?.message}>{(a) => <Input {...a} className="uppercase" {...register('gstin')} />}</FormField>
+          <FormField label="Customer support number" optional error={errors.supportPhone?.message}>{(a) => <Input {...a} type="tel" inputMode="tel" {...register('supportPhone')} />}</FormField>
         </CardBody></Card>
         <div className="flex flex-col gap-4">
           <Card><CardHeader title="Hours" description="India time" /><CardBody className="flex flex-col gap-4">

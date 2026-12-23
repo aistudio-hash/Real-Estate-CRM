@@ -152,8 +152,8 @@ export function FollowUpCyclePage() {
             renderCard={(l) => (
               <span className="block">
                 <span className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-fg">{l.customerName}</span>
-                  <FlowBadge flow={l.flow} now={now} />
+                  <span className="min-w-0 font-semibold text-fg [overflow-wrap:anywhere]">{l.customerName}</span>
+                  <span className="shrink-0"><FlowBadge flow={l.flow} now={now} /></span>
                 </span>
                 <span className="mt-1 block text-xs text-fg-muted">{projectName(l.projectId)} · {stageLabel(l)}</span>
                 <span className="mt-1 block text-sm text-fg-secondary">{flowNext(l.flow, now)}</span>

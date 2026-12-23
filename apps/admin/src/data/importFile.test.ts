@@ -11,6 +11,9 @@ describe('lead file import', () => {
     const csv = 'First Name,Last Name,Mobile Number,Remarks\r\nAsha,Rao,98765 00001,"Wants 2 BHK, near ""station"""\r\n,,,\r\n';
     expect(toRows(parseCsv(csv)).rows).toEqual([{ name: 'Asha Rao', phone: '98765 00001', message: 'Wants 2 BHK, near "station"' }]);
   });
+  it.each(['Mobile No.', 'Phone No.', 'Contact No.', 'WhatsApp No.', 'Mob No', 'Mob. No.'])('finds the number under "%s"', (header) => {
+    expect(toRows([['Name', header], ['Asha', '98765 00001']])).toEqual({ missing: [], rows: [{ name: 'Asha', phone: '98765 00001' }] });
+  });
   it('says which needed column is missing', () => {
     expect(toRows([['Name', 'City'], ['Asha', 'Pune']]).missing).toEqual(['phone']);
   });

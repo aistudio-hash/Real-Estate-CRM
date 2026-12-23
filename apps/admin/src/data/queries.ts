@@ -5,7 +5,7 @@
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
-import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, SettingsInput } from './schemas';
+import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, QualificationInput, SettingsInput } from './schemas';
 import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
 import type { FunnelStage, ID, Lead, Thread } from './types';
 import type { ReportRange, WebsiteTone } from './types';
@@ -39,15 +39,18 @@ export const useLeads = (q: LeadQuery = {}, fresh = false) =>
 export const reloadLeadLists = (qc: QueryClient) =>
   qc.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'leads' && typeof query.queryKey[1] === 'object' });
 
+/** A record that does not exist is an answer, not a failed load; the query library treats `undefined` as an error. */
+const orNull = <T>(record: Promise<T | undefined>) => record.then((r) => r ?? null);
+
 export const useBusinesses = () => useQuery({ queryKey: qk.businesses, queryFn: repo.businesses.list });
-export const useBusiness = (id: ID) => useQuery({ queryKey: qk.business(id), queryFn: () => repo.businesses.get(id) });
+export const useBusiness = (id: ID) => useQuery({ queryKey: qk.business(id), queryFn: () => orNull(repo.businesses.get(id)) });
 export const usePlatformStats = () => useQuery({ queryKey: qk.stats, queryFn: repo.platform.stats });
 export const useUsers = (businessId?: ID) => useQuery({ queryKey: qk.users(businessId), queryFn: () => repo.platform.users(businessId) });
 export const useAudit = () => useQuery({ queryKey: qk.audit, queryFn: repo.platform.audit });
 export const useIntegrations = () => useQuery({ queryKey: qk.integrations, queryFn: repo.platform.integrations });
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: repo.platform.settings });
 export const useProjects = (businessId?: ID) => useQuery({ queryKey: qk.projects(businessId), queryFn: () => repo.projects.listDetailed(businessId) });
-export const useProject = (id: ID) => useQuery({ queryKey: qk.project(id), queryFn: () => repo.projects.getDetailed(id) });
+export const useProject = (id: ID) => useQuery({ queryKey: qk.project(id), queryFn: () => orNull(repo.projects.getDetailed(id)) });
 
 export function useCreateBusiness() {
   const qc = useQueryClient();
@@ -87,7 +90,7 @@ export function useSetProjectWebsite(id: ID) {
 }
 
 /* ---------- Sprint 4: leads workspace ---------- */
-export const useLead = (id: ID, refetchInterval: number | false = false) => useQuery({ queryKey: ['leads', 'detail', id], queryFn: () => repo.leads.get(id), refetchInterval });
+export const useLead = (id: ID, refetchInterval: number | false = false) => useQuery({ queryKey: ['leads', 'detail', id], queryFn: () => orNull(repo.leads.get(id)), refetchInterval });
 /** Real data: whether an AI call to the lead is on. Checks every 3 s during a call and every 10 s otherwise, so a new call shows up;
  *  when the call ends, everything about the lead is reloaded (its outcome, stage and history line). */
 /** Real data: the business's newest AI calls, checked every 5 s so a call shows up and finishes on screen. */
@@ -161,9 +164,18 @@ export function useMoveLead(on: { success?: (l: Lead) => void; error?: (e: Error
     onSettled: () => invalidateLeads(qc),
   });
 }
+export function useSetQualification() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { id: ID; input: QualificationInput }) => repo.leads.setQualification(v.id, v.input), onSettled: () => invalidateLeads(qc) });
+}
 export function useAssignLeads() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { ids: ID[]; ownerId: ID | null }) => repo.leads.assign(v.ids, v.ownerId), onSuccess: () => invalidateLeads(qc) });
+}
+/** Taking a lead nobody has. Reloads after a refusal too: a colleague was faster, so the lead is gone from this person's screens. */
+export function useClaimLead() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: ID) => repo.leads.claim!(id), onSettled: () => invalidateLeads(qc) });
 }
 export function useCreateLead() {
   const qc = useQueryClient();
@@ -204,7 +216,7 @@ export function useThreadAction() {
 }
 
 export const useCalls = () => useQuery({ queryKey: ['calls'], queryFn: repo.calls.list });
-export const useCall = (id?: ID) => useQuery({ queryKey: ['calls', id], queryFn: () => repo.calls.get(id!), enabled: !!id });
+export const useCall = (id?: ID) => useQuery({ queryKey: ['calls', id], queryFn: () => orNull(repo.calls.get(id!)), enabled: !!id });
 export const useCallStats = () => useQuery({ queryKey: ['calls', 'stats'], queryFn: repo.calls.stats });
 export const useAgent = () => useQuery({ queryKey: ['agent'], queryFn: repo.agent.get });
 export function useSaveAgent() {
@@ -213,7 +225,7 @@ export function useSaveAgent() {
 }
 
 export const useAutomations = () => useQuery({ queryKey: ['automations'], queryFn: repo.automations.list });
-export const useAutomation = (id: ID) => useQuery({ queryKey: ['automations', id], queryFn: () => repo.automations.get(id) });
+export const useAutomation = (id: ID) => useQuery({ queryKey: ['automations', id], queryFn: () => orNull(repo.automations.get(id)) });
 export function useCreateAutomation() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: () => repo.automations.create(), onSuccess: () => qc.invalidateQueries({ queryKey: ['automations'] }) });

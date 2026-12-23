@@ -1,9 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Navigate, useLocation } from '@/lib/router';
+import { Users } from 'lucide-react';
+import { Link, Navigate, useLocation } from '@/lib/router';
 import { homeFor, useSession } from '@/store/session';
 import { repositories } from '@/data/repositories';
 import { env } from '@/lib/env';
-import { Skeleton } from '@/components/ui/feedback';
+import { buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import type { Role } from '@/data/types';
 
 /**
@@ -38,4 +41,16 @@ export function RequireBusiness({ children }: { children: ReactNode }) {
   const { session, activeBusinessId } = useSession();
   if (session?.role === 'super_admin' && !activeBusinessId) return <Navigate to="/admin" replace />;
   return <>{children}</>;
+}
+
+/** Pages about the whole team: a salesperson who types the address reads why there is nothing to see. */
+export function ManagersOnly({ children }: { children: ReactNode }) {
+  const seller = useSession((s) => s.session?.role === 'sales_executive');
+  if (!seller) return <>{children}</>;
+  return (
+    <Card>
+      <EmptyState icon={<Users />} title="This page is for managers" body="Ask your manager if you need something from it."
+        action={<Link to="/" className={buttonVariants({ variant: 'secondary' })}>Back to Home</Link>} />
+    </Card>
+  );
 }

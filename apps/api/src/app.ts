@@ -54,6 +54,9 @@ export function createApp() {
   app.notFound((c) => fail(c, new ApiError(404, 'NOT_FOUND', 'Not found')));
   app.onError((err, c) => {
     if (err instanceof ApiError) return fail(c, err);
+    // 22P05: a character Postgres cannot store (some copied texts carry a zero character). The person can take it out.
+    if (/\b22P05\b/.test(`${(err as { code?: string }).code} ${err.message}`))
+      return fail(c, new ApiError(422, 'INVALID', 'This text has a character that cannot be saved. Remove it and try again.'));
     console.error(JSON.stringify({ level: 'error', requestId: c.get('requestId'), message: err.message, stack: err.stack }));
     return fail(c, new ApiError(500, 'INTERNAL', 'Something went wrong'));
   });

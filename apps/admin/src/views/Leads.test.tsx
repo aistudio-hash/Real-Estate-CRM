@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { env } from '@/lib/env';
 import { createQueryClient, reloadLeadLists } from '@/data/queries';
 import { repositories } from '@/data/repositories';
 import { memoryRouter } from '@/test/router';
@@ -64,5 +65,20 @@ describe('Lead work queues', () => {
     expect(screen.getByRole('table')).toBeTruthy();
     expect(screen.queryByText('Network down')).toBeNull();
     spy.mockRestore();
+  });
+
+  it('says that older leads are left out instead of showing a wrong total', async () => {
+    const [lead] = await repositories.leads.list();
+    env.data = 'api';
+    const spy = vi.spyOn(repositories.leads, 'list').mockResolvedValue([lead]);
+    try {
+      renderList();
+      expect(await screen.findByText('1 in total')).toBeInTheDocument();
+      cleanup();
+      spy.mockResolvedValue(Array.from({ length: 3000 }, (_, i) => ({ ...lead, id: `x${i}` })));
+      renderList();
+      expect(await screen.findByText('Newest 3,000 leads. Search finds older ones.')).toBeInTheDocument();
+      expect(screen.queryByText(/in total/)).toBeNull();
+    } finally { env.data = 'mock'; spy.mockRestore(); }
   });
 });

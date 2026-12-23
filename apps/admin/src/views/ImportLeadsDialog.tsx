@@ -45,7 +45,7 @@ export function ImportLeadsDialog({ open, onOpenChange }: { open: boolean; onOpe
           <div className="space-y-3 text-sm text-fg" role="status">
             <p><strong>{formatCount(result.created)}</strong> new leads added, <strong>{formatCount(result.duplicate)}</strong> already in the FMS (noted on their history).</p>
             {result.invalid > 0 && <p className="rounded-md border border-warning-border bg-warning-subtle p-3">
-              {formatCount(result.invalid)} rows skipped: they need a name and a 10-digit Indian mobile, or a number with its country code. Rows {result.invalidRows.join(', ')}{result.invalid > result.invalidRows.length ? ' and more' : ''} (counting from the first row under the header).</p>}
+              {formatCount(result.invalid)} rows skipped: they need a 10-digit Indian mobile, or a number with its country code. Rows {result.invalidRows.join(', ')}{result.invalid > result.invalidRows.length ? ' and more' : ''} (counting from the first row under the header).</p>}
           </div>
         ) : sources.length === 0 ? (
           <p className="text-sm text-fg-secondary">Connect a source first (for example Meta Ads) with “Connect a source”. Imported leads are counted under it.</p>

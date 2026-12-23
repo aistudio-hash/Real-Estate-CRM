@@ -84,3 +84,23 @@ describe('lead capture', () => {
     expect(r.json.data).toContainEqual(expect.objectContaining({ name: 'MagicBricks', status: 'manual', channel: 'Portal', leads30d: 2 }));
   });
 });
+
+// Its own source, so the count of the MagicBricks one above stays right.
+describe('an enquiry with odd fields is kept', () => {
+  let source = { id: '', secret: '' };
+  beforeAll(async () => { source = (await request('/sources', { method: 'POST', token: adminToken, body: { name: '99acres' } })).json.data; });
+  const saved = async (name: string) => (await admin.from('leads').select('customer_name, email, requirements').eq('customer_name', name)).data;
+
+  it('from a portal: an empty e-mail, a message over 2,000 letters and a broken character', async () => {
+    const r = await request(`/capture/${source.id}`, { method: 'POST', token: source.secret, body: { name: 'Capture\u0000 Odd', phone: '98765 55555', email: null, message: 'm'.repeat(5000) } });
+    expect(r.status).toBe(202);
+    expect(await saved('Capture Odd')).toMatchObject([{ email: null, requirements: { notes: 'm'.repeat(1000) } }]);
+  });
+
+  it('from an imported file: only the row without a number is skipped', async () => {
+    const r = await request(`/sources/${source.id}/import`, { method: 'POST', token: adminToken, body: { rows: [
+      { name: 'Capture Row 1', phone: 9876555556, email: null, project: {} }, { name: 'Capture Row 2', phone: '98765 55557', message: 'm'.repeat(5000) }, { name: 'Capture Row 3', phone: null }] } });
+    expect(r.json.data).toMatchObject({ created: 2, invalid: 1, invalidRows: [3] });
+    expect(await saved('Capture Row 1')).toHaveLength(1);
+  });
+});

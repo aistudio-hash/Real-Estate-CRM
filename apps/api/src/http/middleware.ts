@@ -17,7 +17,9 @@ export const accessLog: MiddlewareHandler = async (c, next) => {
 export function ipRateLimit(perMinute = 600): MiddlewareHandler {
   const hits = new Map<string, { count: number; resetAt: number }>();
   return async (c, next) => {
-    const ip = c.req.header('CF-Connecting-IP') ?? c.req.header('X-Forwarded-For')?.split(',')[0]?.trim() ?? 'local';
+    // Cloudflare's header counts only on a request that came through Cloudflare: anywhere else the caller can make it up.
+    const viaCloudflare = (c.req.raw as { cf?: object }).cf;
+    const ip = (viaCloudflare && c.req.header('CF-Connecting-IP')) || (c.req.header('X-Forwarded-For')?.split(',')[0]?.trim() ?? 'local');
     const now = Date.now();
     let bucket = hits.get(ip);
     if (!bucket || bucket.resetAt <= now) { bucket = { count: 0, resetAt: now + 60_000 }; hits.set(ip, bucket); }
