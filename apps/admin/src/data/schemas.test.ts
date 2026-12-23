@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { businessSchema, projectSchema, resetSchema, signInSchema } from './schemas';
+import { businessSchema, enquirySchema, leadEditSchema, projectSchema, resetSchema, signInSchema, taskSchema, visitSchema } from './schemas';
 
 describe('signInSchema', () => {
   it('requires a valid email and a password', () => {
@@ -39,5 +39,30 @@ describe('projectSchema', () => {
   });
   it('treats prices as lakh (minimum ₹5 L)', () => {
     expect(projectSchema.safeParse({ ...valid, unitTypes: [{ ...valid.unitTypes[0], priceLakh: 2 }] }).success).toBe(false);
+  });
+});
+
+describe('dates a person picks', () => {
+  const visit = { leadId: 'l1', projectId: 'p1', time: '11:00' };
+  const problem = (date: string) => visitSchema.safeParse({ ...visit, date }).error?.issues.map((i) => [i.path[0], i.message])[0];
+  const inDays = (n: number) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  it('must exist in the calendar', () => {
+    for (const date of ['2026-02-31', '2027-02-29', '2026-13-01', '', 'tomorrow']) expect(problem(date), date).toEqual(['date', 'Pick a date']);
+    expect(taskSchema.safeParse({ title: 'Call back', due: '2026-02-31' }).error?.issues[0]).toMatchObject({ path: ['due'], message: 'Pick a date' });
+    expect(taskSchema.safeParse({ title: 'Call back', due: '2028-02-29' }).success).toBe(true);
+    expect(enquirySchema.safeParse({ name: 'A B', phone: '98765 43210', configuration: '2 BHK', wantsVisit: true, visitDate: '2026-02-31', visitTime: '11:00', consent: true }).success).toBe(false);
+  });
+  it('for a visit is at most a year ahead', () => {
+    expect(problem(inDays(1))).toBeUndefined();
+    expect(problem(inDays(364))).toBeUndefined();
+    for (const date of [inDays(367), '2099-01-01']) expect(problem(date), date).toEqual(['date', 'Pick a date within the next year']);
+  });
+});
+
+describe('property type', () => {
+  it('is a short text', () => {
+    const lead = { customerName: 'Farhan Qureshi', language: 'Hindi', projectId: 'p1', source: 'Walk-in', ownerId: '' };
+    expect(leadEditSchema.safeParse({ ...lead, propertyType: 'x'.repeat(80) }).success).toBe(true);
+    expect(leadEditSchema.safeParse({ ...lead, propertyType: 'x'.repeat(5000) }).error?.issues[0]).toMatchObject({ path: ['propertyType'], message: 'Keep the property type under 80 characters' });
   });
 });

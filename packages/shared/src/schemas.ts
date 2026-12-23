@@ -98,7 +98,7 @@ const leadFields = z.object({
   projectId: z.string().min(1, 'Pick a project'),
   source: z.enum(LEAD_SOURCES),
   ownerId: z.string(),
-  propertyType: z.string().optional(),
+  propertyType: z.string().max(80, 'Keep the property type under 80 characters').optional(),
   budgetMinLakh: optionalLakh,
   budgetMaxLakh: optionalLakh,
   notes: z.string().max(500, 'Keep notes under 500 characters').optional(),
@@ -116,7 +116,7 @@ export type LeadParsed = z.output<typeof leadSchema>;
 export const LEAD_SOURCE_OPTIONS = LEAD_SOURCES;
 
 export const noteSchema = z.object({ body: z.string().trim().min(1, 'Write a note first').max(1000, 'Keep notes under 1000 characters') });
-export const taskSchema = z.object({ title: z.string().trim().min(3, 'Describe the task'), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date') });
+export const taskSchema = z.object({ title: z.string().trim().min(3, 'Describe the task'), due: z.iso.date('Pick a date') });
 
 /* ---------- Sprint 5: inbox, AI agent, automation ---------- */
 export const replySchema = z.object({
@@ -180,13 +180,15 @@ export const websiteSchema = z.object({
 });
 export type WebsiteInput = z.input<typeof websiteSchema>;
 
-const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date');
+const ymd = z.iso.date('Pick a date'); // also refuses 31 February
+/** Today's date in India, one year on. */
+const yearAhead = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).replace(/^\d+/, (y) => String(Number(y) + 1));
 /** Visits happen in daylight, when the sales office is open. */
 const visitTime = hhmm.refine((t) => t >= '09:00' && t <= '18:30', 'Visits run between 09:00 and 18:30');
 export const visitSchema = z.object({
   leadId: z.string().min(1, 'Pick a lead'),
   projectId: z.string().min(1, 'Pick a project'),
-  date: ymd,
+  date: ymd.refine((d) => d <= yearAhead(), 'Pick a date within the next year'),
   time: visitTime,
   ownerId: z.string().optional(),
 });
