@@ -122,7 +122,7 @@ export interface TimelineEvent {
   meta?: { from?: FunnelStage; to?: FunnelStage; durationSec?: number; language?: Language; outcome?: string; simulated?: boolean; extracted?: string[]; recordingUrl?: string };
 }
 export interface LeadTask { id: ID; leadId: ID; title: string; due: string; done: boolean; ownerId: ID | null }
-export type SourceChannel = 'Portal' | 'Ads' | 'Website' | 'Offline' | 'Referral';
+export type SourceChannel = 'Portal' | 'Ads' | 'Website' | 'WhatsApp' | 'Offline' | 'Referral';
 export interface LeadSourceStat {
   id: ID; name: LeadSource; channel: SourceChannel; status: 'simulated' | 'manual' | 'connected';
   leads30d: number; qualifiedPct: number; costPerLead?: number; lastLead: string;

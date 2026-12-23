@@ -60,7 +60,7 @@ export function LeadSourcesPage() {
   const best = [...data].filter((s) => s.leads30d >= 50).sort((a, b) => b.qualifiedPct - a.qualifiedPct)[0];
 
   const columns: ColumnDef<LeadSourceStat, unknown>[] = [
-    { id: 'name', header: 'Source', accessorKey: 'name', cell: ({ row: { original: s } }) => <span><span className="block font-semibold text-fg">{s.name}</span><span className="block text-xs text-fg-muted">{s.channel}</span></span> },
+    { id: 'name', header: 'Source', accessorKey: 'name', cell: ({ row: { original: s } }) => <span><span className="block font-semibold text-fg">{s.name}</span>{s.channel !== s.name && <span className="block text-xs text-fg-muted">{s.channel}</span>}</span> },
     { id: 'leads', header: 'Leads · 30 days', accessorKey: 'leads30d', cell: ({ row: { original: s } }) => <VolumeBar value={s.leads30d} max={max} /> },
     { id: 'q', header: 'Qualified', accessorKey: 'qualifiedPct', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{getValue() as number}%</span> },
     { id: 'cpl', header: 'Cost per lead', accessorFn: (s) => s.costPerLead ?? -1, cell: ({ row: { original: s } }) => <span className="tabular text-fg-secondary">{s.costPerLead ? formatINR(s.costPerLead, { compact: false }) : real ? '—' : 'Free'}</span> },
