@@ -18,7 +18,8 @@ import { stageVar } from '@fms/design-tokens';
 import { useLeads, useProjects, useTeam } from '@/data/queries';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage, Lead } from '@/data/types';
-import { formatINR, formatINRRange } from '@/lib/format';
+import { formatCount, formatINR, formatINRRange } from '@/lib/format';
+import { LEAD_LIST_LIMIT, leadsLeftOut } from '@fms/shared/leads';
 import { cn } from '@/lib/cn';
 import { useViewport } from '@/lib/useMediaQuery';
 import { useLeadForm } from '@/store/leadForm';
@@ -52,7 +53,7 @@ export function PipelinePage() {
 
   return (
     <div className="fms-page">
-      <PageHeader title="Pipeline" description={<>Drag a card to change its stage, or use its menu. <SimulatedBadge label="Demo data" /></>}
+      <PageHeader title="Pipeline" description={<>Drag a card to change its stage, or use its menu. {leadsLeftOut(q.data?.length ?? 0) && `Shows the newest ${formatCount(LEAD_LIST_LIMIT)} leads; search finds older ones. `}<SimulatedBadge label="Demo data" /></>}
         actions={<Button onClick={openCreate}><Plus />Add lead</Button>} />
       <div className="flex flex-wrap items-center gap-3">
         <SearchField aria-label="Search pipeline" placeholder="Search by name or phone" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />

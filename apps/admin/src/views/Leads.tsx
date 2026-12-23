@@ -23,7 +23,7 @@ import { Avatar, EmptyState, ErrorState, confirmAction, toast } from '@/componen
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
 import { Donut, HBars } from '@/components/ui/viz';
 import { stageVar } from '@fms/design-tokens';
-import { LEAD_LIST_LIMIT } from '@fms/shared/leads';
+import { LEAD_LIST_LIMIT, leadsLeftOut } from '@fms/shared/leads';
 
 const STATUS_KEYS: QualificationStatus[] = ['new', 'in_progress', 'qualified', 'not_qualified'];
 const stageLabel = (id: Lead['stage']) => STAGES.find((s) => s.id === id)!.label;
@@ -60,7 +60,7 @@ export function LeadsPage() {
   const columns = useMemo(() => makeColumns((id) => id ? nameOf(team, id) ?? 'Assigned' : 'Unassigned', projects), [team, projects]);
   const allQuery = useLeads({}, true);
   const all = allQuery.data;
-  const cut = (all?.length ?? 0) > LEAD_LIST_LIMIT - 10; // a few are missing when leads moved while the list was read
+  const cut = leadsLeftOut(all?.length ?? 0);
   const selected = all?.find((l) => l.id === selectedId);
   const change = (key: string, value?: string) => {
     const next = new URLSearchParams(params);

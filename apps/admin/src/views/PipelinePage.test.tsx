@@ -33,6 +33,13 @@ describe('a stage with many leads', () => {
     expect(cards()).toBe(120);
     expect(column.queryByRole('button', { name: /Show more/ })).toBeNull();
   });
+  it('says so when older leads are left out', async () => {
+    const [lead] = await repositories.leads.list();
+    vi.spyOn(repositories.leads, 'list').mockResolvedValue(Array.from({ length: 3000 }, (_, i): Lead => ({ ...lead!, id: `x${i}` })));
+    memoryRouter.reset('/pipeline');
+    render(<QueryClientProvider client={createQueryClient()}><PipelinePage /></QueryClientProvider>);
+    expect(await screen.findByText(/Shows the newest 3,000 leads; search finds older ones/)).toBeInTheDocument();
+  });
   it('does the same in the phone list, and starts again at 50 for each stage', async () => {
     await open(true);
     expect((await screen.findAllByRole('link')).length).toBe(50);
