@@ -4,7 +4,7 @@
 -- The API address points at bolify.invalid, and the transaction is rolled back, so pg_net never sends anything.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(43);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -131,6 +131,12 @@ select is((select summary from public.ai_calls where lead_id = pg_temp.lead(30))
   'The customer talked to the AI, but the final report did not arrive. Listen to the recording in Bolify.', 'and the summary says what is missing');
 select is(pg_temp.ended(31), array['no_result', null, 'AI call: no result. Check it in Bolify and record what happened', 'missed_call'], 'without any answer it is no result, as before');
 
+select pg_temp.on_call(36); select pg_temp.report(36, '{"property_type": "3 BHK"}');
+update public.ai_calls set created_at = now() - interval '16 minutes' where status = 'placed';
+select private.ai_calls_tick();
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
+select lives_ok($$select public.record_ai_call_outcome(id, 'call_back', null) from public.ai_calls where lead_id = pg_temp.lead(36)$$, 'after listening, a person can still type the outcome of such a call');
+
 -- C6. The report comes late: after the 15 minutes, after a "could not start", or after a person typed the outcome.
 select is(array[pg_temp.report(30, '{"call_outcome": "Interested", "call_summary": "Wants a 3 BHK."}'), pg_temp.report(31, '{"call_outcome": "Interested", "budget_max_lakh": "90"}')],
   array['applied', 'applied'], 'a late report still finds its call');
@@ -144,12 +150,13 @@ select pg_temp.on_call(32); select pg_temp.on_call(33);
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
 select public.record_ai_call_outcome(id, 'call_back', case when lead_id = pg_temp.lead(33) then 'She asked for Monday.' end) from public.ai_calls
 where lead_id in (pg_temp.lead(32), pg_temp.lead(33));
-select is(array[pg_temp.report(n, '{"call_outcome": "Interested", "call_summary": "Wants a 2 BHK.", "recording_url": "https://cdn.example/s.mp3", "call_duration": 60, "budget_max_lakh": "70"}'),
+update public.leads set requirements = '{"propertyType": "3 BHK"}' where id in (pg_temp.lead(32), pg_temp.lead(33));
+select is(array[pg_temp.report(n, '{"call_outcome": "Interested", "call_summary": "Wants a 2 BHK.", "recording_url": "https://cdn.example/s.mp3", "call_duration": 60, "budget_max_lakh": "70", "property_type": "2 BHK"}'),
     pg_temp.ended(n)::text], array['applied', '{completed,call_back,"AI call: asked to be called back"}'], 'the outcome a person typed stays') from generate_series(32, 33) n;
-select results_eq($$select a.summary, a.recording_url, a.duration_sec, l.requirements ->> 'budgetMax', e.body, e.meta ->> 'recordingUrl'
+select results_eq($$select a.summary, a.recording_url, a.duration_sec, l.requirements, e.body, e.meta ->> 'recordingUrl'
   from public.ai_calls a join public.leads l on l.id = a.lead_id join public.timeline_events e on e.lead_id = l.id and e.title = 'AI call: Call back later'
   where l.id in (pg_temp.lead(32), pg_temp.lead(33)) order by l.id$$,
-  $$select x, 'https://cdn.example/s.mp3', 60, '7000000', x, 'https://cdn.example/s.mp3' from unnest(array['Wants a 2 BHK.', 'She asked for Monday.']) x$$,
+  $$select x, 'https://cdn.example/s.mp3', 60, '{"budgetMax": 7000000, "propertyType": "3 BHK"}'::jsonb, x, 'https://cdn.example/s.mp3' from unnest(array['Wants a 2 BHK.', 'She asked for Monday.']) x$$,
   'only what was missing is added: answers, recording, duration, and the summary when there was no note');
 select pg_temp.on_call(34);
 update public.ai_calls set status = 'no_result', created_at = now() - interval '25 hours' where lead_id = pg_temp.lead(34);

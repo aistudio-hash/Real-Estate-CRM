@@ -1,4 +1,4 @@
--- AI calls, site visits and follow-ups: what broke when an engineer tried to break the product (list C1 to C17).
+-- AI calls, site visits and follow-ups: what broke when an engineer tried to break the product.
 -- * AI calls: one that cannot start leaves a task and never stops a lead from being saved; at night an automatic call waits for
 --   the end of quiet hours (new status 'waiting'); nobody who asked us to stop is called; the end of a call is not missed, not
 --   put on another customer and also taken when it comes late; the AI's words, budgets and visit times are read the way people say them.
@@ -324,7 +324,22 @@ begin
   end if;
 end $$;
 
--- A late report can change the outcome of a call that is already completed: the details then still go out.
+-- Copied from 20261215000100_ai_calls.sql; new: also for a call that ended without its final report (it carries the note of ai_calls_tick).
+create or replace function public.record_ai_call_outcome(p_call uuid, p_outcome text, p_note text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare c public.ai_calls;
+begin
+  select * into c from public.ai_calls where id = p_call;
+  if c.id is null then raise exception 'Call not found' using hint = 'NOT_FOUND'; end if;
+  perform private.editable_lead(c.lead_id);
+  if c.status not in ('placing', 'placed', 'no_result') and not (c.status = 'completed' and c.error is not null) then raise exception 'This call already has its result' using errcode = '22023'; end if;
+  if p_outcome is null or p_outcome not in ('interested', 'call_back', 'not_interested', 'unknown') then
+    raise exception 'Pick what happened on the call' using errcode = '22023';
+  end if;
+  perform private.apply_ai_call(c.id, p_outcome, nullif(left(trim(coalesce(p_note, '')), 2000), ''), null, null, null);
+end $$;
+
+-- The outcome of a call that is already completed can still change (a late report, or a person): the details then still go out.
 drop trigger ai_calls_journey on public.ai_calls;
 create trigger ai_calls_journey after update of status, outcome on public.ai_calls for each row
   when ((new.status, new.outcome) is distinct from (old.status, old.outcome)) execute function private.journey_ai_call();
@@ -399,10 +414,10 @@ begin
       if said = 'no_answer' and talked then said := 'unknown'; end if;
       perform private.apply_ai_call(c.id, said, nullif(p_payload ->> 'call_summary', ''), nullif(p_payload ->> 'sentiment_analysis', ''), rec, dur);
     end if;
-    -- 5. The customer's answers fill the lead's requirements.
+    -- 5. The customer's answers fill the lead's requirements (after a typed outcome only the empty ones).
     if answers <> '{}' then
       perform set_config('fms.flow', '1', true);
-      update public.leads set requirements = requirements || answers where id = c.lead_id;
+      update public.leads set requirements = case when typed then answers || requirements else requirements || answers end where id = c.lead_id;
       perform set_config('fms.flow', '', true);
     end if;
     update public.ai_call_reports set result = case when ended then 'applied' else 'live' end, call_id = c.id,
