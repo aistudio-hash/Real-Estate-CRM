@@ -219,11 +219,12 @@ begin
   end if;
   insert into public.capture_events (business_id, source_id, payload, result, lead_id)
   values (s.business_id, s.id, p_payload, case when known.id is null then 'created' else 'duplicate' end, lead);
-  update public.lead_sources set last_lead_at = now() where id = s.id;
+  -- Once per transaction: writing the same row for each of 2,000 rows of a file gets slower and slower.
+  update public.lead_sources x set last_lead_at = now() where x.id = s.id and x.last_lead_at is distinct from now();
   return query select case when known.id is null then 'created' else 'duplicate' end, lead;
 end $$;
 
--- Copied from 20261214000300_lead_import.sql; new: a known lead in a file makes no task.
+-- Copied from 20261214000300_lead_import.sql; new: a known lead in a file makes no task, and a row that cannot be saved no longer stops the file.
 create or replace function public.import_leads(p_source uuid, p_rows jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -239,7 +240,10 @@ begin
   if jsonb_array_length(p_rows) > 2000 then raise exception 'Import at most 2000 rows at a time' using errcode = '22023'; end if;
   perform set_config('fms.no_task', '1', true);
   for r in select value as row, ordinality as n from jsonb_array_elements(p_rows) with ordinality loop
-    select c.result into res from private.capture_row(s, case when jsonb_typeof(r.row) = 'object' then r.row else '{}' end) c;
+    begin
+      select c.result into res from private.capture_row(s, case when jsonb_typeof(r.row) = 'object' then r.row else '{}' end) c;
+    exception when others then res := 'invalid';  -- this row is reported as skipped, the others are saved
+    end;
     if res = 'created' then created := created + 1; elsif res = 'duplicate' then duplicate := duplicate + 1; else bad := bad || r.n::int; end if;
   end loop;
   perform set_config('fms.no_task', '', true);
@@ -319,3 +323,150 @@ end $$;
 
 revoke all on function private.one_phone(text), private.match_project(uuid, text), private.capture_website(public.lead_sources, jsonb, boolean)
   from public, anon, authenticated;
+
+-- 6. Sharing new leads. Copied from 20261212000800_lead_capture.sql; new: a lead marked Not a fit is neither an open lead nor a turn, "By project" takes
+-- turns, and counting stops at the limit (an import of 2,000 rows into 20,000 leads took 16 seconds, the limit is 8).
+create or replace function private.assign_captured(p_business uuid) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select p.id from public.businesses b join public.profiles p on p.business_id = b.id,
+    lateral (select count(*) as open from (select from public.leads l where l.owner_id = p.id and l.stage <> 'booking' and l.qualification <> 'not_qualified'
+                                           limit b.max_open_leads) l) x
+  -- Projects have no owner yet: until they do, "By project" works like "Take turns".
+  where b.id = p_business and b.assignment_rule in ('round_robin', 'by_project') and p.role = 'sales_executive' and p.status = 'active'
+    and x.open < b.max_open_leads
+  order by x.open, (select max(l.created_at) from public.leads l where l.owner_id = p.id and l.qualification <> 'not_qualified') nulls first, p.id
+  limit 1 $$;
+
+-- The Team page shows open leads against that limit. Copied from 20261212000600_projects_team.sql; new: the same leads count.
+create or replace function public.business_team()
+returns table (id uuid, name text, email text, role text, status text, mfa_enabled boolean, last_sign_in_at timestamptz, open_leads int)
+language plpgsql stable security definer set search_path = '' as $$
+declare b uuid := (select private.my_business_id());
+begin
+  if not (select private.is_active()) or (select private.my_role()) not in ('business_admin', 'sales_manager') or b is null then
+    raise exception 'Only admins and managers can see the team' using errcode = '42501';
+  end if;
+  return query
+  select p.id, p.full_name, u.email::text, p.role, p.status,
+         exists (select 1 from auth.mfa_factors f where f.user_id = p.id and f.status = 'verified'), u.last_sign_in_at,
+         (select count(*)::int from public.leads l where l.owner_id = p.id and l.stage <> 'booking' and l.qualification <> 'not_qualified')
+  from public.profiles p left join auth.users u on u.id = p.id
+  where p.business_id = b order by p.full_name;
+end $$;
+
+-- 7. Crocodial sync. Copied from 20261214000100_crocodial.sql; new: a row that cannot be read (a call without a time, an employee without an id) is
+-- skipped instead of stopping every round for ever, and a duration may have decimals.
+create or replace function private.crocodial_apply(p_business uuid, p_resource text, p_rows jsonb) returns int
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  r jsonb; n int := 0; phone text; lead uuid; staff public.crocodial_staff; who text; secret jsonb; link public.crocodial_links;
+  cap record; secs int; url text;
+begin
+  for r in select * from jsonb_array_elements(coalesce(p_rows, '[]')) loop
+   begin
+    if p_resource = 'employees' then
+      insert into public.crocodial_staff (business_id, employee_id, name, email)
+      values (p_business, (r ->> 'id')::bigint, left(coalesce(r ->> 'name', 'Unnamed'), 120), nullif(lower(trim(r ->> 'email')), ''))
+      on conflict (business_id, employee_id) do update set name = excluded.name, email = excluded.email;
+      -- Matched by e-mail only if nobody matched them yet (an admin's choice is kept).
+      update public.crocodial_staff s set profile_id = p.id
+      from public.profiles p join auth.users u on u.id = p.id
+      where s.business_id = p_business and s.employee_id = (r ->> 'id')::bigint and s.profile_id is null
+        and p.business_id = p_business and lower(u.email) = s.email;
+      n := n + 1;
+      continue;
+    end if;
+
+    phone := private.crocodial_phone(coalesce(r ->> 'phone_number', r -> 'lead' ->> 'phone_number'));
+    if phone is null then continue; end if;
+    select l.id into lead from public.leads l where l.business_id = p_business and l.phone_e164 = phone order by l.created_at desc limit 1;
+
+    if p_resource = 'leads' then
+      if lead is not null then continue; end if;  -- already an FMS lead: no "enquired again" note for a lead the team is calling
+      select * into link from public.crocodial_links where business_id = p_business;
+      select decrypted_secret::jsonb into secret from vault.decrypted_secrets where id = link.secret_id;
+      select * into cap from public.capture_lead(link.source_id, secret ->> 'capture',
+        jsonb_strip_nulls(jsonb_build_object('name', r ->> 'name', 'phone', phone, 'email', r ->> 'email', 'message', r ->> 'latest_remark')));
+      if cap.result = 'created' then
+        select * into staff from public.crocodial_staff where business_id = p_business and employee_id = (r -> 'assigned_to' ->> 'id')::bigint;
+        if staff.profile_id is not null then update public.leads set owner_id = staff.profile_id where id = cap.lead_id; end if;
+        n := n + 1;
+      end if;
+      continue;
+    end if;
+
+    if p_resource = 'call-logs' then
+      select * into staff from public.crocodial_staff where business_id = p_business and employee_id = (r -> 'called_by' ->> 'id')::bigint;
+      secs := greatest(coalesce(round((r ->> 'duration_seconds')::numeric)::int, 0), 0);
+      insert into public.crocodial_calls (business_id, call_id, phone_e164, call_type, call_at, duration_seconds, connected, employee_id, lead_id)
+      values (p_business, (r ->> 'id')::bigint, phone, left(coalesce(r ->> 'call_type', 'outgoing'), 30), (r ->> 'call_at')::timestamptz, secs,
+              coalesce((r ->> 'connected')::boolean, false), (r -> 'called_by' ->> 'id')::bigint, lead)
+      on conflict (business_id, call_id) do update set duration_seconds = excluded.duration_seconds, connected = excluded.connected,
+        lead_id = coalesce(public.crocodial_calls.lead_id, excluded.lead_id);
+      if lead is not null then
+        insert into public.timeline_events (business_id, lead_id, kind, actor_id, actor_name, title, meta, at)
+        values (p_business, lead, 'call', staff.profile_id, left(coalesce(r -> 'called_by' ->> 'name', 'Crocodial'), 120),
+                initcap(replace(coalesce(r ->> 'call_type', 'outgoing'), '_', ' ')) || ' call' ||
+                  case when secs > 0 then ' · ' || (secs / 60) || ' min ' || (secs % 60) || ' s' else '' end,
+                jsonb_build_object('crocodial', 'call:' || (r ->> 'id'), 'durationSec', secs,
+                  'outcome', case when coalesce((r ->> 'connected')::boolean, false) then 'Connected' else 'Not connected' end),
+                (r ->> 'call_at')::timestamptz)
+        on conflict (business_id, (meta ->> 'crocodial')) where meta ? 'crocodial' do nothing;
+        n := n + 1;
+      end if;
+      continue;
+    end if;
+
+    if p_resource = 'recordings' then
+      url := r ->> 'recording_url';
+      if url is null or url !~ '^https://[^\s"<>]+$' or length(url) > 1000 then continue; end if;  -- only plain https links reach a page
+      update public.crocodial_calls c set recording_url = url
+      where c.business_id = p_business and (c.call_id::text = r ->> 'call_id'
+        or (c.phone_e164 = phone and abs(extract(epoch from c.call_at - (r ->> 'recorded_at')::timestamptz)) < 120));
+      update public.timeline_events t set meta = t.meta || jsonb_build_object('recordingUrl', url)
+      where t.business_id = p_business and t.meta ->> 'crocodial' in
+        (select 'call:' || c.call_id from public.crocodial_calls c where c.business_id = p_business and c.recording_url = url);
+      if not found and lead is not null then  -- the call itself isn't in the FMS: keep the recording on its own line
+        insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, meta, at)
+        values (p_business, lead, 'call', left(coalesce(r -> 'recorded_by' ->> 'name', 'Crocodial'), 120), 'Call recording',
+                jsonb_build_object('crocodial', 'recording:' || (r ->> 'id'), 'durationSec', coalesce(round((r ->> 'duration_seconds')::numeric)::int, 0), 'recordingUrl', url),
+                coalesce((r ->> 'recorded_at')::timestamptz, now()))
+        on conflict (business_id, (meta ->> 'crocodial')) where meta ? 'crocodial' do nothing;
+      end if;
+      n := n + 1;
+      continue;
+    end if;
+
+    if lead is null then continue; end if;
+    if p_resource = 'remarks' then
+      who := r -> 'written_by' ->> 'name';
+      select * into staff from public.crocodial_staff where business_id = p_business and employee_id = (r -> 'written_by' ->> 'id')::bigint;
+      insert into public.timeline_events (business_id, lead_id, kind, actor_id, actor_name, title, body, meta, at)
+      values (p_business, lead, 'note', staff.profile_id, left(coalesce(who, 'Crocodial'), 120), 'Remark in Crocodial', left(r ->> 'remark', 1000),
+              jsonb_build_object('crocodial', 'remark:' || (r ->> 'id')), coalesce((r ->> 'created_at')::timestamptz, now()))
+      on conflict (business_id, (meta ->> 'crocodial')) where meta ? 'crocodial' do update set body = excluded.body;
+      n := n + 1;
+    elsif p_resource = 'followups' then
+      who := r -> 'created_by' ->> 'name';
+      select * into staff from public.crocodial_staff where business_id = p_business and employee_id = (r -> 'created_by' ->> 'id')::bigint;
+      insert into public.timeline_events (business_id, lead_id, kind, actor_id, actor_name, title, body, meta, at)
+      values (p_business, lead, 'note', staff.profile_id, left(coalesce(who, 'Crocodial'), 120),
+              case when coalesce((r ->> 'done')::boolean, false) then 'Follow-up done' else 'Follow-up set for ' ||
+                to_char((r ->> 'scheduled_at')::timestamptz at time zone 'Asia/Kolkata', 'DD Mon, HH24:MI') end,
+              left(r ->> 'note', 1000), jsonb_build_object('crocodial', 'followup:' || (r ->> 'id')), coalesce((r ->> 'created_at')::timestamptz, now()))
+      on conflict (business_id, (meta ->> 'crocodial')) where meta ? 'crocodial' do update set title = excluded.title, body = excluded.body;
+      n := n + 1;
+    end if;
+   -- Only what this row holds: any other problem (a deadlock, say) still stops the round, which is tried again.
+   exception when data_exception or integrity_constraint_violation then
+    raise warning 'Crocodial: skipped a row of %: %', p_resource, sqlerrm;
+   end;
+  end loop;
+  return n;
+end $$;
+
+-- 8. Lead sources page. Copied from 20261212000800_lead_capture.sql; new: WhatsApp is a kind of source of its own, not "Offline".
+create or replace function private.source_channel(p_name text) returns text language sql immutable set search_path = '' as $$
+  select case when p_name in ('99acres', 'MagicBricks', 'Housing.com') then 'Portal' when p_name in ('Meta Ads', 'Google Ads') then 'Ads'
+              when p_name in ('3D website', 'Website chat') then 'Website' when p_name = 'WhatsApp' then 'WhatsApp'
+              when p_name = 'Reference' then 'Referral' else 'Offline' end $$;
