@@ -30,3 +30,14 @@ describe('inbox: every WhatsApp and e-mail line the caller may see', () => {
     expect((other.json.data as { leadId: string }[]).some((l) => l.leadId === lead.id)).toBe(false);
   });
 });
+
+describe('notifications: the caller’s own newest events', () => {
+  it('lists them for a signed-in person', async () => {
+    const lead = (await call('exec1.a', 'POST', '/leads', leadInput({ customerName: 'Test Bell', phone: '9820011771', ownerId: IDS.exec1A }))).json.data;
+    const { error } = await admin.from('timeline_events').insert({ business_id: IDS.businessA, lead_id: lead.id, kind: 'whatsapp', actor_name: 'Automation', title: 'Replied on WhatsApp', body: 'Yes', at: new Date().toISOString() });
+    expect(error).toBeNull();
+    const r = await call('exec1.a', 'GET', '/notifications');
+    expect(r.status).toBe(200);
+    expect(JSON.stringify(r.json.data)).toContain('Test Bell');
+  });
+});

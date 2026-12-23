@@ -2,7 +2,7 @@
 -- The API address points at bolify.invalid, and the transaction is rolled back, so pg_net never sends anything.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(15);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -43,6 +43,9 @@ select ok(exists (select 1 from public.messages where lead_id = '00000000-0000-0
 select is(public.receive_ai_call_report((select id from hook), (select secret from hook), '{"phone_number": "9820000101",
   "call_outcome": "interested", "call_summary": "Visit booked.", "site_visit_time": "2099-12-21 10:00"}'), 'applied', 'the end-of-call report is applied');
 select is((select count(*)::int from public.site_visits where lead_id = '00000000-0000-0000-0000-00000000c101'), 1, 'a second time does not book twice');
+select is((select next_step from public.leads where id = '00000000-0000-0000-0000-00000000c101'), 'Site visit on Sun 20 Dec, 11 AM', 'the next step is the visit, not proposing one');
+select is((select count(*)::int from public.lead_tasks where lead_id = '00000000-0000-0000-0000-00000000c101' and not done and title like '%Propose a site visit'), 0,
+  'and no open task asks to propose one');
 
 -- An unclear time: no visit, a task for the owner once the call ends.
 set local role authenticated;
@@ -74,6 +77,9 @@ select public.receive_ai_call_report((select id from hook), (select secret from 
 select is((select count(*)::int from public.site_visits where lead_id = '00000000-0000-0000-0000-00000000c103'), 0, 'a full hour books nothing');
 select is((select title from public.lead_tasks where lead_id = '00000000-0000-0000-0000-00000000c103' and title like 'AI call agreed%'),
   'AI call agreed a visit on 22 Dec 2099 at 04:00 PM, but that hour already has 2 visits. Offer another time', 'and leaves the owner a task at the end');
+
+update public.site_visits set status = 'cancelled' where lead_id = '00000000-0000-0000-0000-00000000c101';
+select is((select next_step from public.leads where id = '00000000-0000-0000-0000-00000000c101'), 'Agree a new visit time', 'a cancelled visit asks for a new time');
 
 select * from finish();
 rollback;

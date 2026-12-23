@@ -220,10 +220,10 @@ export function LeadsPage() {
               </dl>
               <div className="rounded-md bg-page p-3 text-sm"><p className="text-xs text-fg-muted">Next step</p><p className={cn('font-semibold', selected.nextStepOverdue ? 'text-error' : 'text-fg')}>{selected.nextStep}</p><p className="mt-1 text-xs text-fg-muted">Last: {selected.lastActivity}</p></div>
             </div>
-            <div className="flex gap-2 border-t border-subtle p-4">
+            {env.data !== 'api' && <div className="flex gap-2 border-t border-subtle p-4">
               <Button className="flex-1" onClick={() => toast({ tone: 'info', title: 'Simulated call', body: 'No real call was placed.' })}><Phone />Call</Button>
               <Button variant="secondary" className="flex-1" onClick={() => toast({ tone: 'info', title: 'Simulated message', body: 'No WhatsApp message was sent.' })}><MessageCircle />WhatsApp</Button>
-            </div>
+            </div>}
           </SheetContent>
         )}
       </D.Root>

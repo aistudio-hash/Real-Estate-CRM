@@ -17,7 +17,7 @@ type BusinessRow = {
 /** In the shape the screens already use (BusinessDetail). AI minutes stay 0 until AI calling is connected (phase 5). */
 const toBusiness = (b: BusinessRow) => ({
   id: b.id, name: b.name, city: b.city, status: b.status, legalName: b.legal_name ?? b.name, ownerName: b.owner_name ?? '',
-  ownerEmail: b.owner_email ?? '', plan: b.plan, createdAt: b.created_at, users: b.people ?? 0, projects: b.projects ?? 0,
+  ownerEmail: b.owner_email ?? '', plan: b.plan, createdAt: b.created_at.slice(0, 10), users: b.people ?? 0, projects: b.projects ?? 0,
   leadsThisMonth: b.leads_this_month ?? 0, aiMinutesThisMonth: 0, health: b.status === 'suspended' ? 'blocked' : 'healthy',
   healthNote: b.suspended_reason ?? undefined, languages: b.languages,
 });
