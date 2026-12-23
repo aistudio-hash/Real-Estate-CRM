@@ -245,6 +245,12 @@ export type BusinessSettingsInput = z.input<typeof businessSettingsSchema>;
 /* ---------- Backend phase 1 ---------- */
 const STAGE_IDS = ['acquisition', 'awareness', 'qualification', 'sales_conversation', 'site_visit', 'negotiation', 'booking'] as const;
 export const stageMoveSchema = z.object({ to: z.enum(STAGE_IDS, 'Pick a stage') });
+export const qualificationSchema = z.object({
+  value: z.enum(['qualified', 'not_qualified', 'in_progress'], 'Pick Qualified or Not a fit'),
+  /** Kept only for a lead that is Not a fit. */
+  reason: z.string().trim().max(120, 'Keep the reason under 120 characters').optional(),
+});
+export type QualificationInput = z.infer<typeof qualificationSchema>;
 export const assignSchema = z.object({
   ids: z.array(z.guid()).min(1, 'Pick at least one lead'),
   ownerId: z.guid('Pick a team member').nullable(),

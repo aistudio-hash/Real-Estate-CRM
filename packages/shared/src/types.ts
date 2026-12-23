@@ -29,6 +29,8 @@ export interface Executive { id: ID; name: string; initials: string; role: 'busi
 export interface Requirements {
   propertyType?: string; budgetMin?: number; budgetMax?: number; location?: string;
   purpose?: string; timeline?: string; financing?: string; siteVisit?: string; callback?: string; notes?: string;
+  /** Why the lead is Not a fit. */
+  closeReason?: string;
 }
 
 export interface Lead {

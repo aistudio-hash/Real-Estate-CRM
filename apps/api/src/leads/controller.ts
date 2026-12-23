@@ -27,6 +27,7 @@ export const leadsController = {
     ok(c, await service.createLead(dbOf(c), c.get('caller'), await body(c), c.req.query('allowDuplicate') === '1'), 201),
   update: async (c: Context<AppEnv>) => ok(c, await service.updateLead(dbOf(c), c.get('caller'), idParam(c), await body(c))),
   moveStage: async (c: Context<AppEnv>) => ok(c, await service.moveStage(dbOf(c), c.get('caller'), idParam(c), await body(c))),
+  setQualification: async (c: Context<AppEnv>) => ok(c, await service.setQualification(dbOf(c), c.get('caller'), idParam(c), await body(c))),
   assign: async (c: Context<AppEnv>) => ok(c, await service.assign(dbOf(c), c.get('caller'), await body(c))),
   claim: async (c: Context<AppEnv>) => ok(c, await service.claim(dbOf(c), c.get('caller'), idParam(c))),
   remove: async (c: Context<AppEnv>) => ok(c, await service.remove(dbOf(c), c.get('caller'), idParam(c))),

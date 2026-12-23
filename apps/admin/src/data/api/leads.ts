@@ -16,6 +16,7 @@ export function createApiLeadRepository(api: ApiFetch): LeadRepository {
     update: async (id, input) => show(await api<Lead>(`/leads/${id}`, { method: 'PATCH', body: input })),
     // The acting person comes from the sign-in token, never from the browser: the actor arguments are ignored.
     moveStage: async (id, to) => show(await api<Lead>(`/leads/${id}/stage`, { method: 'POST', body: { to } })),
+    setQualification: async (id, input) => show(await api<Lead>(`/leads/${id}/qualification`, { method: 'POST', body: input })),
     assign: async (ids, ownerId) => (await api<Lead[]>('/leads/assign', { method: 'POST', body: { ids, ownerId } })).map(show),
     claim: async (id) => show(await api<Lead>(`/leads/${id}/claim`, { method: 'POST' })),
     timeline: (id) => api<TimelineEvent[]>(`/leads/${id}/timeline`),

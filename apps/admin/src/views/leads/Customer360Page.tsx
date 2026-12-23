@@ -28,6 +28,7 @@ import { ExtractionField, Waveform } from '@/components/domain/LiveCall';
 import { StageStepper } from '@/components/domain/StageStepper';
 import { LeadTimeline } from '@/components/domain/LeadTimeline';
 import { MoveStageMenu } from '@/components/domain/MoveStageMenu';
+import { QualificationMenu } from '@/components/domain/QualificationMenu';
 
 export function Customer360Page() {
   const { id = '' } = useParams();
@@ -41,8 +42,8 @@ export function Customer360Page() {
 
 function Profile({ lead, live }: { lead: Lead; live: boolean }) {
   const reopen = useReopenFlow();
-  // Real data: the server lets admins, managers and the lead's owner reopen; a Super Admin who is only viewing cannot.
-  const canReopen = useSession((st) => env.data !== 'api' || actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager' || (!!st.session && st.session.userId === lead.ownerId));
+  // Real data: the server lets admins, managers and the lead's owner change it; a Super Admin who is only viewing cannot.
+  const canEdit = useSession((st) => env.data !== 'api' || actsAsBusinessAdmin(st) || st.session?.role === 'sales_manager' || (!!st.session && st.session.userId === lead.ownerId));
   const canTake = useSession((st) => env.data === 'api' && st.session?.role === 'sales_executive' && !lead.ownerId);
   const openEdit = useLeadForm((s) => s.openEdit);
   const { data: projects = [] } = useProjects();
@@ -54,9 +55,11 @@ function Profile({ lead, live }: { lead: Lead; live: boolean }) {
       <PageHeader crumbs={[{ label: 'Leads', to: '/leads' }]}
         title={<span className="flex flex-wrap items-center gap-3"><Avatar name={lead.customerName} size="lg" />{lead.customerName}</span>}
         description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <QualificationPill status={lead.qualification} /><AutomationPill status={lead.automation} />
+          <QualificationPill status={lead.qualification} />
+          {lead.qualification === 'not_qualified' && lead.requirements.closeReason && <span className="min-w-0 break-words">{lead.requirements.closeReason}</span>}
+          <AutomationPill status={lead.automation} />
           {lead.flow && <Link to="/follow-ups" className="rounded-full"><span className="sr-only">Follow-up cycle: </span><FlowBadge flow={lead.flow} /></Link>}
-          {lead.flow?.closedAt && canReopen && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: env.data === 'api' ? 'Day 1 goes out at 09:00 (in a minute at demo speed)' : 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
+          {lead.flow?.closedAt && canEdit && <Button size="sm" variant="ghost" disabled={reopen.isPending} onClick={() => reopen.mutate(lead.id, { onSuccess: () => toast({ tone: 'success', title: 'Follow-ups reopened', body: env.data === 'api' ? 'Day 1 goes out at 09:00 (in a minute at demo speed)' : 'Simulated · no messages sent' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t reopen', body: e.message }) })}><RotateCcw />Reopen follow-ups</Button>}
           <span>{project?.name ?? '—'} · {lead.source} · {lead.language ?? 'Language not detected'}</span>
         </span>}
         actions={<>
@@ -66,8 +69,9 @@ function Profile({ lead, live }: { lead: Lead; live: boolean }) {
             <Button variant="secondary" onClick={() => simulated('WhatsApp message')}><MessageCircle />WhatsApp</Button>
           </>}
           <Button variant="ghost" onClick={() => openEdit(lead)}><Pencil />Edit</Button>
+          {canEdit && <QualificationMenu lead={lead} />}
           <MoveStageMenu lead={lead} />
-          {env.data === 'api' && canReopen && <RemoveLead lead={lead} />}
+          {env.data === 'api' && canEdit && <RemoveLead lead={lead} />}
         </>} />
 
       <Card><CardBody><StageStepper stage={lead.stage} /></CardBody></Card>

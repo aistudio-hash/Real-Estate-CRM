@@ -36,3 +36,39 @@ describe('taking an unassigned lead', () => {
     expect(screen.queryByRole('button', { name: 'Take this lead' })).toBeNull();
   });
 });
+
+describe('marking a lead', () => {
+  const menu = async (name: string) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Mark as…' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name }));
+  };
+  it('says what Not a fit stops, wants a reason, and shows it on the page until the lead is back in progress', async () => {
+    const marked = vi.spyOn(repositories.leads, 'setQualification').mockImplementation(demo.leads.setQualification);
+    open('L4', 'sales_manager');
+    await menu('Not a fit');
+    const dialog = await screen.findByRole('dialog', { name: /as Not a fit/ });
+    expect(dialog).toHaveTextContent('Follow-ups and automatic calls and messages to this customer stop.');
+    await userEvent.click(screen.getByRole('button', { name: 'Mark as Not a fit' }));
+    expect(screen.getByLabelText('Why?')).toHaveAccessibleDescription('Pick a reason');
+    await userEvent.selectOptions(screen.getByLabelText('Why?'), 'Other');
+    await userEvent.click(screen.getByRole('button', { name: 'Mark as Not a fit' }));
+    expect(screen.getByLabelText('Reason')).toHaveAccessibleDescription('Write the reason in a few words');
+    expect(marked).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByLabelText('Reason'), 'Moved to Pune{Enter}');
+    expect(await screen.findByText('Moved to Pune')).toBeInTheDocument();
+    expect(marked).toHaveBeenLastCalledWith('L4', { value: 'not_qualified', reason: 'Moved to Pune' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mark as…' })).toHaveFocus());
+    await menu('Back to in progress');
+    await waitFor(() => expect(screen.queryByText('Moved to Pune')).toBeNull());
+  });
+  it('offers "Back to in progress" only when there is a mark to take back', async () => {
+    open('L4', 'sales_manager');
+    await userEvent.click(await screen.findByRole('button', { name: 'Mark as…' }));
+    expect((await screen.findAllByRole('menuitem')).map((i) => i.textContent)).toEqual(['Qualified', 'Not a fit']);
+  });
+  it('is offered only to people who may edit the lead', async () => {
+    open('L4', 'sales_executive');
+    await screen.findByRole('button', { name: 'Move stage' });
+    expect(screen.queryByRole('button', { name: 'Mark as…' })).toBeNull();
+  });
+});

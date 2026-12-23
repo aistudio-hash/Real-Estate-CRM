@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
 import type { FlowRunResult, Lead, LeadTask, TimelineEvent } from '@fms/shared/types';
-import { assignSchema, leadEditSchema, leadSchema, noteSchema, stageMoveSchema, taskSchema } from '@fms/shared/schemas';
+import { assignSchema, leadEditSchema, leadSchema, noteSchema, qualificationSchema, stageMoveSchema, taskSchema } from '@fms/shared/schemas';
 import { toE164 } from '@fms/shared/phone';
 import { toRequirements } from '@fms/shared/leads';
 import type { Caller } from '../auth/authenticate';
@@ -93,6 +93,9 @@ async function fromDb(e: unknown, db: SupabaseClient, id: string): Promise<never
     if (e.hint === 'ALREADY_TAKEN') throw new ApiError(409, 'ALREADY_TAKEN', e.message);
     if (e.hint === 'NOT_A_FIT') throw new ApiError(409, 'NOT_A_FIT', e.message);
     if (e.hint === 'FLOW_RUNNING') throw new ApiError(409, 'FLOW_RUNNING', e.message);
+    if (e.code === '22023') throw new ApiError(422, 'INVALID', e.message);
+    // The app can be live before the database update that brings the function.
+    if (e.code === 'PGRST202') throw new ApiError(409, 'NOT_READY', 'This is not ready yet. Run the latest database update first.');
   }
   throw e;
 }
@@ -103,6 +106,14 @@ export async function moveStage(db: SupabaseClient, caller: Caller, id: string, 
   let changed = false;
   try { changed = await repo.updateLead(db, id, { stage: to }); } catch (e) { await fromDb(e, db, id); }
   if (!changed) throw await refusedLead(db, id);
+  return getLead(db, id);
+}
+
+/** Marks the lead Qualified or Not a fit, or takes the mark back; the database keeps the reason and writes the history. */
+export async function setQualification(db: SupabaseClient, caller: Caller, id: string, body: unknown): Promise<Lead> {
+  businessOf(caller);
+  const { value, reason } = parse(qualificationSchema, body);
+  try { await repo.rpc<null>(db, 'set_lead_qualification', { p_lead: id, p_value: value, p_reason: reason || null }); } catch (e) { await fromDb(e, db, id); }
   return getLead(db, id);
 }
 

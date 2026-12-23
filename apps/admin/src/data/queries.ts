@@ -5,7 +5,7 @@
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
-import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, SettingsInput } from './schemas';
+import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, QualificationInput, SettingsInput } from './schemas';
 import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
 import type { FunnelStage, ID, Lead, Thread } from './types';
 import type { ReportRange, WebsiteTone } from './types';
@@ -160,6 +160,10 @@ export function useMoveLead(on: { success?: (l: Lead) => void; error?: (e: Error
     },
     onSettled: () => invalidateLeads(qc),
   });
+}
+export function useSetQualification() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { id: ID; input: QualificationInput }) => repo.leads.setQualification(v.id, v.input), onSettled: () => invalidateLeads(qc) });
 }
 export function useAssignLeads() {
   const qc = useQueryClient();

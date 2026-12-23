@@ -11,14 +11,16 @@ export const DialogClose = D.Close;
 
 const Backdrop = () => <D.Overlay className="fixed inset-0 z-40 bg-overlay backdrop-blur-[2px] data-[state=open]:animate-[fms-fade_var(--fms-duration-modal)_var(--fms-ease-out)] data-[state=closed]:animate-[fms-fade-out_var(--fms-duration-state)_var(--fms-ease-in-out)]" />;
 
-export function DialogContent({ title, description, children, footer, size = 'md', className }: {
+export function DialogContent({ title, description, children, footer, size = 'md', className, onCloseAutoFocus }: {
   title: string; description?: string; children?: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg'; className?: string;
+  /** Where the focus goes afterwards, for a dialog that a menu item opened (the item is gone by then). */
+  onCloseAutoFocus?: () => void;
 }) {
   const w = { sm: 'var(--fms-modal-sm)', md: 'var(--fms-modal-md)', lg: 'var(--fms-modal-lg)' }[size];
   return (
     <D.Portal>
       <Backdrop />
-      <D.Content style={{ maxWidth: w }}
+      <D.Content style={{ maxWidth: w }} onCloseAutoFocus={onCloseAutoFocus}
         className={cn('fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-default bg-raised shadow-lg data-[state=open]:animate-[fms-pop_var(--fms-duration-modal)_var(--fms-ease-spring)] data-[state=closed]:animate-[fms-pop-out_var(--fms-duration-state)_var(--fms-ease-in-out)]', className)}>
         <div className="flex items-start justify-between gap-4 border-b border-subtle p-5">
           <div>

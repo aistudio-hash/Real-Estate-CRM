@@ -12,10 +12,10 @@ import type {
 } from './types';
 import {
   agentSchema, automationSchema, replySchema, type AgentInput, type AutomationInput, type ReplyInput,
-  businessSchema, leadEditSchema, leadSchema, noteSchema, projectSchema, settingsSchema, signInSchema, taskSchema,
-  type BusinessInput, type LeadEditInput, type LeadInput, type ProjectInput, type SettingsInput, type SignInInput,
+  businessSchema, leadEditSchema, leadSchema, noteSchema, projectSchema, qualificationSchema, settingsSchema, signInSchema, taskSchema,
+  type BusinessInput, type LeadEditInput, type LeadInput, type ProjectInput, type QualificationInput, type SettingsInput, type SignInInput,
 } from './schemas';
-import { STAGES } from './stages';
+import { markTitle, STAGES } from './stages';
 import * as db from './mock/dataset';
 import * as pf from './mock/platform';
 import * as act from './mock/activity';
@@ -50,6 +50,8 @@ export interface LeadRepository {
   update(id: ID, input: LeadEditInput): Promise<Lead>;
   /** A lead marked "Not a fit" cannot move past Qualifying until it is requalified. */
   moveStage(id: ID, to: FunnelStage, actor?: string): Promise<Lead>;
+  /** Marks a lead Qualified or Not a fit (with the reason), or takes the mark back. */
+  setQualification(id: ID, input: QualificationInput): Promise<Lead>;
   assign(ids: ID[], ownerId: ID | null, actor?: string): Promise<Lead[]>;
   timeline(id: ID): Promise<TimelineEvent[]>;
   addNote(id: ID, body: string, actor?: string): Promise<TimelineEvent>;
@@ -473,6 +475,19 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
           return fail(`${l.customerName} is marked “Not a fit”. Requalify before moving past Qualifying.`);
         const from = l.stage; l.stage = to; l.lastActivity = `Moved to ${stageLabel(to)} · just now`;
         timeline.unshift({ id: 't' + ++seq, leadId: id, at: new Date().toISOString(), kind: 'stage', actor, title: `Moved to ${stageLabel(to)}`, meta: { from, to } });
+        return delay(l);
+      },
+      setQualification: (id, raw) => {
+        const parsed = qualificationSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0]));
+        const { value } = parsed.data;
+        const l = leads.find((x) => x.id === id);
+        if (!l) return fail('Lead not found');
+        if (l.qualification === value) return delay(l);
+        const reason = (value === 'not_qualified' && parsed.data.reason) || undefined;
+        l.qualification = value; l.lastActivity = `${markTitle(value)} · just now`;
+        if (reason) l.requirements.closeReason = reason; else delete l.requirements.closeReason;
+        timeline.unshift({ id: 't' + ++seq, leadId: id, at: new Date().toISOString(), kind: 'edit', actor: 'Kavya Rao', title: markTitle(value), body: reason });
         return delay(l);
       },
       assign: (ids, ownerId, actor = 'Kavya Rao') => {

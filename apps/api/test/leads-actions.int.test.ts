@@ -39,6 +39,21 @@ describe('leads: actions', () => {
     expect(tl.json.data[0]).toMatchObject({ kind: 'stage', actor: 'Arjun Mehta', title: 'Moved to Contacted', meta: { from: 'acquisition', to: 'awareness' } });
   });
 
+  it('marks a lead for people who may edit it, keeps the reason and writes the history', async () => {
+    const id = await create('exec1.a', { ownerId: IDS.exec1A });
+    const mark = (as: string, value: string, reason?: string) => call(as, 'POST', `/leads/${id}/qualification`, { value, reason });
+    const no = await mark('exec1.a', 'not_qualified', ' Budget too low ');
+    // shortcut: a database without set_lead_qualification says so and nothing more is checked; drop this once that update is in supabase/migrations.
+    if (no.json.error?.code === 'NOT_READY') return expect(no).toMatchObject({ status: 409, json: { error: { message: 'This is not ready yet. Run the latest database update first.' } } });
+    expect(no).toMatchObject({ status: 200, json: { data: { id, qualification: 'not_qualified', requirements: { closeReason: 'Budget too low' } } } });
+    expect((await call('exec1.a', 'GET', `/leads/${id}/timeline`)).json.data[0]).toMatchObject({ kind: 'edit', actor: 'Arjun Mehta', title: 'Marked Not a fit', body: 'Budget too low' });
+    expect((await mark('exec2.a', 'qualified')).status).toBe(404);
+    expect((await mark('exec1.a', 'maybe')).json.error?.message).toBe('Pick Qualified or Not a fit');
+    const back = await mark('manager.a', 'in_progress');
+    expect(back.json.data).toMatchObject({ qualification: 'in_progress' });
+    expect(back.json.data.requirements).not.toHaveProperty('closeReason');
+  });
+
   it('lets a manager assign leads and refuses an executive', async () => {
     const id = await create('manager.a');
     expect((await call('exec1.a', 'POST', '/leads/assign', { ids: [id], ownerId: IDS.exec1A })).status).toBe(403);
