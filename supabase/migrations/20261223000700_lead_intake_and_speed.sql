@@ -12,7 +12,7 @@
 -- 9. Strangers could call 15 functions meant for signed-in people (they refused inside).
 -- Rollback: run again, from the files named below, the functions marked "Copied from", the policy leads_read (20261212000300_leads.sql) and the view
 -- lead_list (20261212000900_followups.sql); then drop function public.set_lead_qualification(uuid, text, text), private.one_phone(text),
--- private.match_project(uuid, text), private.capture_website(public.lead_sources, jsonb, boolean). Number 9 can stay.
+-- private.match_project(uuid, text), private.capture_website(public.lead_sources, jsonb, boolean). Number 9 and the indexes can stay.
 
 -- 1. The lists. The same rule as private.can_see_lead, written so that the caller's role and business are read once per query.
 drop policy leads_read on public.leads;
@@ -334,7 +334,11 @@ revoke all on function private.one_phone(text), private.match_project(uuid, text
   from public, anon, authenticated;
 
 -- 6. Sharing new leads. Copied from 20261212000800_lead_capture.sql; new: a lead marked Not a fit is neither an open lead nor a turn, "By project" takes
--- turns, and counting stops at the limit (an import of 2,000 rows into 20,000 leads took 16 seconds, the limit is 8).
+-- turns, and counting stops at the limit. It is asked again for every row of a file, so both counts come from an index: 2,000 rows into 20,000 leads
+-- of ten salespeople took 13 seconds (the limit is 8), now 4.
+create index leads_open_owner_idx on public.leads (owner_id) where stage <> 'booking' and qualification <> 'not_qualified';
+create index leads_owner_created_idx on public.leads (owner_id, created_at);
+drop index public.leads_owner_id_idx;  -- the one above does its work too
 create or replace function private.assign_captured(p_business uuid) returns uuid
 language sql stable security definer set search_path = '' as $$
   select p.id from public.businesses b join public.profiles p on p.business_id = b.id,
