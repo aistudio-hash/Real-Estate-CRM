@@ -229,9 +229,9 @@ export type TeamSettingsInput = z.input<typeof teamSettingsSchema>;
 export const businessSettingsSchema = z.object({
   displayName: z.string().trim().min(2, 'Enter the business name').max(80),
   legalName: z.string().trim().min(2, 'Enter the registered legal name'),
-  // GSTIN: 2-digit state code, PAN, entity number, Z, check character.
-  gstin: z.string().trim().toUpperCase().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'GSTIN has 15 characters, like 27ABCDE1234F1Z5'),
-  supportPhone: indianMobile,
+  // GSTIN: 2-digit state code, PAN, entity number, Z, check character. It and the support number may stay empty.
+  gstin: z.string().trim().toUpperCase().regex(/^(\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z])?$/, 'GSTIN has 15 characters, like 27ABCDE1234F1Z5'),
+  supportPhone: z.string().trim().pipe(z.union([z.literal(''), indianMobile])),
   officeStart: hhmm, officeEnd: hhmm,
   quietStart: hhmm, quietEnd: hhmm,
   languages: z.array(z.enum(LANGS)).min(1, 'Pick at least one language'),
