@@ -390,8 +390,8 @@ create function private.stop_or_start(p_text text) returns text language sql imm
       || '|((messages?|msgs?|sms|whatsapp) mat (karo|karna|kijiye)|((messages?|msgs?|sms|whatsapp) )?mat bhej(o|na|iye))'
       || '|((मैसेज|मेसेज|संदेश|एसएमएस|ये|यह|अब) )*बंद (करो|कर ?दो|करा|करे|करें|कीजिए|कीजिये|कर दीजिए|कर दीजिये)'
       || '|(मैसेज|मेसेज|संदेश) मत (करो|भेजो|भेजिए|कीजिए)|मत भेजो'
-      || ')( (please|pls|plz|sir|ji|bhai|thanks|thank you))*[ .!।]*$') then 'stop'
-    when t ~ '^((please|pls|plz) )?start( (again|now|please|pls|messages?|msgs?|sending|me))*[ .!]*$' then 'start' end
+      || '),?( (please|pls|plz|sir|ji|bhai|thanks|thank you))*[ .!।🙏]*$') then 'stop'
+    when t ~ '^((please|pls|plz) )?start,?( (again|now|please|pls|messages?|msgs?|sending|me))*[ .!🙏]*$' then 'start' end
   from (select private.plain_text(p_text)) x(t) $$;
 
 -- What the salesperson reads for a message without text.
@@ -427,6 +427,7 @@ language sql stable security definer set search_path = '' as $$
 -- pick: a choice from our list in figures or words ("2", "option two", "the 2nd one please"). day, hour: a day of the coming week and
 -- a clock time (99: not on the hour, so never one of ours). alone: it says nothing besides them. asks: it is a question.
 -- wants: they want to come and see. other: it is about something else too (a price, the location, a loan, a call).
+-- shortcut: English and Hindi words only, add Marathi and Gujarati when customers write them; until then such a message is a task.
 create function private.visit_words(t text, today date, p_named boolean, out pick int, out day date, out hour int, out alone boolean, out asks boolean,
   out wants boolean, out other boolean, out negated boolean)
 language plpgsql stable set search_path = '' as $$
@@ -481,7 +482,7 @@ begin
       or t ~ ('\m(?:want|like|love|plan|planning|wish) to (?:see|come)(?: it| this)?(?: in person)?(?:[ ,.!]+' || polite || ')*[ .!]*$')
       or (p_named and t ~ '\m(see|view|look at|check out|show|come to|dekhn[aei]|dikh[a-z]+)\M')
       or (t ~ '\m(dekhn[aei](?! pad)|dekh sakt[aei]|dikhao|dikha ?do|dikha dijiye|dikhaiye|dikhaye|dikhana)\M' and t ~ ('\m(?:' || place || '|ghar|makan|jagah)\M'))
-      or (t ~ 'देखन[ाीे](?! पड)|देख सक|दिखाओ|दिखाइए|दिखाइये|दिखा दो|दिखा दीजिए' and t ~ 'साइट|साईट|फ्लैट|फ्लॅट|घर|मकान|प्रोजेक्ट|प्रॉपर्टी|जगह')));
+      or (t ~ 'देखन[\u093E\u0940\u0947](?! पड)|देख सक|दिखाओ|दिखाइए|दिखाइये|दिखा दो|दिखा दीजिए' and t ~ 'साइट|साईट|फ्लैट|फ्लॅट|घर|मकान|प्रोजेक्ट|प्रॉपर्टी|जगह')));
 end $$;
 
 -- ── A lead for everyone who writes ───────────────────────────────────────
@@ -560,6 +561,8 @@ begin
     order by (v.project_id is not distinct from named) desc, (v.id is not distinct from c.moves_visit) desc, v.at limit 1;
 
   select * into w from private.visit_words(t, today, named is not null or unclear);
+  -- A buyer who wants to "come" or "book" means the papers, unless they say visit: that is for a person.
+  if l.stage = 'booking' and t ~ '\m(come|coming|book|schedule)\M' and t !~ '\m(visit|appointment|slot)' then w.wants := false; end if;
   n := w.pick;
   greets := t ~ '^(hi+|hello|hey|hlo|namaste|good (morning|afternoon|evening)|yes|yeah|yep|ya|ok|okay|sure|interested|i am interested|i''?m interested)( (there|sir|madam|team|please|pls))?[ .!👋🙏]*$';
   -- A clock time among the times we offered: the one that fits is the choice; of several, only those are listed.

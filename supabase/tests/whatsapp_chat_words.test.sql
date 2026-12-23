@@ -3,7 +3,7 @@
 -- on any day. Every message starts from the same state: what it did is undone. The address is .invalid and nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -102,7 +102,9 @@ select is(pg_temp.wrong(1, 'visit ' || pg_temp.d(3), pg_temp.d(3), 'this ' || pg
 select is(pg_temp.wrong(1, 'visit tomorrow', 'tomorrow is fine', 'Tomorrow', 'tmrw', 'can we come tomorrow?'), null, 'so does tomorrow');
 select is(pg_temp.wrong(1, null, 'not ' || pg_temp.d(3), pg_temp.d(3) || ' is not possible', pg_temp.d(3) || ' I am busy', 'I am out until ' || pg_temp.d(3), 'is ' || pg_temp.d(3) || ' a holiday', 'my son''s exam is on ' || pg_temp.d(3)), null, 'a day in another sentence does not');
 select is(pg_temp.wrong(2, null, pg_temp.d(3), 'tomorrow is fine'), null, 'nor does it from someone with a visit coming');
-select is(pg_temp.wrong(3, null, pg_temp.d(3), 'tomorrow is fine'), null, 'nor from a buyer: our message asked them for a day to sign');
+select is(pg_temp.wrong(3, null, pg_temp.d(3), 'tomorrow is fine', 'can we come tomorrow?', 'we want to come', 'We can come on ' || pg_temp.d(3), 'I want to book ' || pg_temp.d(3)), null,
+  'nor from a buyer: our message asked them for a day to sign');
+select is(pg_temp.wrong(3, 'visit', 'Can I see the flat?', 'we want to come for a visit'), null, 'a buyer who wants to see it again gets the free times');
 select is(pg_temp.wrong(4, null, pg_temp.d(3), 'tomorrow is fine'), null, 'nor from someone marked Not a fit');
 select is(pg_temp.wrong(9, null, pg_temp.d(3), 'Hi', 'details please'), null, 'nor from a new number');
 select ok(pg_temp.tries(9, 'flat dikhao') like 'Which project would you like to visit?%', 'a new number that wants a visit is asked which project');
