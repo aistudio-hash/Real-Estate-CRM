@@ -107,8 +107,8 @@ exception when others then
   return null;
 end $$;
 
--- Copied from 20261215000100_ai_calls.sql; new: a call that could not start leaves a task, and calls that waited for the end of
--- quiet hours start here.
+-- Copied from 20261215000100_ai_calls.sql; new: a call that could not start leaves a task, a call whose customer gave answers does not
+-- end as "no result", and calls that waited for the end of quiet hours start here.
 create or replace function private.ai_calls_tick() returns void language plpgsql volatile security definer set search_path = '' as $$
 declare c public.ai_calls; resp record; msg text; biz uuid; w record;
 begin
@@ -131,12 +131,16 @@ begin
     perform private.task_once(c.lead_id, 'AI call could not start. Call the customer yourself');
   end loop;
   for c in select * from public.ai_calls where status = 'placed' and created_at < now() - interval '15 minutes' for update skip locked loop
+    if private.ai_call_has_answers(c.id) then
+      perform private.apply_ai_call(c.id, 'unknown', 'The customer talked to the AI, but the final report did not arrive. Listen to the recording in Bolify.', null, null, null);
+      -- The note tells receive_ai_call_report that no person typed this outcome: a late report still counts in full.
+      update public.ai_calls set error = 'No final report within 15 minutes' where id = c.id;
+      continue;
+    end if;
     update public.ai_calls set status = 'no_result', finished_at = now() where id = c.id;
     insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body)
     values (c.business_id, c.lead_id, 'ai_call', 'AI calling', 'AI call: no result received', 'Bolify did not report back within 15 minutes.');
-    insert into public.lead_tasks (business_id, lead_id, title, due, owner_id)
-    select c.business_id, c.lead_id, 'AI call: no result. Check it in Bolify and record what happened', (now() at time zone 'Asia/Kolkata')::date, l.owner_id
-    from public.leads l where l.id = c.lead_id;
+    perform private.task_once(c.lead_id, 'AI call: no result. Check it in Bolify and record what happened', 'AI call: no ');
   end loop;
   -- Calls that waited for the end of quiet hours: longest waiting first, at most 5 a minute per business.
   for biz in select distinct a.business_id from public.ai_calls a where a.status = 'waiting' loop
@@ -227,4 +231,183 @@ begin
     select jsonb_build_object('created24h', count(*) filter (where result = 'created'), 'duplicates24h', count(*) filter (where result = 'duplicate'),
       'problems24h', count(*) filter (where result in ('refused', 'invalid')))
     from public.capture_events where business_id = b and received_at > now() - interval '24 hours'));
+end $$;
+
+-- ---------- AI calls: reading what the AI says ----------
+-- Copied from 20261215000100_ai_calls.sql; new: "not" and "no" in front of the interest, refused visits, and 'no_answer' when nobody
+-- picked up. The text is cut at its commas and full stops, so "Interested, no site visit yet" stays interested.
+create or replace function private.ai_call_outcome(p text) returns text language sql immutable set search_path = '' as $$
+  select case
+    -- "Not sure if interested", "interest not clear": a person listens.
+    when t ~ '\m(not|un|isnt) ?(sure|clear|certain|known|confirmed)( \w+){0,4} inte?rest|\minte?rest(ed)? (is )?(not |un)(sure|clear|certain|known|confirmed)' then 'unknown'
+    when t ~ ('\m(no|non|not|never|neither|nor|without|zero|lost|lacks?|hardly|(is|was|are|do|does|did|has|had|wo|ca)nt)(?! only| just)( (?!and\M|still\M)\w+){0,5} inte?rest(?! rate)'
+      || '|\m(un|dis|not)inte?rest|\minte?rest(ed)?( \|)? (no|none|nil|false|zero)( \||$)') then 'not_interested'
+    when t ~ '\minte?rest(?! rate)' then 'interested'
+    -- Nobody picked up; "gave no answer about the budget" is not that.
+    when t ~ ('\m(no|not|un|never|didnt|isnt|wasnt|nobody|no one) ?(answer(ed|ing)?|respon(se|d|ded|ding)|reply|replied)\M(?![^|]*\m(questions?|about|budget|visit|properly|clearly)\M)'
+      || '|\m(not|never|didnt|isnt|wasnt|nobody|no one) pick(ed|ing|s)?( up\M| (the |my |our )?(call|phone)\M| by\M| \||$)'
+      || '|\m(not|cannot|couldnt|cant|didnt|unable to|failed to)( be| get| getting)? (reach(ed)?(?! an?\M)|connect(ed|ing)?|contacted)\M'
+      || '|\m(not|un|non|isnt|wasnt)( currently)? ?(reach|contact)able|\mvoice ?mail|\manswering machine|\m(switch(ed)?|turned) off|\mout of (coverage|network|reach)|\mringing|\mmissed call')
+      then 'no_answer'
+    when exists (select 1 from regexp_split_to_table(t, '\|') part where part ~ 'visit'
+      and part !~ '\m(no|not|never|without|cannot|unable|unwilling|(is|was|are|do|does|did|has|had|wo|ca)nt|(declin|refus|reject|cancel)\w*)\M') then 'interested'
+    when t ~ 'call.{0,8}back|later|busy|tomorrow' then 'call_back'
+    else 'unknown' end
+  from (select btrim(regexp_replace(regexp_replace(regexp_replace(lower(coalesce(p, '')), '[''’`]', '', 'g'),
+    '[.,;!?()/"–—\n]|\s-+\s|\m(but|though|although|however)\M', ' | ', 'g'), '[^a-z0-9|]+', ' ', 'g')) as t) x $$;
+
+-- Copied from 20261216000200_ai_call_answers.sql; new: "80 lakh", "1.2 cr" and "1 crore 20 lakh", and a full amount in rupees.
+create or replace function private.ai_call_lakh(p text) returns bigint language sql immutable set search_path = '' as $$
+  select case when v between 100000 and 10000000000 then round(v)::bigint end
+  from (select regexp_match(regexp_replace(lower(coalesce(p, '')), '\s', '', 'g'),
+      '^(?:₹|rs\.?|inr)?(\d+|\d{1,3}(?:,\d{2,3})*,\d{3})(\.\d+)?(?:(crores?|crs?)(?:(\d{1,2})(?:lakhs?|lacs?|la?))?|(lakhs?|lacs?|l))?(?:rupees?|rs\.?|/-)?$') as m) a,
+    lateral (select (replace(m[1], ',', '') || coalesce(m[2], ''))::numeric as n) b,
+    lateral (select case when m[3] is not null then n * 10000000 + coalesce(m[4]::int, 0) * 100000 when m[5] is not null then n * 100000
+                         when m[1] like '%,%' or n >= 100000 then n else n * 100000 end as v) c $$;
+
+-- Copied from 20261217000700_ai_call_books_visit.sql; new: a time that names its own time zone, as computers write it.
+create or replace function private.ai_visit_at(t text) returns timestamptz language plpgsql stable set search_path = '' as $$
+declare m text[]; d date; h int; at timestamptz;
+begin
+  t := lower(btrim(coalesce(t, '')));
+  if t ~ '^\d{4}-\d{2}-\d{2}[ t]\d{2}:\d{2}(:\d{2}(\.\d+)?)?\s?(z|[+-]\d{2}(:?\d{2})?)$' then
+    at := t::timestamptz;
+    return case when at > now() then at end;
+  end if;
+  m := regexp_match(t, '^(\d{4})-(\d{1,2})-(\d{1,2})[ t,]+(\d{1,2})[:.](\d{2})(?::\d{2}(?:\.\d+)?)?\s*(am|pm)?$');
+  if m is not null then d := make_date(m[1]::int, m[2]::int, m[3]::int);
+  else
+    m := regexp_match(t, '^(\d{1,2})[-/](\d{1,2})[-/](\d{4})[ ,]+(\d{1,2})[:.](\d{2})\s*(am|pm)?$');
+    if m is null then return null; end if;
+    d := make_date(m[3]::int, m[2]::int, m[1]::int);
+    m := array[null, null, null, m[4], m[5], m[6]];
+  end if;
+  h := m[4]::int;
+  if m[6] is not null then
+    if h < 1 or h > 12 then return null; end if;
+    h := h % 12 + case when m[6] = 'pm' then 12 else 0 end;
+  end if;
+  if h > 23 or m[5]::int > 59 then return null; end if;
+  at := (d + make_time(h, m[5]::int, 0)) at time zone 'Asia/Kolkata';
+  return case when at > now() then at end;
+exception when others then return null;  -- 31-02-2026 and the like
+end $$;
+
+-- ---------- AI calls: the report ----------
+-- The customer gave the AI an answer during this call.
+create function private.ai_call_has_answers(p_call uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.ai_call_reports r where r.call_id = p_call and r.result = 'live' and private.ai_call_answers(r.payload) <> '{}') $$;
+
+-- Copied from 20261221000200_chatbot_and_landing_booking.sql; new: 'no_answer' (nobody picked up), and a result ticks the tasks that asked for it.
+create or replace function private.apply_ai_call(p_call uuid, p_outcome text, p_summary text, p_sentiment text, p_recording text, p_duration int)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare c public.ai_calls; l public.leads; label text; said text := nullif(p_outcome, 'no_answer');
+begin
+  select * into c from public.ai_calls where id = p_call for update;
+  select * into l from public.leads where id = c.lead_id for update;
+  label := case p_outcome when 'interested' then 'Interested' when 'call_back' then 'Call back later' when 'not_interested' then 'Not interested'
+                          when 'no_answer' then 'no answer' else 'Outcome unclear' end;
+  update public.ai_calls set status = case when said is null then 'no_result' else 'completed' end, outcome = said, summary = left(p_summary, 2000), sentiment = left(p_sentiment, 40),
+    recording_url = left(p_recording, 500), duration_sec = p_duration, error = null, finished_at = now(), request_id = null where id = c.id;
+  insert into public.timeline_events (business_id, lead_id, kind, actor_name, title, body, meta)
+  values (l.business_id, l.id, 'ai_call', 'AI calling', 'AI call: ' || label, left(p_summary, 2000),
+          jsonb_strip_nulls(jsonb_build_object('callId', c.id, 'outcome', said, 'sentiment', left(p_sentiment, 40),
+            'recordingUrl', left(p_recording, 500), 'durationSec', p_duration)));
+  update public.lead_tasks set done = true where lead_id = l.id and not done and (starts_with(title, 'AI call could not start')
+    or (said is not null and starts_with(title, 'AI call: no ')) or (c.status = 'completed' and starts_with(title, 'AI call: outcome unclear')));
+  if said is null then
+    perform private.task_once(l.id, 'AI call: no answer. Call the customer yourself', 'AI call: no ');
+  else
+    perform private.apply_contact_result(l.id, said, 'ai_call');
+  end if;
+end $$;
+
+-- A late report can change the outcome of a call that is already completed: the details then still go out.
+drop trigger ai_calls_journey on public.ai_calls;
+create trigger ai_calls_journey after update of status, outcome on public.ai_calls for each row
+  when ((new.status, new.outcome) is distinct from (old.status, old.outcome)) execute function private.journey_ai_call();
+
+-- Copied from 20261217000500_ai_call_live_answers.sql; new: which report ends a call, a call without an answer, late reports, and a
+-- report about another number is never put on the only open call.
+create or replace function public.receive_ai_call_report(p_hook uuid, p_secret text, p_payload jsonb) returns text
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  k public.calling_connections; phone text; c public.ai_calls; rep uuid; dur int; rec text; ended boolean; words boolean; typed boolean; talked boolean; answers jsonb; said text;
+begin
+  select * into k from public.calling_connections where hook_id = p_hook;
+  if k.business_id is null then return 'refused'; end if;
+  if k.hook_secret_hash is distinct from encode(extensions.digest(coalesce(p_secret, ''), 'sha256'), 'hex') then
+    insert into public.ai_call_reports (business_id, payload, result) values (k.business_id, '{}', 'refused');
+    return 'refused';
+  end if;
+  -- The "save one answer" tool never sends these fields, so a report that has one of them, even empty, is the end of the call.
+  ended := coalesce(p_payload ?| array['call_outcome', 'call_summary', 'sentiment_analysis', 'recording_url', 'call_duration'], false);
+  -- Keep only the known fields, trimmed (this function is reachable without the API in front).
+  p_payload := jsonb_strip_nulls(jsonb_build_object('phone_number', left(p_payload ->> 'phone_number', 40),
+    'call_outcome', left(p_payload ->> 'call_outcome', 120), 'call_summary', left(p_payload ->> 'call_summary', 2000),
+    'sentiment_analysis', left(p_payload ->> 'sentiment_analysis', 40), 'recording_url', left(p_payload ->> 'recording_url', 500),
+    'call_duration', left(p_payload ->> 'call_duration', 12),
+    'property_type', left(p_payload ->> 'property_type', 80), 'budget_min_lakh', left(p_payload ->> 'budget_min_lakh', 40),
+    'budget_max_lakh', left(p_payload ->> 'budget_max_lakh', 40), 'preferred_location', left(p_payload ->> 'preferred_location', 80),
+    'purchase_purpose', left(p_payload ->> 'purchase_purpose', 80), 'buying_timeline', left(p_payload ->> 'buying_timeline', 80),
+    'home_loan', left(p_payload ->> 'home_loan', 80), 'site_visit_time', left(p_payload ->> 'site_visit_time', 80),
+    'callback_time', left(p_payload ->> 'callback_time', 80)));
+  -- 1. Stored before anything else, so a report that fails below is still there to replay.
+  insert into public.ai_call_reports (business_id, received_at, payload, result) values (k.business_id, clock_timestamp(), p_payload, 'unmatched') returning id into rep;
+  phone := private.normalize_phone(p_payload ->> 'phone_number');
+  rec := case when p_payload ->> 'recording_url' ~ '^https://[^\s<>"]+$' then p_payload ->> 'recording_url' end;
+  words := coalesce(private.ai_call_text(p_payload ->> 'call_outcome'), private.ai_call_text(p_payload ->> 'call_summary')) is not null;
+  -- 2. The newest open call to that number in this business; without a readable number the only open call, if there is just one.
+  select a.* into c from public.ai_calls a join public.leads l on l.id = a.lead_id
+  where a.business_id = k.business_id and a.status in ('placing', 'placed') and l.phone_e164 = phone
+  order by a.created_at desc limit 1 for update of a;
+  if c.id is null and phone is null and (select count(*) from public.ai_calls a where a.business_id = k.business_id and a.status in ('placing', 'placed')) = 1 then
+    select a.* into c from public.ai_calls a where a.business_id = k.business_id and a.status in ('placing', 'placed') for update;
+  end if;
+  -- 3. A late report: the newest call to that number of the last 24 hours that has no report yet (or only one without any words),
+  --    unless this report, or its recording, already belongs to another call.
+  if c.id is null and phone is not null then
+    select a.* into c from public.ai_calls a join public.leads l on l.id = a.lead_id
+    where a.business_id = k.business_id and a.status in ('completed', 'no_result', 'failed') and a.created_at > now() - interval '24 hours' and l.phone_e164 = phone
+      and not exists (select 1 from public.ai_call_reports r where r.call_id = a.id and r.result = 'applied'
+        and (not words or coalesce(private.ai_call_text(r.payload ->> 'call_outcome'), private.ai_call_text(r.payload ->> 'call_summary')) is not null))
+      and not exists (select 1 from public.ai_call_reports r join public.ai_calls o on o.id = r.call_id
+        where o.lead_id = a.lead_id and o.id <> a.id and r.result = 'applied' and (r.payload = p_payload or r.payload ->> 'recording_url' = rec))
+    order by a.created_at desc limit 1 for update of a;
+  end if;
+  if c.id is null then return 'unmatched'; end if;
+  typed := c.status = 'completed' and c.error is null and not exists (select 1 from public.ai_call_reports r where r.call_id = c.id and r.result = 'applied');
+  begin
+    answers := private.ai_call_answers(p_payload);
+    if ended then
+      dur := case when p_payload ->> 'call_duration' ~ '^\d{1,6}(\.\d+)?$' then round((p_payload ->> 'call_duration')::numeric)::int end;
+    end if;
+    if ended and typed then
+      -- 4a. A person already typed how the call went: that stays, only what is missing is added.
+      update public.ai_calls set recording_url = coalesce(recording_url, rec), duration_sec = coalesce(duration_sec, dur),
+        summary = coalesce(summary, nullif(p_payload ->> 'call_summary', '')) where id = c.id returning * into c;
+      update public.timeline_events e set body = coalesce(e.body, c.summary),
+        meta = e.meta || jsonb_strip_nulls(jsonb_build_object('recordingUrl', c.recording_url, 'durationSec', c.duration_sec))
+      where e.lead_id = c.lead_id and e.kind = 'ai_call' and e.meta ->> 'callId' = c.id::text and e.meta ? 'outcome';
+    elsif ended then
+      -- 4b. The end of the call. Without an outcome, or with "no answer" although the customer gave answers, it is unclear how it went.
+      talked := answers <> '{}' or private.ai_call_has_answers(c.id);
+      said := case when private.ai_call_text(p_payload ->> 'call_outcome') is not null then private.ai_call_outcome(p_payload ->> 'call_outcome')
+                   when words or rec is not null or p_payload ->> 'call_duration' ~ '^[^-]*[1-9]' then 'unknown' else 'no_answer' end;
+      if said = 'no_answer' and talked then said := 'unknown'; end if;
+      perform private.apply_ai_call(c.id, said, nullif(p_payload ->> 'call_summary', ''), nullif(p_payload ->> 'sentiment_analysis', ''), rec, dur);
+    end if;
+    -- 5. The customer's answers fill the lead's requirements.
+    if answers <> '{}' then
+      perform set_config('fms.flow', '1', true);
+      update public.leads set requirements = requirements || answers where id = c.lead_id;
+      perform set_config('fms.flow', '', true);
+    end if;
+    update public.ai_call_reports set result = case when ended then 'applied' else 'live' end, call_id = c.id,
+      error = case when typed then 'A person had typed the outcome: only what was missing was added' end where id = rep;
+    return case when ended then 'applied' else 'live' end;
+  exception when others then
+    update public.ai_call_reports set result = 'failed', call_id = c.id, error = left(sqlerrm, 300) where id = rep;
+    return 'failed';
+  end;
 end $$;

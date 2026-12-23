@@ -31,7 +31,7 @@ select is((select requirements from public.leads where id = '00000000-0000-0000-
   'the answer is on the lead at once');
 select is((select status from public.ai_calls where lead_id = '00000000-0000-0000-0000-00000000c101'), 'placed', 'the call stays open');
 
-select is(public.receive_ai_call_report((select id from hook), (select secret from hook), '{"budget_max_lakh": "60", "call_outcome": "not mentioned"}'),
+select is(public.receive_ai_call_report((select id from hook), (select secret from hook), '{"budget_max_lakh": "60", "home_loan": "not mentioned"}'),
   'live', 'without a number, the report goes to the only open call');
 select is((select requirements ->> 'budgetMax' from public.leads where id = '00000000-0000-0000-0000-00000000c101'), '6000000',
   'the second answer is added to the first');

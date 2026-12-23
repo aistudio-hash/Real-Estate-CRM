@@ -4,7 +4,7 @@
 -- The API address points at bolify.invalid, and the transaction is rolled back, so pg_net never sends anything.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(30);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -32,12 +32,24 @@ create function pg_temp.sent_names(n int) returns text[] language sql as $$
   select array[b ->> 'first_name', b ->> 'last_name', (b ->> 'description')::jsonb ->> 'customer_name']
   from public.ai_calls a join net.http_request_queue q on q.id = a.request_id, lateral (select convert_from(q.body, 'utf8')::jsonb as b) x
   where a.lead_id = pg_temp.lead(n) $$;
+-- A lead who is on the phone with the AI, what Bolify reports about it, and how that call ended: status, outcome, open tasks and
+-- the WhatsApp message that followed.
+create function pg_temp.on_call(n int) returns void language sql as $$
+  select pg_temp.new_lead(n);
+  update public.ai_calls set status = 'placed' where lead_id = pg_temp.lead(n) $$;
+create function pg_temp.report(n int, p jsonb) returns text language sql as $$
+  select public.receive_ai_call_report((select id from hook), (select secret from hook), jsonb_build_object('phone_number', '98200003' || lpad(n::text, 2, '0')) || p) $$;
+create function pg_temp.ended(n int) returns text[] language sql as $$
+  select array[a.status, a.outcome] || pg_temp.tasks(n) || (select array_agg(m.template order by m.template desc) from public.messages m
+    where m.lead_id = a.lead_id and m.channel = 'whatsapp' and m.template in ('missed_call', 'details'))
+  from public.ai_calls a where a.lead_id = pg_temp.lead(n) $$;
 
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
 select public.save_calling_provider('bolify');
 select public.connect_calling('key_0123456789', '+919876543210', 'https://bolify.invalid');
 insert into hook select * from public.set_bolify_agent('agent_1', 'dialer_1');
+select public.connect_whatsapp_webhook('https://hooks.invalid/webhook/abc123');
 select public.set_sending_mode('test', array['+919820000300']);
 reset role;
 
@@ -83,6 +95,73 @@ select pg_temp.new_lead(9, 'Name not given'); select pg_temp.new_lead(10, 'Whats
 select results_eq('select pg_temp.sent_names(n) from generate_series(9, 11) n',
   $$values (array['there', '-', 'there']), (array['there', '-', 'there']), (array['Rohan', 'Kulkarni', 'Rohan Kulkarni'])$$,
   'a lead without a name is greeted as "there", never "Name not given"');
+
+-- C4. Every end-of-call report ends the call, also one without an outcome.
+select pg_temp.on_call(n) from generate_series(20, 29) n;
+select pg_temp.report(20, '{"site_visit_time": "not mentioned", "property_type": "2 BHK"}');
+select is((select status from public.ai_calls where lead_id = pg_temp.lead(20)), 'placed', 'answers alone keep the call open, as before');
+select pg_temp.report(20, '{"call_outcome": "", "call_summary": "", "recording_url": "", "call_duration": ""}');
+select pg_temp.report(21, '{"call_duration": "42"}');
+select pg_temp.report(22, '{"call_outcome": "", "recording_url": "https://cdn.example/r.mp3"}');
+select pg_temp.report(23, '{"call_outcome": "N/A", "call_summary": "Wants a 2 BHK near the station."}');
+select pg_temp.report(24, '{"call_outcome": null, "budget_max_lakh": "80"}');
+select results_eq('select pg_temp.ended(n) from generate_series(20, 24) n',
+  $$select array['completed', 'unknown', 'AI call: outcome unclear. Listen to the recording'] from generate_series(1, 5)$$,
+  'no outcome, but the customer talked (answers during or after the call, a duration, a recording or a summary): outcome unclear');
+select pg_temp.report(25, '{"call_outcome": "", "call_summary": "", "call_duration": "0"}');
+select pg_temp.report(26, '{"call_outcome": null}');
+select pg_temp.report(27, '{"call_outcome": "Customer did not pick up", "call_duration": "31"}');
+select pg_temp.report(28, '{"call_outcome": "Voicemail", "call_summary": "Reached the voicemail."}');
+select results_eq('select pg_temp.ended(n) from generate_series(25, 28) n',
+  $$select array['no_result', null, 'AI call: no answer. Call the customer yourself', 'missed_call'] from generate_series(1, 4)$$,
+  'nothing at all, or nobody picked up: no answer, one task, and the missed-call message');
+select is((select array_agg(title) from public.timeline_events where lead_id = pg_temp.lead(28) and kind = 'ai_call' and title <> 'AI call started automatically'),
+  array['AI call: no answer'], 'the history says nobody answered');
+select pg_temp.report(29, '{"call_outcome": "Interested", "call_duration": "95"}');
+select is(pg_temp.ended(29), array['completed', 'interested', 'AI call: interested. Propose a site visit', 'details'], 'an outcome we understand works as before');
+
+-- C5. No end-of-call report within 15 minutes.
+select pg_temp.on_call(n) from generate_series(30, 31) n;
+select pg_temp.report(30, '{"property_type": "3 BHK"}');
+update public.ai_calls set created_at = now() - interval '16 minutes' where status = 'placed';
+select private.ai_calls_tick();
+select is(pg_temp.ended(30), array['completed', 'unknown', 'AI call: outcome unclear. Listen to the recording'],
+  'a customer who talked to the AI is not told that we tried to call');
+select is((select summary from public.ai_calls where lead_id = pg_temp.lead(30)),
+  'The customer talked to the AI, but the final report did not arrive. Listen to the recording in Bolify.', 'and the summary says what is missing');
+select is(pg_temp.ended(31), array['no_result', null, 'AI call: no result. Check it in Bolify and record what happened', 'missed_call'], 'without any answer it is no result, as before');
+
+-- C6. The report comes late: after the 15 minutes, after a "could not start", or after a person typed the outcome.
+select is(array[pg_temp.report(30, '{"call_outcome": "Interested", "call_summary": "Wants a 3 BHK."}'), pg_temp.report(31, '{"call_outcome": "Interested", "budget_max_lakh": "90"}')],
+  array['applied', 'applied'], 'a late report still finds its call');
+select results_eq('select pg_temp.ended(n) from generate_series(30, 31) n', $$values (array['completed', 'interested', 'AI call: interested. Propose a site visit', 'details']),
+  (array['completed', 'interested', 'AI call: interested. Propose a site visit', 'missed_call', 'details'])$$, 'it counts in full, and the task about the missing result is ticked');
+select is(array[pg_temp.report(4, '{"call_outcome": "Call back tomorrow"}')] || pg_temp.tasks(4), array['applied', 'AI call: asked to be called back'],
+  'also for a call we had marked as not started');
+select is(array[pg_temp.report(31, '{"call_outcome": "Interested", "budget_max_lakh": "90"}')] || pg_temp.ended(31),
+  array['unmatched', 'completed', 'interested', 'AI call: interested. Propose a site visit', 'missed_call', 'details'], 'the same report a second time changes nothing');
+select pg_temp.on_call(32); select pg_temp.on_call(33);
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
+select public.record_ai_call_outcome(id, 'call_back', case when lead_id = pg_temp.lead(33) then 'She asked for Monday.' end) from public.ai_calls
+where lead_id in (pg_temp.lead(32), pg_temp.lead(33));
+select is(array[pg_temp.report(n, '{"call_outcome": "Interested", "call_summary": "Wants a 2 BHK.", "recording_url": "https://cdn.example/s.mp3", "call_duration": 60, "budget_max_lakh": "70"}'),
+    pg_temp.ended(n)::text], array['applied', '{completed,call_back,"AI call: asked to be called back"}'], 'the outcome a person typed stays') from generate_series(32, 33) n;
+select results_eq($$select a.summary, a.recording_url, a.duration_sec, l.requirements ->> 'budgetMax', e.body, e.meta ->> 'recordingUrl'
+  from public.ai_calls a join public.leads l on l.id = a.lead_id join public.timeline_events e on e.lead_id = l.id and e.title = 'AI call: Call back later'
+  where l.id in (pg_temp.lead(32), pg_temp.lead(33)) order by l.id$$,
+  $$select x, 'https://cdn.example/s.mp3', 60, '7000000', x, 'https://cdn.example/s.mp3' from unnest(array['Wants a 2 BHK.', 'She asked for Monday.']) x$$,
+  'only what was missing is added: answers, recording, duration, and the summary when there was no note');
+select pg_temp.on_call(34);
+update public.ai_calls set status = 'no_result', created_at = now() - interval '25 hours' where lead_id = pg_temp.lead(34);
+select is(pg_temp.report(34, '{"call_outcome": "Interested"}'), 'unmatched', 'after a day a report is too old');
+
+-- C7. Whose call it was.
+update public.ai_calls set status = 'failed' where status in ('placing', 'placed');
+select pg_temp.on_call(35);
+select is(pg_temp.report(99, '{"call_outcome": "Not interested"}'), 'unmatched', 'a report about another number never lands on the only open call');
+select is((select array_agg(public.receive_ai_call_report((select id from hook), (select secret from hook), jsonb_build_object('phone_number', x, 'home_loan', 'Yes')))
+           from unnest(array['09820000335', '91 98200 00335', '+91-98200-00335', 'withheld', '']) x),
+  array['live', 'live', 'live', 'live', 'live'], 'a number is read however it is written, and without one the only open call is meant');
 
 select * from finish();
 rollback;
