@@ -181,6 +181,11 @@ describe('one odd field never loses the enquiry or the report', () => {
     expect(r.payload).toEqual({ phone_number: '9830000021', call_outcome: '', call_summary: 's'.repeat(2000), call_duration: '42', home_loan: '' });
   });
 
+  it('an AI call report brings a budget said in words whole', async () => {
+    const budget = { budget_min_lakh: '1 crore 20 lakh', budget_max_lakh: '1 crore 45 lakh, maybe 1 crore 50' };
+    expect((await reaches(`/hooks/bolify/${ID}`, budget, 'applied')).payload).toEqual(budget);
+  });
+
   it('a portal lead without a usable number says what is missing', async () => {
     const r = await reaches(`/capture/${ID}`, { name: 'Asha Rao' }, { result: 'invalid', lead_id: null });
     expect(r).toMatchObject({ status: 422, json: { error: { message: 'A mobile number is needed (with its country code if outside India)' } } });
