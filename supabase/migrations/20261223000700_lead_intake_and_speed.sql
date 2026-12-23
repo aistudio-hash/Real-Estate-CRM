@@ -470,3 +470,13 @@ create or replace function private.source_channel(p_name text) returns text lang
   select case when p_name in ('99acres', 'MagicBricks', 'Housing.com') then 'Portal' when p_name in ('Meta Ads', 'Google Ads') then 'Ads'
               when p_name in ('3D website', 'Website chat') then 'Website' when p_name = 'WhatsApp' then 'WhatsApp'
               when p_name = 'Reference' then 'Referral' else 'Offline' end $$;
+
+-- 9. Functions for signed-in people that somebody without signing in could call. They all refuse inside; now they are closed at the door.
+revoke execute on function public.create_lead_source(text, uuid), public.deactivate_lead_source(uuid), public.lead_source_stats(), public.sending_settings(),
+  public.set_sending_mode(text, text[]), public.set_bolify_agent(text, text), public.request_ai_call(uuid), public.record_ai_call_outcome(uuid, text, text),
+  public.messaging_connection(), public.connect_whatsapp(text, text, text, text), public.connect_email(text, text, text), public.disconnect_messaging(text),
+  public.set_test_emails(text[]), public.connect_whatsapp_webhook(text, text), public.set_live_for_typed_leads(boolean) from public, anon;
+grant execute on function public.create_lead_source(text, uuid), public.deactivate_lead_source(uuid), public.lead_source_stats(), public.sending_settings(),
+  public.set_sending_mode(text, text[]), public.set_bolify_agent(text, text), public.request_ai_call(uuid), public.record_ai_call_outcome(uuid, text, text),
+  public.messaging_connection(), public.connect_whatsapp(text, text, text, text), public.connect_email(text, text, text), public.disconnect_messaging(text),
+  public.set_test_emails(text[]), public.connect_whatsapp_webhook(text, text), public.set_live_for_typed_leads(boolean) to authenticated;

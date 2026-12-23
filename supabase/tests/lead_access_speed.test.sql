@@ -1,7 +1,7 @@
--- With 20,000 leads the lists still open, and who sees which lead is exactly as before.
+-- With 20,000 leads the lists still open, who sees which lead is exactly as before, and which functions a visitor of the website may call.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(33);
 
 create function pg_temp.act_as(uid uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text, true) $$;
@@ -97,6 +97,23 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
 select performs_ok('select * from public.lead_list order by last_activity_at desc, created_at desc limit 500', 2000, 'a salesperson''s Leads page opens in time');
 select performs_ok($$select e.id, (select l.customer_name from public.leads l where l.id = e.lead_id) from public.timeline_events e where e.kind = 'whatsapp' order by e.at desc limit 300$$, 2000, 'and their Inbox');
 select is((select count(*)::int from public.lead_list where customer_name like 'Load %'), 13333, 'with their own leads and those without an owner, no others');
+
+reset role;
+
+-- The only functions of the database that somebody without signing in may call. They check a secret, or belong to the website.
+select is((select string_agg(p.proname, ', ' order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
+  'book_landing_visit, capture_landing_lead, capture_lead, landing_slots, receive_ai_call_report, receive_whatsapp_event, set_project_website, whatsapp_book, whatsapp_result, whatsapp_slots',
+  'a visitor may call these functions and no others (a new function must be closed to "public" and "anon", or be added here on purpose)');
+select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
+    and p.proname in ('connect_email', 'connect_whatsapp', 'connect_whatsapp_webhook', 'create_lead_source', 'deactivate_lead_source', 'disconnect_messaging', 'lead_source_stats',
+      'messaging_connection', 'record_ai_call_outcome', 'request_ai_call', 'sending_settings', 'set_bolify_agent', 'set_live_for_typed_leads', 'set_sending_mode', 'set_test_emails')), 15,
+  'signed-in people keep the 15 that were closed');
+set local role anon;
+select throws_ok('select * from public.messaging_connection()', '42501', 'permission denied for function messaging_connection', 'a visitor is stopped at the door');
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+select lives_ok('select * from public.messaging_connection()', 'the admin is not');
+reset role;
 
 select * from finish();
 rollback;
