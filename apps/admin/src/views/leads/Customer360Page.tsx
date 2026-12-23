@@ -21,7 +21,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/controls';
-import { Avatar, EmptyState, Skeleton, confirmAction, toast } from '@/components/ui/feedback';
+import { Avatar, EmptyState, ErrorState, Skeleton, confirmAction, toast } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/page-header';
 import { AutomationPill, QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
 import { FlowBadge } from '@/components/domain/FlowBadge';
@@ -35,8 +35,9 @@ export function Customer360Page() {
   const { id = '' } = useParams();
   const live = useCallLive(id);
   // During an AI call the lead is reloaded every 3 s, so the customer's answers appear as Bolify sends them.
-  const { data: lead, isPending } = useLead(id, live ? 3000 : false);
+  const { data: lead, isPending, error, refetch } = useLead(id, live ? 3000 : false);
   if (isPending) return <div className="space-y-4" aria-busy="true" aria-label="Loading lead"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
+  if (error && !lead) return <ErrorState body={error.message} onRetry={() => refetch()} />;
   if (!lead) return <EmptyState icon={<UserRoundX />} title="Lead not found" body="It may have been removed, or the link is wrong." action={<Link to="/leads" className={buttonVariants({ variant: 'secondary' })}>Back to leads</Link>} />;
   return <Profile lead={lead} live={live} />;
 }
