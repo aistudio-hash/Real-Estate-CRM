@@ -100,7 +100,7 @@ function ToastItem({ t }: { t: Toast }) {
             className="pointer-events-none absolute left-1/2 top-1/2 -ml-[3px] -mt-[3px] size-1.5 rounded-full bg-[var(--fms-highlight)] opacity-0 motion-safe:animate-[fms-spark_700ms_var(--fms-ease-out)_200ms]" />
         ))}
       </span>
-      <div className="flex-1 text-sm"><p className="font-semibold text-fg">{t.title}</p>{t.body && <p className="mt-0.5 text-fg-secondary">{t.body}</p>}</div>
+      <div className="min-w-0 flex-1 text-sm"><p className="font-semibold text-fg">{t.title}</p>{t.body && <p className="mt-0.5 text-fg-secondary">{t.body}</p>}</div>
       <button onClick={() => setLeaving(true)} aria-label="Dismiss notification" className="-m-1 grid size-8 place-items-center rounded-sm text-fg-muted hover:bg-hover"><X className="size-4" /></button>
       {/* Time left before it closes; stops while held. */}
       <span aria-hidden style={{ animationDuration: `${life}ms`, animationPlayState: held || leaving ? 'paused' : 'running' }}
