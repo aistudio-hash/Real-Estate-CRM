@@ -1,7 +1,7 @@
 -- New leads find a salesperson, and one bad row of a file or of the Crocodial sync no longer stops the others.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(24);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -76,6 +76,19 @@ drop trigger lock_error on public.crocodial_staff;
 select is(private.source_channel('WhatsApp'), 'WhatsApp', 'a lead from WhatsApp is counted as WhatsApp');
 select is((select string_agg(n || '=' || private.source_channel(n), ', ') from unnest(array['99acres', 'Meta Ads', '3D website', 'Website chat', 'Reference', 'Walk-in']) n),
   '99acres=Portal, Meta Ads=Ads, 3D website=Website, Website chat=Website, Reference=Referral, Walk-in=Offline', 'and the others as before');
+
+-- 5. Sharing when Arjun has 5,000 booked leads behind him. Every row of a file asks who is next, so the answer must not read his whole history.
+set session_replication_role = replica;
+insert into public.leads (business_id, project_id, customer_name, phone_e164, source, owner_id, stage, created_at, flow_started_at)
+select '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Booked ' || g, '+9198' || lpad((30000000 + g)::text, 8, '0'), 'Walk-in',
+       '00000000-0000-0000-0000-0000000000a5', 'booking', now() - make_interval(mins => g), now() from generate_series(1, 5000) g;
+set session_replication_role = origin;
+analyze public.leads;
+update public.businesses set assignment_rule = 'round_robin', max_open_leads = 500 where id = '00000000-0000-0000-0000-0000000000a1';
+create function pg_temp.leads_read() returns int language sql volatile as $$ select (seq_tup_read + idx_tup_fetch)::int from pg_stat_xact_user_tables where relid = 'public.leads'::regclass $$;
+create temp table so_far as select pg_temp.leads_read() as n;
+select isnt(pg_temp.next_owner(), 'nobody', 'booked leads do not use up a salesperson''s places');
+select cmp_ok(pg_temp.leads_read() - (select n from so_far), '<', 200, 'and the answer reads only the open leads');
 
 select * from finish();
 rollback;
