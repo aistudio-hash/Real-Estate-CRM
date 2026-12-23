@@ -13,10 +13,10 @@ const row = { id: 'L1', customerName: 'Rohan', phoneMasked: '+91 98•• ••
 
 describe('API lead repository', () => {
   it('turns an error with a field into a RepositoryError on that field', async () => {
-    vi.stubGlobal('fetch', reply(409, { success: false, error: { code: 'DUPLICATE', message: 'This number may belong to Rohan (L1).', field: 'phone' } }));
+    vi.stubGlobal('fetch', reply(409, { success: false, error: { code: 'DUPLICATE', message: 'This number may belong to Rohan.', field: 'phone' } }));
     const err = await repo.create({ customerName: 'X', phone: '9876543210', language: 'Hindi', projectId: 'p1', source: 'Walk-in', ownerId: '' }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(RepositoryError);
-    expect(err).toMatchObject({ message: 'This number may belong to Rohan (L1).', field: 'phone' });
+    expect(err).toMatchObject({ message: 'This number may belong to Rohan.', field: 'phone' });
   });
 
   it('sends filters as query parameters with the token', async () => {
