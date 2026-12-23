@@ -29,7 +29,7 @@ begin
   photo := p_template = 'welcome' and p_channel = 'whatsapp' and k.wa_mode = 'api' and entry is not null and proj.photo_url is not null and k.site_url is not null
     and (not coalesce((entry ->> 'testOnly')::boolean, false) or l.phone_e164 = any (b.test_numbers));
   if photo then
-    m := m || jsonb_build_object('wa', 'fms_enquiry_photo', 'text', (m ->> 'text') || ' You can also pick a time to visit.' || coalesce(E'\n\n' || proj.photo_note, ''));
+    m := m || jsonb_build_object('wa', 'fms_enquiry_photo', 'text', (m ->> 'text') || ' Pick a time to visit, or ask for more details, with the buttons below.' || coalesce(E'\n\n' || proj.photo_note, ''));
   end if;
   if exists (select 1 from public.messages x where x.lead_id = l.id and x.channel = p_channel and x.template = p_template and x.status <> 'skipped'
              and x.site_visit_id is not distinct from visit) then return; end if;
@@ -173,10 +173,10 @@ begin
   perform private.apply_contact_result(l.id, res, 'whatsapp');
   perform private.chat_log(k.business_id, p_payload, 'applied');
   if res = 'interested' and p.id is not null then  -- the bot sends this as it is
-    return jsonb_build_object('result', 'applied', 'text', concat_ws(E'\n', concat_ws(', ', p.name, nullif(p.locality, '')),
-      'Homes, photos and details: ' || p.website_url,
-      case when l.qualification <> 'not_qualified' then 'Pick a time to visit: ' || k.site_url || '/visit/' || private.visit_link(l.id, p.id) end,
-      E'\n' || p.photo_note));
+    return jsonb_build_object('result', 'applied', 'text', concat_ws(E'\n\n', '🏡 *' || p.name || '*' || coalesce(E'\n📍 ' || nullif(p.locality, ''), ''),
+      E'📸 Homes, photos and details:\n' || p.website_url,
+      case when l.qualification <> 'not_qualified' then E'📅 Pick a time to visit:\n' || k.site_url || '/visit/' || private.visit_link(l.id, p.id) end,
+      '_' || p.photo_note || '_'));
   end if;
   return jsonb_build_object('result', 'applied', 'text', 'Thanks, we''ve noted that.');
 end $$;
@@ -273,7 +273,7 @@ begin
     if guess then perform private.chat_lead(k.business_id, p, p_phone, p_name, false); end if;
     select x.id into lead from public.leads x where x.business_id = k.business_id and x.phone_e164 = p_phone
       order by (x.project_id is not distinct from p.id) desc, x.created_at desc limit 1;
-    a := jsonb_build_object('result', 'link', 'text', 'Pick a time to visit ' || p.name || ': ' || k.site_url || '/visit/' || private.visit_link(lead, p.id));
+    a := jsonb_build_object('result', 'link', 'text', '📅 Pick a time to visit *' || p.name || E'*:\n' || k.site_url || '/visit/' || private.visit_link(lead, p.id));
   elsif a is null and p.id is null then
     select jsonb_agg(jsonb_build_object('id', x.id, 'label', x.name) order by x.name) into s from public.projects x where x.business_id = k.business_id;
     if s is null then return false; end if;

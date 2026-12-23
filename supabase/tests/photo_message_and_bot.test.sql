@@ -39,7 +39,7 @@ select is(pg_temp.template(1), jsonb_build_object('name', 'photo_1', 'language',
     (select code from private.visit_links where lead_id = '00000000-0000-0000-0000-00000000f001')))))), 'a new lead gets the photo, three words and their own booking link');
 select is((select array[count(*)::text, min(template), min(status)] from public.messages where lead_id = '00000000-0000-0000-0000-00000000f001' and channel = 'whatsapp'),
   array['1', 'welcome', 'sending'], 'one message, recorded as the welcome');
-select ok((select body like '%You can also pick a time to visit.%Demo project, not for sale.' from public.timeline_events where lead_id = '00000000-0000-0000-0000-00000000f001' and title = 'WhatsApp sent: Welcome'),
+select ok((select body like '%Pick a time to visit, or ask for more details, with the buttons below.%Demo project, not for sale.' from public.timeline_events where lead_id = '00000000-0000-0000-0000-00000000f001' and title = 'WhatsApp sent: Welcome'),
   'and the history has the words that were sent');
 select private.send_message('00000000-0000-0000-0000-00000000f001', 'whatsapp', 'welcome');
 select is((select count(*)::int from net.http_request_queue where convert_from(body, 'utf8')::jsonb ->> 'to' = '919830000001'), 1, 'it goes out once');
@@ -77,12 +77,12 @@ create function pg_temp.leads_of(p_phone text) returns text language sql as $$
 set local role anon;
 insert into ans select 'zenith', pg_temp.likes('9830000002', 'Zenith Heights');
 reset role;
-select is((select a from ans where k = 'zenith'), jsonb_build_object('result', 'applied', 'text', E'Zenith Heights Residency, Panvel\nHomes, photos and details: https://homes.example.com/zenith\nPick a time to visit: https://homes.example.com/visit/'
-  || (select code from private.visit_links where lead_id = '00000000-0000-0000-0000-00000000f002' and project_id = '00000000-0000-0000-0000-0000000000f1') || E'\n\nDemo project, not for sale.'),
+select is((select a from ans where k = 'zenith'), jsonb_build_object('result', 'applied', 'text', E'🏡 *Zenith Heights Residency*\n📍 Panvel\n\n📸 Homes, photos and details:\nhttps://homes.example.com/zenith\n\n📅 Pick a time to visit:\nhttps://homes.example.com/visit/'
+  || (select code from private.visit_links where lead_id = '00000000-0000-0000-0000-00000000f002' and project_id = '00000000-0000-0000-0000-0000000000f1') || E'\n\n_Demo project, not for sale._'),
   'a short project name gets a finished message with the project''s page and the customer''s own link');
 select is(pg_temp.leads_of('+919830000002'), 'Orchid Plain/a5', 'another project keeps the customer''s one lead and salesperson');
 select is((select count(*)::int from public.timeline_events where lead_id = '00000000-0000-0000-0000-00000000f002' and title = 'WhatsApp chat: interested in Zenith Heights Residency'), 1, 'its history names the project');
-select is((select pg_temp.likes('9830000002', 'Orchid Plain') ->> 'text') ~ E'^Orchid Plain\nPick a time to visit: https://homes\\.example\\.com/visit/[0-9a-f]{32}$', true, 'what a project does not have is left out');
+select is((select pg_temp.likes('9830000002', 'Orchid Plain') ->> 'text') ~ E'^🏡 \\*Orchid Plain\\*\n\n📅 Pick a time to visit:\nhttps://homes\\.example\\.com/visit/[0-9a-f]{32}$', true, 'what a project does not have is left out');
 select is((select array_agg(title) from public.lead_tasks where lead_id = '00000000-0000-0000-0000-00000000f002' and not done), array['WhatsApp: interested. Propose a site visit'], 'two choices are one task');
 select is((select public.book_visit_link(code, (select slot_at from private.visit_slots(project_id) where free order by slot_at offset 12 limit 1)) ->> 'result' from private.visit_links
   where lead_id = '00000000-0000-0000-0000-00000000f002' and project_id = '00000000-0000-0000-0000-0000000000f1'), 'booked', 'the link books');
@@ -101,7 +101,7 @@ select is((select count(*)::int from public.leads where phone_e164 = '+919830000
 select is(pg_temp.likes('9830000001', 'Sea View') ->> 'result', 'unknown_project', 'a project we do not have is asked again');
 select is(pg_temp.likes('9830000001', 'Zenith Heights Residency', 'call_back') ->> 'text', 'Thanks, we''ve noted that.', 'other results answer as before');
 update public.messaging_connections set site_url = null where business_id = '00000000-0000-0000-0000-0000000000a1';
-select is(pg_temp.likes('9830000001', 'Zenith Heights') ->> 'text', E'Zenith Heights Residency, Panvel\nHomes, photos and details: https://homes.example.com/zenith\n\nDemo project, not for sale.',
+select is(pg_temp.likes('9830000001', 'Zenith Heights') ->> 'text', E'🏡 *Zenith Heights Residency*\n📍 Panvel\n\n📸 Homes, photos and details:\nhttps://homes.example.com/zenith\n\n_Demo project, not for sale._',
   'without a site address the message has the project''s page only');
 update public.messaging_connections set site_url = 'https://homes.example.com', wa_chat = true where business_id = '00000000-0000-0000-0000-0000000000a1';
 
@@ -142,9 +142,9 @@ select is(pg_temp.says(7, 'Talk to our team', 'interactive'), null, 'asking for 
 select is(pg_temp.says(7, 'More details', 'button'), null, 'and tapping on');
 select is(pg_temp.tasks(7), array['WhatsApp: wants to talk to our team'], 'keeps that task');
 select is(pg_temp.says(7, 'Hi'), null, 'a greeting is the bot''s');
-select is(pg_temp.says(7, 'I want to visit'), 'Pick a time to visit Zenith Heights Residency: https://homes.example.com/visit/'
+select is(pg_temp.says(7, 'I want to visit'), E'📅 Pick a time to visit *Zenith Heights Residency*:\nhttps://homes.example.com/visit/'
   || (select code from private.visit_links where lead_id = '00000000-0000-0000-0000-00000000f007' and project_id = '00000000-0000-0000-0000-0000000000f1'), '"visit" gets the booking link');
-select ok(pg_temp.says(7, 'can I visit orchid on ' || to_char((now() at time zone 'Asia/Kolkata')::date + 2, 'FMDay')) like 'Pick a time to visit Orchid Plain: https://homes.example.com/visit/%', 'another project too');
+select ok(pg_temp.says(7, 'can I visit orchid on ' || to_char((now() at time zone 'Asia/Kolkata')::date + 2, 'FMDay')) like E'📅 Pick a time to visit *Orchid Plain*:\nhttps://homes.example.com/visit/%', 'another project too');
 select is(pg_temp.leads_of('+919830000007'), 'Zenith Heights Residency/a5', 'still one lead');
 select is(pg_temp.tasks(7), array['Customer replied on WhatsApp: Hi', 'WhatsApp: wants to talk to our team'], 'an answered message leaves no task');
 select ok((select public.book_visit_link(code, (select slot_at from private.visit_slots(project_id) where free order by slot_at desc limit 1)) ->> 'result' = 'booked' from private.visit_links
@@ -155,7 +155,7 @@ select ok(pg_temp.says(7, '2') like '%Zenith Heights Residency%', 'with a number
 select ok(pg_temp.says(7, 'STOP') like 'You will not get automatic messages%', 'STOP is answered');
 select is((select communication from public.leads where id = '00000000-0000-0000-0000-00000000f007'), 'opted_out', 'and kept');
 select ok(pg_temp.says(7, 'START', 'interactive') like 'You will get messages from us again.%', 'a tapped START counts as well');
-select ok(pg_temp.says(6, 'book a visit') like 'Pick a time to visit Zenith%', 'a customer on another number');
+select ok(pg_temp.says(6, 'book a visit') like '📅 Pick a time to visit *Zenith%', 'a customer on another number');
 
 select * from finish();
 rollback;

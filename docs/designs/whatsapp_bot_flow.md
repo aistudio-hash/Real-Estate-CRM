@@ -129,11 +129,16 @@ The existing address `/result` keeps its shape. For `interested` with a project,
 *   **Answer:** `text` is a finished message:
 
 ```text
-Karnala Ridge Villas, Panvel
-Homes, photos and details: <project page>
-Pick a time to visit: <personal booking link>
+🏡 *Karnala Ridge Villas*
+📍 Panvel
 
-Demo project, not for sale. Photo is representative.
+📸 Homes, photos and details:
+<project page>
+
+📅 Pick a time to visit:
+<personal booking link>
+
+_Demo project, not for sale. Photo is representative._
 ```
 
 A line without a value is left out. The booking link is also left out for a lead marked "Not a fit". Because the CRM writes the text, the bot needs one path for all projects instead of four copies.
@@ -236,10 +241,10 @@ One pull request, started from `main` after PR 82 is merged.
 *   **Type / Scope**: database update. Each changed function is copied from its newest version, as the repository does.
 *   **Proposed Changes**:
     *   `messaging_connections`: add `wa_bot boolean not null default false`.
-    *   `private.send_message` (from `20261224000200`): the choice in section 1, made before the "not set up yet" check. For the photo version, the request to WhatsApp has three parts: `header` with the image link, `body` with today's three values, and `button` (`sub_type` `url`, `index` `1`) with `private.visit_link(lead, project)`. `More details` is button 0 and needs no value. The recorded text gets " You can also pick a time to visit." and the project's photo note.
+    *   `private.send_message` (from `20261224000200`): the choice in section 1, made before the "not set up yet" check. For the photo version, the request to WhatsApp has three parts: `header` with the image link, `body` with today's three values, and `button` (`sub_type` `url`, `index` `1`) with `private.visit_link(lead, project)`. `More details` is button 0 and needs no value. The recorded text gets " Pick a time to visit, or ask for more details, with the buttons below." and the project's photo note.
     *   `public.whatsapp_result` (from `20261221000200`): section 2. The exact project name or id is tried first, then `private.named_project`. An unclear name gets today's "unknown project" answer.
     *   `private.apply_contact_result` (from `20261223000300`): its one task insert becomes `private.task_once(l.id, task, null, due)`.
-    *   `private.whatsapp_chat` (from `20261223000800`): with `wa_bot` on, the greeting branch is skipped. Where a new visit would get a list of times, the answer is "Pick a time to visit (project): (link)" if `site_url` is filled in, no question stays open, and no task is made. Moving a visit is unchanged.
+    *   `private.whatsapp_chat` (from `20261223000800`): with `wa_bot` on, the greeting branch is skipped. Where a new visit would get a list of times, the answer is "📅 Pick a time to visit *(project)*:" with the link below it if `site_url` is filled in, no question stays open, and no task is made. Moving a visit is unchanged.
     *   `private.whatsapp_message` (from `20261223000800`): with `wa_bot` on and message type `button` or `interactive`, `whatsapp_chat` is not called and no "Customer replied" task is made. The exact text "Talk to our team", in any case, calls `task_once` with "WhatsApp: wants to talk to our team". STOP is still read first.
     *   Rollback notes at the top, naming the earlier versions to run again.
 
