@@ -1,14 +1,14 @@
 'use client';
 /**
  * The small page behind "Book a visit" in our WhatsApp messages and e-mails. The link is personal: the page greets the
- * customer, shows the free times of the next 7 days and books in two taps. An old link, or "Not you?", gives the usual form.
+ * customer, shows the free times of the next 7 days and books, or moves the visit they have, in two taps. An old link, or "Not you?", gives the usual form.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { env } from '@/lib/env';
 import { answerText, byDay, EnquiryForm, failText, SHARED_CSS, TOO_MANY, type VisitMode, type VisitSlot } from '../landing/shared';
 
 type Project = { id: string; name: string; locality: string; city: string; photoUrl: string | null; photoNote: string | null; homes: string[] };
-type Coming = { project: string; label: string; calendar?: string };
+type Coming = { project: string; label: string; calendar?: string; canMove?: boolean };
 type Opened = { result: 'unknown' } | { result: 'expired'; project: Project }
   | { result: 'ok'; project: Project; firstName: string; phoneEnd: string; slots: VisitSlot[]; visit: Coming | null };
 type Booked = { result: string; text: string; slot?: VisitSlot; slots?: VisitSlot[]; visit?: Coming; messaged?: boolean };
@@ -89,12 +89,13 @@ function Times({ code, page, onSomeoneElse }: { code: string; page: Extract<Open
   const days = byDay(slots);
   const open = days.find(([d]) => d === day) ?? days[0];
   const slot = slots.find((s) => s.id === slotId);
+  const moving = coming?.canMove === true;
 
   const book = async () => {
     if (!slot) return;
     setSending(true); setError('');
     try {
-      const a = await post<Booked>('book', { code, slot: slot.id });
+      const a = await post<Booked>(moving ? 'move' : 'book', { code, slot: slot.id });
       if (a.result === 'has_visit' && a.visit) setComing(a.visit);
       else if (a.result === 'booked' || a.result === 'not_a_fit') setDone(a);
       else { if (a.slots) setSlots(a.slots); setSlotId(''); setError(answerText(a)); }
@@ -106,11 +107,11 @@ function Times({ code, page, onSomeoneElse }: { code: string; page: Extract<Open
     <div role="status" className="mt-6">
       <svg viewBox="0 0 52 52" className="lf-check size-14" aria-hidden><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-16" /></svg>
       {done.slot ? <><h2 className="mt-4">See you soon, {page.firstName}.</h2>
-        <p className="mt-2">Your visit is booked for {done.slot.label}. Our team will show you around.{done.messaged ? ' The details are on their way to your WhatsApp.' : ''}</p></>
+        <p className="mt-2">Your visit is {moving ? 'moved to' : 'booked for'} {done.slot.label}. Our team will show you around.{done.messaged ? ' The details are on their way to your WhatsApp.' : ''}</p></>
         : <p className="mt-4">{done.text}</p>}
     </div>
   );
-  if (coming) return (
+  if (coming && !moving) return (
     <div role="status" className="mt-4">
       <h2>{coming.calendar ? `Your visit is booked, ${page.firstName}` : 'You already have a visit booked'}</h2>
       <p className="mt-2">{coming.project}, {coming.label}.</p>
@@ -119,6 +120,13 @@ function Times({ code, page, onSomeoneElse }: { code: string; page: Extract<Open
       <button type="button" className="vp-link mt-4" onClick={onSomeoneElse}>Book for someone else</button>
     </div>
   );
+  const booked = coming && (
+    <div className="mt-4">
+      <h2>Your visit is booked, {page.firstName}</h2>
+      <p className="mt-2">{coming.label}. <a className="vp-link" href={coming.calendar} target="_blank" rel="noreferrer">Add to Google Calendar</a></p>
+    </div>
+  );
+  if (!open && booked) return <>{booked}<p className="mt-4">No other time is free this week. To change your visit, reply to our WhatsApp message.</p></>;
   if (!open) return (
     <div className="mt-2">
       <p>Hi {page.firstName}, all visit times this week are taken. Our team will call you to fix one.</p>
@@ -127,7 +135,7 @@ function Times({ code, page, onSomeoneElse }: { code: string; page: Extract<Open
   );
   return (
     <>
-      <p className="mt-1">Hi {page.firstName}, which day suits you?</p>
+      {booked ? <>{booked}<h2 className="mt-6">Need another time?</h2></> : <p className="mt-1">Hi {page.firstName}, which day suits you?</p>}
       <fieldset className="vp-days">
         <legend className="sr-only">Day</legend>
         {days.map(([d]) => {
@@ -140,11 +148,11 @@ function Times({ code, page, onSomeoneElse }: { code: string; page: Extract<Open
         <legend className="sr-only">Time on {open[0]}</legend>
         {open[1].map((s) => <label key={s.id}><input type="radio" name="vp-time" aria-label={s.label} checked={s.id === slotId} onChange={() => { setSlotId(s.id); setError(''); }} />{s.label.split(', ')[1]}</label>)}
       </fieldset>
-      <p className="lf-muted mt-4 text-sm">We book it for the number ending {page.phoneEnd}. <button type="button" className="vp-link" onClick={onSomeoneElse}>Not you?</button></p>
+      <p className="lf-muted mt-4 text-sm">{moving ? 'The visit is' : 'We book it'} for the number ending {page.phoneEnd}. <button type="button" className="vp-link" onClick={onSomeoneElse}>Not you?</button></p>
       <div className="vp-go">
         {error && <p role="alert" className="lf-alert mb-3">{error}</p>}
         <button type="button" className="lf-submit" disabled={!slot || sending} onClick={book}>
-          {sending ? <><span className="lf-spinner" aria-hidden />Booking…</> : slot ? `Book ${slot.label}` : 'Pick a time'}
+          {sending ? <><span className="lf-spinner" aria-hidden />{moving ? 'Moving…' : 'Booking…'}</> : slot ? `${moving ? 'Move to' : 'Book'} ${slot.label}` : moving ? 'Pick a new time' : 'Pick a time'}
         </button>
       </div>
     </>

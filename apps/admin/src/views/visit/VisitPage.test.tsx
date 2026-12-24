@@ -73,6 +73,24 @@ describe('VisitPage', () => {
     expect(await screen.findByText(/reply RESCHEDULE/)).toBeTruthy();
   });
 
+  it('moves the visit they have, and keeps it when the time was just taken', async () => {
+    const visit = { project: 'Saffron Square', label: 'Mon 28 Dec, 2 PM', calendar: 'https://calendar.google.com/x', canMove: true };
+    const fetchMock = api({ '/visit/open': [{ ...OPEN, visit }], '/visit/move': [{ result: 'slot_full', text: 'Sorry, Sat 26 Dec, 11 AM was just taken. Free times:\n1. x', slots: SLOTS.slice(1) },
+      { result: 'booked', slot: SLOTS[2], text: '', messaged: true }] });
+    render(<VisitPage code={CODE} />);
+    expect(await screen.findByText('Your visit is booked, Rohan')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Add to Google Calendar' })).toBeTruthy();
+    await pick(SLOTS[0]!.label);
+    await userEvent.click(screen.getByRole('button', { name: `Move to ${SLOTS[0]!.label}` }));
+    expect((await screen.findByRole('alert')).textContent).toContain('was just taken');
+    expect(screen.getByText('Your visit is booked, Rohan')).toBeTruthy();
+    await pick('Sun 27 Dec');
+    await pick('Sun 27 Dec, 10 AM');
+    await userEvent.click(screen.getByRole('button', { name: 'Move to Sun 27 Dec, 10 AM' }));
+    expect(await screen.findByText(/Your visit is moved to Sun 27 Dec, 10 AM/)).toBeTruthy();
+    expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]!.body))).toEqual({ code: CODE, slot: SLOTS[2]!.id });
+  });
+
   it('says so when no time is free', async () => {
     api({ '/visit/open': [{ ...OPEN, slots: [] }] });
     render(<VisitPage code={CODE} />);

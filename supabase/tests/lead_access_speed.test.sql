@@ -102,7 +102,7 @@ reset role;
 
 -- The only functions of the database that somebody without signing in may call. They check a secret, or belong to the website.
 select is((select string_agg(p.proname, ', ' order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
-  'book_landing_visit, book_visit_link, capture_landing_lead, capture_lead, landing_slots, open_visit_link, receive_ai_call_report, receive_whatsapp_event, set_project_website, whatsapp_book, whatsapp_result, whatsapp_slots',
+  'book_landing_visit, book_visit_link, capture_landing_lead, capture_lead, landing_slots, move_visit_link, open_visit_link, receive_ai_call_report, receive_whatsapp_event, set_project_website, whatsapp_book, whatsapp_result, whatsapp_slots',
   'a visitor may call these functions and no others (a new function must be closed to "public" and "anon", or be added here on purpose)');
 select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
     and p.proname in ('connect_email', 'connect_whatsapp', 'connect_whatsapp_webhook', 'create_lead_source', 'deactivate_lead_source', 'disconnect_messaging', 'lead_source_stats',

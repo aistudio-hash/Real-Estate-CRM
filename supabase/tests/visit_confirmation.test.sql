@@ -1,8 +1,8 @@
--- The visit confirmation with the photo and two buttons: exactly what is asked of the platform, when the plain one goes out instead, and the
--- "Change time" tap. The API address is .invalid and the transaction is rolled back, so nothing is sent.
+-- The visit confirmation with the photo and two buttons: exactly what is asked of the platform, when the plain one goes out instead, and
+-- moving the visit on the page. The API address is .invalid and the transaction is rolled back, so nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(16);
 
 create temp table hook (id uuid, secret text);
 grant all on hook to authenticated;
@@ -27,14 +27,16 @@ create function pg_temp.template(n int) returns jsonb language sql as $$
   select convert_from(q.body, 'utf8')::jsonb -> 'template' from net.http_request_queue q
   where convert_from(q.body, 'utf8')::jsonb ->> 'type' = 'template' and convert_from(q.body, 'utf8')::jsonb ->> 'to' = '9198300000' || lpad(n::text, 2, '0') order by q.id desc limit 1 $$;
 
+create function pg_temp.button(i text) returns jsonb language sql as $$
+  select jsonb_build_object('type', 'button', 'sub_type', 'url', 'index', i, 'parameters', jsonb_build_array(jsonb_build_object('type', 'text', 'text',
+    (select code from private.visit_links where lead_id = '00000000-0000-0000-0000-00000000f001')))) $$;
 select pg_temp.visit(1, '00000000-0000-0000-0000-0000000000f1');
 select is(pg_temp.template(1), jsonb_build_object('name', 'visit_photo', 'language', '{"code": "en_US"}'::jsonb, 'components', jsonb_build_array(
   '{"type": "header", "parameters": [{"type": "image", "image": {"link": "https://homes.example.com/z.jpg"}}]}'::jsonb,
   jsonb_build_object('type', 'body', 'parameters', jsonb_build_array('{"type": "text", "text": "Meera"}'::jsonb, '{"type": "text", "text": "Zenith Heights"}'::jsonb,
     '{"type": "text", "text": "Panvel, Navi Mumbai"}'::jsonb, jsonb_build_object('type', 'text', 'text', to_char(pg_temp.at(2) at time zone 'Asia/Kolkata', 'Dy, DD Mon YYYY')),
     '{"type": "text", "text": "11:00 AM"}'::jsonb)),
-  jsonb_build_object('type', 'button', 'sub_type', 'url', 'index', '1', 'parameters', jsonb_build_array(jsonb_build_object('type', 'text', 'text',
-    (select code from private.visit_links where lead_id = '00000000-0000-0000-0000-00000000f001')))))), 'a booked visit gets the photo, five words and the customer''s own page');
+  pg_temp.button('0'), pg_temp.button('1'))), 'a booked visit gets the photo, five words and their own link in both buttons');
 select ok((select body like 'Hi Meera, your site visit is booked%Zenith Heights%Panvel, Navi Mumbai%11:00 AM%Demo project, not for sale.' from public.timeline_events
   where lead_id = '00000000-0000-0000-0000-00000000f001' and title = 'WhatsApp sent: Site visit confirmed'), 'and the history has the words that were sent');
 select is((select count(*)::int from public.messages where lead_id = '00000000-0000-0000-0000-00000000f001' and channel = 'whatsapp' and template = 'site_visit'), 1, 'one confirmation');
@@ -48,21 +50,32 @@ update public.messaging_connections set wa_templates = wa_templates - 'fms_visit
 select pg_temp.visit(3, '00000000-0000-0000-0000-0000000000f1');
 select is(pg_temp.template(3) ->> 'name', 'visit_plain', 'not set up: the plain one');
 
--- Taps, with the panel's bot on.
-create function pg_temp.taps(n int, p_text text, p_id text) returns text language plpgsql as $$
-declare last bigint := (select coalesce(max(id), 0) from net.http_request_queue);
-begin
-  perform private.whatsapp_message(k, (select id from hook), (select secret from hook), '{}',
-    jsonb_build_object('from', '9198300000' || lpad(n::text, 2, '0'), 'id', p_id, 'type', 'button', 'button', jsonb_build_object('text', p_text)))
-  from public.messaging_connections k where k.business_id = '00000000-0000-0000-0000-0000000000a1';
-  return (select convert_from(q.body, 'utf8')::jsonb #>> '{text,body}' from net.http_request_queue q where q.id > last order by q.id desc limit 1);
-end $$;
-select matches(pg_temp.taps(1, 'Change time', 'm1'), '^Your visit to Zenith Heights is on .*Pick a new time:\n1\. ', '"Change time" lists new times');
-select is((select count(*)::int from public.lead_tasks where lead_id = '00000000-0000-0000-0000-00000000f001' and title like 'Customer%'), 0, 'and leaves nothing for the salesperson');
-select is(pg_temp.taps(1, 'More details', 'm2'), null, 'other taps are still the bot''s');
+-- Moving it on the page.
+create temp table ans (k text, a jsonb);
+create temp table link as select code from private.visit_links where lead_id = '00000000-0000-0000-0000-00000000f001';
+grant all on ans, link to anon;
+set local role anon;
+insert into ans select 'open', public.open_visit_link((select code from link));
+select ok((select (a #>> '{visit,canMove}')::boolean and not a -> 'slots' @> jsonb_build_array(jsonb_build_object('id', pg_temp.at(2))) from ans where k = 'open'),
+  'the page can move the visit, to any time but its own');
+select is(public.move_visit_link('nope', pg_temp.at(3)) ->> 'result', 'refused', 'an unknown code moves nothing');
+select throws_ok($$select private.move_visit(null, null, now(), 'x')$$, '42501', null, 'visitors cannot move visits another way');
+insert into ans select 'bad', public.move_visit_link((select code from link), pg_temp.at(3) + interval '17 minutes');
+select ok((select a ->> 'result' = 'outside_hours' and jsonb_array_length(a -> 'slots') > 30 from ans where k = 'bad'), 'a time we do not offer gives the free ones');
+insert into ans select 'moved', public.move_visit_link((select code from link), pg_temp.at(3));
+select is((select array[a ->> 'result', a #>> '{slot,label}', a ->> 'messaged'] from ans where k = 'moved'), array['booked', private_label.l, 'true'], 'the visit moves, and the new confirmation goes out')
+  from (select to_char(pg_temp.at(3) at time zone 'Asia/Kolkata', 'Dy FMDD Mon, FMHH12 AM') as l) private_label;
+select is(public.move_visit_link((select code from link), pg_temp.at(3)) ->> 'result', 'booked', 'a double tap answers the same');
+reset role;
+select is((select string_agg(status || ' ' || (at = pg_temp.at(3)), ', ' order by status) from public.site_visits where lead_id = '00000000-0000-0000-0000-00000000f001'),
+  'cancelled false, scheduled true', 'one visit stands, at the new time');
+select is((select count(*)::int from public.timeline_events where lead_id = '00000000-0000-0000-0000-00000000f001' and actor_name = 'Visit page' and (title || coalesce(body, '')) like '%moved on the visit page from%'), 1,
+  'and the history says where it was moved');
+select is((select count(*)::int from public.messages where lead_id = '00000000-0000-0000-0000-00000000f001' and channel = 'whatsapp' and template = 'visit_cancelled'), 0, 'with no cancellation sent');
 update public.site_visits set status = 'cancelled' where lead_id = '00000000-0000-0000-0000-00000000f001';
-select is(pg_temp.taps(1, 'Change time', 'm3'), null, 'without a coming visit it answers nothing');
-select is((select count(*)::int from public.lead_tasks where lead_id = '00000000-0000-0000-0000-00000000f001' and title like 'Customer%'), 1, 'and a person gets the task');
+set local role anon;
+select is(public.move_visit_link((select code from link), pg_temp.at(4)) ->> 'result', 'refused', 'without a coming visit there is nothing to move');
+reset role;
 
 select * from finish();
 rollback;

@@ -28,6 +28,16 @@ const chat = (fn: 'whatsapp_slots' | 'whatsapp_book' | 'whatsapp_result') => asy
   return c.json(answer, 200);
 };
 
+const visitChange = (rpc: 'book_visit_link' | 'move_visit_link') => async (c: C) => {
+  const body = visitBody.safeParse(await c.req.json().catch(() => null));
+  if (!body.data?.slot) throw new ApiError(422, 'INVALID', 'Pick a time for your visit');
+  const { data, error } = await userDb(c.env, c.env.SUPABASE_ANON_KEY).rpc(rpc, { p_code: body.data.code, p_slot: body.data.slot });
+  if (error) throw new Error(`${rpc} failed: ${error.code}`);
+  const answer = data as Answer;
+  if (answer.result === 'refused') throw new ApiError(404, 'NOT_FOUND', 'This link has stopped working. Open the page again.');
+  return ok(c, answer);
+};
+
 /** Visit booking from WhatsApp and the landing pages (docs/designs/visit_booking.md). Public: no session. */
 export const bookingController = {
   whatsappSlots: chat('whatsapp_slots'),
@@ -64,13 +74,7 @@ export const bookingController = {
     return ok(c, data as Answer);
   },
   /** Books for the person the link was sent to. A refusal (time taken, a visit already booked) is a normal answer. */
-  bookVisitLink: async (c: C) => {
-    const body = visitBody.safeParse(await c.req.json().catch(() => null));
-    if (!body.data?.slot) throw new ApiError(422, 'INVALID', 'Pick a time for your visit');
-    const { data, error } = await userDb(c.env, c.env.SUPABASE_ANON_KEY).rpc('book_visit_link', { p_code: body.data.code, p_slot: body.data.slot });
-    if (error) throw new Error(`visit link booking failed: ${error.code}`);
-    const answer = data as Answer;
-    if (answer.result === 'refused') throw new ApiError(404, 'NOT_FOUND', 'This link has stopped working. Open the page again.');
-    return ok(c, answer);
-  },
+  bookVisitLink: visitChange('book_visit_link'),
+  /** Moves the visit they have. */
+  moveVisitLink: visitChange('move_visit_link'),
 };
