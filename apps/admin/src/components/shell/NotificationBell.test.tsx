@@ -23,7 +23,7 @@ describe('NotificationBell', () => {
     expect(await screen.findByText('Replied on WhatsApp')).toBeTruthy();
     expect(localStorage.getItem('fms-notifications-seen')).toBe('2026-12-17T10:02:00Z');
     await userEvent.click(screen.getByText('Asha Rao'));
-    expect(navigate).toHaveBeenCalledWith('/leads/a');
+    expect(navigate).toHaveBeenCalledWith('/leads/a?event=1');
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
   });
 
