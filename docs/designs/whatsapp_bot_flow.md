@@ -12,7 +12,7 @@ A new enquiry gets one approved WhatsApp message with the project's photo and tw
 
 This replaces the photo-message and project-cards parts of `docs/designs/first_contact.md`. The booking page and e-mail part of that design (PR 82) stays and must be live first.
 
-**Update, 24 December 2026.** The panel's External API steps gave errors, so the bot no longer calls the CRM. After the cards it only offers "Talk to our team"; the cards open the project pages, which book visits. `/result` stays for later use. Where this document says that the bot asks for a project, this update replaces it. The visit confirmation becomes a photo message with "Change time" and "Add to calendar" (template `fms_visit_booked_photo`, migration `20261226000100`), under the same conditions as the first message.
+**Update, 24 December 2026.** The panel's External API steps gave errors, so the bot no longer calls the CRM. After the cards it only offers "Talk to our team"; the cards open the project pages, which book visits. `/result` stays for later use. Where this document says that the bot asks for a project, this update replaces it. The visit confirmation becomes a photo message with "Change time" and "Add to calendar" (template `fms_visit_booked_photo`, migration `20261226000100`; the calendar button's address `/calendar/<code>` passes the customer on to Google Calendar), under the same conditions as the first message.
 
 ## The Problem
 

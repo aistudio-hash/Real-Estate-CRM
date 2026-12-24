@@ -1,5 +1,5 @@
 -- The visit confirmation as a WhatsApp with the project's photo, the place, day and time, and two buttons (docs/designs/whatsapp_bot_flow.md).
--- "Change time" lists new times in the chat; "Add to calendar" opens the customer's visit page. The chat's own answers lose the long calendar link.
+-- "Change time" lists new times in the chat; "Add to calendar" opens Google Calendar through the site's /calendar/<code>. The chat's own answers lose the long calendar link.
 -- The photo version waits until fms_visit_booked_photo is in messaging_connections.wa_templates.
 -- Rollback: run private.send_message and private.whatsapp_message from 20261225000100_photo_message_and_bot.sql, public.whatsapp_book from
 -- 20261222000200_whatsapp_visit_messages.sql, private.move_visit from 20261223000500_whatsapp_reschedule.sql and public.open_visit_link from
