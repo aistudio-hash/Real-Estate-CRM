@@ -1,5 +1,5 @@
 /** Customer 360° activity timeline: filter, note composer and the event list. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Bot, CalendarCheck, Mail, MessageCircle, NotebookPen, Pencil, Phone, Sparkles, UserPlus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAddNote, useLeadTimeline } from '@/data/queries';
@@ -7,6 +7,7 @@ import { STAGES } from '@/data/stages';
 import type { ID, TimelineEvent, TimelineKind } from '@/data/types';
 import { formatWhen } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { useSearchParams } from '@/lib/router';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/controls';
@@ -26,6 +27,18 @@ const label = (s?: string) => STAGES.find((x) => x.id === s)?.label ?? s;
 export function LeadTimeline({ leadId }: { leadId: ID }) {
   const q = useLeadTimeline(leadId);
   const [filter, setFilter] = useState<Filter>('all');
+  // ?event=<id> (from the notification bell): show that line, scroll to it and light it up for a moment.
+  const target = useSearchParams()[0].get('event');
+  const [lit, setLit] = useState<string | null>(null);
+  const found = !!target && !!q.data?.some((e) => e.id === target);
+  useEffect(() => {
+    if (!target || !q.data) return;
+    if (!found) { void q.refetch(); return; } // a reply that just came in is not in the loaded list yet
+    setFilter('all'); setLit(target);
+    requestAnimationFrame(() => document.getElementById(`event-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    const t = setTimeout(() => setLit(null), 2500);
+    return () => clearTimeout(t);
+  }, [target, found]); // eslint-disable-line react-hooks/exhaustive-deps
   const events = (q.data ?? []).filter((e) => !MATCH[filter] || MATCH[filter]!.includes(e.kind));
   return (
     <div className="flex flex-col gap-4">
@@ -39,18 +52,18 @@ export function LeadTimeline({ leadId }: { leadId: ID }) {
         : events.length === 0 ? <EmptyState title="Nothing of this kind yet" body="Try another filter." />
         : (
           <ol className="relative" aria-label="Activity, newest first" data-testid="timeline">
-            {events.map((e, i) => <TimelineItem key={e.id} e={e} last={i === events.length - 1} />)}
+            {events.map((e, i) => <TimelineItem key={e.id} e={e} last={i === events.length - 1} lit={e.id === lit} />)}
           </ol>
         )}
     </div>
   );
 }
 
-function TimelineItem({ e, last }: { e: TimelineEvent; last: boolean }) {
+function TimelineItem({ e, last, lit }: { e: TimelineEvent; last: boolean; lit: boolean }) {
   const Icon = ICON[e.kind];
   return (
-    <li className="relative flex gap-3 pb-5">
-      {!last && <span className="absolute left-[15px] top-8 bottom-0 w-px bg-subtle" aria-hidden />}
+    <li id={`event-${e.id}`} className={cn('relative -mx-2 flex scroll-mt-24 gap-3 rounded-md px-2 pb-5 transition-colors duration-700', lit && 'bg-accent-subtle')}>
+      {!last && <span className="absolute left-[23px] top-8 bottom-0 w-px bg-subtle" aria-hidden />}
       <span className={cn('relative grid size-8 shrink-0 place-items-center rounded-full', TONE[e.kind] ?? 'bg-sunken text-fg-secondary')} aria-hidden><Icon className="size-4" /></span>
       <div className="min-w-0 flex-1 pt-1">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">

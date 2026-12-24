@@ -47,7 +47,7 @@ export function NotificationBell({ className }: { className: string }) {
         {q.isError ? <p className="px-2.5 py-3 text-sm text-fg-secondary">Couldn’t load notifications.</p>
           : items.length === 0 ? <p className="px-2.5 py-3 text-sm text-fg-secondary">{q.isPending ? 'Loading…' : 'Nothing yet. New leads, AI call results, visits and replies show up here.'}</p>
           : <div className="max-h-96 overflow-y-auto">{items.map((n) => (
-              <DropdownMenuItem key={n.id} onSelect={() => navigate(`/leads/${n.leadId}`)} className="flex h-auto flex-col items-start gap-0.5 py-2">
+              <DropdownMenuItem key={n.id} onSelect={() => navigate(`/leads/${n.leadId}?event=${n.id}`)} className="flex h-auto flex-col items-start gap-0.5 py-2">
                 <span className="flex w-full items-center gap-2">
                   {n.at > seen && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
                   <span className="truncate font-semibold text-fg">{n.customerName}</span>
