@@ -40,9 +40,7 @@ select is(public.whatsapp_slots((select id from hook), (select secret from hook)
 insert into ans select 'book1', public.whatsapp_book((select id from hook), (select secret from hook),
   jsonb_build_object('phone', '9850000001', 'project', 'Aaranya Residences', 'slot', (select a -> 'slots' -> 0 ->> 'id' from ans where k = 'slots')));
 select is((select a ->> 'result' from ans where k = 'book1'), 'booked', 'an unknown phone books a free time');
-select ok((select a ->> 'text' like 'Your visit to Aaranya Residences is booked for %. See you there!' || E'\nAdd it to your calendar: https://calendar.google.com/calendar/render?action=TEMPLATE&dates=%'
-  || '&text=Site%20visit%3A%20Aaranya%20Residences&location=Aaranya%20Residences%2C%20Kharghar%2C%20Navi%20Mumbai' from ans where k = 'book1'),
-  'and is told so, with a link that adds it to their calendar');
+select matches((select a ->> 'text' from ans where k = 'book1'), '^✅ Done! Your visit to \*Aaranya Residences\* is booked for [^\n]+\.$', 'and is told so in one line, without a long link');
 select is(public.whatsapp_book((select id from hook), (select secret from hook),
   jsonb_build_object('phone', '+91 98500 00001', 'project', 'Aaranya Residences', 'slot', (select a -> 'slots' -> 0 ->> 'id' from ans where k = 'slots'))) ->> 'result',
   'booked', 'the same booking again (a retry) still answers booked');

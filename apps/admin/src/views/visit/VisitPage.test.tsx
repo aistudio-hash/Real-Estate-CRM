@@ -61,9 +61,10 @@ describe('VisitPage', () => {
 
   it('shows the visit they already have, on opening and on booking', async () => {
     const visit = { project: 'Altair Sky', label: 'Mon 28 Dec, 2 PM' };
-    api({ '/visit/open': [{ ...OPEN, visit }] });
+    api({ '/visit/open': [{ ...OPEN, visit: { ...visit, calendar: 'https://calendar.google.com/calendar/render?x=1' } }] });
     const first = render(<VisitPage code={CODE} />);
     expect(await screen.findByText('Altair Sky, Mon 28 Dec, 2 PM.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Add to Google Calendar' }).getAttribute('href')).toBe('https://calendar.google.com/calendar/render?x=1');
     first.unmount();
     api({ '/visit/open': [OPEN], '/visit/book': [{ result: 'has_visit', visit }] });
     render(<VisitPage code={CODE} />);

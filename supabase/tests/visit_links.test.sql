@@ -2,7 +2,7 @@
 -- project and another one, one coming visit per number, and the button in the e-mail. Rolled back; nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(30);
 
 create temp table t (k text primary key, v text);
 create temp table ans (k text, a jsonb);
@@ -48,6 +48,8 @@ select is(public.book_visit_link((select v from t where k = 'other'), (select (a
 select is(public.book_visit_link((select v from t where k = 'own'), (select (a #>> '{slots,22,id}')::timestamptz from ans where k = 'open')) #>> '{visit,project}', 'Karnala Test Villas',
   'the link of another card answers with the visit they have');
 select is(public.open_visit_link((select v from t where k = 'own')) #>> '{visit,project}', 'Karnala Test Villas', 'and its page shows it');
+select matches(public.open_visit_link((select v from t where k = 'own')) #>> '{visit,calendar}', '^https://calendar\.google\.com/calendar/render\?action=TEMPLATE&dates=\d{8}T\d{6}Z/\d{8}T\d{6}Z&text=Site%20visit%3A%20Karnala%20Test%20Villas&location=Karnala%20Test%20Villas%2C%20Panvel%2C%20Navi%20Mumbai$',
+  'with a link that adds it to their calendar');
 reset role;
 select results_eq($$select l.customer_name, l.owner_id, s.booked_via, count(*) over ()::int from public.site_visits s join public.leads l on l.id = s.lead_id where l.phone_e164 = '+919830000143'$$,
   $$values ('Rohan Deshmukh', '00000000-0000-0000-0000-0000000000a5'::uuid, 'WhatsApp', 1)$$, 'one visit, on their lead for that project, with the same salesperson');

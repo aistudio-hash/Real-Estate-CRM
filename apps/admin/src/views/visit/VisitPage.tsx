@@ -8,7 +8,7 @@ import { env } from '@/lib/env';
 import { answerText, byDay, EnquiryForm, failText, SHARED_CSS, TOO_MANY, type VisitMode, type VisitSlot } from '../landing/shared';
 
 type Project = { id: string; name: string; locality: string; city: string; photoUrl: string | null; photoNote: string | null; homes: string[] };
-type Coming = { project: string; label: string };
+type Coming = { project: string; label: string; calendar?: string };
 type Opened = { result: 'unknown' } | { result: 'expired'; project: Project }
   | { result: 'ok'; project: Project; firstName: string; phoneEnd: string; slots: VisitSlot[]; visit: Coming | null };
 type Booked = { result: string; text: string; slot?: VisitSlot; slots?: VisitSlot[]; visit?: Coming; messaged?: boolean };
@@ -112,9 +112,10 @@ function Times({ code, page, onSomeoneElse }: { code: string; page: Extract<Open
   );
   if (coming) return (
     <div role="status" className="mt-4">
-      <h2>You already have a visit booked</h2>
+      <h2>{coming.calendar ? `Your visit is booked, ${page.firstName}` : 'You already have a visit booked'}</h2>
       <p className="mt-2">{coming.project}, {coming.label}.</p>
-      <p className="mt-2">To change it, reply RESCHEDULE on WhatsApp.</p>
+      {coming.calendar && <a className="lf-submit mt-5" href={coming.calendar} target="_blank" rel="noreferrer">Add to Google Calendar</a>}
+      <p className="mt-4">To change it, reply RESCHEDULE on WhatsApp.</p>
       <button type="button" className="vp-link mt-4" onClick={onSomeoneElse}>Book for someone else</button>
     </div>
   );

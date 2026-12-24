@@ -111,7 +111,7 @@ select ok(pg_temp.tries(9, 'flat dikhao') like 'Which project would you like to 
 
 -- ── A choice from our list, here of one day: 1 is 10 AM, 8 is 5 PM ──
 select pg_temp.says(1, 'visit ' || pg_temp.d(2));
-select ok(pg_temp.tries(1, '2') like 'Your visit to Aaranya Residences is booked for ' || pg_temp.d(2, 'Dy FMDD Mon') || ', 11 AM.%', 'the measure: 2 books 11 AM');
+select ok(pg_temp.tries(1, '2') like '✅ Done! Your visit to *Aaranya Residences* is booked for ' || pg_temp.d(2, 'Dy FMDD Mon') || ', 11 AM.%', 'the measure: 2 books 11 AM');
 select is(pg_temp.wrong(1, '2', 'two', 'Two.', 'option two', 'option 2 please', 'number 2', 'no. 2', '2nd', '2nd one', 'second', 'the second one please', 'Second option', 'ok 2', 'I''ll take the second one', '2 is fine', '2️⃣', '2 👍'), null, 'a number in words');
 select is(pg_temp.wrong(1, '1', 'one', 'the first one please', '1st', 'first'), null, 'the first one');
 select is(concat_ws(E'\n', pg_temp.wrong(1, '3', 'number 3', 'three', 'third'), pg_temp.wrong(1, '8', 'eight', '8th', 'eighth one')), '', 'and the others');
