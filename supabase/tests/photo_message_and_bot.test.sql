@@ -149,9 +149,9 @@ select is(pg_temp.leads_of('+919830000007'), 'Zenith Heights Residency/a5', 'sti
 select is(pg_temp.tasks(7), array['Customer replied on WhatsApp: Hi', 'WhatsApp: wants to talk to our team'], 'an answered message leaves no task');
 select ok((select public.book_visit_link(code, (select slot_at from private.visit_slots(project_id) where free order by slot_at desc limit 1)) ->> 'result' = 'booked' from private.visit_links
   where lead_id = '00000000-0000-0000-0000-00000000f007' and project_id = '00000000-0000-0000-0000-0000000000f1'), 'the page books');
-select ok(pg_temp.says(7, 'book a visit') like 'You already have a visit booked for %To change it, reply RESCHEDULE.', 'one visit at a time');
-select ok(pg_temp.says(7, 'RESCHEDULE') like 'Your visit to Zenith Heights Residency is on %Pick a new time:%1. %', 'moving a visit still works in the chat');
-select ok(pg_temp.says(7, '2') like '%Zenith Heights Residency%', 'with a number');
+select matches(pg_temp.says(7, 'book a visit'), E'^📅 Your visit to \\*Zenith Heights Residency\\* is on [^\n]+\\.\n\nPick a new time here:\nhttps://homes\\.example\\.com/visit/[0-9a-f]{32}$', 'one visit at a time: the page moves it');
+select matches(pg_temp.says(7, 'RESCHEDULE'), 'Pick a new time here:\nhttps://homes\.example\.com/visit/', 'and so is asking for another time');
+select is(pg_temp.says(7, '2'), null, 'no numbered list is waiting');
 select ok(pg_temp.says(7, 'STOP') like 'You will not get automatic messages%', 'STOP is answered');
 select is((select communication from public.leads where id = '00000000-0000-0000-0000-00000000f007'), 'opted_out', 'and kept');
 select ok(pg_temp.says(7, 'START', 'interactive') like 'You will get messages from us again.%', 'a tapped START counts as well');

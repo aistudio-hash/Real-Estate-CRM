@@ -2,7 +2,7 @@
 -- moving the visit on the page. The API address is .invalid and the transaction is rolled back, so nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(27);
 
 create temp table hook (id uuid, secret text);
 grant all on hook to authenticated;
@@ -76,6 +76,43 @@ update public.site_visits set status = 'cancelled' where lead_id = '00000000-000
 set local role anon;
 select is(public.move_visit_link((select code from link), pg_temp.at(4)) ->> 'result', 'refused', 'without a coming visit there is nothing to move');
 reset role;
+
+-- The reminders and the cancellation, with buttons.
+update public.messaging_connections set wa_templates = wa_templates || '{"fms_visit_tomorrow": {"name": "t_plain"}, "fms_visit_tomorrow_buttons": {"name": "t_buttons"}, "fms_visit_soon_buttons": {"name": "s_buttons"},
+  "fms_visit_cancelled_buttons": {"name": "c_buttons", "testOnly": true}}' where business_id = '00000000-0000-0000-0000-0000000000a1';
+create function pg_temp.buttons(n int) returns text language sql as $$
+  select concat_ws(' ', pg_temp.template(n) ->> 'name', (select string_agg(coalesce(c ->> 'index', jsonb_array_length(c -> 'parameters')::text), ',' order by i)
+    from jsonb_array_elements(pg_temp.template(n) -> 'components') with ordinality e(c, i))) $$;
+create function pg_temp.remind(n int, t text) returns void language sql as $$
+  select private.visit_message(v, 'whatsapp', t) from public.site_visits v where v.lead_id = ('00000000-0000-0000-0000-00000000f0' || lpad(n::text, 2, '0'))::uuid and v.status = 'scheduled' $$;
+select pg_temp.remind(3, 'visit_tomorrow');
+select is(pg_temp.buttons(3), 't_buttons 4,0,1', 'the day before: four words, "Change time" and "Add to calendar"');
+select ok((select body like 'Hi Meera, your site visit is coming up%Zenith Heights%11:00 AM' from public.timeline_events where lead_id = '00000000-0000-0000-0000-00000000f003' and title like 'WhatsApp sent: Site visit reminder%'), 'with its words in the history');
+select pg_temp.remind(3, 'visit_soon');
+select is(pg_temp.buttons(3), 's_buttons 3,1', 'on the day: three words, "Running late" and the "Change time" link');
+update public.site_visits set status = 'cancelled' where lead_id = '00000000-0000-0000-0000-00000000f003';
+select is(pg_temp.buttons(3), 'c_buttons 4,0', 'cancelled: four words and "Pick another time"');
+select pg_temp.remind(2, 'visit_tomorrow');
+select is(pg_temp.buttons(2), 't_buttons 4,0,1', 'these need no photo');
+update public.messaging_connections set wa_templates = wa_templates - 'fms_visit_tomorrow_buttons' where business_id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.remind(4, 'visit_tomorrow');
+select is(pg_temp.buttons(4), 't_plain 4', 'not set up: the plain reminder');
+
+-- "Running late", with the panel's bot on.
+create function pg_temp.taps(n int, p_text text, p_id text, p_kind text default 'button') returns text language plpgsql as $$
+declare last bigint := (select coalesce(max(id), 0) from net.http_request_queue);
+begin
+  perform private.whatsapp_message(k, (select id from hook), (select secret from hook), '{}', jsonb_build_object('from', '9198300000' || lpad(n::text, 2, '0'), 'id', p_id, 'type', p_kind,
+    p_kind, case p_kind when 'text' then jsonb_build_object('body', p_text) else jsonb_build_object('text', p_text) end))
+  from public.messaging_connections k where k.business_id = '00000000-0000-0000-0000-0000000000a1';
+  return (select convert_from(q.body, 'utf8')::jsonb #>> '{text,body}' from net.http_request_queue q where q.id > last order by q.id desc limit 1);
+end $$;
+select is(pg_temp.taps(2, 'Running late', 'm1'), null, 'days before the visit it gets no answer');
+update public.site_visits set at = now() - interval '10 minutes' where lead_id = '00000000-0000-0000-0000-00000000f002';
+select is(pg_temp.taps(2, 'Running late', 'm2'), 'Thank you for telling us 👍 We are letting our team know.', 'around the visit, also just after its time, the customer is thanked');
+select is((select count(*)::int from public.lead_tasks where lead_id = '00000000-0000-0000-0000-00000000f002' and not done and title = 'Customer replied on WhatsApp: Running late'), 1, 'and the salesperson has one task');
+select is(pg_temp.taps(2, 'Sorry, running a bit late', 'm3', 'text'), 'Thank you for telling us 👍 We are letting our team know.', 'typing it works too');
+select is(pg_temp.taps(2, 'More details', 'm4'), null, 'other taps are still the bot''s');
 
 select * from finish();
 rollback;
