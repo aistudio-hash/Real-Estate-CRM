@@ -14,6 +14,9 @@ describe('follow-up cycle (real data, nothing sent)', () => {
   });
 
   it('lets a manager run the check, moving and closing leads; refuses an executive', async () => {
+    // The scheduled check runs at every full minute and would move these leads first: stay clear of it.
+    const left = 60_000 - (Date.now() % 60_000);
+    if (left < 3_000) await new Promise((done) => setTimeout(done, left + 1_000));
     const moved = await create('manager.a');
     await call('manager.a', 'POST', `/leads/${moved}/stage`, { to: 'qualification' });
     const silent = await create('manager.a', { ownerId: IDS.exec1A });

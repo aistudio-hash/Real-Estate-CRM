@@ -59,7 +59,7 @@ select is(pg_temp.visits('00000000-0000-0000-0000-00000000f001'), 'scheduled ' |
 select is((select count(*)::int from public.messages where lead_id = '00000000-0000-0000-0000-00000000f001' and template like '%cancelled%'), 0, 'with nobody told it was cancelled');
 
 do $$ begin perform pg_temp.says('+919830000001', pg_temp.d(3, 'FMDay')); end $$;
-select matches(pg_temp.says('+919830000001', '2'), '^Your visit to Aaranya Residences is moved to ' || pg_temp.d(3) || ', 12 PM. See you there!\nAdd it to your calendar: https', 'a number moves the visit');
+select matches(pg_temp.says('+919830000001', '2'), '^✅ Done! Your visit to \*Aaranya Residences\* is moved to ' || pg_temp.d(3) || ', 12 PM\.$', 'a number moves the visit');
 select is(pg_temp.visits('00000000-0000-0000-0000-00000000f001'), 'cancelled ' || pg_temp.d(2, 'Dy') || ' 11 Executive, scheduled ' || pg_temp.d(3, 'Dy') || ' 12 WhatsApp', 'the old hour is free, the new one taken');
 select is((select owner_id from public.site_visits where lead_id = '00000000-0000-0000-0000-00000000f001' and status = 'scheduled'), '00000000-0000-0000-0000-0000000000a5'::uuid, 'with the same salesperson');
 select is((select next_step from public.leads where id = '00000000-0000-0000-0000-00000000f001'), 'Site visit on ' || pg_temp.d(3) || ', 12 PM', 'the next step names the new time');

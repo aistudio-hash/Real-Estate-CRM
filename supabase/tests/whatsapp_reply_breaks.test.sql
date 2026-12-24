@@ -225,7 +225,7 @@ select ok(pg_temp.says(21, 'I want to visit') like E'Which project would you lik
 select ok(pg_temp.says(21, '4') like 'Free visit times at Zenith Heights:%', 'they pick one');
 select is(pg_temp.new_lead(21), array[array['Ravi Kumar', 'WhatsApp', 'Zenith Heights', 'known', 'First contact']], 'and the same lead moves there');
 select is(pg_temp.lines(21, 'Project is now Zenith Heights'), 1, 'with a line on its history');
-select ok(pg_temp.says(21, '2') like 'Your visit to Zenith Heights is booked for %', 'the visit is booked');
+select ok(pg_temp.says(21, '2') like '✅ Done! Your visit to *Zenith Heights* is booked for %', 'the visit is booked');
 select is(jsonb_build_object('one', cardinality(array(select 1 from public.leads where phone_e164 = pg_temp.phone(21)))), '{"one": 1}', 'on that one lead');
 select pg_temp.says(30, 'Hi, I want details');
 select is((select public.whatsapp_book((select id from hook), (select secret from hook), jsonb_build_object('phone', pg_temp.phone(30), 'project', 'Aaranya Residences',

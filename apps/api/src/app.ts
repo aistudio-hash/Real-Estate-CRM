@@ -50,6 +50,7 @@ export function createApp() {
   // The personal "Book a visit" link of a message: the code in the body is what lets them in.
   app.post('/api/v1/visit/open', ipRateLimit(60), bookingController.openVisitLink);
   app.post('/api/v1/visit/book', ipRateLimit(5), bookingController.bookVisitLink);
+  app.post('/api/v1/visit/move', ipRateLimit(5), bookingController.moveVisitLink);
 
   app.use('/api/v1/*', authenticate);
   registerRoutes(app);

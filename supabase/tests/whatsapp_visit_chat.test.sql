@@ -48,7 +48,7 @@ select is(pg_temp.says('+919830000001', 'What is the price?'), null, 'a question
 select is(pg_temp.open_tasks('00000000-0000-0000-0000-00000000f001'), 1, 'with a task, the one that is open');
 select ok((select r like 'Free visit times at Aaranya Residences:%' and r not like '%9. %' and r like '%1. ' || to_char((now() at time zone 'Asia/Kolkata')::date + 3, 'Dy FMDD Mon') || ', 10 AM%'
   from pg_temp.says('+919830000001', to_char((now() at time zone 'Asia/Kolkata')::date + 3, 'FMDay') || ' please') r), 'a day name lists that day only');
-select ok(pg_temp.says('+919830000001', '2', 'dup') like 'Your visit to Aaranya Residences is booked for %, 11 AM. See you there!%', 'a number books that time');
+select ok(pg_temp.says('+919830000001', '2', 'dup') like '✅ Done! Your visit to *Aaranya Residences* is booked for %, 11 AM.%', 'a number books that time');
 select is((select array[count(*)::text, min(booked_via), to_char(min(at) at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24')] from public.site_visits where lead_id = '00000000-0000-0000-0000-00000000f001'),
   array['1', 'WhatsApp', to_char((now() at time zone 'Asia/Kolkata')::date + 3, 'YYYY-MM-DD') || ' 11'], 'one visit, on the lead that wrote');
 select is(pg_temp.says('+919830000001', '2', 'dup'), null, 'the same message delivered twice is answered once');
@@ -62,7 +62,7 @@ select ok((select count(*) from public.timeline_events where lead_id = '00000000
 select ok(pg_temp.says('+919830000002', 'hello') is null, 'a stranger''s greeting is left to the panel');
 select is(pg_temp.says('+919830000002', 'Book site visit'), E'Which project would you like to visit?\n1. Aaranya Residences\n2. Zenith Heights\nReply with a number.', 'without a project the chat asks which one');
 select ok(pg_temp.says('+919830000002', '2') like 'Free visit times at Zenith Heights:%', 'then shows its times');
-select ok(pg_temp.says('+919830000002', '1.') like 'Your visit to Zenith Heights is booked for %', 'and books');
+select ok(pg_temp.says('+919830000002', '1.') like '✅ Done! Your visit to *Zenith Heights* is booked for %', 'and books');
 select is((select array[l.customer_name, l.source, l.stage, p.name] from public.leads l join public.projects p on p.id = l.project_id where l.phone_e164 = '+919830000002'),
   array['Ravi Kumar', 'WhatsApp', 'site_visit', 'Zenith Heights'], 'a new lead with their WhatsApp name');
 
