@@ -22,7 +22,7 @@ type BookAnswer = { result: string; text: string; slots?: VisitSlot[]; slot?: Vi
 /** A number typed with its own + or 00 wins over the picked country code. */
 export const phoneE164 = (dial: string, typed: string) => { const t = typed.trim(); return /^(\+|00)/.test(t) ? toE164(t) : toE164(dial + t.replace(/^0+/, '')); };
 export const failText = (err: unknown) => err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'No connection. Check your internet and send again.';
-const TOO_MANY = 'Too many tries from this connection. Wait a minute and send again.';
+export const TOO_MANY = 'Too many tries from this connection. Wait a minute and send again.';
 
 /** Free visit times and the project's facts for the chat. 'off' when the page can't book online (or is offline): the form
  *  then sends an enquiry and the team calls to fix a time. */
@@ -56,7 +56,7 @@ export async function bookVisit(projectId: string, body: { name: string; phone: 
 export const answerText = (a: BookAnswer) => a.slots?.length ? `${a.text.split('\n')[0]!.replace(/\s*Free times:$/, '')} Pick another time.` : a.text;
 
 /** "Sat 26 Dec, 11 AM" slots under their day, in time order. */
-const byDay = (slots: VisitSlot[]) => {
+export const byDay = (slots: VisitSlot[]) => {
   const days = new Map<string, VisitSlot[]>();
   for (const sl of slots) { const day = sl.label.split(', ')[0]!; days.set(day, [...(days.get(day) ?? []), sl]); }
   return [...days];

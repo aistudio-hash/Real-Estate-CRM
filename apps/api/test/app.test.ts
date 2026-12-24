@@ -137,6 +137,29 @@ describe('the limit on a public form', () => {
   });
 });
 
+describe('the personal visit link', () => {
+  const code = 'a'.repeat(32);
+  const post = (path: string, body: unknown) => createApp().request(`/api/v1/visit/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, env);
+
+  it('passes only a well-formed code and time to the database', async () => {
+    const fetchMock = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response(JSON.stringify({ result: 'booked' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      for (const bad of [{}, null, { code: 'x' }, { code: ['a'] }]) expect(await (await post('open', bad)).json()).toMatchObject({ data: { result: 'unknown' } });
+      for (const bad of [{ code }, { code, slot: 'soon' }, { slot: '2026-12-27T05:30:00+00:00' }]) expect((await post('book', bad)).status).toBe(422);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect((await post('open', { code, name: 'x' })).status).toBe(200);
+      expect((await post('book', { code, slot: '2026-12-27T05:30:00+00:00' })).status).toBe(200);
+      expect(fetchMock.mock.calls.map(([, i]) => JSON.parse(String(i!.body)))).toEqual([{ p_code: code }, { p_code: code, p_slot: '2026-12-27T05:30:00+00:00' }]);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('says when the link has stopped working while the page was open', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ result: 'refused' }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+    try { expect((await post('book', { code, slot: '2026-12-27T05:30:00+00:00' })).status).toBe(404); } finally { vi.unstubAllGlobals(); }
+  });
+});
+
 describe('one odd field never loses the enquiry or the report', () => {
   const ID = '00000000-0000-0000-0000-000000000001';
   /** Posts to a public address and gives back what reached the database. */

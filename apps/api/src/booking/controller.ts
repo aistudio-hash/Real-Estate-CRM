@@ -11,6 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Only these fields reach the database; anything else the panel sends is dropped.
 const chatBody = z.object({ phone: text(40), name: text(200), project: text(120), slot: text(40), result: text(40), note: text(500) });
 const landingBody = z.object({ name: text(200), phone: text(40), email: text(200), slot: text(40), home: text(80) });
+const visitBody = z.object({ code: z.string().regex(/^[0-9a-f]{32}$/), slot: z.string().datetime({ offset: true }).optional() });
 const SORRY = 'Sorry, something went wrong. Please try again.';
 type Answer = { result: string; text?: string; [k: string]: unknown };
 
@@ -53,6 +54,23 @@ export const bookingController = {
     const answer = data as Answer;
     if (answer.result === 'refused') throw new ApiError(404, 'NOT_FOUND', 'This page is not taking bookings right now');
     if (answer.result === 'invalid') throw new ApiError(422, 'INVALID', answer.text ?? 'Enter your name and mobile number');
+    return ok(c, answer);
+  },  /** A personal "Book a visit" link, opened. The code comes in the body, so that the access log never has it. */
+  openVisitLink: async (c: C) => {
+    const body = visitBody.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return ok(c, { result: 'unknown' });
+    const { data, error } = await userDb(c.env, c.env.SUPABASE_ANON_KEY).rpc('open_visit_link', { p_code: body.data.code });
+    if (error) throw new Error(`visit link failed: ${error.code}`);
+    return ok(c, data as Answer);
+  },
+  /** Books for the person the link was sent to. A refusal (time taken, a visit already booked) is a normal answer. */
+  bookVisitLink: async (c: C) => {
+    const body = visitBody.safeParse(await c.req.json().catch(() => null));
+    if (!body.data?.slot) throw new ApiError(422, 'INVALID', 'Pick a time for your visit');
+    const { data, error } = await userDb(c.env, c.env.SUPABASE_ANON_KEY).rpc('book_visit_link', { p_code: body.data.code, p_slot: body.data.slot });
+    if (error) throw new Error(`visit link booking failed: ${error.code}`);
+    const answer = data as Answer;
+    if (answer.result === 'refused') throw new ApiError(404, 'NOT_FOUND', 'This link has stopped working. Open the page again.');
     return ok(c, answer);
   },
 };
