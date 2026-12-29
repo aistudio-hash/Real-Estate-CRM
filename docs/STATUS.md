@@ -95,7 +95,7 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
   adds a project with the four-step form (checked again on the server).
 - Project photos and videos (builder projects and resale properties): the business admin adds and removes site photos (JPG, PNG, WebP) and
-  videos (MP4, MOV, WebM), up to 50 MB each; everyone in the business sees them. They are private files in Supabase Storage, opened through
+  videos (MP4, MOV, WebM), up to 50 MB each, on the project's page or already in the New project form; everyone in the business sees them. They are private files in Supabase Storage, opened through
   links that work for an hour. They are not used yet as the project's cover, on its website or in WhatsApp messages.
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
   new leads are shared and the per-person limit. Executives can't open it.

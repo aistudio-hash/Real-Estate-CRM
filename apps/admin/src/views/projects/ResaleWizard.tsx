@@ -14,6 +14,7 @@ import { FormError } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { useWorkspace } from '@/components/shell/useWorkspace';
 import { CONDITION_LABEL, EMPTY_RESALE, LocationFields, OwnerFields, PropertyFields, useSuggestedTitle } from './ResaleFields';
+import { MediaField, useUploadMedia, type PickedFile } from './MediaUpload';
 import { WizardSteps } from './WizardSteps';
 
 const last = RESALE_STEPS.length - 1;
@@ -23,6 +24,8 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate();
   const { business } = useWorkspace();
   const save = useSaveResale(business?.id ?? 'b1');
+  const [picked, setPicked] = useState<PickedFile[]>([]);
+  const { busy, upload } = useUploadMedia();
   const form = useForm<ResaleInput>({ resolver: zodResolver(resaleSchema), mode: 'onTouched', defaultValues: EMPTY_RESALE });
   useSuggestedTitle(form);
 
@@ -30,7 +33,10 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
     if (await form.trigger(RESALE_STEPS[step].fields as unknown as FieldPath<ResaleInput>[], { shouldFocus: true })) setStep((s) => Math.min(s + 1, last));
   };
   const submit = form.handleSubmit((input) => save.mutate(input, {
-    onSuccess: (p) => { toast({ tone: 'success', title: `${p.name} added`, body: 'It is for sale now.' }); navigate(`/projects/${p.id}`); },
+    onSuccess: async (p) => {
+      toast({ tone: 'success', title: `${p.name} added`, body: 'It is for sale now.' });
+      if (await upload(p.id, p.name, picked.map((x) => x.file))) navigate(`/projects/${p.id}`);
+    },
     onError: (e) => {
       const field = e instanceof RepositoryError ? (e.field as keyof ResaleInput | undefined) : undefined;
       const at = RESALE_STEPS.findIndex((s) => s.fields.includes(field ?? ''));
@@ -40,7 +46,7 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
   const v = form.getValues();
   const facts = [
     ['Title', v.name], ['Type', v.configuration], ['Building', v.building || '—'], ['Area', `${formatCount(v.areaSqft)} sq ft`], ['Floor', v.floor || '—'], ['Condition', CONDITION_LABEL[v.condition]],
-    ['Location', `${v.locality}, ${v.city} ${v.pincode}`], ['Asking price', formatINR(v.priceLakh * 1e5)], ['Owner', `${v.ownerName} · ${v.ownerPhone}`], ['Private note', v.ownerNote || '—'],
+    ['Location', `${v.locality}, ${v.city} ${v.pincode}`], ['Asking price', formatINR(v.priceLakh * 1e5)], ['Owner', `${v.ownerName} · ${v.ownerPhone}`], ['Private note', v.ownerNote || '—'], ['Photos & videos', picked.length || 'None'],
   ];
 
   return (
@@ -52,7 +58,7 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
           <CardBody className="flex flex-col gap-4">
             <h3 className="text-md font-semibold text-fg">{RESALE_STEPS[step].label}</h3>
             <FormError message={save.error && !(save.error instanceof RepositoryError && save.error.field) ? save.error.message : null} />
-            {step === 0 && <PropertyFields form={form} focus />}
+            {step === 0 && <><PropertyFields form={form} focus /><MediaField picked={picked} onChange={setPicked} /></>}
             {step === 1 && <LocationFields form={form} focus />}
             {step === 2 && <OwnerFields form={form} focus />}
             {step === last && <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm max-sm:grid-cols-1">
@@ -60,8 +66,8 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
             </dl>}
           </CardBody>
           <div className="flex items-center justify-between gap-2 border-t border-subtle p-4">
-            <Button variant="ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
-            <Button type="submit" loading={save.isPending}>{step === last ? 'Add resale property' : 'Continue'}</Button>
+            <Button variant="ghost" disabled={!!busy} onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
+            <Button type="submit" loading={save.isPending || !!busy}>{busy || (step === last ? 'Add resale property' : 'Continue')}</Button>
           </div>
         </form>
       </Card>

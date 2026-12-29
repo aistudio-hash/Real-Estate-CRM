@@ -119,9 +119,13 @@ export function useSetProjectWebsite(id: ID) {
 
 /** Site photos and videos of a project. Their links work for an hour, so an open page asks for new ones before that. */
 export const useProjectMedia = (id: ID) => useQuery({ queryKey: ['projects', 'media', id], queryFn: () => repo.projects.media(id), refetchInterval: 50 * 60_000 });
-export function useProjectMediaChange<V>(id: ID, fn: (projects: typeof repo.projects, v: V) => Promise<void>) {
+export function useAddProjectMedia() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (v: V) => fn(repo.projects, v), onSettled: () => qc.invalidateQueries({ queryKey: ['projects', 'media', id] }) });
+  return useMutation({ mutationFn: (v: { id: ID; file: File }) => repo.projects.addMedia(v.id, v.file), onSettled: (_d, _e, v) => qc.invalidateQueries({ queryKey: ['projects', 'media', v.id] }) });
+}
+export function useRemoveProjectMedia(id: ID) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (mediaId: ID) => repo.projects.removeMedia(id, mediaId), onSettled: () => qc.invalidateQueries({ queryKey: ['projects', 'media', id] }) });
 }
 
 /* ---------- Sprint 4: leads workspace ---------- */
