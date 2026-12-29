@@ -16,6 +16,7 @@ import { ProjectCover } from './ProjectCover';
 import { env } from '@/lib/env';
 import { ProjectWebsiteLink } from './ProjectWebsiteLink';
 import { WebsiteDetailsCard } from './WebsiteDetailsPage';
+import { ProjectFiles } from './WebsiteFiles';
 import { Flats } from './Flats';
 import { ResaleDetail } from './ResaleDetail';
 
@@ -49,7 +50,7 @@ export function ProjectDetailPage() {
         <MetricCard icon={<House />} ring={total ? { value: ((total - available) / total) * 100, label: "Units sold" } : undefined} label="Units available" value={`${formatCount(available)} / ${formatCount(total)}`} />
       </section>
       <Tabs defaultValue="flats">
-        <TabsList aria-label="Project sections" className="max-sm:grid max-sm:w-full max-sm:grid-cols-2"><TabsTrigger value="flats">Flats & bookings</TabsTrigger><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
+        <TabsList aria-label="Project sections" className="max-sm:grid max-sm:w-full max-sm:grid-cols-2"><TabsTrigger value="flats">Flats & bookings</TabsTrigger><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="media">Photos & papers</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
         <TabsContent value="flats" className="mt-4"><Flats projectId={p.id} projectName={p.name} /></TabsContent>
         <TabsContent value="inventory" className="mt-4 flex flex-col gap-4">
           <Card>
@@ -79,6 +80,7 @@ export function ProjectDetailPage() {
             {p.unitTypes.length > 0 && <p className="text-sm text-fg-secondary">Carpet {formatCount(p.carpetSqft[0])}–{formatCount(p.carpetSqft[1])} sq ft · from {formatINR(p.startingPrice)}</p>}
           </CardBody></Card>
         </TabsContent>
+        <TabsContent value="media" className="mt-4"><ProjectFiles projectId={p.id} homes={p.configurations} /></TabsContent>
         <TabsContent value="website" className="mt-4 flex flex-col gap-4">
           <WebsiteDetailsCard projectId={p.id} />
           {real ? <ProjectWebsiteLink projectId={p.id} url={p.websiteUrl ?? null} /> : <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}

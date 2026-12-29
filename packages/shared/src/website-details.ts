@@ -72,33 +72,39 @@ export const websiteDetailsSchema = z.object({
 });
 
 /* ---------- Files ---------- */
+export type KindInfo = { label: string; hint: string; many?: boolean; pdf?: boolean; video?: boolean };
 export const FILE_KINDS = {
   main_photo: { label: 'Main photo', hint: 'The first picture buyers see.' },
   photo: { label: 'Photos', hint: 'At least 5: outside, inside, amenities, view.', many: true },
+  video: { label: 'Videos', hint: 'MP4, MOV or WebM.', many: true, video: true },
   floor_plan: { label: 'Floor plans', hint: 'One for each home type.', many: true, pdf: true },
   master_plan: { label: 'Master plan', hint: 'The whole site from above.', pdf: true },
   logo: { label: 'Logo', hint: 'Of the project or the builder.' },
   rera_qr: { label: 'MahaRERA QR code', hint: 'From the RERA certificate.' },
   brochure: { label: 'Brochure', hint: 'PDF or picture.', pdf: true },
   price_sheet: { label: 'Price sheet', hint: 'PDF or picture.', pdf: true },
-} as const satisfies Record<string, { label: string; hint: string; many?: boolean; pdf?: boolean }>;
+} as const satisfies Record<string, KindInfo>;
 export type FileKind = keyof typeof FILE_KINDS;
 export const PHOTO_LABELS = ['Outside', 'Inside', 'Amenity', 'View', 'Construction'] as const;
 export const PHOTO_SOURCES = { real: 'Real photo', render: 'Computer picture', sample: 'Sample, not this project' } as const;
 export type ProjectFile = { id: string; kind: FileKind; label: string; source: '' | keyof typeof PHOTO_SOURCES; name: string; mimeType: string; sizeBytes: number; url: string };
 export type ProjectWebsiteInfo = { details: Partial<WebsiteDetails>; files: ProjectFile[] };
 
-export const FILE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
-export const MAX_FILE_MB = 25;
+/** The kinds of file taken, with the ending each is stored under. The storage bucket has the same list and limit. */
+export const FILE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf',
+  'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
+export const MAX_FILE_MB = 50;
+/** What the file picker offers for one kind. */
+export const typesFor = (k: KindInfo) => Object.keys(FILE_TYPES).filter((t) => k.video ? t.startsWith('video/') : t.startsWith('image/') || (k.pdf && t === 'application/pdf'));
 export const projectFileSchema = z.object({
   kind: z.enum(Object.keys(FILE_KINDS) as [FileKind, ...FileKind[]]),
   name: z.string().trim().min(1).max(200),
   mimeType: z.string(),
   sizeBytes: z.number().int().positive('This file is empty').max(MAX_FILE_MB * 1024 * 1024, `This file is larger than ${MAX_FILE_MB} MB`),
 }).superRefine((f, ctx) => {
-  const pdfOk = 'pdf' in FILE_KINDS[f.kind];
-  if (!(f.mimeType in FILE_TYPES) || (f.mimeType === 'application/pdf' && !pdfOk))
-    ctx.addIssue({ code: 'custom', message: `Use a JPG, PNG or WebP picture${pdfOk ? ', or a PDF' : ''}. An iPhone photo (HEIC) has to be saved as JPG first` });
+  const k: KindInfo = FILE_KINDS[f.kind];
+  if (!typesFor(k).includes(f.mimeType))
+    ctx.addIssue({ code: 'custom', message: k.video ? 'Use an MP4, MOV or WebM video' : `Use a JPG, PNG or WebP picture${k.pdf ? ', or a PDF' : ''}. An iPhone photo (HEIC) has to be saved as JPG first` });
 });
 export type ProjectFileInput = z.infer<typeof projectFileSchema>;
 export const projectFileNoteSchema = z.object({ label: z.string().trim().max(60), source: z.enum(['', 'real', 'render', 'sample']) });

@@ -27,7 +27,8 @@ describe('website details', () => {
 
   it('takes pictures everywhere and PDFs only for plans and papers', () => {
     const ok = (kind: string, mimeType: string, sizeBytes = 1000) => projectFileSchema.safeParse({ kind, name: 'a', mimeType, sizeBytes }).success;
-    expect([ok('photo', 'image/jpeg'), ok('brochure', 'application/pdf')]).toEqual([true, true]);
-    expect([ok('photo', 'application/pdf'), ok('photo', 'image/heic'), ok('logo', 'image/svg+xml'), ok('photo', 'image/png', 26 * 1024 * 1024), ok('other', 'image/png')]).toEqual([false, false, false, false, false]);
+    expect([ok('photo', 'image/jpeg'), ok('brochure', 'application/pdf'), ok('video', 'video/quicktime')]).toEqual([true, true, true]);
+    expect([ok('photo', 'video/mp4'), ok('video', 'image/png')]).toEqual([false, false]);
+    expect([ok('photo', 'application/pdf'), ok('photo', 'image/heic'), ok('logo', 'image/svg+xml'), ok('photo', 'image/png', 51 * 1024 * 1024), ok('other', 'image/png')]).toEqual([false, false, false, false, false]);
   });
 });
