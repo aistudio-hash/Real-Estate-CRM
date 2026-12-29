@@ -11,7 +11,7 @@ export const businesses: Business[] = [
 ];
 
 export const projects: Project[] = [
-  { id: 'p1', businessId: 'b1', name: 'Kharghar Horizon Residency', locality: 'Sector 35, Kharghar', city: 'Navi Mumbai', configurations: ['1 BHK', '2 BHK', '3 BHK'], carpetSqft: [440, 1040], startingPrice: 6_200_000, possession: 'Dec 2028', websiteStatus: 'published' },
+  { id: 'p1', businessId: 'b1', name: 'Aaranya Residences', locality: 'Sector 35, Kharghar', city: 'Navi Mumbai', configurations: ['2 BHK', '3 BHK'], carpetSqft: [742, 1086], startingPrice: 8_400_000, possession: 'Dec 2028', websiteStatus: 'published' },
   { id: 'p2', businessId: 'b1', name: 'Seawoods Crest', locality: 'Seawoods', city: 'Navi Mumbai', configurations: ['2 BHK', '3 BHK'], carpetSqft: [810, 1240], startingPrice: 13_000_000, possession: 'Jun 2028', websiteStatus: 'published' },
   { id: 'p3', businessId: 'b1', name: 'Ulwe Greens', locality: 'Sector 19, Ulwe', city: 'Navi Mumbai', configurations: ['1 BHK', '2 BHK'], carpetSqft: [420, 690], startingPrice: 4_500_000, possession: 'Mar 2027', websiteStatus: 'draft' },
   { id: 'p4', businessId: 'b1', name: 'Panvel Skyline', locality: 'New Panvel', city: 'Navi Mumbai', configurations: ['1 BHK', '2 BHK'], carpetSqft: [395, 640], startingPrice: 3_800_000, possession: 'Sep 2027', websiteStatus: 'generating' },

@@ -86,6 +86,39 @@ export const PROJECT_STEPS = [
 ] as const;
 export type ProjectInput = z.infer<typeof projectSchema>;
 
+/* ---------- Flats: the admin's list, holds and bookings ---------- */
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date');
+export const flatRowSchema = z.object({
+  tower: z.string().trim().max(30, 'Tower name is too long'),
+  unitNo: z.string({ message: 'No flat number' }).trim().min(1, 'No flat number').max(12, 'Flat number is too long'),
+  floor: z.number({ message: 'Check the floor' }).int('Check the floor').min(-5, 'Check the floor').max(200, 'Check the floor'),
+  configuration: z.enum(['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plot', 'Shop'], { message: 'Type must be 1, 2, 3 or 4 BHK, Villa, Plot or Shop' }),
+  carpetSqft: z.number({ message: 'Check the carpet area' }).int('Check the carpet area').min(50, 'Area is under 50 sq ft').max(1_000_000, 'Check the carpet area'),
+  price: z.number({ message: 'Check the price' }).int('Check the price').min(100_000, 'Price is under ₹1 L').max(50_000_000_000, 'Check the price'),
+  facing: z.string().trim().max(60, 'Facing is too long'),
+  /** Only when the list says so: sold before the FMS, or free. */
+  sold: z.boolean().optional(),
+});
+export type FlatRow = z.infer<typeof flatRowSchema>;
+export const flatListSchema = z.object({ rows: z.array(flatRowSchema).min(1, 'The list has no flats').max(2000, 'Send at most 2,000 flats at a time') });
+export const flatHoldSchema = z.object({ leadId: z.string().min(1, 'Pick a customer') });
+export const flatBookingSchema = z.object({
+  leadId: z.string().min(1, 'Pick a customer'),
+  price: z.number({ message: 'Enter the agreed price' }).int('Enter whole rupees').min(100_000, 'Price is under ₹1 L').max(50_000_000_000, 'Check the price'),
+  soldBy: z.string().min(1, 'Pick a team member'),
+  received: z.number({ message: 'Enter the amount, or 0' }).int('Enter whole rupees').min(0, 'Enter the amount, or 0'),
+}).refine((d) => d.received <= Math.ceil(d.price * 0.1), { path: ['received'], message: 'Not more than 10% can be taken before the registered agreement' });
+export type FlatBookingInput = z.infer<typeof flatBookingSchema>;
+export const flatPaymentSchema = z.object({
+  amount: z.number({ message: 'Enter the amount received' }).int('Enter whole rupees').positive('Enter the amount received'),
+  receivedOn: day,
+  note: z.string().trim().max(120, 'Keep the note under 120 characters'),
+});
+export type FlatPaymentInput = z.infer<typeof flatPaymentSchema>;
+export const flatDocumentSchema = z.object({ document: z.enum(['identity', 'booking_form', 'agreement', 'loan_letter'], { message: 'Unknown document' }), received: z.boolean() });
+export const flatDueSchema = z.object({ dueOn: day, all: z.boolean() });
+export const flatCancelSchema = z.object({ reason: z.string().trim().min(3, 'Say why it is cancelled').max(300, 'Keep the reason under 300 characters') });
+
 /* ---------- Resale property: one home, plot or shop sold by its current owner ---------- */
 const resalePropertySchema = z.object({
   configuration: z.enum(['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plot', 'Shop']),

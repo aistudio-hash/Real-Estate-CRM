@@ -26,7 +26,7 @@ insert into r select public.business_report('30d', null);
 select is((select (j -> 'funnel' ->> 'acquisition')::int from r), 3, 'leads added in the last 30 days, this business only');
 select is((select (j -> 'funnel' ->> 'qualification')::int from r), 2, 'the funnel counts leads that reached each step');
 select is((select (j -> 'funnel' ->> 'booking')::int from r), 1, 'and bookings');
-select is((select j -> 'bookingValue' from r), 'null'::jsonb, 'booking value is unknown until bookings carry a price');
+select is((select j -> 'bookingValue' from r), 'null'::jsonb, 'booking value is unknown until a flat is booked');
 select is((select (s ->> 'leads')::int from r, jsonb_array_elements(j -> 'sources') s where s ->> 'name' = '99acres'), 2, 'leads per source');
 select is((select (s ->> 'qualifiedPct')::int from r, jsonb_array_elements(j -> 'sources') s where s ->> 'name' = '99acres'), 50, 'with the share qualified');
 select is((select (t ->> 'visits')::int from r, jsonb_array_elements(j -> 'team') t where t ->> 'ownerId' = '00000000-0000-0000-0000-0000000000a6'), 1, 'visits per person, on leads added in the period only');

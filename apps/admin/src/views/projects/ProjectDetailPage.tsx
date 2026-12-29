@@ -47,7 +47,7 @@ export function ProjectDetailPage() {
       </section>
       <Tabs defaultValue="flats">
         <TabsList aria-label="Project sections"><TabsTrigger value="flats">Flats & bookings</TabsTrigger><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
-        <TabsContent value="flats" className="mt-4"><Flats /></TabsContent>
+        <TabsContent value="flats" className="mt-4"><Flats projectId={p.id} projectName={p.name} /></TabsContent>
         <TabsContent value="inventory" className="mt-4 flex flex-col gap-4">
           <Card>
             <CardHeader title="Unit types" description={real ? 'Prices are starting prices.' : 'Prices are starting prices (all-inclusive estimates for the demo).'} />
