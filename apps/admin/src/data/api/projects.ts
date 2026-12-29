@@ -13,6 +13,9 @@ export function createApiProjects(api: ApiFetch): ProjectRepository {
   return {
     list: listDetailed, listDetailed, get: getDetailed, getDetailed,
     create: (input) => api<ProjectDetail>('/projects', { method: 'POST', body: input }),
+    createResale: (input) => api<ProjectDetail>('/projects/resale', { method: 'POST', body: input }),
+    updateResale: (id, input) => api<ProjectDetail>(`/projects/${encodeURIComponent(id)}/resale`, { method: 'PUT', body: input }),
+    setResaleStatus: (id, status) => api<ProjectDetail>(`/projects/${encodeURIComponent(id)}/resale/status`, { method: 'PUT', body: { status } }),
     setWebsite: async (id, url) => { await api(`/projects/${encodeURIComponent(id)}/website`, { method: 'PUT', body: { url } }); },
   };
 }

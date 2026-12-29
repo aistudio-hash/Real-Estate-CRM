@@ -110,7 +110,14 @@ export interface PlatformSettings {
 export type ProjectStatus = 'pre_launch' | 'selling' | 'sold_out' | 'paused';
 export interface Tower { id: ID; name: string; floors: number; unitsPerFloor: number }
 export interface UnitType { id: ID; configuration: string; carpetSqft: number; price: number; total: number; available: number }
+/** A resale property's own facts. `owner` is only there for people who may see it (admins and managers). */
+export interface ResaleFacts {
+  building: string; floor: string; condition: 'vacant' | 'owner' | 'rented';
+  owner?: { name: string; phone: string; note: string };
+}
 export interface ProjectDetail extends Project {
+  /** Missing means a builder's project. A resale property is one home sold by its current owner. */
+  kind?: 'builder' | 'resale'; resale?: ResaleFacts; pincode?: string;
   status: ProjectStatus; reraId: string; developerNote: string; amenities: string[];
   towers: Tower[]; unitTypes: UnitType[]; leads: number; siteVisits: number; bookings: number; hue: number;
 }

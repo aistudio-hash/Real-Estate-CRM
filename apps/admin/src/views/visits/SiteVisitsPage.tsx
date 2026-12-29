@@ -2,12 +2,13 @@
  * Site visits & conversion: today / upcoming / past visits, confirm, no-show, cancel, record the outcome,
  * schedule a new visit, and the visit → booking numbers. The demo sends no reminders.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from '@/lib/router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, CircleCheck, CircleX, Flame, Snowflake, ThermometerSun, UserX } from 'lucide-react';
+import { Check, CircleCheck, CircleX, Flame, Snowflake, ThermometerSun, TriangleAlert, UserX } from 'lucide-react';
 import { CalendarCheck, CalendarDays, CalendarPlus, Clock, KeyRound, UserCheck } from '@/components/ui/icons';
+import { ProjectOptions } from '@/components/domain/ProjectOptions';
 import { useLeads, useProjects, useScheduleVisit, useSiteVisits, useTeam, useVisitOutcome, useVisitStatus } from '@/data/queries';
 import { visitOutcomeSchema, visitSchema, type VisitInput, type VisitOutcomeInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
@@ -167,35 +168,44 @@ function ScheduleDialog({ leads, onDone }: { leads: Lead[]; onDone: () => void }
   const team = useTeam().data ?? [];
   const schedule = useScheduleVisit();
   const [formError, setFormError] = useState<string | null>(null);
+  const [clash, setClash] = useState<string | null>(null);
   // Real data: an executive books only their own leads (the server refuses others).
   const me = useSession((st) => (real && st.session?.role === 'sales_executive' ? st.session.userId : null));
   const eligible = leads.filter((l) => l.qualification !== 'not_qualified' && l.stage !== 'booking' && (!me || l.ownerId === me));
-  const { register, handleSubmit, setError, setValue, formState: { errors } } = useForm<VisitInput>({
+  const { register, handleSubmit, setError, setValue, watch, formState: { errors } } = useForm<VisitInput>({
     resolver: zodResolver(visitSchema),
     defaultValues: { leadId: '', projectId: '', date: todayIST(new Date(Date.now() + 864e5)), time: '11:00', ownerId: '' },
   });
-  const onSubmit = handleSubmit(async (input) => {
+  // Another time or person needs a new check: the warning was about the old one.
+  const [d, t, o, pr, l] = watch(['date', 'time', 'ownerId', 'projectId', 'leadId']);
+  useEffect(() => setClash(null), [d, t, o, pr, l]);
+  const book = (anyway: boolean) => handleSubmit(async (values) => {
+    const input = { ...values, anyway };
     setFormError(null);
     try {
       await schedule.mutateAsync(input);
       toast({ tone: 'success', title: 'Visit booked', body: `${leads.find((l) => l.id === input.leadId)?.customerName} · ${formatDue(input.date)}, ${input.time}` });
       onDone();
     } catch (e) {
-      if (e instanceof RepositoryError && e.field) setError(e.field as keyof VisitInput, { message: e.message }); else setFormError((e as Error).message);
+      if (e instanceof RepositoryError && e.code === 'HOST_BUSY') setClash(e.message);
+      else if (e instanceof RepositoryError && e.field) setError(e.field as keyof VisitInput, { message: e.message }); else setFormError((e as Error).message);
     }
   });
   return (
     <DialogContent title="Schedule a site visit" description={`The lead moves to Site visit. ${real ? "The customer gets a confirmation and reminders, and the host a calendar invite by e-mail." : "A reminder would go the day before (simulated)."}`}
-      footer={<><Button variant="secondary" onClick={onDone}>Cancel</Button><Button type="submit" form="visit-form" loading={schedule.isPending}>Book visit</Button></>}>
-      <form id="visit-form" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      footer={<><Button variant="secondary" onClick={onDone}>Cancel</Button>{clash ? <Button loading={schedule.isPending} onClick={() => book(true)()}>Book anyway</Button>
+        : <Button type="submit" form="visit-form" loading={schedule.isPending}>Book visit</Button>}</>}>
+      <form id="visit-form" onSubmit={book(false)} noValidate className="flex flex-col gap-4">
         <FormError message={formError} />
+        {clash && <div role="alert" className="flex items-start gap-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-sm text-fg"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+          <span>{clash}. Pick another time or person, or book anyway if a colleague will help.</span></div>}
         <FormField label="Lead" error={errors.leadId?.message}>{(a) => (
           <Select {...a} {...register('leadId', { onChange: (e) => { const l = leads.find((x) => x.id === e.target.value); if (l) { setValue('projectId', l.projectId); setValue('ownerId', l.ownerId ?? ''); } } })}>
             <option value="">Pick a lead</option>
             {eligible.map((l) => <option key={l.id} value={l.id}>{l.customerName} · {l.requirements.propertyType ?? '—'}</option>)}
           </Select>
         )}</FormField>
-        <FormField label="Project" error={errors.projectId?.message}>{(a) => <Select {...a} {...register('projectId')}><option value="">Pick a project</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>}</FormField>
+        <FormField label="Project" error={errors.projectId?.message}>{(a) => <Select {...a} {...register('projectId')}><option value="">Pick a project</option><ProjectOptions projects={projects} forNew /></Select>}</FormField>
         <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
           <FormField label="Date" error={errors.date?.message}>{(a) => <Input {...a} type="date" min={todayIST()} {...register('date')} />}</FormField>
           <FormField label="Time" hint="09:00 to 18:30" error={errors.time?.message}>{(a) => <Input {...a} type="time" step={1800} {...register('time')} />}</FormField>

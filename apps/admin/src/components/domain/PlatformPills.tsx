@@ -28,8 +28,10 @@ export function SeverityPill({ severity }: { severity: AuditEvent['severity'] })
   return <Badge tone={tone}><Icon aria-hidden />{label}</Badge>;
 }
 export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = { pre_launch: 'Pre-launch', selling: 'Selling', sold_out: 'Sold out', paused: 'Paused' };
-export function ProjectStatusPill({ status }: { status: ProjectStatus }) {
+/** The same statuses in the words of a resale property (it has no pre-launch). */
+export const RESALE_STATUS_LABEL: Record<ProjectStatus, string> = { pre_launch: 'Pre-launch', selling: 'For sale', sold_out: 'Sold', paused: 'On hold' };
+export function ProjectStatusPill({ status, resale }: { status: ProjectStatus; resale?: boolean }) {
   const m = { pre_launch: ['info', Clock], selling: ['success', Play], sold_out: ['neutral', CircleCheck], paused: ['warning', Pause] } as const;
   const [tone, Icon] = m[status];
-  return <Badge tone={tone}><Icon aria-hidden />{PROJECT_STATUS_LABEL[status]}</Badge>;
+  return <Badge tone={tone}><Icon aria-hidden />{(resale ? RESALE_STATUS_LABEL : PROJECT_STATUS_LABEL)[status]}</Badge>;
 }

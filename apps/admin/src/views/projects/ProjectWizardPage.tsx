@@ -1,9 +1,10 @@
-/** Create-project wizard: one react-hook-form instance, zod-validated step by step. */
+/** New project: first which kind, then the wizard for it. The builder's wizard is one react-hook-form instance, zod-validated step by step. */
 import { useState } from 'react';
 import { useNavigate } from '@/lib/router';
 import { useFieldArray, useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
+import { Building2, KeyRound } from '@/components/ui/icons';
 import { env } from '@/lib/env';
 import { useCreateProject } from '@/data/queries';
 import { PROJECT_STEPS, projectSchema, type ProjectInput } from '@/data/schemas';
@@ -18,10 +19,51 @@ import { FormError, FormField } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { PROJECT_STATUS_LABEL } from '@/components/domain/PlatformPills';
 import { useWorkspace } from '@/components/shell/useWorkspace';
+import { ResaleWizard } from './ResaleWizard';
+import { WizardSteps } from './WizardSteps';
 
 const CONFIGS = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plot'] as const;
 
+const KINDS = [
+  { id: 'builder', Icon: Building2, label: 'New project from a builder', body: 'A building or township the builder sells, with its unit types, RERA number and possession date.' },
+  { id: 'resale', Icon: KeyRound, label: 'Resale property', body: 'One flat, house, plot or shop that its current owner sells.' },
+] as const;
+
 export function ProjectWizardPage() {
+  const [kind, setKind] = useState<(typeof KINDS)[number]['id']>('builder');
+  const [chosen, setChosen] = useState(false);
+  const navigate = useNavigate();
+  const { business } = useWorkspace();
+  if (chosen) return kind === 'resale' ? <ResaleWizard onBack={() => setChosen(false)} /> : <BuilderWizard onBack={() => setChosen(false)} />;
+  return (
+    <div className="mx-auto w-full max-w-3xl fms-page">
+      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} title="New project" description={`Adds a project or a resale property to ${business?.name ?? 'this business'}.`} />
+      <Card>
+        <form onSubmit={(e) => { e.preventDefault(); setChosen(true); }}>
+          <CardBody>
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-3 text-md font-semibold text-fg">What are you adding?</legend>
+              {KINDS.map(({ id, Icon, label, body }) => (
+                <label key={id} className={cn('flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors transition-fms has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
+                  kind === id ? 'border-accent bg-accent-subtle' : 'border-default hover:border-strong')}>
+                  <input type="radio" name="kind" value={id} checked={kind === id} onChange={() => setKind(id)} aria-describedby={`kind-${id}`} className="mt-1 size-4 shrink-0 accent-[var(--fms-accent)] outline-none" />
+                  <Icon className="mt-0.5 size-5 shrink-0 text-accent-subtle-fg" aria-hidden />
+                  <span><span className="block text-sm font-semibold text-fg">{label}</span><span id={`kind-${id}`} className="mt-0.5 block text-sm text-fg-secondary">{body}</span></span>
+                </label>
+              ))}
+            </fieldset>
+          </CardBody>
+          <div className="flex items-center justify-between gap-2 border-t border-subtle p-4">
+            <Button variant="ghost" onClick={() => navigate('/projects')}>Cancel</Button>
+            <Button type="submit">Continue</Button>
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+function BuilderWizard({ onBack }: { onBack: () => void }) {
   const [step, setStep] = useState(0);
   const navigate = useNavigate();
   const { business } = useWorkspace();
@@ -48,16 +90,7 @@ export function ProjectWizardPage() {
     <div className="mx-auto w-full max-w-3xl fms-page">
       <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} title="New project" description={`Adds a project to ${business?.name ?? 'this business'}.`} />
 
-      <ol className="grid grid-cols-4 gap-2" aria-label="Steps">
-        {PROJECT_STEPS.map((s, i) => (
-          <li key={s.id} aria-current={i === step ? 'step' : undefined} className="flex flex-col gap-1.5">
-            <span className={cn('h-1 rounded-full', i <= step ? 'bg-accent' : 'bg-sunken')} />
-            <span className={cn('flex items-center gap-1 text-xs font-semibold max-sm:text-[11px]', i === step ? 'text-fg' : i < step ? 'text-accent-subtle-fg' : 'text-fg-muted')}>
-              {i < step && <Check className="size-3.5" aria-hidden />}<span className="max-sm:sr-only">{i + 1}.</span> {s.label}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <WizardSteps steps={PROJECT_STEPS} step={step} />
 
       <Card>
         <form noValidate onSubmit={(e) => { e.preventDefault(); if (step === last) submit(); else next(); }}>
@@ -104,7 +137,7 @@ export function ProjectWizardPage() {
             </dl>}
           </CardBody>
           <div className="flex items-center justify-between gap-2 border-t border-subtle p-4">
-            <Button variant="ghost" onClick={() => (step === 0 ? navigate('/projects') : setStep(step - 1))}>{step === 0 ? 'Cancel' : 'Back'}</Button>
+            <Button variant="ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
             <Button type="submit" loading={create.isPending}>{step === last ? 'Create project' : 'Continue'}</Button>
           </div>
         </form>

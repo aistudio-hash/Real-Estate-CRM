@@ -33,6 +33,7 @@ import { Segmented } from '@/components/ui/controls';
 import { CountUp } from '@/components/ui/count-up';
 import { ProgressRing } from '@/components/ui/viz';
 import { ProjectCover } from './projects/ProjectCover';
+import { ResaleLine } from './projects/ResaleLine';
 
 // Real data: AI calling arrives with a later phase; the header shows today's date.
 const real = env.data === 'api';
@@ -325,7 +326,7 @@ function RecentActivity() {
 /** Up to three projects, selling ones first, as photo cards that lift on hover. */
 function FeaturedProperties({ projects: q }: { projects: ReturnType<typeof useProjects> }) {
   const order = { selling: 0, pre_launch: 1, sold_out: 2, paused: 3 } as const;
-  const list = [...(q.data ?? [])].sort((a, b) => order[a.status] - order[b.status] || b.leads - a.leads).slice(0, 3);
+  const list = (q.data ?? []).filter((p) => p.kind !== 'resale' || p.status === 'selling').sort((a, b) => order[a.status] - order[b.status] || b.leads - a.leads).slice(0, 3);
   if (q.isSuccess && list.length === 0) return null;
   return (
     <section aria-labelledby="featured" className="fms-enter fms-offscreen min-w-0">
@@ -344,8 +345,8 @@ function FeaturedProperties({ projects: q }: { projects: ReturnType<typeof usePr
               <li key={p.id} className="min-w-0">
                 <Link to={`/projects/${p.id}`} className="fms-lift group block h-full overflow-hidden rounded-lg border border-default bg-surface shadow-xs">
                   <div className="relative overflow-hidden">
-                    <ProjectCover projectId={p.id} hue={p.hue} name={p.configurations.join(' · ')} className="fms-zoom h-40" />
-                    <span className="absolute left-3 top-3 rounded-full shadow-xs [&>span]:bg-surface/90 [&>span]:backdrop-blur"><ProjectStatusPill status={p.status} /></span>
+                    <ProjectCover projectId={p.kind === 'resale' ? undefined : p.id} hue={p.hue} name={p.configurations.join(' · ')} className="fms-zoom h-40" />
+                    <span className="absolute left-3 top-3 rounded-full shadow-xs [&>span]:bg-surface/90 [&>span]:backdrop-blur"><ProjectStatusPill status={p.status} resale={p.kind === 'resale'} /></span>
                   </div>
                   <div className="flex flex-col gap-3 p-4">
                     <div className="flex items-start justify-between gap-2">
@@ -353,12 +354,12 @@ function FeaturedProperties({ projects: q }: { projects: ReturnType<typeof usePr
                         <h3 className="truncate text-md font-semibold text-fg group-hover:text-accent-subtle-fg">{p.name}</h3>
                         <p className="truncate text-xs text-fg-muted">{p.locality}, {p.city}</p>
                       </div>
-                      {p.startingPrice > 0 && <p className="shrink-0 text-right text-xs text-fg-muted">from<span className="block text-sm font-semibold text-fg">{formatINR(p.startingPrice)}</span></p>}
+                      {p.startingPrice > 0 && <p className="shrink-0 text-right text-xs text-fg-muted">{p.kind === 'resale' ? 'asking' : 'from'}<span className="block text-sm font-semibold text-fg">{formatINR(p.startingPrice)}</span></p>}
                     </div>
-                    <div>
+                    {p.kind === 'resale' ? <ResaleLine p={p} /> : <div>
                       <div className="flex justify-between text-xs text-fg-muted"><span>{formatCount(u.available)} of {formatCount(u.total)} available</span><span>{soldPct}% sold</span></div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken"><div className="h-full origin-left rounded-full bg-accent motion-safe:animate-[fms-bar_800ms_var(--fms-ease-out)_300ms_backwards]" style={{ width: `${soldPct}%` }} /></div>
-                    </div>
+                    </div>}
                     <p className="flex gap-4 text-xs text-fg-secondary"><span><strong className="tabular text-fg">{formatCount(p.leads)}</strong> leads</span><span><strong className="tabular text-fg">{formatCount(p.bookings)}</strong> bookings</span></p>
                   </div>
                 </Link>

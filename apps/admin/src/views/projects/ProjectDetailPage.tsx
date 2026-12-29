@@ -14,6 +14,7 @@ import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { ProjectCover } from './ProjectCover';
 import { env } from '@/lib/env';
 import { ProjectWebsiteLink } from './ProjectWebsiteLink';
+import { ResaleDetail } from './ResaleDetail';
 
 // Real data: site visits and project websites arrive with later plans, so they say so instead of showing zero.
 const real = env.data === 'api';
@@ -25,6 +26,7 @@ export function ProjectDetailPage() {
   if (q.isError) return <ErrorState body={q.error.message} onRetry={() => q.refetch()} />;
   const p = q.data;
   if (!p) return <Card><EmptyState title="Project not found" action={<Link to="/projects" className="text-sm font-semibold text-accent-subtle-fg">Back to projects</Link>} /></Card>;
+  if (p.kind === 'resale') return <ResaleDetail p={p} />;
   const total = p.unitTypes.reduce((a, u) => a + u.total, 0);
   const available = p.unitTypes.reduce((a, u) => a + u.available, 0);
 

@@ -62,7 +62,18 @@ const DETAIL: Record<string, Omit<ProjectDetail, keyof (typeof projects)[number]
   p3: { status: 'pre_launch', reraId: 'Applied (demo)', developerNote: 'Affordable homes near the new airport corridor.', amenities: ['Garden', 'Gym', 'Community hall'], towers: [{ id: 't4', name: 'Wing 1', floors: 14, unitsPerFloor: 8 }, { id: 't5', name: 'Wing 2', floors: 14, unitsPerFloor: 8 }], unitTypes: [{ id: 'ut5', configuration: '1 BHK', carpetSqft: 420, price: 4_500_000, total: 112, available: 112 }, { id: 'ut6', configuration: '2 BHK', carpetSqft: 690, price: 7_200_000, total: 112, available: 112 }], leads: 410, siteVisits: 38, bookings: 0, hue: 120 },
   p4: { status: 'paused', reraId: 'P52000034567 (demo)', developerNote: 'Sales paused while the website is regenerated.', amenities: ['Garden', 'Security', 'Parking'], towers: [{ id: 't6', name: 'Skyline', floors: 18, unitsPerFloor: 6 }], unitTypes: [{ id: 'ut7', configuration: '1 BHK', carpetSqft: 395, price: 3_800_000, total: 54, available: 20 }, { id: 'ut8', configuration: '2 BHK', carpetSqft: 640, price: 6_800_000, total: 54, available: 31 }], leads: 150, siteVisits: 13, bookings: 5, hue: 28 },
 };
-export const projectDetails: ProjectDetail[] = projects.map((p) => ({ ...p, ...DETAIL[p.id] }));
+/** Resale: homes, plots and shops sold by their current owners. Fictional, like everything here. */
+const RESALE: ProjectDetail[] = ([
+  ['r1', '2 BHK resale, Sai Heights', 'Sector 12, Kharghar', '410210', '2 BHK', 690, 8_200_000, 'selling', 'Sai Heights', '7', 'vacant', 'Mahesh Patil', '+919800000101', 'Flat 704. Keys with the watchman.', 14, 26],
+  ['r2', 'Shop resale, Palm Arcade', 'Seawoods', '400706', 'Shop', 180, 6_500_000, 'selling', 'Palm Arcade', 'Ground', 'rented', 'Farida Shaikh', '+919800000102', 'Tenant until March. Call after 5 PM.', 6, 210],
+  ['r3', 'Plot resale, Ulwe', 'Sector 8, Ulwe', '410206', 'Plot', 2400, 11_000_000, 'sold_out', '', '', 'vacant', 'Joseph Dsouza', '+919800000103', '', 9, 120],
+] as const).map(([id, name, locality, pincode, configuration, area, price, status, building, floor, condition, owner, phone, note, count, hue]) => ({
+  id, businessId: 'b1', kind: 'resale', name, locality, city: 'Navi Mumbai', pincode, configurations: [configuration], carpetSqft: [area, area], startingPrice: price,
+  possession: '', websiteStatus: 'draft', status, reraId: '', developerNote: '', amenities: [], towers: [],
+  unitTypes: [{ id: `${id}-home`, configuration, carpetSqft: area, price, total: 1, available: status === 'sold_out' ? 0 : 1 }],
+  leads: count, siteVisits: 2, bookings: status === 'sold_out' ? 1 : 0, hue, resale: { building, floor, condition, owner: { name: owner, phone, note } },
+}));
+export const projectDetails: ProjectDetail[] = [...projects.map((p) => ({ ...p, ...DETAIL[p.id] })), ...RESALE];
 
 /** Demo sign-in accounts — shown on the login screen; fictional, no real credentials. */
 export const DEMO_PASSWORD = 'demo1234';

@@ -86,6 +86,37 @@ export const PROJECT_STEPS = [
 ] as const;
 export type ProjectInput = z.infer<typeof projectSchema>;
 
+/* ---------- Resale property: one home, plot or shop sold by its current owner ---------- */
+const resalePropertySchema = z.object({
+  configuration: z.enum(['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plot', 'Shop']),
+  building: z.string().trim().max(80, 'Keep it under 80 characters'),
+  name: z.string().trim().min(5, 'Write a title of at least 5 characters').max(60, 'Keep the title under 60 characters'),
+  areaSqft: z.number({ message: 'Enter the area' }).int('Enter a whole number').min(50, 'At least 50 sq ft').max(1_000_000, 'Check the area'),
+  floor: z.string().trim().max(20, 'Keep it short, like “4” or “Ground”'),
+  condition: z.enum(['vacant', 'owner', 'rented']),
+});
+const resaleOwnerSchema = z.object({
+  priceLakh: z.number({ message: 'Enter the asking price' }).min(1, 'Price is in lakh, at least ₹1 L').max(5000, 'Check the price: it is in lakh'),
+  ownerName: z.string().trim().min(2, 'Enter the owner’s name').max(80),
+  ownerPhone: leadPhone,
+  ownerNote: z.string().trim().max(500, 'Keep the note under 500 characters'),
+});
+export const resaleSchema = z.object({ ...resalePropertySchema.shape, ...projectLocationSchema.shape, ...resaleOwnerSchema.shape })
+  // `when`: checked with the first step already, while the later steps are still empty.
+  .refine((d) => d.configuration === 'Plot' || d.building.length >= 2, { path: ['building'], message: 'Enter the building or society', when: ({ value }) => resalePropertySchema.pick({ configuration: true, building: true }).safeParse(value).success });
+export const RESALE_STEPS = [
+  { id: 'property', label: 'Property', fields: Object.keys(resalePropertySchema.shape) },
+  { id: 'location', label: 'Location', fields: Object.keys(projectLocationSchema.shape) },
+  { id: 'owner', label: 'Price & owner', fields: Object.keys(resaleOwnerSchema.shape) },
+  { id: 'review', label: 'Review', fields: [] as string[] },
+] as const;
+export type ResaleInput = z.infer<typeof resaleSchema>;
+export const resaleStatusSchema = z.enum(['selling', 'paused', 'sold_out'], { message: 'Unknown status' });
+export type ResaleStatus = z.infer<typeof resaleStatusSchema>;
+/** The title the form suggests. Buyers read it, so it never holds the flat number or the owner. */
+export const resaleTitle = (configuration: string, building: string, locality: string) =>
+  [`${configuration} resale`, building.trim() || locality.trim()].filter(Boolean).join(', ').slice(0, 60).trim();
+
 /* ---------- Sprint 4: leads ---------- */
 const LEAD_SOURCES = ['3D website', 'Meta Ads', '99acres', 'Google Ads', 'MagicBricks', 'Housing.com', 'Website chat', 'Walk-in', 'Reference', 'WhatsApp', 'Crocodial'] as const;
 const optionalLakh = z.union([z.literal(''), z.coerce.number().min(5, 'Budgets start at ₹5 L').max(5000, 'Enter the budget in lakh')]).optional();
@@ -191,6 +222,8 @@ export const visitSchema = z.object({
   date: ymd.refine((d) => d <= yearAhead(), 'Pick a date within the next year'),
   time: visitTime,
   ownerId: z.string().optional(),
+  /** Book although the person who hosts is at another project then (the screen asks first). */
+  anyway: z.boolean().optional(),
 });
 export type VisitInput = z.input<typeof visitSchema>;
 

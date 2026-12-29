@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { projectSchema } from '@fms/shared/schemas';
+import { projectSchema, resaleSchema, resaleStatusSchema } from '@fms/shared/schemas';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
@@ -12,9 +12,13 @@ type UnitRow = { id: string; configuration: string; carpet_sqft: number; price: 
 type ProjectRow = {
   id: string; business_id: string; name: string; locality: string; city: string; status: string; rera_id: string; possession: string;
   amenities: string[]; description: string; website_url: string | null; unit_types: UnitRow[];
+  kind: 'builder' | 'resale'; pincode: string; resale_details: { building: string; floor: string; condition: 'vacant' | 'owner' | 'rented' } | null;
+  resale_owners?: { name: string; phone_e164: string; note: string } | null;
 };
-const COLUMNS = 'id, business_id, name, locality, city, status, rera_id, possession, amenities, description, website_url, unit_types(id, configuration, carpet_sqft, price, total, available)';
-const ORDER = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plot'];
+const COLUMNS = 'id, business_id, name, locality, city, status, rera_id, possession, amenities, description, website_url, unit_types(id, configuration, carpet_sqft, price, total, available), kind, pincode, resale_details(building, floor, condition)';
+// Only for one property at a time, and the database gives it to admins and managers only.
+const WITH_OWNER = `${COLUMNS}, resale_owners(name, phone_e164, note)`;
+const ORDER = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plot', 'Shop'];
 
 /** In the shape the screens already use (ProjectDetail). Site visits, towers and the website come with later plans. */
 function toProject(p: ProjectRow, counts: { leads: number; bookings: number }) {
@@ -26,6 +30,8 @@ function toProject(p: ProjectRow, counts: { leads: number; bookings: number }) {
     carpetSqft: units.length ? [Math.min(...sqft), Math.max(...sqft)] : [0, 0], startingPrice: units.length ? Math.min(...units.map((u) => u.price)) : 0,
     websiteStatus: p.website_url ? 'published' : 'draft', websiteUrl: p.website_url, developerNote: p.description, amenities: p.amenities, towers: [], unitTypes: units,
     leads: counts.leads, siteVisits: 0, bookings: counts.bookings, hue: parseInt(p.id.slice(0, 6), 16) % 360,
+    kind: p.kind, pincode: p.pincode,
+    ...(p.resale_details ? { resale: { ...p.resale_details, ...(p.resale_owners ? { owner: { name: p.resale_owners.name, phone: p.resale_owners.phone_e164, note: p.resale_owners.note } } : {}) } } : {}),
   };
 }
 
@@ -37,6 +43,30 @@ async function countsFor(c: C, projectIds: string[]) {
   if (error) throw new Error(`project counts failed: ${error.code}`);
   for (const r of data as { project_id: string; leads: number; bookings: number }[]) counts.set(r.project_id, { leads: r.leads, bookings: r.bookings });
   return counts;
+}
+
+const resaleId = (c: C) => {
+  const id = c.req.param('id') ?? '';
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Property not found');
+  return id;
+};
+async function resaleBody(c: C) {
+  const r = resaleSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (r.success) return r.data;
+  const issue = r.error.issues[0]!;
+  throw new ApiError(422, 'INVALID', issue.message, issue.path.length ? String(issue.path[0]) : undefined);
+}
+function refusedResale(e: { code?: string; hint?: string | null; message: string }): never {
+  if (e.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can add or change properties');
+  if (e.hint === 'NOT_FOUND') throw new ApiError(404, 'NOT_FOUND', 'Property not found');
+  if (e.hint?.startsWith('FIELD:')) throw new ApiError(422, 'INVALID', e.message, e.hint.slice(6));
+  if (e.code === '23514') throw new ApiError(422, 'INVALID', 'Check the area, the price and the owner’s details');
+  throw new Error(`resale property failed: ${e.code}`);
+}
+async function oneResale(c: C, id: string) {
+  const { data, error } = await db(c).from('projects').select(WITH_OWNER).eq('id', id).single<ProjectRow>();
+  if (error) throw new Error(`property read failed: ${error.code}`);
+  return toProject(data, (await countsFor(c, [id])).get(id)!);
 }
 
 const businessOf = (c: C) => { const caller = c.get('caller'); return caller.businessId ?? caller.viewBusinessId; };
@@ -62,7 +92,7 @@ export const projectsController = {
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Project not found');
     // A Super Admin looking at one business opens only that business's projects.
     const viewing = c.get('caller').viewBusinessId;
-    let query = db(c).from('projects').select(COLUMNS).eq('id', id);
+    let query = db(c).from('projects').select(WITH_OWNER).eq('id', id);
     if (viewing) query = query.eq('business_id', viewing);
     const { data, error } = await query.maybeSingle<ProjectRow>();
     if (error) throw new Error(`project read failed: ${error.code}`);
@@ -92,11 +122,32 @@ export const projectsController = {
       p_locality: i.locality, p_city: i.city, p_pincode: i.pincode, p_unit_types: i.unitTypes }).single<{ id: string }>();
     if (error) {
       if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can add projects');
+      if (error.hint?.startsWith('FIELD:')) throw new ApiError(422, 'INVALID', error.message, error.hint.slice(6));
       if (error.code === '22023' || error.code === '23514') throw new ApiError(422, 'INVALID', error.message);
       throw new Error(`create project failed: ${error.code}`);
     }
     const { data: row, error: readError } = await db(c).from('projects').select(COLUMNS).eq('id', data.id).single<ProjectRow>();
     if (readError) throw new Error(`project read failed: ${readError.code}`);
     return ok(c, toProject(row, { leads: 0, bookings: 0 }), 201);
+  },
+  /** Resale properties: only a business admin adds, changes and marks them sold (the database decides). */
+  createResale: async (c: C) => {
+    const { data, error } = await db(c).rpc('create_resale_property', { p: await resaleBody(c) });
+    if (error) refusedResale(error);
+    return ok(c, await oneResale(c, data as string), 201);
+  },
+  updateResale: async (c: C) => {
+    const id = resaleId(c);
+    const { error } = await db(c).rpc('update_resale_property', { p_id: id, p: await resaleBody(c) });
+    if (error) refusedResale(error);
+    return ok(c, await oneResale(c, id));
+  },
+  setResaleStatus: async (c: C) => {
+    const id = resaleId(c);
+    const r = resaleStatusSchema.safeParse(((await c.req.json().catch(() => ({}))) as { status?: unknown }).status);
+    if (!r.success) throw new ApiError(422, 'INVALID', 'Unknown status', 'status');
+    const { error } = await db(c).rpc('set_resale_status', { p_id: id, p_status: r.data });
+    if (error) refusedResale(error);
+    return ok(c, await oneResale(c, id));
   },
 };
