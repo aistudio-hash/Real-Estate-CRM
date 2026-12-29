@@ -9,7 +9,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-button text-on-button shadow-[inset_0_1px_0_rgb(255_255_255/.3),0_1px_2px_rgb(0_21_14/.16)] hover:bg-button-hover hover:shadow-[inset_0_1px_0_rgb(255_255_255/.35),0_8px_20px_-8px_var(--fms-highlight)]',
+        primary: 'bg-button text-white shadow-[inset_0_1px_0_rgb(255_255_255/.14),0_1px_2px_rgb(0_29_85/.16)] hover:bg-button-hover hover:shadow-[inset_0_1px_0_rgb(255_255_255/.18),0_8px_20px_-8px_var(--fms-highlight)]',
         secondary: 'border border-button-2/45 bg-surface text-button-2-fg hover:border-button-2 hover:bg-accent-subtle',
         ghost: 'hover:!translate-y-0 text-fg-secondary hover:bg-hover hover:text-fg disabled:bg-transparent',
         ai: 'border border-ai-border bg-ai-subtle text-ai hover:border-ai/40',

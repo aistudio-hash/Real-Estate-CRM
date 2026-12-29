@@ -34,7 +34,6 @@
 
   --color-button: var(--fms-button);
   --color-button-hover: var(--fms-button-hover);
-  --color-on-button: var(--fms-button-text);
   --color-button-2: var(--fms-button-2);
   --color-button-2-fg: var(--fms-button-2-text);
 
@@ -154,7 +153,7 @@
 /* Glass: translucent surfaces where content scrolls beneath them. */
 .fms-glass { background: color-mix(in srgb, var(--fms-bg-surface) 82%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); }
 /*
- * Welcome banner: a property photo under a black-to-green wash, one light sweep on arrival and a slow glow.
+ * Welcome banner: a property photo under a navy-to-teal wash, one light sweep on arrival and a slow glow.
  * The photo follows the pointer by a few pixels (--px/--py are set by Home's Hero, from -1 to 1).
  */
 .fms-hero { background: linear-gradient(105deg, var(--fms-navy) 0%, var(--fms-navy-2) 100%); }
@@ -164,7 +163,7 @@
 .fms-hero-photo img { transform: scale(1.06) translate3d(calc(var(--px, 0) * -9px), calc(var(--py, 0) * -6px), 0); transition: transform 700ms var(--fms-ease-out), opacity 600ms var(--fms-ease-out); }
 .fms-hero-wash {
   background:
-    linear-gradient(90deg, var(--fms-navy) 0%, color-mix(in srgb, var(--fms-navy) 90%, transparent) 36%, color-mix(in srgb, var(--fms-navy-2) 26%, transparent) 62%, color-mix(in srgb, var(--fms-navy-2) 12%, transparent) 100%),
+    linear-gradient(90deg, var(--fms-navy) 0%, color-mix(in srgb, var(--fms-navy) 90%, transparent) 36%, color-mix(in srgb, var(--fms-navy-2) 26%, transparent) 62%, color-mix(in srgb, #03738c 14%, transparent) 100%),
     linear-gradient(0deg, color-mix(in srgb, var(--fms-navy) 55%, transparent) 0%, transparent 45%);
 }
 .fms-hero-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--fms-highlight) 42%, transparent), transparent); animation: fms-glow 9s ease-in-out infinite alternate; }
@@ -172,7 +171,7 @@
 @keyframes fms-glow { from { opacity: .35; } to { opacity: .85; } }
 @keyframes fms-sweep { to { transform: translateX(420%); } }
 
-/* Light-catching card: a hint of mint glass over the card colour, with a bright top edge. */
+/* Light-catching card: a hint of teal glass over the card colour, with a bright top edge. */
 .fms-glass-card {
   background:
     radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--fms-highlight) 13%, transparent) 0%, transparent 62%),
@@ -188,48 +187,44 @@
    The padding gives lifted cards room for their shadow, since such a section clips what it paints. */
 .fms-offscreen { content-visibility: auto; contain-intrinsic-size: auto 420px; padding: 12px; margin: -12px; }
 
-/* Near-black sidebar in both themes: it re-points the tokens, so every part inside follows without its own dark styles. */
+/* Deep navy sidebar in both themes: it re-points the tokens, so every part inside follows without its own dark styles. */
 .fms-side {
   --fms-bg-surface: var(--fms-navy);
   --fms-bg-hover: rgb(255 255 255 / .08);
-  --fms-bg-selected: var(--fms-highlight);
+  --fms-bg-selected: rgb(33 191 175 / .16);
   --fms-text: #fff;
-  --fms-text-secondary: #e4e6e3;
-  --fms-text-muted: #a6aaa5;
-  --fms-accent: var(--fms-navy);
-  --fms-accent-subtle-text: var(--fms-navy);
-  --fms-ai: var(--fms-highlight);
+  --fms-text-secondary: #dbe8f3;
+  --fms-text-muted: #a5bbd3;
+  --fms-accent: #21bfaf;
+  --fms-accent-subtle-text: #6fe6da;
+  --fms-ai: #7ec4ff;
   --fms-border: rgb(255 255 255 / .1);
   --fms-border-subtle: rgb(255 255 255 / .1);
   --fms-chrome: transparent;
   --fms-chrome-fg: #fff;
-  --fms-chrome-muted: #a6aaa5;
+  --fms-chrome-muted: #a5bbd3;
   --fms-chrome-border: rgb(255 255 255 / .1);
-  --fms-focus: #fff;
   color-scheme: dark;
 }
-.fms-side a.active { --fms-text-muted: var(--fms-navy); --fms-ai: var(--fms-navy); }
-.fms-side-bg { background: radial-gradient(130% 45% at 0% 100%, var(--fms-navy-2) 0%, transparent 75%), var(--fms-navy); }
+.fms-side-bg { background: radial-gradient(120% 40% at 0% 100%, rgb(3 115 140 / .55) 0%, transparent 70%), var(--fms-navy); }
 
-/* Page backdrop: near-black green with soft light in the corners. The light theme's is brighter, behind white cards. */
-.fms-ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+/* Page backdrop: still washes of blue and teal, a faint drafting pattern at the edge, and one light that slowly breathes. */
+.fms-ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
   background:
-    radial-gradient(45% 40% at 0% 0%, #4e7765, transparent 75%),
-    radial-gradient(40% 45% at 100% 0%, #3b6a57, transparent 75%),
-    radial-gradient(45% 45% at 0% 100%, #345a4d, transparent 75%),
-    radial-gradient(60% 60% at 100% 100%, #0d4a3b, transparent 75%),
-    #00150e;
+    radial-gradient(60% 50% at 100% 0%, color-mix(in srgb, #024873 9%, transparent), transparent 70%),
+    radial-gradient(50% 50% at 15% 100%, color-mix(in srgb, #21bfaf 10%, transparent), transparent 70%),
+    var(--fms-bg-page);
 }
-/* Phones put the page title right in the corner, so the glow there stays deeper for readable text. */
-@media (max-width: 47.99rem) { [data-theme="light"] .fms-ambient { background: radial-gradient(90% 45% at 0% 0%, #2f5647, transparent 75%), radial-gradient(80% 50% at 100% 100%, #0d4a3b, transparent 75%), #00150e; } }
-body:has(.fms-ambient) { background: #00150e; }
-[data-theme="light"] .fms-backdrop { --fms-text-muted: #c6cfca; }
 [data-theme="dark"] .fms-ambient { background:
-    radial-gradient(55% 45% at 0% 0%, #24483b, transparent 70%),
-    radial-gradient(60% 55% at 100% 100%, #0d3d33, transparent 72%),
-    #03130e; }
-/* Text straight on the backdrop is light; cards set their own colour back (see tokens.css). */
-@layer base { .fms-backdrop, .fms-backdrop :is(.bg-surface, .bg-raised, .bg-sunken) { color: var(--fms-text); } }
+    radial-gradient(60% 50% at 100% 0%, rgb(2 72 115 / .38), transparent 70%),
+    radial-gradient(50% 50% at 15% 100%, rgb(3 115 140 / .2), transparent 70%),
+    var(--fms-bg-page); }
+.fms-ambient::before { content: ""; position: absolute; inset: 0;
+  background-image: linear-gradient(60deg, var(--fms-border-strong) 1px, transparent 1px), linear-gradient(-60deg, var(--fms-border-strong) 1px, transparent 1px);
+  background-size: 84px 146px; opacity: .3;
+  -webkit-mask-image: radial-gradient(55% 60% at 100% 100%, #000, transparent); mask-image: radial-gradient(55% 60% at 100% 100%, #000, transparent); }
+.fms-ambient::after { content: ""; position: absolute; right: -12vw; bottom: -30vh; width: 60vw; height: 70vh;
+  background: radial-gradient(closest-side, color-mix(in srgb, #21bfaf 16%, transparent), transparent); animation: fms-glow 14s ease-in-out infinite alternate; }
 
 /* Blueprint: a faint drafting grid for map and illustration backgrounds; follows the theme's border colour. */
 .fms-blueprint {
@@ -244,16 +239,16 @@ body:has(.fms-ambient) { background: #00150e; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
-  .fms-skeleton, .fms-hero-glow { animation: none; }
+  .fms-skeleton, .fms-hero-glow, .fms-ambient::after { animation: none; }
   .fms-hero-photo img { transform: scale(1.06); }
 }
 
-/* Precision workspace (colours from tokens). Auth and public sites stay independent. */
+/* Precision workspace: white panels on a pale blue page, ocean-blue and turquoise accents (from tokens). Auth and public sites stay independent. */
 .precision { color: var(--fms-text); }
 .precision main h2 { letter-spacing: -.025em; }
 .precision table thead { background: var(--fms-bg-page); }
 .precision main table tbody tr:hover { background: var(--fms-bg-hover); }
-/* KPI row: four capped number cards; the row enters with a short stagger. */
+/* KPI row: four white cards with an icon chip; the row enters with a short stagger. */
 .metric-strip {
   display: grid;
   grid-template-columns: repeat(4,minmax(0,1fr));
@@ -292,10 +287,3 @@ body:has(.fms-ambient) { background: #00150e; }
 /* One page rhythm everywhere: 24 px between page sections, 16 px on phones (luxury simplification plan). */
 .fms-page { display: flex; flex-direction: column; gap: 1.5rem; }
 @media (max-width: 639px) { .fms-page { gap: 1rem; } }
-
-/* Number cards: a dark cap over a panel; the first of a row takes the mint highlight, which big call-outs share. */
-.fms-cap { background: var(--fms-cap); color: #fff; }
-.fms-cap-icon { background: rgb(255 255 255 / .14); }
-.fms-highlight-card, .fms-cap:first-child { background: var(--fms-highlight); color: var(--fms-navy); }
-.fms-cap:first-child .fms-cap-icon { background: color-mix(in srgb, var(--fms-navy) 12%, transparent); }
-.fms-ink-card { background: radial-gradient(closest-side, rgb(255 255 255 / .09) 98%, transparent) no-repeat 60% 100% / 130% 170%, var(--fms-ink); }

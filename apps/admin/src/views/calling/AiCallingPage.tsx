@@ -42,9 +42,9 @@ export function AiCallingPage() {
 
       <div className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1">
         {s ? <>
-          <MetricCard icon={<PhoneCall />} ring={{ value: s.connectedPct, label: "Calls connected" }} label="Calls today" value={formatCount(s.placedToday)} hint={`${s.connectedPct}% connected`} />
-          <MetricCard icon={<BadgeCheck />} ring={{ value: s.qualifiedPct, label: "Qualified of connected calls" }} label="Qualified" value={`${s.qualifiedPct}%`} hint="of connected calls" />
-          <MetricCard icon={<Timer />} label="Average call" value={mmss(s.avgDurationSec)} hint="minutes : seconds" />
+          <MetricCard icon={<PhoneCall />} tone="ai" ring={{ value: s.connectedPct, label: "Calls connected" }} label="Calls today" value={formatCount(s.placedToday)} hint={`${s.connectedPct}% connected`} />
+          <MetricCard icon={<BadgeCheck />} tone="success" ring={{ value: s.qualifiedPct, label: "Qualified of connected calls" }} label="Qualified" value={`${s.qualifiedPct}%`} hint="of connected calls" />
+          <MetricCard icon={<Timer />} tone="info" label="Average call" value={mmss(s.avgDurationSec)} hint="minutes : seconds" />
           <Card className="flex flex-col gap-1 p-5 max-sm:p-4">
             <p className="text-sm font-medium text-fg-secondary">Minutes this month</p>
             <p className="tabular text-2xl font-semibold tracking-tight text-fg">{formatCount(s.minutesThisMonth)}<span className="text-sm font-medium text-fg-muted"> / {formatCount(s.minutesLimit)}</span></p>

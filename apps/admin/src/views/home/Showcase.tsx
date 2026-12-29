@@ -98,7 +98,7 @@ export function HotLeads() {
                       <span className="min-w-0 flex-1 truncate text-xs text-fg-muted" title={owner?.name}>{owner ? owner.name : 'Unassigned'}</span>
                       {/* Same rule as the lead page: the number is only there for the lead's own owner. */}
                       {l.phone && <a href={`tel:${l.phone}`} className="relative z-10 grid size-8 place-items-center rounded-full border border-default hover:bg-hover" aria-label={`Call ${l.customerName}`}><Phone className="size-4" /></a>}
-                      <span className="relative grid size-8 place-items-center rounded-full bg-button text-on-button" aria-hidden><ArrowUpRight className="size-4" /></span>
+                      <span className="relative grid size-8 place-items-center rounded-full bg-button text-white" aria-hidden><ArrowUpRight className="size-4" /></span>
                     </div>
                   </div>
                 </article>

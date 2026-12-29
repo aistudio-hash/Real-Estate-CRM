@@ -57,7 +57,7 @@ function Site({ p, site }: { p: ProjectDetail; site: ProjectWebsite }) {
         <section className="relative mx-auto w-full max-w-6xl px-6 max-sm:px-4" aria-labelledby="hero-title">
           <div className="relative overflow-hidden rounded-xl">
             <ProjectCover hue={p.hue} name="" className="h-[360px] max-md:h-[280px]" />
-            <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/80 via-black/55 to-transparent p-8 text-white max-sm:p-5">
+            <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/75 via-black/25 to-transparent p-8 text-white max-sm:p-5">
               <p className="flex items-center gap-1.5 text-sm text-white/85"><MapPin className="size-4" aria-hidden />{p.locality}, {p.city}</p>
               <h1 id="hero-title" className="mt-2 max-w-2xl text-4xl font-bold leading-tight tracking-tight max-md:text-3xl max-sm:text-2xl">{site.headline}</h1>
               {site.tagline && <p className="mt-2 max-w-xl text-white/90">{site.tagline}</p>}

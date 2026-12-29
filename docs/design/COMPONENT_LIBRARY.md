@@ -14,10 +14,10 @@ Every component is shown in its states on `/design-system`, in both themes.
 | Tooltip | `ui/controls.tsx` | top/right/bottom/left | Supplementary only; rail items also carry `aria-label` |
 | Dialog, Sheet, DropdownMenu | `ui/overlay.tsx` | Dialog sm/md/lg; Sheet left/right | Focus trap, Escape, focus return (Radix) |
 | Avatar, Skeleton, EmptyState, ErrorState, Pagination, Toast | `ui/feedback.tsx` | Toast success/info/error, auto-dismiss after 5 s, max 3 | Toasts in a polite live region; ErrorState `role="alert"` |
-| MetricCard | `ui/metric-card.tsx` | Coloured cap (mint for the first in a row); with delta (up/down), pill and hint | Delta has an arrow and colour |
+| MetricCard | `ui/metric-card.tsx` | With delta (up/down) and hint | Delta has an arrow and colour |
 | DataTable | `ui/data-table.tsx` | Sort, row select, pagination, loading, empty; **card list below 768 px** | `<caption>`, `aria-sort`, and a real button in each row |
 | QualificationPill, AutomationPill, SimulatedBadge | `domain/StatusPill.tsx` | All statuses | Glyph + text |
-| TrendCard, StageBars, SoldGauge, NeedsYou, SourceRing | `views/home/Overview.tsx` | Home's overview charts, on real data | Each chart states its numbers in text or a label; drawing animation stops under reduced motion |
+| Pipeline | `domain/Pipeline.tsx` | Selectable stage | Buttons with `aria-pressed`; conversion % shown from tablet up |
 | Waveform, ConversationBubble, ExtractionField | `domain/LiveCall.tsx` | Waveform active/idle; field pending, provisional (heard) or confirmed | Waveform is `aria-hidden`; certainty is text, not just colour |
 | AppShell, Sidebar, Topbar, CommandPalette | `shell/` | See RESPONSIVE_GUIDELINES.md | Skip link, labelled landmarks, `aria-expanded` on the hamburger |
 

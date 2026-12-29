@@ -71,10 +71,10 @@ export function ResaleDetail({ p }: { p: ProjectDetail }) {
         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-xs text-white"><MapPin className="size-3.5" aria-hidden />{p.locality}, {p.city}</span>
       </div>
       <section className="metric-strip" aria-label="Property numbers">
-        <MetricCard icon={<IndianRupee />} label="Asking price" value={formatINR(p.startingPrice)} />
-        <MetricCard icon={<UserPlus />} label="Leads" value={formatCount(p.leads)} />
-        <MetricCard icon={<CalendarCheck />} label="Coming visits" value={coming === undefined ? '—' : formatCount(coming)} />
-        <MetricCard icon={<KeyRound />} label="Bookings" value={formatCount(p.bookings)} />
+        <MetricCard icon={<IndianRupee />} tone="accent" label="Asking price" value={formatINR(p.startingPrice)} />
+        <MetricCard icon={<UserPlus />} tone="info" label="Leads" value={formatCount(p.leads)} />
+        <MetricCard icon={<CalendarCheck />} tone="success" label="Coming visits" value={coming === undefined ? '—' : formatCount(coming)} />
+        <MetricCard icon={<KeyRound />} tone="warning" label="Bookings" value={formatCount(p.bookings)} />
       </section>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
