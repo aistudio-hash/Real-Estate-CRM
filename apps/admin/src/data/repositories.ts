@@ -7,7 +7,7 @@ import type {
   AttentionItem, AuditEvent, BusinessDetail, DashboardSummary, Executive, FunnelStage, ID, Integration, Lead,
   LeadSourceStat, LeadTask, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult, MfaEnrollment,
   TimelineEvent, User, Thread, Message, MessageTemplate, AICall, AICallStats, AgentConfig, Automation, Channel, FlowRunResult,
-  ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
+  ProjectMedia, ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
   BusinessSettings, ReportData, ReportRange, SystemHealth, TeamOverview, TeamSettings,
   Flat, FlatDocument,
 } from './types';
@@ -37,7 +37,7 @@ import { createMockFlats } from './mock/flats';
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
-import { resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
+import { mediaFileSchema, resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
 import type { FlatBookingInput, FlatPaymentInput, FlatRow } from './schemas';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
@@ -145,6 +145,10 @@ export interface ProjectRepository {
   createResale(input: ResaleInput, businessId: ID): Promise<ProjectDetail>;
   updateResale(id: ID, input: ResaleInput): Promise<ProjectDetail>;
   setResaleStatus(id: ID, status: ResaleStatus): Promise<ProjectDetail>;
+  /** Site photos and videos, newest first. */
+  media(id: ID): Promise<ProjectMedia[]>;
+  addMedia(id: ID, file: File): Promise<void>;
+  removeMedia(id: ID, mediaId: ID): Promise<void>;
   /** Real data only: the project's website link; empty removes it. */
   setWebsite?(id: ID, url: string): Promise<void>;
 }
@@ -302,6 +306,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   let settings = { ...pf.platformSettings };
   const challenges = new Map<string, User>();
   const usedRecovery = new Set<string>();
+  const projectMedia: Record<ID, ProjectMedia[]> = {};
   let seq = 100;
   const log = (actor: string, action: string, target: string, severity: AuditEvent['severity'] = 'info') =>
     audit.unshift({ id: 'ev' + ++seq, at: 'Just now', actor, action, target, severity });
@@ -705,6 +710,14 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         log('Kavya Rao', status === 'sold_out' ? 'Marked resale property as sold' : status === 'paused' ? 'Put resale property on hold' : 'Put resale property up for sale', p.name);
         return delay(p);
       },
+      media: (id) => delay([...(projectMedia[id] ?? [])]),
+      addMedia: (id, file) => {
+        const parsed = mediaFileSchema.safeParse({ type: file.type, size: file.size });
+        if (!parsed.success) return fail(parsed.error.issues[0].message);
+        (projectMedia[id] ??= []).unshift({ id: 'pm' + ++seq, kind: file.type.startsWith('video/') ? 'video' : 'photo', url: URL.createObjectURL(file) });
+        return delay(undefined);
+      },
+      removeMedia: (id, mediaId) => { projectMedia[id] = (projectMedia[id] ?? []).filter((m) => m.id !== mediaId); return delay(undefined); },
     },
     flats: createMockFlats({
       leads, projects: projectsDetailed, delay, fail, now: loadedAt, nextId: () => String(++seq),

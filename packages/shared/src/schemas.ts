@@ -308,6 +308,15 @@ export const businessSettingsSchema = z.object({
   .refine((d) => d.quietStart <= '21:00' && d.quietEnd >= '09:00' && d.quietStart > d.quietEnd, { path: ['quietStart'], message: 'Quiet hours must cover at least 21:00 to 09:00' });
 export type BusinessSettingsInput = z.input<typeof businessSettingsSchema>;
 
+/* ---------- Project photos and videos ---------- */
+/** The kinds of file a project accepts, with the ending each is stored under. The storage bucket has the same list and limit. */
+export const MEDIA_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' } as const;
+export const MEDIA_MAX_MB = 50;
+export const mediaFileSchema = z.object({
+  type: z.enum(Object.keys(MEDIA_TYPES) as (keyof typeof MEDIA_TYPES)[], 'Use a JPG, PNG or WebP photo, or an MP4, MOV or WebM video'),
+  size: z.number().positive('This file is empty').max(MEDIA_MAX_MB * 1024 * 1024, `The file is larger than ${MEDIA_MAX_MB} MB`),
+});
+
 /* ---------- Backend phase 1 ---------- */
 const STAGE_IDS = ['acquisition', 'awareness', 'qualification', 'sales_conversation', 'site_visit', 'negotiation', 'booking'] as const;
 export const stageMoveSchema = z.object({ to: z.enum(STAGE_IDS, 'Pick a stage') });

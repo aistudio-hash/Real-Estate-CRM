@@ -19,6 +19,7 @@ import { FormError, FormField } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { PROJECT_STATUS_LABEL } from '@/components/domain/PlatformPills';
 import { useWorkspace } from '@/components/shell/useWorkspace';
+import { MediaField, useUploadMedia, type PickedFile } from './MediaUpload';
 import { ResaleWizard } from './ResaleWizard';
 import { WizardSteps } from './WizardSteps';
 
@@ -68,6 +69,8 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate();
   const { business } = useWorkspace();
   const create = useCreateProject();
+  const [picked, setPicked] = useState<PickedFile[]>([]);
+  const { busy, upload } = useUploadMedia();
   const form = useForm<ProjectInput>({
     resolver: zodResolver(projectSchema), mode: 'onTouched',
     defaultValues: { name: '', status: 'pre_launch', reraId: '', possession: '', locality: '', city: 'Navi Mumbai', pincode: '', unitTypes: [{ configuration: '2 BHK', carpetSqft: 700, priceLakh: 75, total: 50 }] },
@@ -81,7 +84,10 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
     if (ok) setStep((s) => Math.min(s + 1, last));
   };
   const submit = handleSubmit((v) => create.mutate({ input: v, businessId: business?.id ?? 'b1' }, {
-    onSuccess: (p) => { toast({ tone: 'success', title: `${p.name} created`, body: env.data === 'api' ? 'Saved with its unit types.' : 'Saved as a draft website. Add towers and amenities next.' }); navigate(`/projects/${p.id}`); },
+    onSuccess: async (p) => {
+      toast({ tone: 'success', title: `${p.name} created`, body: env.data === 'api' ? 'Saved with its unit types.' : 'Saved as a draft website. Add towers and amenities next.' });
+      if (await upload(p.id, p.name, picked.map((x) => x.file))) navigate(`/projects/${p.id}`);
+    },
     onError: (e) => { if (e instanceof RepositoryError && e.field === 'name') { setError('name', { message: e.message }); setStep(0); } },
   }));
   const v = getValues();
@@ -104,6 +110,7 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
               <FormField label="Possession" error={errors.possession?.message} hint="e.g. Dec 2028">{(p) => <Input placeholder="Dec 2028" {...p} {...register('possession')} />}</FormField>
               <FormField label="RERA registration" error={errors.reraId?.message} hint="Or “Applied” if pending" className="col-span-2 max-sm:col-span-1">{(p) => <Input placeholder="P52000012345" {...p} {...register('reraId')} />}</FormField>
             </div>}
+            {step === 0 && <MediaField picked={picked} onChange={setPicked} />}
 
             {step === 1 && <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
               <FormField label="Locality" error={errors.locality?.message} className="col-span-2 max-sm:col-span-1">{(p) => <Input autoFocus placeholder="Sector 35, Kharghar" {...p} {...register('locality')} />}</FormField>
@@ -130,15 +137,15 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
             </div>}
 
             {step === 3 && <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm max-sm:grid-cols-1">
-              {([['Name', v.name], ['Status', PROJECT_STATUS_LABEL[v.status]], ['RERA', v.reraId], ['Possession', v.possession], ['Location', `${v.locality}, ${v.city} ${v.pincode}`],
+              {([['Name', v.name], ['Status', PROJECT_STATUS_LABEL[v.status]], ['RERA', v.reraId], ['Possession', v.possession], ['Location', `${v.locality}, ${v.city} ${v.pincode}`], ['Photos & videos', picked.length || 'None'],
                 ['Unit types', v.unitTypes.map((u) => `${u.configuration} · ${u.carpetSqft} sq ft · ${formatINR(u.priceLakh * 1e5)} × ${u.total}`).join('\n')]] as const).map(([k, val]) => (
                 <div key={k} className={k === 'Unit types' ? 'col-span-2 max-sm:col-span-1' : ''}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 whitespace-pre-line font-medium text-fg">{val}</dd></div>
               ))}
             </dl>}
           </CardBody>
           <div className="flex items-center justify-between gap-2 border-t border-subtle p-4">
-            <Button variant="ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
-            <Button type="submit" loading={create.isPending}>{step === last ? 'Create project' : 'Continue'}</Button>
+            <Button variant="ghost" disabled={!!busy} onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
+            <Button type="submit" loading={create.isPending || !!busy}>{busy || (step === last ? 'Create project' : 'Continue')}</Button>
           </div>
         </form>
       </Card>

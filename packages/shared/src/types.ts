@@ -122,6 +122,9 @@ export interface ProjectDetail extends Project {
   towers: Tower[]; unitTypes: UnitType[]; leads: number; siteVisits: number; bookings: number; hue: number;
 }
 
+/* ---------- Project photos and videos ---------- */
+export interface ProjectMedia { id: ID; kind: 'photo' | 'video'; url: string }
+
 /* ---------- Flats: availability, holds and bookings ---------- */
 export type FlatStatus = 'free' | 'hold' | 'sold';
 export type FlatDocument = 'identity' | 'booking_form' | 'agreement' | 'loan_letter';

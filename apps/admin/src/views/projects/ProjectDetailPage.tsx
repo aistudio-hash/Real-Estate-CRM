@@ -15,6 +15,7 @@ import { ProjectCover } from './ProjectCover';
 import { env } from '@/lib/env';
 import { ProjectWebsiteLink } from './ProjectWebsiteLink';
 import { Flats } from './Flats';
+import { ProjectMedia } from './ProjectMedia';
 import { ResaleDetail } from './ResaleDetail';
 
 // Real data: site visits and project websites arrive with later plans, so they say so instead of showing zero.
@@ -46,7 +47,7 @@ export function ProjectDetailPage() {
         <MetricCard icon={<House />} ring={total ? { value: ((total - available) / total) * 100, label: "Units sold" } : undefined} label="Units available" value={`${formatCount(available)} / ${formatCount(total)}`} />
       </section>
       <Tabs defaultValue="flats">
-        <TabsList aria-label="Project sections"><TabsTrigger value="flats">Flats & bookings</TabsTrigger><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
+        <TabsList aria-label="Project sections"><TabsTrigger value="flats">Flats & bookings</TabsTrigger><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="media">Photos & videos</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
         <TabsContent value="flats" className="mt-4"><Flats projectId={p.id} projectName={p.name} /></TabsContent>
         <TabsContent value="inventory" className="mt-4 flex flex-col gap-4">
           <Card>
@@ -76,6 +77,7 @@ export function ProjectDetailPage() {
             {p.unitTypes.length > 0 && <p className="text-sm text-fg-secondary">Carpet {formatCount(p.carpetSqft[0])}–{formatCount(p.carpetSqft[1])} sq ft · from {formatINR(p.startingPrice)}</p>}
           </CardBody></Card>
         </TabsContent>
+        <TabsContent value="media" className="mt-4"><ProjectMedia projectId={p.id} projectName={p.name} /></TabsContent>
         <TabsContent value="website" className="mt-4">
           {real ? <ProjectWebsiteLink projectId={p.id} url={p.websiteUrl ?? null} /> : <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}
             body="Generate, edit and publish the property website, with the 3D building view and the AI assistant."
