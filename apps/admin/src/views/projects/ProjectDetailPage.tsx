@@ -14,6 +14,7 @@ import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { ProjectCover } from './ProjectCover';
 import { env } from '@/lib/env';
 import { ProjectWebsiteLink } from './ProjectWebsiteLink';
+import { Flats } from './Flats';
 import { ResaleDetail } from './ResaleDetail';
 
 // Real data: site visits and project websites arrive with later plans, so they say so instead of showing zero.
@@ -44,8 +45,9 @@ export function ProjectDetailPage() {
         <MetricCard icon={<KeyRound />} tone="warning" ring={p.leads ? { value: (p.bookings / p.leads) * 100, label: "Bookings as a share of leads" } : undefined} label="Bookings" value={formatCount(p.bookings)} hint={p.leads ? `${((p.bookings / p.leads) * 100).toFixed(1)}% of leads` : undefined} />
         <MetricCard icon={<House />} ring={total ? { value: ((total - available) / total) * 100, label: "Units sold" } : undefined} label="Units available" value={`${formatCount(available)} / ${formatCount(total)}`} />
       </section>
-      <Tabs defaultValue="inventory">
-        <TabsList aria-label="Project sections"><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
+      <Tabs defaultValue="flats">
+        <TabsList aria-label="Project sections"><TabsTrigger value="flats">Flats & bookings</TabsTrigger><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
+        <TabsContent value="flats" className="mt-4"><Flats projectId={p.id} projectName={p.name} /></TabsContent>
         <TabsContent value="inventory" className="mt-4 flex flex-col gap-4">
           <Card>
             <CardHeader title="Unit types" description={real ? 'Prices are starting prices.' : 'Prices are starting prices (all-inclusive estimates for the demo).'} />

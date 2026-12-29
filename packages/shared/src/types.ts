@@ -122,6 +122,24 @@ export interface ProjectDetail extends Project {
   towers: Tower[]; unitTypes: UnitType[]; leads: number; siteVisits: number; bookings: number; hue: number;
 }
 
+/* ---------- Flats: availability, holds and bookings ---------- */
+export type FlatStatus = 'free' | 'hold' | 'sold';
+export type FlatDocument = 'identity' | 'booking_form' | 'agreement' | 'loan_letter';
+/** `dueOn` is null for a building stage that is not reached yet. */
+export interface FlatInstalment { id: ID; label: string; amount: number; dueOn: string | null }
+export interface FlatPayment { id: ID; amount: number; receivedOn: string; note: string }
+export interface FlatBooking {
+  id: ID; leadId: ID; customerName: string; soldBy: string | null; bookedOn: string; price: number; documents: FlatDocument[]; mayEdit: boolean;
+  instalments: FlatInstalment[]; payments: FlatPayment[];
+}
+/** `leadId` and `customerName` are null when the customer is a colleague's. */
+export interface FlatHold { by: string | null; until: string; leadId: ID | null; customerName: string | null; mayRelease: boolean }
+/** A sold flat without `booking` is a colleague's sale, or was sold before the FMS. */
+export interface Flat {
+  id: ID; tower: string; unitNo: string; floor: number; configuration: string; carpetSqft: number; price: number; facing: string; status: FlatStatus;
+  hold?: FlatHold; booking?: FlatBooking;
+}
+
 /* ---------- Sprint 4: Customer 360°, pipeline, sources ---------- */
 export type TimelineKind = 'created' | 'stage' | 'ai_call' | 'call' | 'whatsapp' | 'email' | 'note' | 'assignment' | 'site_visit' | 'edit';
 export interface TimelineEvent {

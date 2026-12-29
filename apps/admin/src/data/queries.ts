@@ -53,6 +53,17 @@ export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: repo
 export const useProjects = (businessId?: ID) => useQuery({ queryKey: qk.projects(businessId), queryFn: () => repo.projects.listDetailed(businessId) });
 export const useProject = (id: ID) => useQuery({ queryKey: qk.project(id), queryFn: () => orNull(repo.projects.getDetailed(id)) });
 
+/** Flats of one project; loaded again every minute, so a colleague's hold or booking shows up. */
+export const useFlats = (projectId: ID) => useQuery({ queryKey: ['projects', 'flats', projectId], queryFn: () => repo.flats.list(projectId), refetchInterval: 60_000 });
+/** Any change to flats. Also refreshed when refused: then somebody else was usually faster. */
+export function useFlatChange<V, R>(fn: (flats: typeof repo.flats, v: V) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => fn(repo.flats, v),
+    onSettled: () => { for (const key of ['projects', 'leads', 'dashboard', 'reports']) void qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
 export function useCreateBusiness() {
   const qc = useQueryClient();
   return useMutation({
