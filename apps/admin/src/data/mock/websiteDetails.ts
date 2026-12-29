@@ -20,7 +20,7 @@ export function createMockWebsiteDetails(delay: <T>(v: T) => Promise<T>, fail: (
       const r = projectFileSchema.safeParse({ kind, name: file.name, mimeType: file.type, sizeBytes: file.size });
       if (!r.success) return fail(r.error.issues[0]!.message);
       const p = of(projectId);
-      if (p.files.length >= 40) return fail('A project can have at most 40 files. Remove one first');
+      if (p.files.length >= 100) return fail('A project can have at most 100 files. Remove one first');
       if (!('many' in FILE_KINDS[kind]) && p.files.some((f) => f.kind === kind)) return fail('There is already one. Remove it first');
       p.files.push({ id: `wf${++seq}`, ...r.data, label: '', source: '', url: URL.createObjectURL(file) });
       return delay(undefined);

@@ -7,7 +7,7 @@ import { body, dbOf, idParam } from '../leads/controller';
 import { parse } from '../leads/service';
 
 type C = Context<AppEnv>;
-const BUCKET = 'project-files';
+const BUCKET = 'project-media';
 
 async function call<T>(c: C, fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await dbOf(c).rpc(fn, args);
@@ -39,17 +39,18 @@ export const websiteDetailsController = {
   /** Step 1: a link the browser uploads one file to. Our server picks the name; the storage checks the folder, the type and the size. */
   startUpload: async (c: C) => {
     const project = idParam(c), file = parse(projectFileSchema, await body(c)), business = c.get('caller').businessId;
-    if (!business) throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change the website details');
+    if (!business) throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change this');
     await call(c, 'project_website_details', { p_project: project });
     const path = `${business}/${project}/${crypto.randomUUID()}.${FILE_TYPES[file.mimeType]}`;
     const { data, error } = await dbOf(c).storage.from(BUCKET).createSignedUploadUrl(path);
-    if (error) throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change the website details');
+    if (error) throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change this');
     return ok(c, { path, url: data.signedUrl });
   },
   /** Step 2: the upload is done; the database looks in the storage whether the file is really there. */
   addFile: async (c: C) => {
     const i = (await body(c)) as { path?: unknown; kind?: unknown; name?: unknown };
-    return ok(c, { id: await call<string>(c, 'add_project_file', { p_project: idParam(c), p_path: String(i.path ?? ''), p_kind: String(i.kind ?? ''), p_name: String(i.name ?? '') }) }, 201);
+    await call(c, 'add_project_file', { p_project: idParam(c), p_path: String(i.path ?? ''), p_kind: String(i.kind ?? ''), p_name: String(i.name ?? '') });
+    return ok(c, null, 201);
   },
   setFile: async (c: C) => {
     const i = parse(projectFileNoteSchema, await body(c));
@@ -58,9 +59,8 @@ export const websiteDetailsController = {
   },
   removeFile: async (c: C) => {
     const path = await call<string>(c, 'remove_project_file', { p_file: idParam(c) });
-    // The list no longer has it. A file that stays behind in the storage is private and harmless, so a failure here is only logged.
-    const { error } = await dbOf(c).storage.from(BUCKET).remove([path]);
-    if (error) console.error('project file left in storage', error.message);
+    const { data, error } = await dbOf(c).storage.from(BUCKET).remove([path]);
+    if (error || !data.length) throw new ApiError(409, 'NOT_REMOVED', 'The file could not be removed. Try again');
     return ok(c, null);
   },
 };

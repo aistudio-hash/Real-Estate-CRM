@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 29 December 2026, with flats and bookings (migration 20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
+Last updated: 29 December 2026, with project photos and videos (migration 20261229000400), flats and bookings (20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -94,6 +94,9 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   business admin saves them (GSTIN and support number may stay empty); everyone else can read them.
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
   adds a project with the four-step form (checked again on the server).
+- Photos, videos and papers (builder projects and resale properties): the business admin adds and removes them, up to 50 MB each, as a step of New
+  project and on the project's page; everyone in the business sees them. They are private files in Supabase Storage (bucket `project-media`), opened through
+  links that work for an hour. The main photo is the cover of the project's own page. They are not used yet on a website or in WhatsApp messages.
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
   new leads are shared and the per-person limit. Executives can't open it.
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.
@@ -202,7 +205,7 @@ Backend phase 1 (core), in plans:
 | First contact | A small booking page behind a personal "Book a visit" link (`/visit/<code>`): it greets the customer, shows the week's free times and books in two taps. Customer e-mails have one design with the project's photo and a button. Needs live-update file 33, after the merge | In review |
 | First contact, next | The first WhatsApp with the project's photo, "More details" and "Book a visit"; the panel's bot shows the project cards, which open the project pages; the visit confirmation with the photo, "Change time" and "Add to calendar"; one lead per customer however many projects they look at (`docs/designs/whatsapp_bot_flow.md`). Off until live-update files 34 and 35 and the two switch-on files are run; the tap on "More details" still needs a test on a phone | In review |
 | Visit booking, not built | Direct Google Calendar connection, rescheduling by the buyer, a booking link, visit hours per project | Not built |
-| Project websites | Website details of a builder project, as the last two steps of New project and on its Website tab (`/projects/<id>/website-details`): text, contacts, photos, floor plans and papers, saved half done, with a list of what is still missing. Files are in the private storage bucket `project-files`. Needs database update `20261230000100_project_website_details.sql`; without it the card says so. Sending them to the website team is not built | In review |
+| Project websites | Website details of a builder project, as the last two steps of New project and on its Website tab (`/projects/<id>/website-details`): text, contacts, photos, floor plans and papers, saved half done, with a list of what is still missing. Needs database updates `20261229000400_project_media.sql` and then `20261230000100_project_website_details.sql`; without them the card says so. Sending them to the website team is not built | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

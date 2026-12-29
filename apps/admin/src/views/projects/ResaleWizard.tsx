@@ -30,7 +30,7 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
     if (await form.trigger(RESALE_STEPS[step].fields as unknown as FieldPath<ResaleInput>[], { shouldFocus: true })) setStep((s) => Math.min(s + 1, last));
   };
   const submit = form.handleSubmit((input) => save.mutate(input, {
-    onSuccess: (p) => { toast({ tone: 'success', title: `${p.name} added`, body: 'It is for sale now.' }); navigate(`/projects/${p.id}`); },
+    onSuccess: (p) => { toast({ tone: 'success', title: `${p.name} added`, body: 'It is for sale now. Add its photos and videos below.' }); navigate(`/projects/${p.id}`); },
     onError: (e) => {
       const field = e instanceof RepositoryError ? (e.field as keyof ResaleInput | undefined) : undefined;
       const at = RESALE_STEPS.findIndex((s) => s.fields.includes(field ?? ''));

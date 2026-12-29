@@ -47,7 +47,7 @@ describe('website details', () => {
     const [file] = (await call('manager.a', 'GET', `/projects/${project}/website-details`)).json.data.files;
     expect(file).toMatchObject({ kind: 'main_photo', name: 'front.png', mimeType: 'image/png', sizeBytes: PNG.length, source: '' });
     expect(Buffer.from(await (await fetch(file.url)).arrayBuffer()).equals(PNG)).toBe(true);
-    expect((await fetch(`${sb.url}/storage/v1/object/public/project-files/${path}`)).ok).toBe(false);
+    expect((await fetch(`${sb.url}/storage/v1/object/public/project-media/${path}`)).ok).toBe(false);
 
     expect((await asAdmin('PUT', `/website-files/${file.id}`, { label: '', source: 'render' })).status).toBe(200);
     expect((await call('manager.a', 'DELETE', `/website-files/${file.id}`)).status).toBe(403);
@@ -61,5 +61,16 @@ describe('website details', () => {
     const { url } = (await asAdmin('POST', `/projects/${project}/website-files/upload`, { kind: 'photo', name: 'a.png', mimeType: 'image/png', sizeBytes: 10 })).json.data;
     expect((await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'text/html' }, body: '<script>1</script>' })).ok).toBe(false);
     expect((await call('manager.a', 'POST', `/projects/${project}/website-files/upload`, { kind: 'photo', name: 'a.png', mimeType: 'image/png', sizeBytes: 10 })).status).toBe(403);
+  });
+
+  it('shows a photo that was added before files had a description, and removes it', async () => {
+    const name = `${IDS.businessA}/${project}/${crypto.randomUUID()}.png`;
+    expect((await admin.storage.from('project-media').upload(name, PNG, { contentType: 'image/png' })).error).toBeNull();
+    const [file] = (await asAdmin('GET', `/projects/${project}/website-details`)).json.data.files;
+    expect(file).toMatchObject({ kind: 'photo', name: 'Photo', source: '' });
+    expect((await asAdmin('PUT', `/website-files/${file.id}`, { label: 'Outside', source: 'real' })).status).toBe(200);
+    expect((await asAdmin('GET', `/projects/${project}/website-details`)).json.data.files[0]).toMatchObject({ label: 'Outside', source: 'real' });
+    expect((await asAdmin('DELETE', `/website-files/${file.id}`)).status).toBe(200);
+    expect((await asAdmin('GET', `/projects/${project}/website-details`)).json.data.files).toEqual([]);
   });
 });

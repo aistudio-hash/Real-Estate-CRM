@@ -9,12 +9,10 @@ import { Check, ChevronDown, Circle } from 'lucide-react';
 import { missingForWebsite, websiteDetailsSchema, WEBSITE_CHECKS, WEBSITE_GROUPS, type ProjectWebsiteInfo, type WebsiteDetails, type WebsiteText } from '@fms/shared/website-details';
 import { Link, useNavigate, useParams, useSearchParams } from '@/lib/router';
 import { cn } from '@/lib/cn';
-import { env } from '@/lib/env';
 import { formatINR } from '@/lib/format';
 import { useProject, useWebsiteDetails, useWebsiteDetailsChange } from '@/data/queries';
 import { RepositoryError } from '@/data/repositories';
 import type { ProjectDetail } from '@/data/types';
-import { actsAsBusinessAdmin, useSession } from '@/store/session';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -22,15 +20,13 @@ import { ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
 import { Input, Textarea } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
-import { WebsiteFiles } from './WebsiteFiles';
+import { useCanEdit, WebsiteFiles } from './WebsiteFiles';
 import { NEW_PROJECT_STEPS, WizardSteps } from './WizardSteps';
 
 type Form = UseFormReturn<WebsiteDetails>;
 type AnyField = { key: WebsiteText; label: string; type?: 'long' | 'url' | 'map' | 'phone' | 'date'; hint?: string; example?: string };
 const BAR = 'sticky bottom-0 z-10 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-wrap items-center justify-end gap-3 rounded-lg border border-default bg-surface p-3 shadow-md';
 const EMPTY = websiteDetailsSchema.parse({}) as WebsiteDetails;
-/** The demo has one role for everything; on real data only a business admin changes things (the database decides again). */
-const useCanEdit = () => useSession((s) => env.data !== 'api' || actsAsBusinessAdmin(s));
 
 export function WebsiteDetailsPage() {
   const { id = '' } = useParams();
