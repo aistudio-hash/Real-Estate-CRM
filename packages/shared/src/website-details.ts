@@ -5,25 +5,27 @@
 import { z } from 'zod';
 import { toE164 } from './phone';
 
-type Field = { key: string; label: string; type?: 'long' | 'url' | 'phone' | 'date'; max?: number; hint?: string; example?: string };
+type Field = { key: string; label: string; type?: 'long' | 'url' | 'map' | 'phone' | 'date'; max?: number; hint?: string; example?: string };
 export const WEBSITE_GROUPS = [
-  { title: 'About the project', fields: [
+  { title: 'Needed for the website', needed: true, fields: [
     { key: 'developer', label: 'Builder or developer name', example: 'e.g. Aaranya Developers' },
     { key: 'description', label: 'What makes it special', type: 'long', max: 2000, hint: 'Two or three sentences a buyer would like to read.' },
+    { key: 'address', label: 'Full address', type: 'long', max: 400 },
+    { key: 'mapUrl', label: 'Google Maps link', type: 'map', hint: 'Open the place in Google Maps, press Share, and copy the link.' },
+    { key: 'phone', label: 'Phone number on the website', type: 'phone' },
+    { key: 'whatsapp', label: 'WhatsApp number', type: 'phone' },
+  ] },
+  { title: 'About the project', fields: [
     { key: 'amenities', label: 'Amenities', type: 'long', max: 2000, hint: 'One on each line.', example: 'e.g. Swimming pool' },
     { key: 'specifications', label: 'Flooring, kitchen, fittings and lifts', type: 'long', max: 3000, hint: 'One on each line.' },
     { key: 'size', label: 'Towers, floors, homes and land', example: 'e.g. 3 towers, 24 floors, 280 homes, 4 acres' },
     { key: 'parking', label: 'Parking', example: 'e.g. One covered space for each home' },
-    { key: 'progress', label: 'Construction now', example: 'e.g. Tower A: 12th floor slab done, Dec 2026' },
+    { key: 'progress', label: 'Construction now', example: 'e.g. Tower A, 12th floor' },
   ] },
-  { title: 'Location', fields: [
-    { key: 'address', label: 'Full address', type: 'long', max: 400 },
-    { key: 'mapUrl', label: 'Google Maps link', type: 'url' },
+  { title: 'Nearby places', fields: [
     { key: 'nearby', label: 'Nearby places', type: 'long', max: 2000, hint: 'One on each line, with the real distance or time.', example: 'e.g. Kharghar station, 8 min by car' },
   ] },
-  { title: 'Contact for buyers', fields: [
-    { key: 'phone', label: 'Phone number on the website', type: 'phone' },
-    { key: 'whatsapp', label: 'WhatsApp number', type: 'phone' },
+  { title: 'Site office', fields: [
     { key: 'officeAddress', label: 'Site office address', type: 'long', max: 400 },
     { key: 'officeHours', label: 'Visiting hours', example: 'e.g. Every day, 10 AM to 6 PM' },
   ] },
@@ -47,16 +49,19 @@ export const WEBSITE_GROUPS = [
     { key: 'likes', label: 'Websites you like', type: 'long', max: 1000, hint: 'One link on each line.' },
     { key: 'neededBy', label: 'Needed by', type: 'date' },
   ] },
-] as const satisfies readonly { title: string; fields: readonly Field[] }[];
+] as const satisfies readonly { title: string; needed?: boolean; fields: readonly Field[] }[];
 
 export type WebsiteText = (typeof WEBSITE_GROUPS)[number]['fields'][number]['key'];
 export type WebsiteDetails = Record<WebsiteText, string> & { reraPending: boolean; rightsConfirmed: boolean };
 const FIELDS: readonly Field[] = WEBSITE_GROUPS.flatMap((g): readonly Field[] => g.fields);
 
+/** A link to one place; the front page of Google Maps does not help a buyer. */
+const MAP_LINK = /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.[a-z.]+\/maps[/?]|maps\.google\.[a-z.]+\/)[^\s<>"]+$/;
 function rule(f: Field) {
   const text = z.string().trim().max(f.max ?? 300, `Use at most ${f.max ?? 300} letters`).default('');
   const check = (ok: (v: string) => boolean, message: string) => text.refine((v) => !v || ok(v), message);
   if (f.type === 'url') return check((v) => /^https:\/\/[^\s<>"]+$/.test(v), 'Enter a link that starts with https://');
+  if (f.type === 'map') return check((v) => MAP_LINK.test(v), 'Open the exact place in Google Maps, press Share, and paste that link');
   if (f.type === 'phone') return check((v) => toE164(v) !== null, 'Enter a 10-digit Indian mobile, or the number with its country code');
   if (f.type === 'date') return check((v) => /^\d{4}-\d{2}-\d{2}$/.test(v), 'Pick a date');
   return text;

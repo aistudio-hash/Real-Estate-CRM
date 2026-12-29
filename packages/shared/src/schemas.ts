@@ -60,7 +60,7 @@ export type SettingsInput = z.infer<typeof settingsSchema>;
 
 /* ---------- Project wizard: one schema per step, merged for the final submit ---------- */
 export const projectBasicsSchema = z.object({
-  name: z.string().trim().min(2, 'Project name is too short').max(60),
+  name: z.string().trim().min(1, 'Enter the project name').min(2, 'Project name is too short').max(60),
   status: z.enum(['pre_launch', 'selling', 'sold_out', 'paused']),
   reraId: z.string().trim().min(6, 'Enter the RERA registration number, or “Applied”'),
   possession: z.string().trim().regex(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d{2}$/, 'Use the format “Dec 2028”'),

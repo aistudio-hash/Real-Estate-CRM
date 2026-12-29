@@ -9,6 +9,9 @@ describe('website details', () => {
     expect(websiteDetailsSchema.parse({})).toMatchObject({ developer: '', reraPending: false });
     const wrong = (v: object) => websiteDetailsSchema.safeParse(v).error?.issues[0]?.path[0];
     expect(wrong({ mapUrl: 'javascript:alert(1)' })).toBe('mapUrl');
+    expect(wrong({ mapUrl: 'https://maps.google.com' })).toBe('mapUrl');
+    expect(wrong({ mapUrl: 'https://maps.app.goo.gl/AbC123' })).toBeUndefined();
+    expect(wrong({ mapUrl: 'https://www.google.com/maps/place/Kharghar' })).toBeUndefined();
     expect(wrong({ phone: '12345' })).toBe('phone');
     expect(wrong({ description: 'x'.repeat(2001) })).toBe('description');
     expect(websiteDetailsSchema.parse({ unknown: 1 })).not.toHaveProperty('unknown');
