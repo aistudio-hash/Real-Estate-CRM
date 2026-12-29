@@ -1,10 +1,14 @@
-/** Website details of one project: what the website team needs to build its page. May be saved half done; nothing is published or sent. */
+/**
+ * Website details of one project: what the website team needs to build its page. May be saved half done; nothing is published or sent.
+ * With ?step=photos or ?step=details it is the last two steps of adding a new project.
+ */
 import { useEffect } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Circle } from 'lucide-react';
 import { missingForWebsite, websiteDetailsSchema, WEBSITE_CHECKS, WEBSITE_GROUPS, type ProjectWebsiteInfo, type WebsiteDetails, type WebsiteText } from '@fms/shared/website-details';
-import { Link, useParams } from '@/lib/router';
+import { Link, useNavigate, useParams, useSearchParams } from '@/lib/router';
+import { cn } from '@/lib/cn';
 import { env } from '@/lib/env';
 import { formatINR } from '@/lib/format';
 import { useProject, useWebsiteDetails, useWebsiteDetailsChange } from '@/data/queries';
@@ -19,9 +23,11 @@ import { FormError, FormField } from '@/components/ui/form';
 import { Input, Textarea } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { WebsiteFiles } from './WebsiteFiles';
+import { NEW_PROJECT_STEPS, WizardSteps } from './WizardSteps';
 
 type Form = UseFormReturn<WebsiteDetails>;
 type AnyField = { key: WebsiteText; label: string; type?: 'long' | 'url' | 'phone' | 'date'; hint?: string; example?: string };
+const BAR = 'sticky bottom-0 z-10 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-wrap items-center justify-end gap-3 rounded-lg border border-default bg-surface p-3 shadow-md';
 const EMPTY = websiteDetailsSchema.parse({}) as WebsiteDetails;
 /** The demo has one role for everything; on real data only a business admin changes things (the database decides again). */
 const useCanEdit = () => useSession((s) => env.data !== 'api' || actsAsBusinessAdmin(s));
@@ -31,13 +37,16 @@ export function WebsiteDetailsPage() {
   const project = useProject(id), info = useWebsiteDetails(id);
   if (project.isPending || info.isPending) return <Skeleton className="h-96" />;
   if (project.isError) return <ErrorState body={project.error.message} onRetry={() => project.refetch()} />;
-  if (!info.data) return <ErrorState body={info.error?.message} onRetry={() => info.refetch()} />;
+  if (!info.data) return <div className="flex flex-col items-center gap-3"><ErrorState body={info.error?.message} onRetry={() => info.refetch()} /><Link to={`/projects/${id}`} className={buttonVariants({ variant: 'secondary' })}>Open the project</Link></div>;
   if (!project.data || project.data.kind === 'resale') return <ErrorState title="Project not found" />;
   return <Details key={id} p={project.data} info={info.data} />;
 }
 
 function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
   const canEdit = useCanEdit();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const step = canEdit && ['photos', 'details'].includes(params.get('step') ?? '') ? params.get('step') : null;
   const save = useWebsiteDetailsChange<WebsiteDetails>(p.id, (r, v) => r.save(p.id, v));
   // Read once: a later refresh (after a photo, say) must not wipe what is being typed.
   const form = useForm<WebsiteDetails>({ resolver: zodResolver(websiteDetailsSchema) as never,
@@ -53,18 +62,25 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
   }, [isDirty]);
 
   const submit = handleSubmit((v) => save.mutate(v, {
-    onSuccess: () => { reset(v); toast({ tone: 'success', title: 'Website details saved', body: p.name }); },
+    onSuccess: () => { reset(v); toast({ tone: 'success', title: 'Website details saved', body: p.name }); if (step) navigate(`/projects/${p.id}`); },
     onError: (e) => { if (e instanceof RepositoryError && e.field) setError(e.field as keyof WebsiteDetails, { message: e.message }, { shouldFocus: true }); },
   }));
 
   return (
     <div className="fms-page">
-      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }, { label: p.name, to: `/projects/${p.id}` }]} title="Website details"
-        description="What the website team needs to build this project’s page. Save it half done and come back any time. Nothing is published from here." />
+      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }, { label: p.name, to: `/projects/${p.id}` }]} title={step ? 'New project' : 'Website details'}
+        description={step ? `${p.name} is saved. Add what you have now; the rest can be added later on its Website tab.` : 'What the website team needs to build this project’s page. Save it half done and come back any time. Nothing is published from here.'} />
+      {step && <WizardSteps steps={NEW_PROJECT_STEPS} step={step === 'photos' ? 4 : 5} />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4 max-lg:order-2">
-          <WebsiteFiles projectId={p.id} files={info.files} homes={p.configurations} canEdit={canEdit} />
-          <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Website details">
+          {step !== 'details' && <WebsiteFiles projectId={p.id} files={info.files} homes={p.configurations} canEdit={canEdit} />}
+          {step === 'photos' && (
+            <div className={BAR}>
+              <Link to={`/projects/${p.id}`} className={cn(buttonVariants({ variant: 'ghost' }), 'mr-auto')}>Finish later</Link>
+              <Button type="button" onClick={() => { setParams({ step: 'details' }); window.scrollTo(0, 0); }}>Continue</Button>
+            </div>
+          )}
+          {step !== 'photos' && <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Website details">
             <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-4">
               {WEBSITE_GROUPS.map((g) => (
                 <Card key={g.title}><CardHeader title={g.title} /><CardBody className="grid grid-cols-2 gap-4 pt-3 max-sm:grid-cols-1">
@@ -78,12 +94,13 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
             </fieldset>
             <FormError message={save.error && !(save.error instanceof RepositoryError && save.error.field) ? save.error.message : null} />
             {canEdit && (
-              <div className="sticky bottom-0 z-10 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-wrap items-center justify-end gap-3 rounded-lg border border-default bg-surface p-3 shadow-md">
+              <div className={BAR}>
+                {step && <Button type="button" variant="ghost" onClick={() => setParams({ step: 'photos' })}>Back</Button>}
                 <p role="status" className="mr-auto text-sm text-fg-secondary">{Object.keys(errors).length ? 'Check the marked fields' : isDirty ? 'Not saved yet' : ''}</p>
-                <Button type="submit" loading={save.isPending}>Save details</Button>
+                <Button type="submit" loading={save.isPending}>{step ? 'Save and finish' : 'Save details'}</Button>
               </div>
             )}
-          </form>
+          </form>}
         </div>
         <div className="flex min-w-0 flex-col gap-4 max-lg:order-1">
           <Card><CardHeader title={missing.length ? 'Still missing' : 'Everything is here'} description={missing.length ? 'The website team can start when these are here.' : 'The website team has what it needs.'} />

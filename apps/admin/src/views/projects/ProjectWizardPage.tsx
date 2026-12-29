@@ -5,7 +5,6 @@ import { useFieldArray, useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, Trash2 } from 'lucide-react';
 import { Building2, KeyRound } from '@/components/ui/icons';
-import { env } from '@/lib/env';
 import { useCreateProject } from '@/data/queries';
 import { PROJECT_STEPS, projectSchema, type ProjectInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
@@ -20,7 +19,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { PROJECT_STATUS_LABEL } from '@/components/domain/PlatformPills';
 import { useWorkspace } from '@/components/shell/useWorkspace';
 import { ResaleWizard } from './ResaleWizard';
-import { WizardSteps } from './WizardSteps';
+import { NEW_PROJECT_STEPS, WizardSteps } from './WizardSteps';
 
 const CONFIGS = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plot'] as const;
 
@@ -81,7 +80,7 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
     if (ok) setStep((s) => Math.min(s + 1, last));
   };
   const submit = handleSubmit((v) => create.mutate({ input: v, businessId: business?.id ?? 'b1' }, {
-    onSuccess: (p) => { toast({ tone: 'success', title: `${p.name} created`, body: env.data === 'api' ? 'Saved with its unit types.' : 'Saved as a draft website. Add towers and amenities next.' }); navigate(`/projects/${p.id}`); },
+    onSuccess: (p) => { toast({ tone: 'success', title: `${p.name} created`, body: 'Now add its photos and details.' }); navigate(`/projects/${p.id}/website-details?step=photos`, { replace: true }); },
     onError: (e) => { if (e instanceof RepositoryError && e.field === 'name') { setError('name', { message: e.message }); setStep(0); } },
   }));
   const v = getValues();
@@ -90,7 +89,7 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
     <div className="mx-auto w-full max-w-3xl fms-page">
       <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} title="New project" description={`Adds a project to ${business?.name ?? 'this business'}.`} />
 
-      <WizardSteps steps={PROJECT_STEPS} step={step} />
+      <WizardSteps steps={NEW_PROJECT_STEPS} step={step} />
 
       <Card>
         <form noValidate onSubmit={(e) => { e.preventDefault(); if (step === last) submit(); else next(); }}>
@@ -138,7 +137,7 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
           </CardBody>
           <div className="flex items-center justify-between gap-2 border-t border-subtle p-4">
             <Button variant="ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
-            <Button type="submit" loading={create.isPending}>{step === last ? 'Create project' : 'Continue'}</Button>
+            <Button type="submit" loading={create.isPending}>{step === last ? 'Save and add photos' : 'Continue'}</Button>
           </div>
         </form>
       </Card>
