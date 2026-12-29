@@ -28,7 +28,7 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
   const onNavy = 'text-[var(--fms-chrome-muted)] hover:bg-[var(--fms-chrome-hover)] hover:text-[var(--fms-chrome-fg)]';
 
   return (
-    <header className="sticky top-0 z-30 flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2 border-b border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)]/80 px-4 text-[var(--fms-chrome-fg)] backdrop-blur-md max-sm:px-2 sm:gap-3">
+    <header className="fms-backdrop sticky top-0 z-30 flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2 border-b border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)]/80 px-4 text-[var(--fms-chrome-fg)] backdrop-blur-md max-sm:px-2 sm:gap-3">
       <Tooltip content={hamburgerLabel} side="bottom">
         <Button variant="ghost" size="icon" className={onNavy} aria-label={hamburgerLabel} data-testid="hamburger"
           aria-expanded={desktop ? !sidebarCollapsed : navOpen} aria-controls={desktop ? 'app-sidebar' : 'app-nav-drawer'}

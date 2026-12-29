@@ -1,21 +1,19 @@
 /**
- * Business overview: welcome banner, headline numbers, lead conversion and what needs you beside recent
- * activity and sales performance, then hot leads and featured projects.
+ * Business overview: slim welcome banner, four number cards beside the leads and bookings chart, leads by stage beside
+ * units sold, your tasks and lead sources, then what needs you, recent activity, hot leads and featured projects.
  */
 import { useState, type PointerEvent } from 'react';
 import { Link } from '@/lib/router';
 import { ArrowRight, ArrowUpRight, Check, Handshake, ListChecks, MessagesSquare, Plus } from 'lucide-react';
 import { Building2, CalendarCheck, KeyRound, Phone, UserPlus, UsersRound, type IconComponent } from '@/components/ui/icons';
-import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { useReducedMotion } from 'motion/react';
 import { STAGES } from '@/data/stages';
-import type { FunnelStage, ProjectDetail, ReportRange } from '@/data/types';
+import type { FunnelStage, ProjectDetail } from '@/data/types';
 import { HeroPhoto } from './home/HeroPhoto';
 import { HotLeads } from './home/Showcase';
-import { useDashboard, useLeads, useProjects, useReport, useSiteVisits, useToggleTask } from '@/data/queries';
+import { NeedsYou, SoldGauge, SourceRing, StageBars, TrendCard } from './home/Overview';
+import { useDashboard, useLeads, useProjects, useToggleTask } from '@/data/queries';
 import { env } from '@/lib/env';
-import { formatCount, formatINR, formatINRRange, todayIST } from '@/lib/format';
-import { visitDay } from '@/data/visits';
+import { formatCount, formatINR, todayIST } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { stageVar } from '@fms/design-tokens';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -25,11 +23,9 @@ import { useSession } from '@/store/session';
 import { SalesQueue } from '@/components/domain/SalesQueue';
 import { MetricCard } from '@/components/ui/metric-card';
 import { useLeadForm } from '@/store/leadForm';
-import { Avatar, EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
-import { Pipeline } from '@/components/domain/Pipeline';
-import { QualificationPill, SimulatedBadge } from '@/components/domain/StatusPill';
+import { EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
+import { SimulatedBadge } from '@/components/domain/StatusPill';
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
-import { Segmented } from '@/components/ui/controls';
 import { CountUp } from '@/components/ui/count-up';
 import { ProgressRing } from '@/components/ui/viz';
 import { ProjectCover } from './projects/ProjectCover';
@@ -68,22 +64,14 @@ export function HomePage() {
   const firstName = useSession((state) => state.session?.name.split(' ')[0] ?? '');
   const businessId = useSession((st) => st.activeBusinessId ?? st.session?.businessId);
   const projects = useProjects(businessId ?? undefined);
-  // Same cached query as the sales chart's default period: feeds the KPI sparklines.
-  const trend = useReport('12m').data?.trend;
-  // Visits per day for the next seven days, counted the same way as the Site visits page's "week ahead".
-  const visits = useSiteVisits().data;
-  const visitWeek = visits && Array.from({ length: 7 }, (_, i) => { const key = todayIST(new Date(Date.now() + i * 864e5)); return visits.filter((v) => v.status !== 'cancelled' && visitDay(v) === key).length; });
   const openCreate = useLeadForm((s) => s.openCreate);
-  const [stage, setStage] = useState<FunnelStage>('site_visit');
   const [done, setDone] = useState<Set<string>>(new Set());
   const toggleTask = useToggleTask();
-  const sample = useLeads({ stage });
 
   if (isError) return <ErrorState body={error.message} onRetry={() => refetch()} />;
   const ready = !!data;
+  const stock = (projects.data ?? []).map(units).reduce((a, u) => ({ total: a.total + u.total, available: a.available + u.available }), { total: 0, available: 0 });
   const [s, attention] = data ?? [null, []];
-  const stageLeads = (sample.data ?? []).slice(0, real ? 6 : undefined);
-  const stageLabel = STAGES.find((x) => x.id === stage)!.label;
   const open = attention.filter((a) => !done.has(a.id)).length;
 
   return (
@@ -96,16 +84,16 @@ export function HomePage() {
         <div className="fms-hero-wash absolute inset-0 -z-10" aria-hidden />
         <div className="fms-hero-glow absolute -bottom-32 left-[28%] -z-10 size-80" aria-hidden />
         <div className="fms-hero-sweep absolute inset-y-0 left-0 -z-10 w-1/3 motion-reduce:hidden" aria-hidden />
-        <div className="p-8 max-lg:p-6 max-sm:p-5">
-          <div className="min-w-0">
+        <div className="px-6 py-5 max-sm:p-5">
+          <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-4"><div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-white/85">
               <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm">{real ? today() : 'Thursday, 11 December'} · {personal ? 'My sales desk' : 'Sales overview'}</span>
               <SimulatedBadge label="Demo data" />
             </p>
-            <h2 id="welcome" className="mt-3 text-[34px] font-bold leading-tight tracking-tight max-lg:text-2xl max-sm:text-xl">{greeting()}{firstName && <>, <span className="text-[#5fe0d3]">{firstName}</span></>}</h2>
+            <h2 id="welcome" className="mt-2 text-2xl font-bold leading-tight tracking-tight max-sm:text-xl">{greeting()}{firstName && <>, <span className="text-[var(--fms-highlight)]">{firstName}</span></>}</h2>
             <p className="mt-1.5 text-base text-white/85">{!ready ? 'Loading your tasks…' : open > 0 ? `${open} ${open === 1 ? 'item needs' : 'items need'} your attention today.` : 'You’re all caught up.'}</p>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Button onClick={openCreate} className="bg-[#21bfaf] text-[#001d55] hover:bg-[#4fd3c5] hover:shadow-[0_10px_26px_-8px_#21bfaf] focus-visible:outline-white"><Plus />Add lead</Button>
+            </div><div className="flex flex-wrap items-center gap-3">
+              <Button onClick={openCreate} className="focus-visible:outline-white"><Plus />Add lead</Button>
               <Link to="/pipeline" className={buttonVariants({ variant: 'ghost', className: 'group/go border border-white/35 bg-white/10 text-white backdrop-blur-sm hover:border-white/60 hover:bg-white/20 hover:text-white focus-visible:outline-white' })}>View pipeline<ArrowRight className="transition-transform transition-fms group-hover/go:translate-x-0.5" /></Link>
             </div>
           </div>
@@ -114,54 +102,34 @@ export function HomePage() {
 
       {personal && <QueueRow personal />}
 
-      <section aria-label="Business numbers this month" className="metric-strip">
-        {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[136px] rounded-lg" />) : <>
-          {(() => {
-            const u = projects.data?.reduce((a, p) => { const x = units(p); return { total: a.total + x.total, available: a.available + x.available }; }, { total: 0, available: 0 });
-            return <MetricCard icon={<Building2 />} label="Total properties"
-              value={projects.data ? <CountUp value={projects.data.length} /> : '—'}
-              hint={!u ? 'Loading projects…' : u.total ? `${formatCount(u.available)} of ${formatCount(u.total)} units available (${Math.round(((u.total - u.available) / u.total) * 100)}% sold)` : 'projects in this workspace'} />;
-          })()}
-          <MetricCard icon={<UsersRound />} spark={trend && { data: trend.map((t) => t.leads), label: 'Leads per month, last 12 months' }} label="New leads" value={<CountUp value={s.newLeads} />} delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }}
-            hint={`${formatCount(s.qualified)} qualified (${s.newLeads ? Math.round((s.qualified / s.newLeads) * 100) : 0}%)`} />
-          <MetricCard icon={<CalendarCheck />} spark={visitWeek?.some(Boolean) ? { data: visitWeek, label: 'Visits per day, next 7 days' } : undefined} label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />} hint={s.siteVisitsThisSaturday === null ? 'Not connected yet' : `${s.siteVisitsThisSaturday} this Saturday`} />
-          <MetricCard icon={<KeyRound />} spark={trend && { data: trend.map((t) => t.bookings), label: 'Bookings per month, last 12 months' }} label="Bookings" value={<CountUp value={s.bookings} />} hint={s.bookingValue === null ? `${s.conversionPct}% conversion` : `${formatINR(s.bookingValue)} · ${s.conversionPct}% conversion`} />
-        </>}
-      </section>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+        <section aria-label="Business numbers this month" className="fms-stagger grid grid-cols-2 gap-4 max-sm:gap-3">
+          {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[136px] rounded-xl" />) : <>
+            <MetricCard icon={<Building2 />} label="Total properties" value={projects.data ? <CountUp value={projects.data.length} /> : '—'}
+              pill={projects.data?.length ? `${projects.data.filter((p) => p.status === 'selling').length} selling` : undefined}
+              hint={stock.total ? `${formatCount(stock.available)} of ${formatCount(stock.total)} units available` : 'projects in this workspace'} />
+            <MetricCard icon={<UsersRound />} label="New leads" value={<CountUp value={s.newLeads} />}
+              delta={s.newLeadsDeltaPct === null ? undefined : { text: `${s.newLeadsDeltaPct}%`, positive: s.newLeadsDeltaPct >= 0 }} hint={`${formatCount(s.qualified)} qualified`} />
+            <MetricCard icon={<CalendarCheck />} label="Site visits" value={s.siteVisits === null ? '—' : <CountUp value={s.siteVisits} />}
+              pill={s.siteVisitsThisSaturday === null ? undefined : `${s.siteVisitsThisSaturday} on Sat`} hint={s.siteVisits === null ? 'Not connected yet' : 'this month'} />
+            <MetricCard icon={<KeyRound />} label="Bookings" value={<CountUp value={s.bookings} />} pill={`${s.conversionPct}% of leads`} hint={s.bookingValue === null ? 'this month' : `${formatINR(s.bookingValue)} booked`} />
+          </>}
+        </section>
+        <TrendCard />
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.05fr)]">
+        <div className="grid min-w-0 sm:col-span-2 lg:col-span-1">{s ? <StageBars counts={s.stageCounts} /> : <Skeleton className="h-80 rounded-xl" />}</div>
+        <div className="flex min-w-0 flex-col gap-4"><SoldGauge {...stock} /><NeedsYou open={open} /></div>
+        <SourceRing />
+      </div>
 
       {/* Two columns that each stack freely, so a short card never leaves a hole beside a tall one. */}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(336px,1fr)]">
         <div className="grid min-w-0 gap-5">
-        <Card className="fms-enter min-w-0">
-          <CardHeader className="max-sm:flex-wrap" title="Lead conversion" description={<>Select a stage to see its leads<span className="max-sm:hidden">. Percentages compare each count with the previous stage.</span></>}
-            action={<span className="flex items-center gap-2">{s && <Badge tone="accent">{s.conversionPct}% booked</Badge>}<Link to="/pipeline" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open<ArrowUpRight /></Link></span>} />
-          <CardBody className="pt-3">
-            {s ? <Pipeline counts={s.stageCounts} selected={stage} onSelect={setStage} /> : <Skeleton className="h-64" />}
-            <div className="mt-4 rounded-md border border-default">
-              <p aria-live="polite" className="rounded-t-md border-b border-subtle bg-page px-4 py-2.5 text-xs font-medium text-fg-secondary">{stageLabel} · {real ? `${(sample.data?.length ?? 0) > 6 ? 'first 6' : stageLeads.length} in this stage` : `sample of ${stageLeads.length} from demo data`}</p>
-              {sample.isPending || sample.isPlaceholderData ? <Skeleton className="h-32" /> : sample.isError ? <ErrorState body={sample.error.message} onRetry={() => sample.refetch()} /> : stageLeads.length === 0 ? <EmptyState title={real ? `No leads in ${stageLabel}` : `No sample leads in ${stageLabel}`} className="py-6" /> : (
-                <ul key={stage} className="fms-stagger divide-y divide-subtle">
-                  {stageLeads.map((l) => (
-                    <li key={l.id}>
-                      <Link to={`/leads/${l.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors transition-fms hover:bg-hover">
-                        <Avatar name={l.customerName} size="sm" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-fg">{l.customerName}</span>
-                          <span className="block truncate text-xs text-fg-muted">{[l.requirements.propertyType, (l.requirements.budgetMin || l.requirements.budgetMax) && formatINRRange(l.requirements.budgetMin, l.requirements.budgetMax)].filter(Boolean).join(' · ') || l.nextStep}</span>
-                        </span>
-                        <span className="text-right text-xs max-sm:hidden"><span className={cn('block font-medium', l.nextStepOverdue ? 'text-error' : 'text-fg-secondary')}>{l.nextStep}</span></span>
-                        <QualificationPill status={l.qualification} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </CardBody>
-        </Card>
         {/* Before the activity feed on tablet/phone: what needs you comes first. */}
         <Card className="fms-enter min-w-0">
-          <CardHeader title="Needs your attention" action={<span className="flex items-center gap-2">
+          <CardHeader title={<span id="needs-you" className="scroll-mt-24">Needs your attention</span>} action={<span className="flex items-center gap-2">
             {ready && attention.length > 0 && <ProgressRing value={((attention.length - open) / attention.length) * 100} label="Ticked off today" size={34} stroke={4}>{attention.length - open}/{attention.length}</ProgressRing>}
             <Badge tone={open ? 'accent' : 'neutral'}>{ready ? `${open} open` : 'Loading…'}</Badge></span>} />
           <CardBody className="pt-5">
@@ -200,7 +168,6 @@ export function HomePage() {
         </div>
         <div className="grid min-w-0 gap-5">
           <RecentActivity />
-          <SalesPerformance />
         </div>
       </div>
 
@@ -214,76 +181,6 @@ export function HomePage() {
 /** A sales rep's own queue (overdue, today, unassigned) at the top of their desk. */
 function QueueRow({ personal }: { personal: boolean }) {
   return <Card className="fms-enter min-w-0 px-5 pb-3 pt-4 max-sm:px-4"><SalesQueue personal={personal} /></Card>;
-}
-
-type Tip = readonly { payload?: { label: string; leads: number; bookings: number } }[];
-/** Bookings per period from the reports query, with leads alongside in the tooltip. */
-function SalesPerformance() {
-  const [range, setRange] = useState<ReportRange>('12m');
-  const q = useReport(range);
-  const still = useReducedMotion();
-  const r = q.data;
-  const totals = r?.trend.reduce((a, t) => ({ leads: a.leads + t.leads, bookings: a.bookings + t.bookings }), { leads: 0, bookings: 0 });
-  const average = r && totals ? totals.bookings / r.trend.length : 0;
-  return (
-    <Card className="fms-enter min-w-0">
-      <CardHeader title="Sales performance" description="Bookings per period"
-        action={<Segmented label="Period" value={range} onChange={setRange} options={[{ value: '30d', label: '30 days' }, { value: '90d', label: '90 days' }, { value: '12m', label: '12 months' }]} />}
-        className="flex-wrap" />
-      <CardBody className="pt-3">
-        {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : !r || !totals ? <Skeleton className="h-64" /> : <>
-          <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-2">
-            <div><dt className="text-xs text-fg-muted">Bookings</dt><dd className="tabular text-xl font-semibold text-fg"><CountUp value={totals.bookings} /></dd></div>
-            <div><dt className="text-xs text-fg-muted">Leads</dt><dd className="tabular text-xl font-semibold text-fg"><CountUp value={totals.leads} /></dd></div>
-            {r.bookingValue !== null && <div><dt className="text-xs text-fg-muted">Booking value</dt><dd className="tabular text-xl font-semibold text-fg">{formatINR(r.bookingValue)}</dd></div>}
-          </dl>
-          {totals.leads === 0 ? <EmptyState title="No leads in this period" className="py-6" /> : (
-            <div className="relative h-56 w-full" role="img" aria-label={`Bookings per period, ${r.trend.map((t) => `${t.label} ${t.bookings}`).join(', ')}. Full figures are in Reports.`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={r.trend} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
-                  <defs>
-                    <linearGradient id="fms-bar-fill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--fms-highlight)" />
-                      <stop offset="100%" stopColor="var(--fms-button)" />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid vertical={false} stroke="var(--fms-chart-grid)" />
-                  {/* At most six evenly spaced dates, so long labels such as "Dec 25" never touch. */}
-                  <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: 'var(--fms-border-strong)' }} tick={{ fill: 'var(--fms-text-muted)', fontSize: 12 }} tickMargin={10} height={34} interval={Math.ceil(r.trend.length / 6) - 1} />
-                  <YAxis tickLine={false} axisLine={false} allowDecimals={false} width={32} tickMargin={6} tick={{ fill: 'var(--fms-text-muted)', fontSize: 12 }} />
-                  <Tooltip cursor={{ fill: 'var(--fms-bg-hover)' }} content={(p) => {
-                    const d = (p.payload as Tip | undefined)?.[0]?.payload;
-                    return p.active && d ? (
-                      <div className="rounded-md border border-default bg-raised px-3 py-2 text-xs shadow-md">
-                        <p className="mb-1 font-semibold text-fg">{d.label}</p>
-                        <p className="text-fg-secondary">Bookings <span className="tabular font-semibold text-fg">{formatCount(d.bookings)}</span></p>
-                        <p className="text-fg-secondary">Leads <span className="tabular font-semibold text-fg">{formatCount(d.leads)}</span></p>
-                      </div>
-                    ) : null;
-                  }} />
-                  {/* Named in the legend below, never on the plot, where it used to collide with bars and dates. */}
-                  {average > 0 && <ReferenceLine y={average} stroke="var(--fms-text-muted)" strokeDasharray="4 4" strokeOpacity={0.7} />}
-                  <Bar dataKey="bookings" name="Bookings" radius={[6, 6, 0, 0]} maxBarSize={36}
-                    isAnimationActive={!still} animationDuration={800} animationEasing="ease-out">
-                    {/* The latest period stands out; earlier ones step back. */}
-                    {r.trend.map((t, i) => <Cell key={t.label} fill="url(#fms-bar-fill)" fillOpacity={i === r.trend.length - 1 ? 1 : 0.6} className="transition-[fill-opacity] duration-200 hover:[fill-opacity:1]" />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-              {totals.bookings === 0 && <p className="pointer-events-none absolute inset-x-0 top-[36%] text-center text-sm text-fg-muted"><span className="rounded-full border border-default bg-surface px-3 py-1.5">No bookings in this period yet</span></p>}
-            </div>
-          )}
-          {totals.bookings > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-fg-muted" aria-label="Legend">
-              <li className="flex items-center gap-2"><span className="size-2.5 rounded-[3px] bg-[var(--fms-highlight)]" aria-hidden />Latest period</li>
-              <li className="flex items-center gap-2"><span className="w-4 border-t border-dashed border-[var(--fms-text-muted)]" aria-hidden />Average <span className="tabular font-semibold text-fg-secondary">{formatCount(Math.round(average * 10) / 10)}</span></li>
-            </ul>
-          )}
-          <Link to="/reports" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-accent-subtle-fg hover:underline">Full report<ArrowUpRight className="size-4" aria-hidden /></Link>
-        </>}
-      </CardBody>
-    </Card>
-  );
 }
 
 /** What kind of step each stage is, for the activity timeline. */
@@ -304,7 +201,7 @@ function RecentActivity() {
               const Icon = STAGE_ICON[l.stage];
               return (
                 <li key={l.id} className="group/act relative flex items-center gap-3 rounded-md px-2 py-3 transition-colors transition-fms hover:bg-hover [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:left-[25px] [&:not(:last-child)]:before:top-1/2 [&:not(:last-child)]:before:h-full [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-strong">
-                  <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-button text-white ring-4 ring-surface transition-[background-color,scale] transition-fms group-hover/act:scale-105 group-hover/act:bg-button-hover" aria-hidden>
+                  <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-button text-on-button ring-4 ring-surface transition-[background-color,scale] transition-fms group-hover/act:scale-105 group-hover/act:bg-button-hover" aria-hidden>
                     <Icon className="size-4" />
                     <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full ring-2 ring-surface" style={{ background: stageVar(at) }} />
                   </span>

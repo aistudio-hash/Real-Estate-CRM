@@ -1,62 +1,65 @@
 /*
- * FMS design tokens — Direction D (approved), re-skinned 22 Dec 2026: ocean blue #024873 and teal #03738C with a turquoise
- * #21BFAF accent, on #F3F8FC and white; dark = #07182B with #0D2740 cards. The sidebar is deep navy #001D55 in both themes.
- * Turquoise is never text on white (2.3:1): --fms-accent-subtle-text and --fms-focus use a deeper teal.
+ * FMS design tokens, re-skinned 29 Dec 2026 from the owner's dashboard picture: mint #71EDBB, warm black #1C1B19 and white
+ * on a deep green backdrop (#00150E to #4E7765). Light = white cards on the backdrop; dark = #1B1C1A cards on it.
+ * The backdrop is dark in both themes, so whatever sits straight on it (inside .fms-backdrop) uses the dark set, and
+ * white cards there switch back to the light set.
+ * Mint is never text on white (1.4:1): --fms-accent-subtle-text and --fms-focus use a deep green.
  * Semantic CSS custom properties; components never use raw hex values.
  * Light is the default; dark applies with [data-theme="dark"] on <html>.
- * Shared by apps/admin and (later) the public property site.
  */
-:root {
+:root,
+[data-theme="light"] .fms-backdrop :is(.bg-surface, .bg-raised, .bg-sunken) {
   /* ---- Surfaces ---- */
-  --fms-bg-page: #f3f8fc;
+  --fms-bg-page: #eef4f1;
   --fms-bg-surface: #ffffff;
   --fms-bg-raised: #ffffff;
-  --fms-bg-sunken: #e8f1f7;
-  --fms-bg-hover: #edf5fa;
-  --fms-bg-selected: #e0f3f3;
-  --fms-bg-overlay: rgb(0 29 85 / 0.45);
-  --fms-bg-disabled: #e8eff4;
+  --fms-bg-sunken: #e6eeea;
+  --fms-bg-hover: #f0f7f3;
+  --fms-bg-selected: #d5f9e9;
+  --fms-bg-overlay: rgb(0 21 14 / 0.5);
+  --fms-bg-disabled: #e6ebe8;
 
   /* ---- Borders ---- */
-  --fms-border: #dceaf2;
-  --fms-border-strong: #b9d2e0;
-  --fms-border-subtle: #e8f1f6;
+  --fms-border: #dde6e1;
+  --fms-border-strong: #b8c8c0;
+  --fms-border-subtle: #e8efeb;
 
   /* ---- Text ---- */
-  --fms-text: #243b53;
-  --fms-text-secondary: #3a5269;
-  --fms-text-muted: #526b82; 
-  --fms-text-disabled: #9db1c1; /* non-essential text only */
+  --fms-text: #1c1b19;
+  --fms-text-secondary: #3d3e3b;
+  --fms-text-muted: #5c625e; 
+  --fms-text-disabled: #a3aba6; /* non-essential text only */
   --fms-text-on-accent: #ffffff;
 
   /* ---- Brand / accent ---- */
-  --fms-accent: #024873; /* ocean blue: links, active states, progress */
-  --fms-accent-hover: #03738c;
-  /* Primary button: ocean blue with white text in both themes (in dark the accent itself is turquoise) */
-  --fms-button: #024873;
-  --fms-button-hover: #03738c;
-  --fms-button-2: #03738c; /* secondary buttons: teal outline and label */
-  --fms-button-2-text: #02647b;
-  --fms-accent-subtle: #e0f3f3;
-  --fms-accent-subtle-text: #02647b;
-  /* Deep navy and ocean blue for the sidebar, welcome banner and sign-in panel (same in both themes) */
-  --fms-navy: #001d55;
-  --fms-navy-2: #024873;
-  /* Highlight for small indicators (turquoise, both themes) */
-  --fms-highlight: #21bfaf;
-  /* App chrome (top bar, sidebar brand): white in light, midnight navy in dark */
+  --fms-accent: #1c1b19; /* links, active states, progress: black on white, mint on dark */
+  --fms-accent-hover: #0f6e4d;
+  /* Primary button: mint with a near-black label in both themes */
+  --fms-button: #71edbb;
+  --fms-button-hover: #5cdba8;
+  --fms-button-text: #0c1f17;
+  --fms-button-2: #1c1b19; /* secondary buttons: outline and label */
+  --fms-button-2-text: #1c1b19;
+  --fms-accent-subtle: #d5f9e9;
+  --fms-accent-subtle-text: #0b5f42;
+  /* Near-black and deep green for the sidebar, welcome banner and sign-in panel (same in both themes; names kept from the navy palette) */
+  --fms-navy: #141412;
+  --fms-navy-2: #0d362e;
+  /* Mint highlight (both themes) */
+  --fms-highlight: #71edbb;
+  /* App chrome (top bar, sidebar brand): white in light, near-black in dark */
   --fms-chrome: #ffffff;
-  --fms-chrome-fg: #243b53;
-  --fms-chrome-muted: #024873;
-  --fms-chrome-hover: #edf5fa;
-  --fms-chrome-border: #dceaf2;
-  --fms-chrome-field: #f3f8fc;
-  --fms-secondary: #243b53;
+  --fms-chrome-fg: #1c1b19;
+  --fms-chrome-muted: #1c1b19;
+  --fms-chrome-hover: #eef4f1;
+  --fms-chrome-border: #dde6e1;
+  --fms-chrome-field: #f3f7f5;
+  --fms-secondary: #3d3e3b;
 
   /* ---- AI interactions ---- */
-  --fms-ai: #175cd3;
-  --fms-ai-subtle: #eff8ff;
-  --fms-ai-border: #d1e9ff;
+  --fms-ai: #0e6b80;
+  --fms-ai-subtle: #e0f2f6;
+  --fms-ai-border: #b9dfe8;
 
   /* ---- Status (always paired with icon or text) ---- */
   --fms-success: #067647;
@@ -66,25 +69,35 @@
   --fms-warning-border: #fedf89;
   --fms-error: #b42318;
   --fms-error-subtle: #fef3f2;
-  --fms-info: #175cd3;
-  --fms-info-subtle: #eff8ff;
+  --fms-info: #6b5a22;
+  --fms-info-subtle: #f6f0dc;
 
   /* ---- Focus ---- */
-  --fms-focus: #03738c;
+  --fms-focus: #0f6e4d;
 
   /* ---- Funnel stages: one sequential ramp, light → dark ---- */
-  --fms-stage-1: #a9e3dc;
-  --fms-stage-2: #6fd2c8;
-  --fms-stage-3: #21bfaf;
-  --fms-stage-4: #1599a0;
-  --fms-stage-5: #03738c;
-  --fms-stage-6: #024873;
-  --fms-stage-7: #001d55;
-  /* Categorical chart series — validated (dataviz validate_palette.js) for CVD, chroma, contrast */
-  --fms-chart-1: #03648f;
-  --fms-chart-2: #17a398;
-  --fms-chart-3: #6d7fd0;
-  --fms-chart-grid: #e3eef5;
+  --fms-stage-1: #c9f8e4;
+  --fms-stage-2: #9cf5d5;
+  --fms-stage-3: #71edbb;
+  --fms-stage-4: #3fc692;
+  --fms-stage-5: #1f8f66;
+  --fms-stage-6: #0d5a42;
+  --fms-stage-7: #1c1b19;
+  /* Categorical chart series */
+  --fms-chart-1: #32323a;
+  --fms-chart-2: #3fc692;
+  --fms-chart-3: #a8a8a8;
+  --fms-chart-grid: #e6ece9;
+
+  /* Ring slices, largest first */
+  --fms-ring-1: #32323a;
+  --fms-ring-2: #71edbb;
+  --fms-ring-3: #6a696e;
+  --fms-ring-4: #a8a8a8;
+  --fms-ring-5: #d0d0d0;
+  /* Number-card caps and the black call-out card (same in both themes) */
+  --fms-cap: linear-gradient(180deg, #4c4b46 0, #1c1b19 56px);
+  --fms-ink: #141412;
 
   /* ---- Typography ---- */
   --fms-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -111,16 +124,16 @@
   --fms-space-10: 40px;
 
   /* ---- Radius ---- */
-  --fms-radius-sm: 6px;
-  --fms-radius-md: 8px;
-  --fms-radius-lg: 12px;
-  --fms-radius-xl: 16px;
+  --fms-radius-sm: 8px;
+  --fms-radius-md: 12px;
+  --fms-radius-lg: 20px;
+  --fms-radius-xl: 24px;
   --fms-radius-full: 999px;
 
   /* ---- Elevation ---- */
-  --fms-shadow-xs: 0 1px 2px rgb(0 29 85 / 0.05), 0 1px 3px rgb(0 29 85 / 0.04);
-  --fms-shadow-md: 0 10px 24px -10px rgb(0 29 85 / 0.18), 0 2px 4px rgb(0 29 85 / 0.04);
-  --fms-shadow-lg: 0 24px 48px -16px rgb(0 29 85 / 0.28);
+  --fms-shadow-xs: 0 1px 2px rgb(0 21 14 / 0.05), 0 1px 3px rgb(0 21 14 / 0.04);
+  --fms-shadow-md: 0 10px 24px -10px rgb(0 21 14 / 0.18), 0 2px 4px rgb(0 21 14 / 0.04);
+  --fms-shadow-lg: 0 24px 48px -16px rgb(0 21 14 / 0.28);
 
   /* ---- Layout ---- */
   --fms-sidebar-width: 248px;
@@ -147,75 +160,83 @@
   color-scheme: light;
 }
 
-[data-theme="dark"] {
-  --fms-bg-page: #07182b;
-  --fms-bg-surface: #0d2740;
-  --fms-bg-raised: #11304d;
-  --fms-bg-sunken: #091e34;
-  --fms-bg-hover: #14365a;
-  --fms-bg-selected: #123f55;
-  --fms-bg-overlay: rgb(3 8 18 / 0.66);
-  --fms-bg-disabled: #17344f;
+[data-theme="dark"],
+.fms-backdrop {
+  --fms-bg-page: #03130e;
+  --fms-bg-surface: #1b1c1a;
+  --fms-bg-raised: #262825;
+  --fms-bg-sunken: #2a2d2a;
+  --fms-bg-hover: #272a27;
+  --fms-bg-selected: #16392d;
+  --fms-bg-overlay: rgb(0 6 4 / 0.7);
+  --fms-bg-disabled: #2a2d2a;
 
-  --fms-border: #23445c;
-  --fms-border-strong: #35607d;
-  --fms-border-subtle: #1a3850;
+  --fms-border: #30352f;
+  --fms-border-strong: #4a534c;
+  --fms-border-subtle: #292d29;
 
-  --fms-text: #e6f1f7;
-  --fms-text-secondary: #c4d6e2;
-  --fms-text-muted: #9bb3c5;
-  --fms-text-disabled: #5d7a90;
-  --fms-text-on-accent: #06182b;
+  --fms-text: #f3f6f4;
+  --fms-text-secondary: #d0d6d2;
+  --fms-text-muted: #a3ada7;
+  --fms-text-disabled: #69716c;
+  --fms-text-on-accent: #0c1f17;
 
-  --fms-accent: #21bfaf;
-  --fms-accent-hover: #4fd3c5;
-  --fms-button-2-text: #e6f1f7;
-  --fms-accent-subtle: #0f3a4c;
-  --fms-accent-subtle-text: #6fe0d3;
-  --fms-navy: #001d55;
-  --fms-navy-2: #024873;
-  --fms-highlight: #21bfaf;
-  --fms-chrome: #07182b;
-  --fms-chrome-fg: #e6f1f7;
+  --fms-accent: #71edbb;
+  --fms-accent-hover: #9cf5d5;
+  --fms-button-2-text: #f3f6f4;
+  --fms-button-2: #71edbb;
+  --fms-accent-subtle: #16392d;
+  --fms-accent-subtle-text: #8ff3cb;
+  --fms-navy: #141412;
+  --fms-navy-2: #0d362e;
+  --fms-highlight: #71edbb;
+  --fms-chrome: #0c1512;
+  --fms-chrome-fg: #f3f6f4;
   --fms-chrome-muted: #ffffff;
   --fms-chrome-hover: rgb(255 255 255 / 0.07);
-  --fms-chrome-border: #1a3850;
+  --fms-chrome-border: #232b27;
   --fms-chrome-field: rgb(255 255 255 / 0.05);
-  --fms-secondary: #c4d6e2;
+  --fms-secondary: #d0d6d2;
 
-  --fms-ai: #6fb6ff;
-  --fms-ai-subtle: #0f2f52;
-  --fms-ai-border: #24507c;
+  --fms-ai: #7cc7d6;
+  --fms-ai-subtle: #17323a;
+  --fms-ai-border: #2b5561;
 
   --fms-success: #47cd89;
-  --fms-success-subtle: #0d2b1d;
+  --fms-success-subtle: #12362a;
   --fms-warning: #fdb022;
   --fms-warning-subtle: #2b1f0a;
   --fms-warning-border: #5a4214;
   --fms-error: #f97066;
   --fms-error-subtle: #2f1412;
-  --fms-info: #53b1fd;
-  --fms-info-subtle: #102a43;
+  --fms-info: #d2c6a4;
+  --fms-info-subtle: #332f24;
 
-  --fms-focus: #5fe0d3;
+  --fms-focus: #71edbb;
 
-  --fms-stage-1: #2a5a78;
-  --fms-stage-2: #1f6a88;
-  --fms-stage-3: #167c94;
-  --fms-stage-4: #14909c;
-  --fms-stage-5: #1ba7a5;
-  --fms-stage-6: #21bfaf;
-  --fms-stage-7: #8aeade;
+  --fms-stage-1: #1d4a3a;
+  --fms-stage-2: #236049;
+  --fms-stage-3: #2c7b5d;
+  --fms-stage-4: #3a9d77;
+  --fms-stage-5: #50c698;
+  --fms-stage-6: #71edbb;
+  --fms-stage-7: #c9f8e4;
 
   --fms-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
   --fms-shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5);
   --fms-shadow-lg: 0 16px 32px -8px rgb(0 0 0 / 0.6);
 
   color-scheme: dark;
-  --fms-chart-1: #1fa99b;
-  --fms-chart-2: #5a86e8;
-  --fms-chart-3: #b8893a;
-  --fms-chart-grid: #1c3a53;
+  --fms-chart-1: #71edbb;
+  --fms-chart-2: #d4d6d5;
+  --fms-chart-3: #7d827f;
+  --fms-ring-1: #71edbb;
+  --fms-ring-2: #f3f6f4;
+  --fms-ring-3: #9aa19d;
+  --fms-ring-4: #6a706c;
+  --fms-ring-5: #454b47;
+  --fms-ink: #262825;
+  --fms-chart-grid: #2c312d;
 }
 
 @media (prefers-reduced-motion: reduce) {

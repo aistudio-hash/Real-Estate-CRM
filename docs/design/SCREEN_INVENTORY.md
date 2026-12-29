@@ -35,6 +35,7 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 
 ### Workspace refresh
 - Sign-in and recovery share a new illustrated panel. On phones the form takes priority. The demo picker identifies the selected role and shows who needs MFA.
+- Since 29 December 2026 Business Home follows D81: banner, number cards beside the leads and bookings chart, pipeline bars, units sold, lead sources, then tasks and activity. Before that:
 - Business Home keeps the four metrics and stage list. Tasks and calling status share a desktop column. On smaller screens the order is metrics, tasks, pipeline, calling.
 - Platform and business navigation share the building mark and active state. Cards and buttons share typography and interaction feedback.
 
