@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { businessSchema, enquirySchema, leadEditSchema, projectSchema, resetSchema, signInSchema, taskSchema, visitSchema } from './schemas';
+import { businessSchema, enquirySchema, leadEditSchema, projectSchema, resaleSchema, resaleTitle, resetSchema, signInSchema, taskSchema, visitSchema } from './schemas';
 
 describe('signInSchema', () => {
   it('requires a valid email and a password', () => {
@@ -64,5 +64,27 @@ describe('property type', () => {
     const lead = { customerName: 'Farhan Qureshi', language: 'Hindi', projectId: 'p1', source: 'Walk-in', ownerId: '' };
     expect(leadEditSchema.safeParse({ ...lead, propertyType: 'x'.repeat(80) }).success).toBe(true);
     expect(leadEditSchema.safeParse({ ...lead, propertyType: 'x'.repeat(5000) }).error?.issues[0]).toMatchObject({ path: ['propertyType'], message: 'Keep the property type under 80 characters' });
+  });
+});
+
+describe('resaleSchema', () => {
+  const flat = { configuration: '2 BHK', building: 'Sai Heights', name: '2 BHK resale, Sai Heights', areaSqft: 690, floor: '7', condition: 'vacant', locality: 'Kharghar', city: 'Navi Mumbai', pincode: '410210', priceLakh: 82, ownerName: 'Mahesh Patil', ownerPhone: '98000 00101', ownerNote: '' };
+  const fields = (over: object) => resaleSchema.safeParse({ ...flat, ...over }).error?.issues.map((i) => i.path[0]) ?? [];
+  it('takes a flat, a plot without a building, and a small cheap shop', () => {
+    expect(fields({})).toEqual([]);
+    expect(fields({ configuration: 'Plot', building: '' })).toEqual([]);
+    expect(fields({ configuration: 'Shop', areaSqft: 60, priceLakh: 1 })).toEqual([]);
+  });
+  it('asks for the building of anything but a plot, already while the other steps are empty', () => {
+    expect(fields({ building: '' })).toEqual(['building']);
+    expect(fields({ building: '', locality: '', ownerName: '' })).toContain('building');
+  });
+  it('needs the owner, an Indian mobile number and a price', () => {
+    expect(fields({ ownerName: '', ownerPhone: '12', priceLakh: Number.NaN }).sort()).toEqual(['ownerName', 'ownerPhone', 'priceLakh']);
+  });
+  it('suggests a title from the type and the building, or the locality for a plot, within 60 characters', () => {
+    expect(resaleTitle('2 BHK', ' Sai Heights ', 'Kharghar')).toBe('2 BHK resale, Sai Heights');
+    expect(resaleTitle('Plot', '', 'Ulwe')).toBe('Plot resale, Ulwe');
+    expect(resaleTitle('2 BHK', 'x'.repeat(80), '').length).toBeLessThanOrEqual(60);
   });
 });

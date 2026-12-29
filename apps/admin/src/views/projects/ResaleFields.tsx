@@ -34,11 +34,11 @@ export function useSuggestedTitle({ watch, setValue, getValues }: Form) {
   }, [configuration, building, locality, getValues, setValue]);
 }
 
-export function PropertyFields({ form: { register, watch, formState: { errors } } }: { form: Form }) {
+export function PropertyFields({ form: { register, watch, formState: { errors } }, focus }: { form: Form; focus?: boolean }) {
   const type = watch('configuration');
   return (
     <div className={GRID}>
-      <FormField label="Type" error={errors.configuration?.message}>{(p) => <Select {...p} {...register('configuration')}>{TYPES.map((t) => <option key={t}>{t}</option>)}</Select>}</FormField>
+      <FormField label="Type" error={errors.configuration?.message}>{(p) => <Select autoFocus={focus} {...p} {...register('configuration')}>{TYPES.map((t) => <option key={t}>{t}</option>)}</Select>}</FormField>
       <FormField label="Building or society" optional={type === 'Plot'} error={errors.building?.message}>{(p) => <Input placeholder="e.g. Sai Heights" {...p} {...register('building')} />}</FormField>
       <FormField label="Title" error={errors.name?.message} hint="Customers see this in messages. Leave out the flat number and the owner’s name." className={WIDE}>{(p) => <Input {...p} {...register('name')} />}</FormField>
       <FormField label={type === 'Plot' ? 'Plot area (sq ft)' : 'Carpet area (sq ft)'} error={errors.areaSqft?.message}>{(p) => <Input type="number" inputMode="numeric" {...p} {...register('areaSqft', { valueAsNumber: true })} />}</FormField>
@@ -48,20 +48,20 @@ export function PropertyFields({ form: { register, watch, formState: { errors } 
   );
 }
 
-export function LocationFields({ form: { register, formState: { errors } } }: { form: Form }) {
+export function LocationFields({ form: { register, formState: { errors } }, focus }: { form: Form; focus?: boolean }) {
   return (
     <div className={GRID}>
-      <FormField label="Locality" error={errors.locality?.message} className={WIDE}>{(p) => <Input placeholder="Sector 35, Kharghar" {...p} {...register('locality')} />}</FormField>
+      <FormField label="Locality" error={errors.locality?.message} className={WIDE}>{(p) => <Input autoFocus={focus} placeholder="Sector 35, Kharghar" {...p} {...register('locality')} />}</FormField>
       <FormField label="City" error={errors.city?.message}>{(p) => <Input {...p} {...register('city')} />}</FormField>
       <FormField label="PIN code" error={errors.pincode?.message}>{(p) => <Input inputMode="numeric" maxLength={6} placeholder="410210" {...p} {...register('pincode')} />}</FormField>
     </div>
   );
 }
 
-export function OwnerFields({ form: { register, formState: { errors } } }: { form: Form }) {
+export function OwnerFields({ form: { register, formState: { errors } }, focus }: { form: Form; focus?: boolean }) {
   return (
     <div className={GRID}>
-      <FormField label="Asking price (₹ lakh)" error={errors.priceLakh?.message} className={WIDE}>{(p) => <Input type="number" inputMode="decimal" step="any" placeholder="85" {...p} {...register('priceLakh', { valueAsNumber: true })} />}</FormField>
+      <FormField label="Asking price (₹ lakh)" error={errors.priceLakh?.message} className={WIDE}>{(p) => <Input autoFocus={focus} type="number" inputMode="decimal" step="any" placeholder="85" {...p} {...register('priceLakh', { valueAsNumber: true })} />}</FormField>
       <FormField label="Owner’s name" error={errors.ownerName?.message}>{(p) => <Input autoComplete="off" {...p} {...register('ownerName')} />}</FormField>
       <FormField label="Owner’s phone" error={errors.ownerPhone?.message}>{(p) => <Input type="tel" autoComplete="off" placeholder="98765 43210" {...p} {...register('ownerPhone')} />}</FormField>
       <FormField label="Private note" optional error={errors.ownerNote?.message} hint="Flat number, keys, best time to call. Only admins and managers see the owner’s details and this note." className={WIDE}>{(p) => <Textarea {...p} {...register('ownerNote')} />}</FormField>

@@ -52,9 +52,9 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
           <CardBody className="flex flex-col gap-4">
             <h3 className="text-md font-semibold text-fg">{RESALE_STEPS[step].label}</h3>
             <FormError message={save.error && !(save.error instanceof RepositoryError && save.error.field) ? save.error.message : null} />
-            {step === 0 && <PropertyFields form={form} />}
-            {step === 1 && <LocationFields form={form} />}
-            {step === 2 && <OwnerFields form={form} />}
+            {step === 0 && <PropertyFields form={form} focus />}
+            {step === 1 && <LocationFields form={form} focus />}
+            {step === 2 && <OwnerFields form={form} focus />}
             {step === last && <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm max-sm:grid-cols-1">
               {facts.map(([k, val]) => <div key={k}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 break-words font-medium text-fg">{val}</dd></div>)}
             </dl>}

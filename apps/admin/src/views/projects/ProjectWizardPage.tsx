@@ -46,9 +46,9 @@ export function ProjectWizardPage() {
               {KINDS.map(({ id, Icon, label, body }) => (
                 <label key={id} className={cn('flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors transition-fms has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
                   kind === id ? 'border-accent bg-accent-subtle' : 'border-default hover:border-strong')}>
-                  <input type="radio" name="kind" value={id} checked={kind === id} onChange={() => setKind(id)} aria-describedby={`kind-${id}`} className="mt-1 size-4 shrink-0 accent-[var(--fms-accent)] outline-none" />
+                  <input type="radio" name="kind" value={id} checked={kind === id} onChange={() => setKind(id)} aria-labelledby={`kind-${id}-name`} aria-describedby={`kind-${id}`} className="mt-1 size-4 shrink-0 accent-[var(--fms-accent)] outline-none" />
                   <Icon className="mt-0.5 size-5 shrink-0 text-accent-subtle-fg" aria-hidden />
-                  <span><span className="block text-sm font-semibold text-fg">{label}</span><span id={`kind-${id}`} className="mt-0.5 block text-sm text-fg-secondary">{body}</span></span>
+                  <span><span id={`kind-${id}-name`} className="block text-sm font-semibold text-fg">{label}</span><span id={`kind-${id}`} className="mt-0.5 block text-sm text-fg-secondary">{body}</span></span>
                 </label>
               ))}
             </fieldset>

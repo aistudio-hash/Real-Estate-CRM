@@ -63,4 +63,38 @@ describe('site visits (real data, no reminders sent)', () => {
     expect(full.status).toBe(409);
     expect(full.json.error).toMatchObject({ code: 'SLOT_FULL', field: 'time' });
   });
+
+  it('warns before one person is at two projects in the same hour, and books it when the team says so', async () => {
+    const date = new Date(Date.now() + 5.5 * 3_600_000 + 9 * 86_400_000).toISOString().slice(0, 10);
+    const { data: other } = await admin.from('projects').insert({ business_id: IDS.businessA, name: 'Test Clash Towers' }).select('id').single();
+    try {
+      const book = async (body: object) => call('manager.a', 'POST', '/site-visits', { leadId: await create('manager.a', { ownerId: IDS.exec1A }), projectId: IDS.projectA, date, time: '11:00', ...body });
+      expect((await book({})).status).toBe(201);
+      const clash = await book({ projectId: other!.id, time: '11:30' });
+      expect(clash).toMatchObject({ status: 409, json: { error: { code: 'HOST_BUSY' } } });
+      expect(clash.json.error?.message).toMatch(/already has a visit at .+, 11 AM/);
+      expect((await book({ projectId: other!.id, time: '11:30', ownerId: IDS.exec2A })).status).toBe(201);
+      expect((await book({ projectId: other!.id, time: '11:30', anyway: true })).status).toBe(201);
+    } finally {
+      await admin.from('site_visits').delete().eq('project_id', other!.id);
+      await admin.from('projects').delete().eq('id', other!.id);
+    }
+  });
+
+  it('two customers pressing "book" together for one salesperson at two projects: one gets it', async () => {
+    const { data: other } = await admin.from('projects').insert({ business_id: IDS.businessA, name: 'Test Race Towers' }).select('id').single();
+    try {
+      const day = new Date(Date.now() + 5.5 * 3_600_000 + 11 * 86_400_000).toISOString().slice(0, 10);
+      const at = new Date(`${day}T14:00:00+05:30`).toISOString();
+      const leads = [await create('manager.a', { ownerId: IDS.exec2A }), await create('manager.a', { ownerId: IDS.exec2A, projectId: other!.id })];
+      const tried = await Promise.all(leads.map((leadId, n) => call('manager.a', 'POST', '/site-visits', { leadId, projectId: n ? other!.id : IDS.projectA, date: day, time: '14:00' })));
+      expect(tried.map((t) => t.status).sort()).toEqual([201, 409]);
+      const { data: held } = await admin.from('site_visits').select('id').eq('owner_id', IDS.exec2A).eq('at', at);
+      expect(held).toHaveLength(1);
+    } finally {
+      await admin.from('site_visits').delete().eq('project_id', other!.id);
+      await admin.from('leads').delete().eq('project_id', other!.id);
+      await admin.from('projects').delete().eq('id', other!.id);
+    }
+  });
 });
