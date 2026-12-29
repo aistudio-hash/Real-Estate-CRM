@@ -77,8 +77,8 @@ export function LeadSourcesPage() {
           {canConnect && <Button onClick={() => setConnect(true)}><Plug />Connect a source</Button>}</>} />
       <div className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
         <MetricCard icon={<Inbox />} label="Leads · last 30 days" value={formatCount(total)} hint={`from ${data.length} sources`} />
-        <MetricCard icon={<Trophy />} ring={best ? { value: best.qualifiedPct, label: `${best.name} qualified` } : undefined} label="Best qualifying source" value={best?.name ?? '—'} hint={best ? `${best.qualifiedPct}% qualified (50+ leads)` : undefined} />
-        <MetricCard icon={<IndianRupee />} label="Blended cost per lead" value={blendedCpl ? formatINR(blendedCpl, { compact: false }) : '—'} hint={real ? 'needs ad spend from the ad accounts' : 'paid sources only'} className="max-lg:col-span-2 max-sm:col-span-1" />
+        <MetricCard icon={<Trophy />} tone="success" ring={best ? { value: best.qualifiedPct, label: `${best.name} qualified` } : undefined} label="Best qualifying source" value={best?.name ?? '—'} hint={best ? `${best.qualifiedPct}% qualified (50+ leads)` : undefined} />
+        <MetricCard icon={<IndianRupee />} tone="warning" label="Blended cost per lead" value={blendedCpl ? formatINR(blendedCpl, { compact: false }) : '—'} hint={real ? 'needs ad spend from the ad accounts' : 'paid sources only'} className="max-lg:col-span-2 max-sm:col-span-1" />
       </div>
       {total > 0 && (
         <Card className="fms-enter">

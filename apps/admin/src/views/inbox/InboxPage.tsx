@@ -80,7 +80,7 @@ export function InboxPage() {
             <p className="text-sm text-fg-secondary">{unread} unread · WhatsApp, SMS, email and website chat <SimulatedBadge label="Messaging simulated" /></p></div>
         </div>
       )}
-      <Card className={cn('flex min-h-0 overflow-hidden', 'h-[calc(100dvh-var(--fms-topbar-height)-9rem)] min-h-[480px] max-md:h-auto max-md:min-h-0 max-md:p-3')}>
+      <Card className={cn('flex min-h-0 overflow-hidden', 'h-[calc(100dvh-var(--fms-topbar-height)-9rem)] min-h-[480px] max-md:h-auto max-md:min-h-0 max-md:border-0 max-md:bg-transparent max-md:shadow-none')}>
         {showList && (
           <section aria-label="Conversations" className="flex w-[340px] shrink-0 flex-col border-r border-subtle max-lg:w-[300px] max-md:w-full max-md:border-0">
             <div className="space-y-2 border-b border-subtle p-3 max-md:px-0">
@@ -240,7 +240,7 @@ function Composer({ thread, lead, windowOpen }: { thread: Thread; lead?: Lead; w
   };
 
   return (
-    <div className="border-t border-subtle bg-surface p-3 max-md:sticky max-md:bottom-[60px] max-md:z-10">
+    <div className="border-t border-subtle bg-surface p-3 max-md:sticky max-md:bottom-[60px] max-md:z-10 max-md:-mx-3 max-md:bg-page max-md:px-3">
       {suggestion && !tpl && !body && windowOpen && (
         <button type="button" onClick={() => setBody(suggestion)} className="mb-2 flex w-full items-start gap-2 rounded-md border border-ai-border border-dashed bg-ai-subtle/50 px-3 py-2 text-left text-sm hover:bg-ai-subtle">
           <Sparkles className="mt-0.5 size-4 shrink-0 text-ai" aria-hidden />

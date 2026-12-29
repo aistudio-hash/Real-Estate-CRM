@@ -4,8 +4,6 @@
 Tailwind utilities are mapped to these variables in `apps/admin/src/styles/index.css` (`@theme inline`). Components use semantic utilities such as `bg-surface`, `text-fg-muted` and `border-default`, never raw hex. Dark mode works by setting `data-theme="dark"` on `<html>`.
 
 ## Colour
-> The colours and radii below are the first Direction D set. The current mint, black and deep green values (D80) are in `tokens.css`.
-
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `--fms-bg-page` | #F6F7F9 | #0C111D | App background |

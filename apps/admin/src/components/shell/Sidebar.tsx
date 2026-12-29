@@ -59,9 +59,9 @@ export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolea
   return (
     <LayoutGroup id={group}>
     <div className={cn('flex h-full flex-col overflow-y-auto', className)}>
-      {/* Brand block: the same height as the top bar, on the sidebar's own colour. */}
+      {/* Brand block: the same height as the top bar, on the sidebar's own navy. */}
       <div className={cn('flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2.5 border-b border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)] text-[var(--fms-chrome-fg)]', rail ? 'justify-center' : 'px-5')}>
-        <span className={cn('grid size-8 place-items-center rounded-md text-sm font-semibold bg-[var(--fms-highlight)] text-[var(--fms-navy)]')} aria-hidden><BrandMark /></span>
+        <span className={cn('grid size-8 place-items-center rounded-md text-sm font-semibold shadow-[0_6px_16px_-6px_var(--fms-accent)] bg-gradient-to-br from-[#21bfaf] to-[#03738c] text-[#001d55]')} aria-hidden><BrandMark /></span>
         {!rail && (
           <span className="min-w-0 leading-tight motion-safe:animate-[fms-fade_var(--fms-duration-panel)_var(--fms-ease-out)]">
             <span className="block truncate text-sm font-semibold">{title}</span>

@@ -47,10 +47,10 @@ export function BusinessDetailPage() {
       {b.health !== 'healthy' && <div className="flex flex-wrap items-center gap-3 rounded-md border border-default bg-surface p-3 text-sm"><HealthPill health={b.health} /><span className="text-fg-secondary">{b.healthNote}</span></div>}
 
       <section className="metric-strip" aria-label="Business numbers">
-        <MetricCard icon={<Users />} label="Users" value={b.users} />
+        <MetricCard icon={<Users />} tone="info" label="Users" value={b.users} />
         <MetricCard icon={<House />} label="Projects" value={b.projects} />
-        <MetricCard icon={<UserPlus />} label="Leads this month" value={formatCount(b.leadsThisMonth)} />
-        <MetricCard icon={<Bot />} label="AI minutes" value={formatCount(b.aiMinutesThisMonth)} />
+        <MetricCard icon={<UserPlus />} tone="success" label="Leads this month" value={formatCount(b.leadsThisMonth)} />
+        <MetricCard icon={<Bot />} tone="ai" label="AI minutes" value={formatCount(b.aiMinutesThisMonth)} />
       </section>
 
       <Tabs defaultValue="overview">

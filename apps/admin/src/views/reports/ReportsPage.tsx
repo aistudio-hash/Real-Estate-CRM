@@ -56,9 +56,9 @@ function Report({ r }: { r: ReportData }) {
   return (
     <>
       <section className="metric-strip" aria-label="Headline numbers">
-        <MetricCard icon={<UsersRound />} spark={{ data: r.trend.map((t) => t.leads), label: `Leads per period, ${label}` }} label="Leads" value={formatCount(r.funnel.acquisition)} hint={label} />
-        <MetricCard icon={<KeyRound />} spark={{ data: r.trend.map((t) => t.bookings), label: `Bookings per period, ${label}` }} label="Bookings" value={formatCount(r.funnel.booking)} hint={`${(share(r.funnel.booking, r.funnel.acquisition) * 100).toFixed(2)}% of ${real ? 'leads added in this period' : 'leads'}`} />
-        <MetricCard icon={<IndianRupee />} label="Booking value" value={r.bookingValue === null ? '—' : formatINR(r.bookingValue)} hint={r.bookingValue === null ? 'Book flats on a project’s page' : undefined} />
+        <MetricCard icon={<UsersRound />} tone="info" spark={{ data: r.trend.map((t) => t.leads), label: `Leads per period, ${label}` }} label="Leads" value={formatCount(r.funnel.acquisition)} hint={label} />
+        <MetricCard icon={<KeyRound />} tone="warning" spark={{ data: r.trend.map((t) => t.bookings), label: `Bookings per period, ${label}` }} label="Bookings" value={formatCount(r.funnel.booking)} hint={`${(share(r.funnel.booking, r.funnel.acquisition) * 100).toFixed(2)}% of ${real ? 'leads added in this period' : 'leads'}`} />
+        <MetricCard icon={<IndianRupee />} tone="success" label="Booking value" value={r.bookingValue === null ? '—' : formatINR(r.bookingValue)} hint={r.bookingValue === null ? 'Book flats on a project’s page' : undefined} />
         <MetricCard icon={<Megaphone />} label="Ad spend per booking" value={paidBookings ? formatINR(Math.round(spend / paidBookings)) : '—'} hint={real && !spend ? 'Needs ad spend from the ad accounts' : 'paid sources only'} />
       </section>
 

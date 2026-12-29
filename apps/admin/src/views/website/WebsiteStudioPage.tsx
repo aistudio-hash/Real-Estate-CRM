@@ -75,8 +75,8 @@ function Studio({ p, site }: { p: ProjectDetail; site: ProjectWebsite | null }) 
 
       {site && (
         <section className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:gap-3" aria-label="Website numbers">
-          <MetricCard icon={<Eye />} label="Visits, last 30 days" value={formatCount(site.visits30d)} />
-          <MetricCard icon={<MessageSquareText />} ring={site.visits30d ? { value: (site.enquiries30d / site.visits30d) * 100, label: "Visits that enquired" } : undefined} label="Enquiries, last 30 days" value={formatCount(site.enquiries30d)} hint={site.visits30d ? `${((site.enquiries30d / site.visits30d) * 100).toFixed(1)}% of visits` : undefined} />
+          <MetricCard icon={<Eye />} tone="info" label="Visits, last 30 days" value={formatCount(site.visits30d)} />
+          <MetricCard icon={<MessageSquareText />} tone="success" ring={site.visits30d ? { value: (site.enquiries30d / site.visits30d) * 100, label: "Visits that enquired" } : undefined} label="Enquiries, last 30 days" value={formatCount(site.enquiries30d)} hint={site.visits30d ? `${((site.enquiries30d / site.visits30d) * 100).toFixed(1)}% of visits` : undefined} />
           <MetricCard icon={<History />} label="Last changed" value={<span className="text-lg">{formatWhen(site.updatedAt)}</span>} className="max-lg:col-span-2" />
         </section>
       )}

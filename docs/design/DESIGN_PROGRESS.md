@@ -213,11 +213,3 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 
 * New: the "Flats & bookings" tab, now the first tab of a builder project: every flat by tower and floor, one flat with its hold, booking, payments and documents (a card beside the map, a side sheet on phones), the list of bookings, and the flat list upload. Changed: the empty hint of Booking value in Reports.
 * Looked at in the demo at 360, 390, 768 and 1440 px, light and dark, and with real sign-ins (admin and salesperson) on the local database.
-
-## Mint and black dashboard · open PR, 29 December 2026
-
-* New palette in both themes (D80) on every signed-in screen, sign-in and the generated project website. Number cards everywhere have a coloured cap.
-* Home has a new structure (D81). The lead conversion list, the small trend lines on its number cards and the Sales performance card are replaced by the new charts; the unused `Pipeline` component and its test are removed.
-* Phones: the Inbox sits in one card, and the bottom bar is dark.
-* No change to data, calculations, routes, sign-in or the API. The customer visit page and the landing pages keep their colours.
-* Looked at in the demo: 34 pages at 390 and 1440 px, light and dark, with automated accessibility checks, plus Home at 768 and 1024 px and the main dialogs and menus.

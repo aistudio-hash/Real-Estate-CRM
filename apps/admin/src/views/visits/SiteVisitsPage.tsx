@@ -64,9 +64,9 @@ export function SiteVisitsPage() {
         actions={<Button onClick={() => setScheduling(true)}><CalendarPlus />Schedule visit</Button>} />
       <section className="metric-strip" aria-label="Visit numbers">
         <MetricCard icon={<CalendarDays />} label="Next 7 days" value={week.length} hint={`${week.filter((v) => v.status === 'scheduled').length} not confirmed`} />
-        <MetricCard icon={<CircleCheck />} label="Visited" value={conv.completed} hint={real ? "all time" : "in this sample"} />
-        <MetricCard icon={<UserCheck />} ring={{ value: conv.showRatePct, label: 'Showed up' }} label="Showed up" value={`${conv.showRatePct}%`} hint="of visits that were due" />
-        <MetricCard icon={<KeyRound />} ring={{ value: conv.pct, label: 'Visit to booking' }} label="Visit → booking" value={`${conv.pct}%`} hint={`${conv.booked} of ${conv.completed} visited`} />
+        <MetricCard icon={<CircleCheck />} tone="success" label="Visited" value={conv.completed} hint={real ? "all time" : "in this sample"} />
+        <MetricCard icon={<UserCheck />} tone="info" ring={{ value: conv.showRatePct, label: 'Showed up' }} label="Showed up" value={`${conv.showRatePct}%`} hint="of visits that were due" />
+        <MetricCard icon={<KeyRound />} tone="warning" ring={{ value: conv.pct, label: 'Visit to booking' }} label="Visit → booking" value={`${conv.pct}%`} hint={`${conv.booked} of ${conv.completed} visited`} />
       </section>
       {visits.length > 0 && <WeekGlance visits={visits} />}
       <Segmented label="Which visits" value={view} onChange={setView} options={[

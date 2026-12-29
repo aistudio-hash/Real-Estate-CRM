@@ -19,7 +19,7 @@ export const Switch = ({ className, ...p }: ComponentProps<typeof SwitchP.Root>)
 
 export const Checkbox = ({ className, ...p }: ComponentProps<typeof CheckboxP.Root>) => (
   <CheckboxP.Root
-    className={cn('grid size-[18px] shrink-0 place-items-center rounded-[5px] border border-strong bg-surface transition-colors transition-fms data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=indeterminate]:border-accent data-[state=indeterminate]:bg-accent text-on-accent disabled:opacity-50', className)}
+    className={cn('grid size-[18px] shrink-0 place-items-center rounded-sm border border-strong bg-surface transition-colors transition-fms data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=indeterminate]:border-accent data-[state=indeterminate]:bg-accent text-on-accent disabled:opacity-50', className)}
     {...p}>
     <CheckboxP.Indicator className="motion-safe:animate-[fms-pop_var(--fms-duration-state)_var(--fms-ease-spring)]">
       {p.checked === 'indeterminate' ? <Minus className="size-3.5" strokeWidth={3} /> : <Check className="size-3.5" strokeWidth={3} />}

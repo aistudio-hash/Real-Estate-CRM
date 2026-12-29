@@ -35,9 +35,9 @@ export function AdminOverview() {
       <section aria-label="Platform numbers" className="metric-strip">
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
           <MetricCard icon={<Building2 />} label="Active businesses" value={s.activeBusinesses} hint={`${s.suspendedBusinesses} suspended`} />
-          <MetricCard icon={<Users />} label="Users" value={formatCount(s.users)} hint="across all businesses" />
-          <MetricCard icon={<UserPlus />} spark={s.leadsTrend.length > 1 ? { data: s.leadsTrend.map((t) => t.leads), label: "Leads per month" } : undefined} label="Leads this month" value={formatCount(s.leadsThisMonth)} delta={real ? undefined : { text: `${s.leadsDeltaPct}%` }} hint={real ? 'all businesses' : 'vs November'} />
-          {real ? <MetricCard icon={<Bot />} label="AI call minutes" value="—" hint="Not connected yet" /> : <MetricCard icon={<Bot />} label="AI call minutes" value={formatCount(s.aiMinutes)} hint={
+          <MetricCard icon={<Users />} tone="info" label="Users" value={formatCount(s.users)} hint="across all businesses" />
+          <MetricCard icon={<UserPlus />} tone="success" spark={s.leadsTrend.length > 1 ? { data: s.leadsTrend.map((t) => t.leads), label: "Leads per month" } : undefined} label="Leads this month" value={formatCount(s.leadsThisMonth)} delta={real ? undefined : { text: `${s.leadsDeltaPct}%` }} hint={real ? 'all businesses' : 'vs November'} />
+          {real ? <MetricCard icon={<Bot />} tone="ai" label="AI call minutes" value="—" hint="Not connected yet" /> : <MetricCard icon={<Bot />} tone="ai" label="AI call minutes" value={formatCount(s.aiMinutes)} hint={
             <span className="flex w-full items-center gap-2">
               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken" role="meter" aria-valuenow={quotaPct} aria-valuemin={0} aria-valuemax={100} aria-label="AI minutes quota used">
                 <span className="block h-full rounded-full bg-ai" style={{ width: `${quotaPct}%` }} />
