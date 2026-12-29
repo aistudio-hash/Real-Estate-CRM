@@ -5,6 +5,7 @@ import { authController as auth } from './auth/controller';
 import { lookupsController as lookups } from './lookups/controller';
 import { platformController as platform } from './platform/controller';
 import { projectsController as projects } from './projects/controller';
+import { projectMediaController as projectMedia } from './projects/media';
 import { flatsController as flats } from './flats/controller';
 import { workspaceController as workspace } from './workspace/controller';
 import { dashboardController as dashboard } from './dashboard/controller';
@@ -28,6 +29,9 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.put('/api/v1/projects/:id/resale', projects.updateResale);
   app.put('/api/v1/projects/:id/resale/status', projects.setResaleStatus);
   app.put('/api/v1/projects/:id/website', projects.setWebsite);
+  app.get('/api/v1/projects/:id/media', projectMedia.list);
+  app.post('/api/v1/projects/:id/media', projectMedia.add);
+  app.delete('/api/v1/projects/:id/media/:file', projectMedia.remove);
   app.get('/api/v1/projects/:id/flats', flats.list);
   app.post('/api/v1/projects/:id/flats', flats.importList);
   app.delete('/api/v1/flats/:id', flats.remove);

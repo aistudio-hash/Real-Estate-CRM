@@ -117,6 +117,13 @@ export function useSetProjectWebsite(id: ID) {
   });
 }
 
+/** Site photos and videos of a project. Their links work for an hour, so an open page asks for new ones before that. */
+export const useProjectMedia = (id: ID) => useQuery({ queryKey: ['projects', 'media', id], queryFn: () => repo.projects.media(id), refetchInterval: 50 * 60_000 });
+export function useProjectMediaChange<V>(id: ID, fn: (projects: typeof repo.projects, v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: V) => fn(repo.projects, v), onSettled: () => qc.invalidateQueries({ queryKey: ['projects', 'media', id] }) });
+}
+
 /* ---------- Sprint 4: leads workspace ---------- */
 export const useLead = (id: ID, refetchInterval: number | false = false) => useQuery({ queryKey: ['leads', 'detail', id], queryFn: () => orNull(repo.leads.get(id)), refetchInterval });
 /** Real data: whether an AI call to the lead is on. Checks every 3 s during a call and every 10 s otherwise, so a new call shows up;

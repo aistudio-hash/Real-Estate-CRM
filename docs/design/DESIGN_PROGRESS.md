@@ -218,3 +218,8 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 
 * Changed: Needs your attention scrolls inside a short card; Featured properties shows every project in a sideways row (D80).
 * Looked at in the demo with 20 tasks and six projects at 390, 1024 and 1440 px in light, and 1440 px in dark.
+
+## Project photos and videos · 29 December 2026
+
+* New: the "Photos & videos" tab on a builder project and the same card on a resale property: add several files at once, open, play, remove.
+* Looked at with real sign-ins (admin and salesperson) on the local database at 360 and 1440 px, in light. Not looked at: dark, and the resale page.
