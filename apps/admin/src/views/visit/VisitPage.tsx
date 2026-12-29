@@ -10,7 +10,7 @@ import { answerText, byDay, EnquiryForm, failText, SHARED_CSS, TOO_MANY, type Vi
 type Project = { id: string; name: string; locality: string; city: string; photoUrl: string | null; photoNote: string | null; homes: string[] };
 type Coming = { project: string; label: string; calendar?: string; canMove?: boolean };
 type Opened = { result: 'unknown' } | { result: 'expired'; project: Project }
-  | { result: 'ok'; project: Project; firstName: string; phoneEnd: string; slots: VisitSlot[]; visit: Coming | null };
+  | { result: 'ok'; project: Project; firstName: string; phoneEnd: string; slots: VisitSlot[]; visit: Coming | null; gone?: string | null };
 type Booked = { result: string; text: string; slot?: VisitSlot; slots?: VisitSlot[]; visit?: Coming; messaged?: boolean };
 
 async function post<T>(path: string, body: object): Promise<T> {
@@ -126,6 +126,7 @@ function Times({ code, page, onSomeoneElse }: { code: string; page: Extract<Open
       <p className="mt-2">{coming.label}. <a className="vp-link" href={coming.calendar} target="_blank" rel="noreferrer">Add to Google Calendar</a></p>
     </div>
   );
+  if (!open && page.gone) return <>{booked}<p className="mt-4">{page.gone}</p></>;
   if (!open && booked) return <>{booked}<p className="mt-4">No other time is free this week. To change your visit, reply to our WhatsApp message.</p></>;
   if (!open) return (
     <div className="mt-2">

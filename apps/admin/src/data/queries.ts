@@ -6,6 +6,7 @@ import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } 
 import { useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
 import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, QualificationInput, SettingsInput } from './schemas';
+import type { ResaleInput, ResaleStatus } from './schemas';
 import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
 import type { FunnelStage, ID, Lead, Thread } from './types';
 import type { ReportRange, WebsiteTone } from './types';
@@ -77,6 +78,22 @@ export function useCreateProject() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { input: ProjectInput; businessId: ID }) => repo.projects.create(v.input, v.businessId),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['projects'] }); qc.invalidateQueries({ queryKey: qk.audit }); },
+  });
+}
+
+/** Resale properties: adding (no id) or changing one. */
+export function useSaveResale(businessId: ID, id?: ID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ResaleInput) => (id ? repo.projects.updateResale(id, input) : repo.projects.createResale(input, businessId)),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['projects'] }); qc.invalidateQueries({ queryKey: qk.audit }); },
+  });
+}
+export function useSetResaleStatus(id: ID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (status: ResaleStatus) => repo.projects.setResaleStatus(id, status),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['projects'] }); qc.invalidateQueries({ queryKey: qk.audit }); },
   });
 }

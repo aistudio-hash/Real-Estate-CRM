@@ -6,6 +6,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from
 import { Phone, MessageCircle, UserPlus, Users } from '@/components/ui/icons';
 import { STAGES } from '@/data/stages';
 import type { Lead, QualificationStatus } from '@/data/types';
+import { ProjectOptions } from '@/components/domain/ProjectOptions';
 import { useAssignLeads, useLeads, useProjects, useRemoveLeads, useTeam } from '@/data/queries';
 import { env } from '@/lib/env';
 import { useSession } from '@/store/session';
@@ -147,7 +148,7 @@ export function LeadsPage() {
         </div>
         <div className="grid grid-cols-2 items-center gap-2 border-b border-default px-4 py-3 lg:grid-cols-4">
           <Select aria-label="Project" value={project} onChange={e => change('project', e.target.value)}>
-            <option value="">All projects</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            <option value="">All projects</option><ProjectOptions projects={projects} />
           </Select>
           <Select aria-label="Source" value={source} onChange={e => change('source', e.target.value)}>
             <option value="">All sources</option>{source && !sources.some(s => s === source) && <option>{source}</option>}{sources.map(s => <option key={s}>{s}</option>)}

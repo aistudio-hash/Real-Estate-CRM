@@ -87,7 +87,7 @@ export function BusinessDetailPage() {
                   <li key={p.id} className="flex flex-wrap items-center gap-3 px-5 py-3 max-sm:px-4">
                     <span className="size-9 shrink-0 rounded-md" style={{ background: `hsl(${p.hue} 28% 42%)` }} aria-hidden />
                     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-fg">{p.name}</span><span className="block text-xs text-fg-muted">{p.locality} · from {formatINR(p.startingPrice)}</span></span>
-                    <ProjectStatusPill status={p.status} />
+                    <ProjectStatusPill status={p.status} resale={p.kind === 'resale'} />
                   </li>
                 ))}
               </ul>

@@ -35,6 +35,7 @@ import * as ws from './mock/workspace';
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
+import { resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
@@ -137,6 +138,10 @@ export interface ProjectRepository {
   listDetailed(businessId?: ID): Promise<ProjectDetail[]>;
   getDetailed(id: ID): Promise<ProjectDetail | undefined>;
   create(input: ProjectInput, businessId: ID): Promise<ProjectDetail>;
+  // Resale properties: one home, plot or shop sold by its current owner.
+  createResale(input: ResaleInput, businessId: ID): Promise<ProjectDetail>;
+  updateResale(id: ID, input: ResaleInput): Promise<ProjectDetail>;
+  setResaleStatus(id: ID, status: ResaleStatus): Promise<ProjectDetail>;
   /** Real data only: the project's website link; empty removes it. */
   setWebsite?(id: ID, url: string): Promise<void>;
 }
@@ -248,6 +253,15 @@ export interface Repositories {
 
 const DEMO_TODAY = new Date('2026-12-11T18:00:00+05:30');
 
+const TITLE_TAKEN = 'You already have a property with this title. Change it a little';
+/** What the resale form holds, in the shape of a project with one home. */
+const resaleFields = (i: ResaleInput, available: boolean) => ({
+  kind: 'resale' as const, name: i.name, locality: i.locality, city: i.city, pincode: i.pincode, possession: '', reraId: '', developerNote: '', amenities: [], towers: [],
+  configurations: [i.configuration], carpetSqft: [i.areaSqft, i.areaSqft] as [number, number], startingPrice: Math.round(i.priceLakh * 1e5),
+  unitTypes: [{ id: 'home', configuration: i.configuration, carpetSqft: i.areaSqft, price: Math.round(i.priceLakh * 1e5), total: 1, available: available ? 1 : 0 }],
+  resale: { building: i.building, floor: i.floor, condition: i.condition, owner: { name: i.ownerName, phone: toE164(i.ownerPhone) ?? i.ownerPhone, note: i.ownerNote } },
+});
+
 export function createMockRepositories({ latency = 120 }: { latency?: number } = {}): Repositories {
   const delay = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), latency));
   const fail = (msg: string, field?: string) => new Promise<never>((_, j) => setTimeout(() => j(new RepositoryError(msg, field)), latency));
@@ -262,6 +276,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const automations = structuredClone(eng.automations);
   const businesses = structuredClone(pf.businessDetails);
   const projectsDetailed = structuredClone(pf.projectDetails).map((p) => ({ ...p }));
+  const titleTaken = (name: string, except?: ID) => projectsDetailed.some((p) => p.id !== except && p.name.toLowerCase() === name.toLowerCase());
   const audit = [...pf.auditEvents];
   let settings = { ...pf.platformSettings };
   const challenges = new Map<string, User>();
@@ -377,6 +392,12 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const istHour = (iso: string) => new Date(Date.parse(iso) + 5.5 * 36e5).toISOString().slice(0, 13);
         if (visits.filter((v) => v.projectId === i.projectId && (v.status === 'scheduled' || v.status === 'confirmed') && istHour(v.at) === istHour(at)).length >= 2)
           return fail('That hour already has 2 visits. Pick another time.', 'time');
+        const place = projectsDetailed.find((p) => p.id === i.projectId);
+        if (place?.kind === 'resale' && place.status !== 'selling') return fail('This property is sold or on hold. Pick another one.', 'projectId');
+        // Same rule as the database: one person is not at two projects within the hour, unless the team says so.
+        const host = i.ownerId || l.ownerId;
+        const clash = host ? visits.find((v) => v.ownerId === host && v.projectId !== i.projectId && (v.status === 'scheduled' || v.status === 'confirmed') && Math.abs(Date.parse(v.at) - Date.parse(at)) < 36e5) : undefined;
+        if (clash && !i.anyway) return Promise.reject(new RepositoryError(`${db.executives.find((e) => e.id === host)?.name ?? 'This person'} already has a visit at ${projectsDetailed.find((p) => p.id === clash.projectId)?.name ?? 'another project'} then`, undefined, 'HOST_BUSY'));
         const v: SiteVisit = { id: 'v' + ++seq, leadId: l.id, projectId: i.projectId, at, ownerId: i.ownerId || l.ownerId, status: 'scheduled', bookedVia };
         visits.push(v);
         timeline.unshift({ id: 't' + ++seq, leadId: l.id, at: new Date().toISOString(), kind: 'site_visit', actor: bookedVia === '3D website' ? l.customerName : 'Kavya Rao', title: `Site visit booked for ${i.date} at ${i.time}`, meta: { simulated: true } });
@@ -637,6 +658,30 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
           leads: 0, siteVisits: 0, bookings: 0, hue: (seq * 47) % 360,
         };
         projectsDetailed.unshift(p); log('Kavya Rao', 'Created project', p.name);
+        return delay(p);
+      },
+      createResale: (raw, businessId) => {
+        const parsed = resaleSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        if (titleTaken(parsed.data.name)) return fail(TITLE_TAKEN, 'name');
+        const p: ProjectDetail = { id: 'p' + ++seq, businessId, ...resaleFields(parsed.data, true), websiteStatus: 'draft', status: 'selling', leads: 0, siteVisits: 0, bookings: 0, hue: (seq * 47) % 360 };
+        projectsDetailed.unshift(p); log('Kavya Rao', 'Added resale property', p.name);
+        return delay(p);
+      },
+      updateResale: (id, raw) => {
+        const p = projectsDetailed.find((x) => x.id === id && x.kind === 'resale');
+        if (!p) return fail('Property not found');
+        const parsed = resaleSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        if (titleTaken(parsed.data.name, id)) return fail(TITLE_TAKEN, 'name');
+        Object.assign(p, resaleFields(parsed.data, p.status !== 'sold_out')); log('Kavya Rao', 'Changed resale property', p.name);
+        return delay(p);
+      },
+      setResaleStatus: (id, status) => {
+        const p = projectsDetailed.find((x) => x.id === id && x.kind === 'resale');
+        if (!p) return fail('Property not found');
+        p.status = status; p.unitTypes = p.unitTypes.map((u) => ({ ...u, available: status === 'sold_out' ? 0 : 1 }));
+        log('Kavya Rao', status === 'sold_out' ? 'Marked resale property as sold' : status === 'paused' ? 'Put resale property on hold' : 'Put resale property up for sale', p.name);
         return delay(p);
       },
     },

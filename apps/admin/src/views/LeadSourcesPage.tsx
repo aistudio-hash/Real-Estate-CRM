@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Check, Copy, Download, Upload } from 'lucide-react';
 import { Inbox, IndianRupee, Plug, Trophy, Waypoints } from '@/components/ui/icons';
+import { ProjectOptions } from '@/components/domain/ProjectOptions';
 import { useConnectSource, useDisconnectSource, useProjects, useSources } from '@/data/queries';
 import type { ConnectedSource } from '@/data/repositories';
 import { env } from '@/lib/env';
@@ -207,7 +208,7 @@ function RealConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             <FormField label="Source">{(a) => <Select {...a} value={name} onChange={(e) => setName(e.target.value)}>{CONNECTABLE.map((n) => <option key={n}>{n}</option>)}</Select>}</FormField>
             <FormField label="Project for its leads" hint="Used when the enquiry doesn’t name one of your projects">{(a) => (
               <Select {...a} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-                <option value="">Your first project</option>{(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                <option value="">Your first project</option><ProjectOptions projects={projects.data ?? []} forNew />
               </Select>)}</FormField>
           </div>
         )}

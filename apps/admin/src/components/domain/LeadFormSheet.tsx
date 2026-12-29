@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as D from '@radix-ui/react-dialog';
 import { CopyCheck } from 'lucide-react';
+import { canOffer, ProjectOptions } from './ProjectOptions';
 import { useCreateLead, useProjects, useTeam, useUpdateLead } from '@/data/queries';
 import { LEAD_SOURCE_OPTIONS, leadEditSchema, leadSchema, type LeadInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
@@ -69,7 +70,8 @@ function LeadForm({ lead, onDone }: { lead: Lead | null; onDone: () => void }) {
   useEffect(() => setFocus('customerName'), [setFocus]);
   // The options can load after the form opens, and a select then shows its first one: set the value again so both agree.
   useEffect(() => {
-    if (projects.length) setValue('projectId', projects.some((p) => p.id === getValues('projectId')) ? getValues('projectId') : projects[0]!.id);
+    if (projects.length) setValue('projectId', projects.some((p) => p.id === getValues('projectId')) ? getValues('projectId')
+      : (projects.find((p) => p.kind !== 'resale') ?? projects.find(canOffer))?.id ?? '');
   }, [projects, getValues, setValue]);
   useEffect(() => { if (team.length) setValue('ownerId', getValues('ownerId')); }, [team, getValues, setValue]);
   // A salesperson's new lead starts as theirs: they cannot work with one that nobody has. (Demo staff and sign-ins share only the name.)
@@ -120,7 +122,7 @@ function LeadForm({ lead, onDone }: { lead: Lead | null; onDone: () => void }) {
         )}
         <FormField label="Email" optional error={errors.email?.message}>{(a) => <Input {...a} type="email" autoComplete="off" {...register('email')} />}</FormField>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <FormField label="Project" error={errors.projectId?.message}>{(a) => <Select {...a} {...register('projectId')}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>}</FormField>
+          <FormField label="Project" error={errors.projectId?.message}>{(a) => <Select {...a} {...register('projectId')}><ProjectOptions projects={projects} forNew keep={lead?.projectId} /></Select>}</FormField>
           <FormField label="Source" error={errors.source?.message}>{(a) => <Select {...a} {...register('source')}>{LEAD_SOURCE_OPTIONS.map((s) => <option key={s}>{s}</option>)}</Select>}</FormField>
           <FormField label="Preferred language">{(a) => <Select {...a} {...register('language')}><option value="">Not known yet</option>{LANGS.map((l) => <option key={l}>{l}</option>)}</Select>}</FormField>
           <FormField label="Owner">{(a) => <Select {...a} {...register('ownerId')}><option value="">Unassigned</option>{team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>}</FormField>

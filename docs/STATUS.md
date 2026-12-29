@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 23 December 2026, with the fixes from the full test (live-update file 32). Update this file in every pull request that changes
+Last updated: 29 December 2026, with resale properties and the visit clash rule (migrations 20261229000100 and 20261229000200, not yet on the live database). Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -22,6 +22,13 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   say when older ones are left out, and their search looks at all of them; the search window, the Follow-up cycle counts and
   the lead box for a new visit cover the newest 3,000 only.
 - Pipeline board.
+- Resale properties: "New project" first asks whether it is a builder's project or a resale property (one flat, house, plot or shop sold by its
+  current owner). A resale property has a price, area, floor, condition and a private owner card that only admins and managers can read. The
+  admin edits it, puts it on hold or marks it as sold: then nobody can book a new visit, and its open leads get no more automatic messages or
+  calls. An enquiry only lands on a resale property when it names it in full, and the WhatsApp chat never lists resale properties: it offers
+  one only to a buyer who already asked about it.
+- One salesperson, one place: customers are only offered hours when their salesperson is not at another project, and cannot book one that was
+  just taken. The team gets a warning and can "Book anyway". Two visits an hour at the same project stay allowed.
 - Home: new leads this month (against last month), qualified, bookings and conversion, the pipeline by stage with the leads in
   the chosen stage, and "needs your attention" (overdue and today's tasks, new leads without an owner). Ticking a task marks it
   done. Numbers count every lead of the business, whoever is looking.

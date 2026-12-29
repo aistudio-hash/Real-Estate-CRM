@@ -19,6 +19,7 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Business management (list, create, detail, suspend) | A | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Platform administration (users & roles, integrations, audit log, settings) | A | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Projects gallery/table, project workspace, create wizard | B | 3 | Responsive verified · Accessibility reviewed (automated) |
+| Resale property: add (4 steps), page, edit, on hold and sold | B | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Customer 360° (profile, timeline, notes, tasks, requirements, owner) | B | 4 | Responsive verified · Accessibility reviewed (automated) |
 | Live funnel workspace (drag-and-drop board, phone stage list) | B | 4 | Responsive verified · Accessibility reviewed (automated) |
 | Add / edit lead, duplicate check, bulk assignment | B | 4 | Responsive verified · Accessibility reviewed (automated) |

@@ -15,6 +15,7 @@ import { GripVertical, Plus } from 'lucide-react';
 import { SquareKanban } from '@/components/ui/icons';
 import type { ReactNode, SyntheticEvent } from 'react';
 import { stageVar } from '@fms/design-tokens';
+import { ProjectOptions } from '@/components/domain/ProjectOptions';
 import { useLeads, useProjects, useTeam } from '@/data/queries';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage, Lead } from '@/data/types';
@@ -61,7 +62,7 @@ export function PipelinePage() {
           <option value="">All owners</option>{team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}<option value="unassigned">Unassigned</option>
         </Select>
         <Select aria-label="Filter by project" value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-52 max-sm:flex-1">
-          <option value="">All projects</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <option value="">All projects</option><ProjectOptions projects={projects} />
         </Select>
         {filtered && <Button variant="ghost" onClick={() => { setSearch(''); setOwnerId(''); setProjectId(''); }}>Clear</Button>}
       </div>
