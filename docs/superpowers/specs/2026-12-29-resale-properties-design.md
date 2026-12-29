@@ -1,6 +1,6 @@
 # Resale properties (design)
 
-Requested by shreya, 29 Dec 2026, for a client who is a channel partner (CP). Status: waiting for approval.
+Requested by shreya, 29 Dec 2026, for a client who is a channel partner (CP). Status: approved by shreya, 29 Dec 2026.
 
 ## What it is for
 A CP sells two things: new projects on behalf of builders, and resale homes on behalf of their current owners. The CRM only knows

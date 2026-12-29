@@ -203,3 +203,8 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 * New customer page `/visit/<code>`, outside the signed-in app: photo, project, the week's days, times and one button. Plain white and the brand's navy, so that it suits every project. States: loading, lost connection, unknown link, old link (the usual form), no free time, time just taken, visit already booked, booked.
 * Customer e-mails: company name, project photo, message, button and the "Demo project, not for sale" line. The words are unchanged.
 * Next: the photo on the first WhatsApp and the project cards, once Meta has approved the templates (`docs/designs/first_contact.md`).
+
+## Resale properties and the visit clash warning · open PR, 29 December 2026
+
+* New: the "What are you adding?" choice, the four-step resale form, the resale property page with Edit, Put on hold and Mark as sold. Changed: Projects (type filter, Sold, resale cards and rows), Home's featured properties, project pickers (resale in its own group), Schedule visit (clash warning).
+* Looked at in the demo at 360, 390, 1440 and 1920 px, light and dark, with automated accessibility checks.

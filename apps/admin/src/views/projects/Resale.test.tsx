@@ -16,7 +16,7 @@ import { ResaleDetail } from './ResaleDetail';
 
 const show = (page: ReactNode) => render(<QueryClientProvider client={createQueryClient()}>{page}<Confirmer /></QueryClientProvider>);
 const as = (role: Role) => useSession.setState({ session: { userId: 'u1', name: 'Asha', email: 'a@x.invalid', role, businessId: 'b1', issuedAt: '', simulated: false } });
-const property = async (id = 'r1') => (await repositories.projects.get(id))!;
+const property = async (id = 'r1') => (await repositories.projects.getDetailed(id))!;
 beforeEach(() => { vi.restoreAllMocks(); as('business_admin'); });
 
 describe('adding', () => {
