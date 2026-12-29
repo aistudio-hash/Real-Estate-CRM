@@ -11,7 +11,7 @@ import { useReducedMotion } from 'motion/react';
 import { STAGES } from '@/data/stages';
 import type { FunnelStage, ProjectDetail, ReportRange } from '@/data/types';
 import { HeroPhoto } from './home/HeroPhoto';
-import { HotLeads } from './home/Showcase';
+import { HotLeads, Scroller } from './home/Showcase';
 import { useDashboard, useLeads, useProjects, useReport, useSiteVisits, useToggleTask } from '@/data/queries';
 import { env } from '@/lib/env';
 import { formatCount, formatINR, formatINRRange, todayIST } from '@/lib/format';
@@ -166,7 +166,8 @@ export function HomePage() {
             <Badge tone={open ? 'accent' : 'neutral'}>{ready ? `${open} open` : 'Loading…'}</Badge></span>} />
           <CardBody className="pt-5">
             {!ready ? <Skeleton className="h-64" /> : attention.length === 0 ? <EmptyState icon={<Check />} title="Nothing needs you right now" body="Overdue tasks, today’s tasks and new leads without an owner show up here." className="py-6" /> : (
-              <ul className="fms-stagger -my-3 flex flex-col divide-y divide-subtle">
+              /* About five rows tall; the rest scrolls inside, so a long list does not stretch the page. */
+              <ul aria-label="Needs your attention" className="fms-stagger -my-3 -mr-3 flex max-h-80 flex-col divide-y divide-subtle overflow-y-auto pr-3 [scrollbar-color:var(--fms-border-strong)_transparent] [scrollbar-width:thin]">
                 {attention.map((a) => {
                   const name = a.customerName ?? 'Lead';
                   const isDone = done.has(a.id);
@@ -323,10 +324,10 @@ function RecentActivity() {
   );
 }
 
-/** Up to three projects, selling ones first, as photo cards that lift on hover. */
+/** Every project, selling ones first, as photo cards in a row that scrolls sideways. */
 function FeaturedProperties({ projects: q }: { projects: ReturnType<typeof useProjects> }) {
   const order = { selling: 0, pre_launch: 1, sold_out: 2, paused: 3 } as const;
-  const list = (q.data ?? []).filter((p) => p.kind !== 'resale' || p.status === 'selling').sort((a, b) => order[a.status] - order[b.status] || b.leads - a.leads).slice(0, 3);
+  const list = (q.data ?? []).slice().sort((a, b) => order[a.status] - order[b.status] || b.leads - a.leads);
   if (q.isSuccess && list.length === 0) return null;
   return (
     <section aria-labelledby="featured" className="fms-enter fms-offscreen min-w-0">
@@ -335,14 +336,14 @@ function FeaturedProperties({ projects: q }: { projects: ReturnType<typeof usePr
         <Link to="/projects" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-subtle-fg hover:underline">All projects<ArrowUpRight className="size-4" aria-hidden /></Link>
       </div>
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : q.isPending ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-72 rounded-lg" />)}</div>
+        <div className="flex gap-3 overflow-hidden">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-72 w-80 shrink-0 rounded-lg" />)}</div>
       ) : (
-        <ul className="fms-stagger grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <Scroller label="Projects" className="pt-1.5">
           {list.map((p) => {
             const u = units(p);
             const soldPct = u.total ? Math.round(((u.total - u.available) / u.total) * 100) : 0;
             return (
-              <li key={p.id} className="min-w-0">
+              <li key={p.id} className="w-80 shrink-0 snap-start max-sm:w-[82%]">
                 <Link to={`/projects/${p.id}`} className="fms-lift group block h-full overflow-hidden rounded-lg border border-default bg-surface shadow-xs">
                   <div className="relative overflow-hidden">
                     <ProjectCover projectId={p.kind === 'resale' ? undefined : p.id} hue={p.hue} name={p.configurations.join(' · ')} className="fms-zoom h-40" />
@@ -366,7 +367,7 @@ function FeaturedProperties({ projects: q }: { projects: ReturnType<typeof usePr
               </li>
             );
           })}
-        </ul>
+        </Scroller>
       )}
     </section>
   );
