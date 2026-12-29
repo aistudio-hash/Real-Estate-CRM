@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.stubEnv('NEXT_PUBLIC_DATA', 'api');
 const seen: Request[] = [];
 const auth = { getUser: vi.fn(), getSession: vi.fn() };
 vi.mock('@fms/api/app', () => ({ createApp: () => ({ fetch: async (r: Request) => { seen.push(r); return new Response('ok'); } }) }));
