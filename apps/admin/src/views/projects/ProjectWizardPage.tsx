@@ -138,7 +138,8 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
           </CardBody>
           <div className="flex items-center justify-between gap-2 border-t border-subtle p-4">
             <Button variant="ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
-            <Button type="submit" loading={create.isPending}>{step === last ? 'Save and add photos' : 'Continue'}</Button>
+            {/* Leaving a field clears its error and moves this button up, so the first press missed it. Keep the focus until the press is done. */}
+            <Button type="submit" onMouseDown={(e) => e.preventDefault()} loading={create.isPending}>{step === last ? 'Save and add photos' : 'Continue'}</Button>
           </div>
         </form>
       </Card>
