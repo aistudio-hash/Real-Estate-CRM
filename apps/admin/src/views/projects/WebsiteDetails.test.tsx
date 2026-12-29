@@ -33,9 +33,9 @@ describe('website details', () => {
 
   it('points at a wrong link and refuses an iPhone photo in plain words', async () => {
     const { container } = show();
-    await userEvent.type(await screen.findByLabelText('Google Maps link'), 'maps');
+    await userEvent.type(await screen.findByLabelText('Google Maps link'), 'https://maps.google.com');
     await userEvent.click(screen.getByRole('button', { name: 'Save details' }));
-    expect(await screen.findByText('Enter a link that starts with https://')).toBeTruthy();
+    expect(await screen.findByText(/press Share, and paste that link/)).toBeTruthy();
     const photos = within(screen.getByRole('region', { name: 'Photos' }));
     await userEvent.setup({ applyAccept: false }).upload(container.querySelector('input[aria-label="Add photos"]') as HTMLInputElement, new File(['x'], 'a.heic', { type: 'image/heic' }));
     expect(await screen.findByText(/An iPhone photo \(HEIC\) has to be saved as JPG first/)).toBeTruthy();

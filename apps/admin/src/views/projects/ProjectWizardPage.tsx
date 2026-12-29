@@ -20,6 +20,8 @@ import { useWorkspace } from '@/components/shell/useWorkspace';
 import { ResaleWizard } from './ResaleWizard';
 import { NEW_PROJECT_STEPS, WizardSteps } from './WizardSteps';
 
+/** Empty on purpose: a ready-made price could be saved without anyone noticing. */
+const NEW_HOME: ProjectInput['unitTypes'][number] = { configuration: '2 BHK', carpetSqft: NaN, priceLakh: NaN, total: NaN };
 const CONFIGS = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plot'] as const;
 
 const KINDS = [
@@ -68,7 +70,7 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
   const create = useCreateProject();
   const form = useForm<ProjectInput>({
     resolver: zodResolver(projectSchema), mode: 'onTouched',
-    defaultValues: { name: '', status: 'pre_launch', reraId: '', possession: '', locality: '', city: 'Navi Mumbai', pincode: '', unitTypes: [{ configuration: '2 BHK', carpetSqft: 700, priceLakh: 75, total: 50 }] },
+    defaultValues: { name: '', status: 'pre_launch', reraId: '', possession: '', locality: '', city: 'Navi Mumbai', pincode: '', unitTypes: [NEW_HOME] },
   });
   const { register, control, trigger, handleSubmit, getValues, setError, formState: { errors } } = form;
   const units = useFieldArray({ control, name: 'unitTypes' });
@@ -99,14 +101,14 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
             {step === 0 && <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
               <FormField label="Project name" error={errors.name?.message} className="col-span-2 max-sm:col-span-1">{(p) => <Input autoFocus placeholder="e.g. Kharghar Hills" {...p} {...register('name')} />}</FormField>
               <FormField label="Sales status" error={errors.status?.message}>{(p) => <Select {...p} {...register('status')}>{Object.entries(PROJECT_STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>}</FormField>
-              <FormField label="Possession" error={errors.possession?.message} hint="e.g. Dec 2028">{(p) => <Input placeholder="Dec 2028" {...p} {...register('possession')} />}</FormField>
-              <FormField label="RERA registration" error={errors.reraId?.message} hint="Or “Applied” if pending" className="col-span-2 max-sm:col-span-1">{(p) => <Input placeholder="P52000012345" {...p} {...register('reraId')} />}</FormField>
+              <FormField label="Possession" error={errors.possession?.message} hint="The month and year of the keys">{(p) => <Input placeholder="e.g. Dec 2028" {...p} {...register('possession')} />}</FormField>
+              <FormField label="RERA registration" error={errors.reraId?.message} hint="Or “Applied” if pending" className="col-span-2 max-sm:col-span-1">{(p) => <Input placeholder="e.g. P52000012345" {...p} {...register('reraId')} />}</FormField>
             </div>}
 
             {step === 1 && <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-              <FormField label="Locality" error={errors.locality?.message} className="col-span-2 max-sm:col-span-1">{(p) => <Input autoFocus placeholder="Sector 35, Kharghar" {...p} {...register('locality')} />}</FormField>
+              <FormField label="Locality" error={errors.locality?.message} className="col-span-2 max-sm:col-span-1">{(p) => <Input autoFocus placeholder="e.g. Sector 35, Kharghar" {...p} {...register('locality')} />}</FormField>
               <FormField label="City" error={errors.city?.message}>{(p) => <Input {...p} {...register('city')} />}</FormField>
-              <FormField label="PIN code" error={errors.pincode?.message}>{(p) => <Input inputMode="numeric" maxLength={6} placeholder="410210" {...p} {...register('pincode')} />}</FormField>
+              <FormField label="PIN code" error={errors.pincode?.message}>{(p) => <Input inputMode="numeric" maxLength={6} placeholder="e.g. 410210" {...p} {...register('pincode')} />}</FormField>
             </div>}
 
             {step === 2 && <div className="flex flex-col gap-3">
@@ -124,7 +126,7 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
                 );
               })}
               {errors.unitTypes?.root && <p className="text-xs font-medium text-error">{errors.unitTypes.root.message}</p>}
-              <Button variant="secondary" className="self-start" onClick={() => units.append({ configuration: '3 BHK', carpetSqft: 1000, priceLakh: 110, total: 40 })}><Plus />Add unit type</Button>
+              <Button variant="secondary" className="self-start" onClick={() => units.append(NEW_HOME)}><Plus />Add unit type</Button>
             </div>}
 
             {step === 3 && <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm max-sm:grid-cols-1">

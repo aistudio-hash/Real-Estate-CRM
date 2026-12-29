@@ -2,10 +2,10 @@
  * Website details of one project: what the website team needs to build its page. May be saved half done; nothing is published or sent.
  * With ?step=photos or ?step=details it is the last two steps of adding a new project.
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Circle } from 'lucide-react';
+import { Check, ChevronDown, Circle } from 'lucide-react';
 import { missingForWebsite, websiteDetailsSchema, WEBSITE_CHECKS, WEBSITE_GROUPS, type ProjectWebsiteInfo, type WebsiteDetails, type WebsiteText } from '@fms/shared/website-details';
 import { Link, useNavigate, useParams, useSearchParams } from '@/lib/router';
 import { cn } from '@/lib/cn';
@@ -26,7 +26,7 @@ import { WebsiteFiles } from './WebsiteFiles';
 import { NEW_PROJECT_STEPS, WizardSteps } from './WizardSteps';
 
 type Form = UseFormReturn<WebsiteDetails>;
-type AnyField = { key: WebsiteText; label: string; type?: 'long' | 'url' | 'phone' | 'date'; hint?: string; example?: string };
+type AnyField = { key: WebsiteText; label: string; type?: 'long' | 'url' | 'map' | 'phone' | 'date'; hint?: string; example?: string };
 const BAR = 'sticky bottom-0 z-10 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-wrap items-center justify-end gap-3 rounded-lg border border-default bg-surface p-3 shadow-md';
 const EMPTY = websiteDetailsSchema.parse({}) as WebsiteDetails;
 /** The demo has one role for everything; on real data only a business admin changes things (the database decides again). */
@@ -50,9 +50,12 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
   const save = useWebsiteDetailsChange<WebsiteDetails>(p.id, (r, v) => r.save(p.id, v));
   // Read once: a later refresh (after a photo, say) must not wipe what is being typed.
   const form = useForm<WebsiteDetails>({ resolver: zodResolver(websiteDetailsSchema) as never,
-    defaultValues: { ...EMPTY, description: p.developerNote ?? '', amenities: p.amenities.join('\n'), ...info.details } });
+    defaultValues: { ...EMPTY, description: p.developerNote ?? '', amenities: p.amenities.join('\n'),
+      reraPending: !/\d{5}/.test(p.reraId), ...info.details } });
   const { register, handleSubmit, setError, reset, watch, formState: { errors, isDirty } } = form;
+  const [allOpen, setAllOpen] = useState(false);
   const missing = missingForWebsite(watch(), info.files);
+  const filled = (fields: readonly AnyField[]) => fields.filter((f) => watch(f.key)?.trim()).length;
 
   useEffect(() => {
     if (!isDirty) return;
@@ -62,9 +65,9 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
   }, [isDirty]);
 
   const submit = handleSubmit((v) => save.mutate(v, {
-    onSuccess: () => { reset(v); toast({ tone: 'success', title: 'Website details saved', body: p.name }); if (step) navigate(`/projects/${p.id}`); },
+    onSuccess: () => { reset(v); const n = missingForWebsite(v, info.files).length; toast({ tone: 'success', title: 'Website details saved', body: n ? `${n} still missing for the website team. Add them any time on the Website tab.` : 'Everything the website team needs is here.' }); if (step) navigate(`/projects/${p.id}`); },
     onError: (e) => { if (e instanceof RepositoryError && e.field) setError(e.field as keyof WebsiteDetails, { message: e.message }, { shouldFocus: true }); },
-  }));
+  }), () => setAllOpen(true)); // a wrong field may be in a closed part
 
   return (
     <div className="fms-page">
@@ -83,9 +86,18 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
           {step !== 'photos' && <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Website details">
             <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-4">
               {WEBSITE_GROUPS.map((g) => (
-                <Card key={g.title}><CardHeader title={g.title} /><CardBody className="grid grid-cols-2 gap-4 pt-3 max-sm:grid-cols-1">
-                  {g.fields.map((f) => <Field key={f.key} f={f} form={form} />)}
-                </CardBody></Card>
+                'needed' in g ? (
+                  <Card key={g.title}><CardHeader title={g.title} />
+                    <CardBody className="grid grid-cols-2 gap-4 pt-3 max-sm:grid-cols-1">{g.fields.map((f) => <Field key={f.key} f={f} form={form} />)}</CardBody></Card>
+                ) : (
+                  <Card key={g.title}><details open={allOpen || undefined} className="group">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg p-5 text-md font-semibold text-fg max-sm:p-4 [&::-webkit-details-marker]:hidden">
+                      <span className="min-w-0">{g.title} <span className="text-sm font-normal text-fg-muted">(optional{filled(g.fields) ? `, ${filled(g.fields)} of ${g.fields.length} filled` : ''})</span></span>
+                      <ChevronDown className="ml-auto size-5 shrink-0 text-fg-muted transition-transform group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <CardBody className="grid grid-cols-2 gap-4 pt-0 max-sm:grid-cols-1">{g.fields.map((f) => <Field key={f.key} f={f} form={form} />)}</CardBody>
+                  </details></Card>
+                )
               ))}
               <Card><CardHeader title="Please confirm" /><CardBody className="flex flex-col gap-3 pt-3">
                 <Tick label="This project is not registered with MahaRERA yet" hint="A project that needs registration may not be advertised before it is registered." {...register('reraPending')} />
@@ -95,7 +107,7 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
             <FormError message={save.error && !(save.error instanceof RepositoryError && save.error.field) ? save.error.message : null} />
             {canEdit && (
               <div className={BAR}>
-                {step && <Button type="button" variant="ghost" onClick={() => setParams({ step: 'photos' })}>Back</Button>}
+                {step && <Button type="button" variant="ghost" onClick={() => { setParams({ step: 'photos' }); window.scrollTo(0, 0); }}>Back</Button>}
                 <p role="status" className="mr-auto text-sm text-fg-secondary">{Object.keys(errors).length ? 'Check the marked fields' : isDirty ? 'Not saved yet' : ''}</p>
                 <Button type="submit" loading={save.isPending}>{step ? 'Save and finish' : 'Save details'}</Button>
               </div>
@@ -122,7 +134,7 @@ function Field({ f, form: { register, formState: { errors } } }: { f: AnyField; 
   return (
     <FormField label={f.label} hint={f.hint} error={errors[f.key]?.message} className={long ? 'col-span-2 max-sm:col-span-1' : 'min-w-0'}>
       {(a) => long ? <Textarea placeholder={f.example} {...a} {...register(f.key)} />
-        : <Input type={f.type === 'phone' ? 'tel' : f.type ?? 'text'} placeholder={f.example ?? (f.type === 'url' ? 'https://' : undefined)} {...a} {...register(f.key)} />}
+        : <Input type={f.type === 'phone' ? 'tel' : f.type === 'map' ? 'url' : f.type ?? 'text'} placeholder={f.example ?? (f.type === 'url' || f.type === 'map' ? 'https://' : undefined)} {...a} {...register(f.key)} />}
     </FormField>
   );
 }

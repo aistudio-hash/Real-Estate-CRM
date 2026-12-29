@@ -32,8 +32,8 @@ export function WebsiteFiles({ projectId, files, homes, canEdit }: { projectId: 
           const mine = files.filter((f) => f.kind === kind);
           return (
             <section key={kind} aria-label={k.label} className="flex flex-col gap-3 py-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div><h3 className="text-sm font-semibold text-fg">{k.label}{k.many && mine.length > 0 && <span className="ml-1.5 font-normal text-fg-muted">{mine.length}</span>}</h3><p className="text-xs text-fg-muted">{k.hint}</p></div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0"><h3 className="text-sm font-semibold text-fg">{k.label}{k.many && mine.length > 0 && <span className="ml-1.5 font-normal text-fg-muted">{mine.length}</span>}</h3><p className="text-xs text-fg-muted">{k.hint}</p></div>
                 {canEdit && (k.many || !mine.length) && (
                   <PickButton label={`Add ${k.label.replace(/^(?=[A-Z][a-z])./, (c) => c.toLowerCase())}`} many={!!k.many} pdf={!!k.pdf} busy={sending !== null}
                     text={sending?.kind === kind ? `Adding ${sending.left}…` : 'Add'} onPick={(list) => pick(kind, list)} />
@@ -73,7 +73,7 @@ function FileItem({ f, projectId, homes, canEdit }: { f: ProjectFile; projectId:
         <span className="sr-only">Open {f.name} (opens in a new tab)</span>
       </a>
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-xs text-fg-secondary" title={f.name}>{f.name} · {size(f.sizeBytes)}</p>
+        <p className="flex min-w-0 flex-1 gap-1.5 text-xs text-fg-secondary"><span className="truncate" title={f.name}>{f.name}</span><span className="shrink-0 text-fg-muted">{size(f.sizeBytes)}</span></p>
         {canEdit && <Button type="button" variant="ghost" size="icon" loading={remove.isPending} aria-label={`Remove ${f.name}`}
           onClick={async () => { if (await confirmAction({ title: 'Remove this file?', body: f.name, confirmLabel: 'Remove' })) remove.mutate(undefined, { onError }); }}><Trash2 /></Button>}
       </div>
@@ -84,7 +84,7 @@ function FileItem({ f, projectId, homes, canEdit }: { f: ProjectFile; projectId:
       )}
       {isPhoto && (
         <Select aria-label={`Is ${f.name} real`} disabled={!canEdit || note.isPending} value={f.source} onChange={(e) => note.mutate({ label: f.label, source: e.target.value as ProjectFileNote['source'] }, { onError })}>
-          <option value="">Real or computer picture?</option>{Object.entries(PHOTO_SOURCES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          <option value="">Is it real?</option>{Object.entries(PHOTO_SOURCES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </Select>
       )}
     </li>
