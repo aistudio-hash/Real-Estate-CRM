@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { missingForWebsite, projectFileSchema, websiteDetailsSchema, WEBSITE_CHECKS } from './website-details';
+
+const full = { developer: 'A', description: 'B', address: 'C', mapUrl: 'https://maps.example/x', phone: '9812345670', whatsapp: '9812345670', rightsConfirmed: true };
+const photo = (source: '' | 'real' = 'real') => ({ kind: 'photo' as const, source });
+
+describe('website details', () => {
+  it('may be saved empty and half done, but not with a wrong link or number', () => {
+    expect(websiteDetailsSchema.parse({})).toMatchObject({ developer: '', reraPending: false });
+    const wrong = (v: object) => websiteDetailsSchema.safeParse(v).error?.issues[0]?.path[0];
+    expect(wrong({ mapUrl: 'javascript:alert(1)' })).toBe('mapUrl');
+    expect(wrong({ phone: '12345' })).toBe('phone');
+    expect(wrong({ description: 'x'.repeat(2001) })).toBe('description');
+    expect(websiteDetailsSchema.parse({ unknown: 1 })).not.toHaveProperty('unknown');
+  });
+
+  it('says what is missing until everything is there', () => {
+    expect(missingForWebsite({}, [])).toHaveLength(WEBSITE_CHECKS - 1); // with no photos there is none without a source
+    const files = [{ kind: 'main_photo' as const, source: 'real' as const }, ...Array.from({ length: 5 }, () => photo()), { kind: 'rera_qr' as const, source: '' as const }];
+    expect(missingForWebsite(full, files)).toEqual([]);
+    expect(missingForWebsite({ ...full, reraPending: true }, files.slice(0, 6))).toEqual([]);
+    expect(missingForWebsite(full, [...files, photo('')])).toEqual(['For each photo: real, computer picture or sample']);
+  });
+
+  it('takes pictures everywhere and PDFs only for plans and papers', () => {
+    const ok = (kind: string, mimeType: string, sizeBytes = 1000) => projectFileSchema.safeParse({ kind, name: 'a', mimeType, sizeBytes }).success;
+    expect([ok('photo', 'image/jpeg'), ok('brochure', 'application/pdf')]).toEqual([true, true]);
+    expect([ok('photo', 'application/pdf'), ok('photo', 'image/heic'), ok('logo', 'image/svg+xml'), ok('photo', 'image/png', 26 * 1024 * 1024), ok('other', 'image/png')]).toEqual([false, false, false, false, false]);
+  });
+});

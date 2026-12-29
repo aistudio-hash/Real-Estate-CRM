@@ -34,6 +34,8 @@ import { createApiRepositories } from './api';
 import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
 import { createMockFlats } from './mock/flats';
+import { createMockWebsiteDetails } from './mock/websiteDetails';
+import type { FileKind, ProjectFileNote, ProjectWebsiteInfo, WebsiteDetails } from '@fms/shared/website-details';
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
@@ -201,6 +203,15 @@ export interface FlatRepository {
   setDue(instalmentId: ID, dueOn: string, all: boolean): Promise<void>;
 }
 
+// ── What a project's website needs: details, photos and papers. Nothing is published or sent from here ──
+export interface WebsiteDetailsRepository {
+  get(projectId: ID): Promise<ProjectWebsiteInfo>;
+  save(projectId: ID, details: WebsiteDetails): Promise<void>;
+  addFile(projectId: ID, kind: FileKind, file: File): Promise<void>;
+  setFile(fileId: ID, note: ProjectFileNote): Promise<void>;
+  removeFile(fileId: ID): Promise<void>;
+}
+
 // ── Sprint 7: website studio, public site, site visits (simulated) ──
 export interface WebsiteRepository {
   get(projectId: ID): Promise<ProjectWebsite | null>;
@@ -264,7 +275,7 @@ export interface CallingConnection { phone: string; keyHint: string; apiUrl: str
 export interface CallingConnectionInput { key: string; phone: string; apiUrl: string }
 
 export interface Repositories {
-  flats: FlatRepository; reports: ReportRepository; workspace: WorkspaceRepository;
+  flats: FlatRepository; websiteDetails: WebsiteDetailsRepository; reports: ReportRepository; workspace: WorkspaceRepository;
   websites: WebsiteRepository; siteVisits: SiteVisitRepository; publicSite: PublicSiteRepository;
   leads: LeadRepository; projects: ProjectRepository; team: TeamRepository; dashboard: DashboardRepository; sources: SourceRepository;
   inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
@@ -706,6 +717,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         return delay(p);
       },
     },
+    websiteDetails: createMockWebsiteDetails(delay, fail),
     flats: createMockFlats({
       leads, projects: projectsDetailed, delay, fail, now: loadedAt, nextId: () => String(++seq),
       moveStage: (id, to) => r.leads.moveStage(id, to),

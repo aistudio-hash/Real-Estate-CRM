@@ -14,6 +14,7 @@ import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { ProjectCover } from './ProjectCover';
 import { env } from '@/lib/env';
 import { ProjectWebsiteLink } from './ProjectWebsiteLink';
+import { WebsiteDetailsCard } from './WebsiteDetailsPage';
 import { Flats } from './Flats';
 import { ResaleDetail } from './ResaleDetail';
 
@@ -76,7 +77,8 @@ export function ProjectDetailPage() {
             {p.unitTypes.length > 0 && <p className="text-sm text-fg-secondary">Carpet {formatCount(p.carpetSqft[0])}–{formatCount(p.carpetSqft[1])} sq ft · from {formatINR(p.startingPrice)}</p>}
           </CardBody></Card>
         </TabsContent>
-        <TabsContent value="website" className="mt-4">
+        <TabsContent value="website" className="mt-4 flex flex-col gap-4">
+          <WebsiteDetailsCard projectId={p.id} />
           {real ? <ProjectWebsiteLink projectId={p.id} url={p.websiteUrl ?? null} /> : <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}
             body="Generate, edit and publish the property website, with the 3D building view and the AI assistant."
             action={<div className="flex flex-wrap justify-center gap-2">

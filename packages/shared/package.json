@@ -10,7 +10,8 @@
     "./stages": "./src/stages.ts",
     "./flow": "./src/flow.ts",
     "./phone": "./src/phone.ts",
-    "./leads": "./src/leads.ts"
+    "./leads": "./src/leads.ts",
+    "./website-details": "./src/website-details.ts"
   },
   "scripts": {
     "test": "vitest run",
