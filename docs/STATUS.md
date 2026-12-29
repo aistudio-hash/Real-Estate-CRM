@@ -7,6 +7,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 
 - **Demo** (unset or `mock`): every screen works with made-up data; anything that would contact the outside world is
   simulated and labelled so. This is what the design demo and the screenshot tests use.
+  The demo reaches no database, whatever settings its host has: its project pages answer by themselves and save nothing
+  (`apps/admin/src/server/demo-api.ts`). The demo site deploys from the branch `demo`, the live site from `main`.
 - **Real data** (`api`): only what is listed as complete below. Every other area shows "not connected yet" and never shows
   demo records, demo counts or demo history.
 
