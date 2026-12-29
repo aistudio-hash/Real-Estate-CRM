@@ -13,7 +13,6 @@ import { cn } from '@/lib/cn';
 import { Card, CardBody } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
-import { toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { PROJECT_STATUS_LABEL } from '@/components/domain/PlatformPills';
@@ -80,7 +79,7 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
     if (ok) setStep((s) => Math.min(s + 1, last));
   };
   const submit = handleSubmit((v) => create.mutate({ input: v, businessId: business?.id ?? 'b1' }, {
-    onSuccess: (p) => { toast({ tone: 'success', title: `${p.name} created`, body: 'Now add its photos and details.' }); navigate(`/projects/${p.id}/website-details?step=photos`, { replace: true }); },
+    onSuccess: (p) => navigate(`/projects/${p.id}/website-details?step=photos`, { replace: true }), // that page says it is saved,
     onError: (e) => { if (e instanceof RepositoryError && e.field === 'name') { setError('name', { message: e.message }); setStep(0); } },
   }));
   const v = getValues();

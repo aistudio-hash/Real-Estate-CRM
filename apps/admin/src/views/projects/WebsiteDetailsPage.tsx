@@ -72,7 +72,7 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
         description={step ? `${p.name} is saved. Add what you have now; the rest can be added later on its Website tab.` : 'What the website team needs to build this project’s page. Save it half done and come back any time. Nothing is published from here.'} />
       {step && <WizardSteps steps={NEW_PROJECT_STEPS} step={step === 'photos' ? 4 : 5} />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-4 max-lg:order-2">
+        <div className={cn('flex min-w-0 flex-col gap-4', !step && 'max-lg:order-2')}>
           {step !== 'details' && <WebsiteFiles projectId={p.id} files={info.files} homes={p.configurations} canEdit={canEdit} />}
           {step === 'photos' && (
             <div className={BAR}>
@@ -102,7 +102,7 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
             )}
           </form>}
         </div>
-        <div className="flex min-w-0 flex-col gap-4 max-lg:order-1">
+        <div className={cn('flex min-w-0 flex-col gap-4', !step && 'max-lg:order-1')}>
           <Card><CardHeader title={missing.length ? 'Still missing' : 'Everything is here'} description={missing.length ? 'The website team can start when these are here.' : 'The website team has what it needs.'} />
             {missing.length > 0 && <CardBody className="pt-3"><ul className="flex flex-col gap-2 text-sm text-fg-secondary">{missing.map((m) => <li key={m} className="flex gap-2"><Circle className="mt-1 size-3 shrink-0" aria-hidden />{m}</li>)}</ul></CardBody>}
           </Card>
