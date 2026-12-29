@@ -117,11 +117,12 @@ export function useSetProjectWebsite(id: ID) {
   });
 }
 
-/** Site photos and videos of a project. Their links work for an hour, so an open page asks for new ones before that. */
+/** Files uploaded before projects used a Drive folder. Their links work for an hour, so an open page asks for new ones before that. */
 export const useProjectMedia = (id: ID) => useQuery({ queryKey: ['projects', 'media', id], queryFn: () => repo.projects.media(id), refetchInterval: 50 * 60_000 });
-export function useAddProjectMedia() {
+export const usePhotosFolder = (id: ID) => useQuery({ queryKey: ['projects', 'photos-folder', id], queryFn: () => repo.projects.photosFolder(id) });
+export function useSetPhotosFolder() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (v: { id: ID; file: File }) => repo.projects.addMedia(v.id, v.file), onSettled: (_d, _e, v) => qc.invalidateQueries({ queryKey: ['projects', 'media', v.id] }) });
+  return useMutation({ mutationFn: (v: { id: ID; url: string }) => repo.projects.setPhotosFolder(v.id, v.url), onSuccess: (_d, v) => qc.invalidateQueries({ queryKey: ['projects', 'photos-folder', v.id] }) });
 }
 export function useRemoveProjectMedia(id: ID) {
   const qc = useQueryClient();

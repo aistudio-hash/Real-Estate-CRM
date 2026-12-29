@@ -37,7 +37,7 @@ import { createMockFlats } from './mock/flats';
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
-import { mediaFileSchema, resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
+import { photosUrlSchema, resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
 import type { FlatBookingInput, FlatPaymentInput, FlatRow } from './schemas';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
@@ -145,9 +145,11 @@ export interface ProjectRepository {
   createResale(input: ResaleInput, businessId: ID): Promise<ProjectDetail>;
   updateResale(id: ID, input: ResaleInput): Promise<ProjectDetail>;
   setResaleStatus(id: ID, status: ResaleStatus): Promise<ProjectDetail>;
-  /** Site photos and videos, newest first. */
+  /** Link of the Google Drive folder with the project's photos and videos; empty removes it. */
+  photosFolder(id: ID): Promise<string | null>;
+  setPhotosFolder(id: ID, url: string): Promise<void>;
+  /** Files uploaded before projects used a Drive folder, newest first. */
   media(id: ID): Promise<ProjectMedia[]>;
-  addMedia(id: ID, file: File): Promise<void>;
   removeMedia(id: ID, mediaId: ID): Promise<void>;
   /** Real data only: the project's website link; empty removes it. */
   setWebsite?(id: ID, url: string): Promise<void>;
@@ -306,7 +308,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   let settings = { ...pf.platformSettings };
   const challenges = new Map<string, User>();
   const usedRecovery = new Set<string>();
-  const projectMedia: Record<ID, ProjectMedia[]> = {};
+  const photosFolders: Record<ID, string | null> = {};
   let seq = 100;
   const log = (actor: string, action: string, target: string, severity: AuditEvent['severity'] = 'info') =>
     audit.unshift({ id: 'ev' + ++seq, at: 'Just now', actor, action, target, severity });
@@ -710,14 +712,15 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         log('Kavya Rao', status === 'sold_out' ? 'Marked resale property as sold' : status === 'paused' ? 'Put resale property on hold' : 'Put resale property up for sale', p.name);
         return delay(p);
       },
-      media: (id) => delay([...(projectMedia[id] ?? [])]),
-      addMedia: (id, file) => {
-        const parsed = mediaFileSchema.safeParse({ type: file.type, size: file.size });
-        if (!parsed.success) return fail(parsed.error.issues[0].message);
-        (projectMedia[id] ??= []).unshift({ id: 'pm' + ++seq, kind: file.type.startsWith('video/') ? 'video' : 'photo', url: URL.createObjectURL(file) });
+      photosFolder: (id) => delay(photosFolders[id] ?? null),
+      setPhotosFolder: (id, raw) => {
+        const parsed = photosUrlSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, 'url');
+        photosFolders[id] = parsed.data || null;
         return delay(undefined);
       },
-      removeMedia: (id, mediaId) => { projectMedia[id] = (projectMedia[id] ?? []).filter((m) => m.id !== mediaId); return delay(undefined); },
+      media: () => delay([]),
+      removeMedia: () => delay(undefined),
     },
     flats: createMockFlats({
       leads, projects: projectsDetailed, delay, fail, now: loadedAt, nextId: () => String(++seq),

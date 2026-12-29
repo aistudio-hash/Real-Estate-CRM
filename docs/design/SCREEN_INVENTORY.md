@@ -48,7 +48,7 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Leads and customer profile | Filter by owner, stage, project, source or overdue status. Clear selection on scope changes. Traverse sorted matches in the drawer. Show tasks and next steps before secondary detail on phones. |
 | Projects and project detail | Gallery and table modes, available stock, bookings as a percentage of leads and a link to the project’s leads. |
 | Project: Flats & bookings | A map of flats by floor. Status is a colour and an icon, and is named for screen readers. Late payments first. Choosing a flat opens it beside the map, or in a side sheet on a phone. |
-| Project: Photos & videos | A grid of site photos and videos; a photo opens full size in a new tab. Only the business admin sees Add files and the remove buttons. On a resale property it is a card at the bottom of the page. |
+| Project: Photos & videos | The project’s Google Drive folder, shown inside the page; a photo opens in Drive. Only the business admin adds or changes the link. Files uploaded before the folder show below it, if there are any. On a resale property it is a card at the bottom of the page. |
 | Reports and site visits | Comparable metric groups and links from sources to leads across all dates. |
 | Performance | One row per person in name order, no score, ranking or colour scale. Followed-up count against that person's open leads. Neglected leads link to the lead. An executive sees only their own row. |
 | Follow-up cycle | Select Awareness, Conversation or Conversion to inspect the five scheduled steps and the exit conditions. This selection only changes the displayed schedule. |

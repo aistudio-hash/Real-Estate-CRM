@@ -54,3 +54,16 @@ describe('project photos and videos', () => {
     expect((await send(r.json.data.uploadUrl, 'text/html', new Uint8Array([60]))).ok).toBe(false); // the bucket checks the real type
   });
 });
+
+describe('the Google Drive folder', () => {
+  const to = `/projects/${IDS.projectA}/photos-folder`;
+  const url = 'https://drive.google.com/drive/folders/1AbCdEfGhIjKlMn?usp=sharing';
+  it('the admin sets it, the team reads it, nobody else', async () => {
+    expect((await asAdmin('PUT', to, { url: 'https://example.com/photos' })).status).toBe(422);
+    expect((await asAdmin('PUT', to, { url })).status).toBe(200);
+    expect((await call('exec1.a', 'GET', to)).json.data).toEqual({ url });
+    expect((await call('manager.a', 'PUT', to, { url: '' })).status).toBe(403);
+    expect((await call('exec.b', 'GET', to)).status).toBe(404);
+    expect((await asAdmin('PUT', to, { url: '' })).json.data).toEqual({ url: null });
+  });
+});

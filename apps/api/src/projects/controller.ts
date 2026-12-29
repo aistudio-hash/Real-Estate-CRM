@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { projectSchema, resaleSchema, resaleStatusSchema } from '@fms/shared/schemas';
+import { photosUrlSchema, projectSchema, resaleSchema, resaleStatusSchema } from '@fms/shared/schemas';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
@@ -110,6 +110,29 @@ export const projectsController = {
     if (error) throw new Error(`project website failed: ${error.code}`);
     if (!data.length) throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change the website link');
     return ok(c, { websiteUrl: url || null });
+  },
+  /** The Google Drive folder with the project's photos. Read on its own, so only the photos wait for its migration on the live database. */
+  photosFolder: async (c: C) => {
+    const id = c.req.param('id') ?? '';
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Project not found');
+    const viewing = c.get('caller').viewBusinessId;
+    let query = db(c).from('projects').select('photos_url').eq('id', id);
+    if (viewing) query = query.eq('business_id', viewing);
+    const { data, error } = await query.maybeSingle<{ photos_url: string | null }>();
+    if (error) throw new Error(`project photos link failed: ${error.code}`);
+    if (!data) throw new ApiError(404, 'NOT_FOUND', 'Project not found');
+    return ok(c, { url: data.photos_url });
+  },
+  /** Row level security allows only a business admin; empty removes the link. */
+  setPhotosFolder: async (c: C) => {
+    const id = c.req.param('id') ?? '';
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Project not found');
+    const r = photosUrlSchema.safeParse(((await c.req.json().catch(() => ({}))) as { url?: unknown }).url);
+    if (!r.success) throw new ApiError(422, 'INVALID', r.error.issues[0]!.message, 'url');
+    const { data, error } = await db(c).from('projects').update({ photos_url: r.data || null }).eq('id', id).select('id');
+    if (error) throw new Error(`project photos link failed: ${error.code}`);
+    if (!data.length) throw new ApiError(403, 'FORBIDDEN', 'Only a business admin can change the photos link');
+    return ok(c, { url: r.data || null });
   },
   create: async (c: C) => {
     const r = projectSchema.safeParse(await c.req.json().catch(() => ({})));

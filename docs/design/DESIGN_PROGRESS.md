@@ -224,3 +224,10 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 * New: the "Photos & videos" tab on a builder project and the same card on a resale property: add several files at once, open, play, remove.
 * The first step of both New project forms has an optional Photos & videos field; the files are sent once the project is created.
 * Looked at with real sign-ins (admin and salesperson) on the local database at 360, 1366 and 1440 px, in light. Not looked at: dark.
+
+## Project photos from a Google Drive folder · 29 December 2026
+
+* Changed: both New project forms and the Photos & videos tab take a Google Drive folder link instead of uploaded files (owner's request). The folder shows inside the page.
+* Files uploaded earlier stay visible and removable. The API can still accept an upload, but no screen offers it.
+* Needs migration 20261229000500 on the live database. The folder must be shared as "Anyone with the link".
+* Looked at in the demo at 390 and 1440 px, with sample pictures in Google's folder page. Not looked at: the real-data mode on screen.

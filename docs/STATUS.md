@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 29 December 2026, with project photos and videos (migration 20261229000400), flats and bookings (20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
+Last updated: 29 December 2026, with project photos from a Google Drive folder (migration 20261229000500), uploaded photos and videos (20261229000400), flats and bookings (20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -94,9 +94,9 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   business admin saves them (GSTIN and support number may stay empty); everyone else can read them.
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
   adds a project with the four-step form (checked again on the server).
-- Project photos and videos (builder projects and resale properties): the business admin adds and removes site photos (JPG, PNG, WebP) and
-  videos (MP4, MOV, WebM), up to 50 MB each, on the project's page or already in the New project form; everyone in the business sees them. They are private files in Supabase Storage, opened through
-  links that work for an hour. They are not used yet as the project's cover, on its website or in WhatsApp messages.
+- Project photos and videos (builder projects and resale properties): the business admin pastes the link of a Google Drive folder, in the New
+  project form or on the project's page, and the folder shows inside the page for everyone in the business. It must be shared as "Anyone with the
+  link". Files uploaded before this stay visible, and the admin can remove them; no screen uploads files any more.
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
   new leads are shared and the per-person limit. Executives can't open it.
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.

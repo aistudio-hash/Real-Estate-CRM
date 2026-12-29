@@ -58,12 +58,28 @@ export const settingsSchema = z.object({
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
 
+/* ---------- Project photos: a Google Drive folder ---------- */
+/** The folder a Drive link points at, or null when it is anything else. Screens build their addresses from the id, never from the typed link. */
+export function driveFolder(link: string): { id: string; key: string | null } | null {
+  if (!URL.canParse(link)) return null;
+  const url = new URL(link);
+  const id = url.pathname.match(/^\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,100})\/?$/)?.[1];
+  if (url.protocol !== 'https:' || url.host !== 'drive.google.com' || !id) return null;
+  const key = url.searchParams.get('resourcekey');
+  return { id, key: key && /^[\w-]{1,100}$/.test(key) ? key : null };
+}
+/** Empty means no folder. */
+export const photosUrlSchema = z.string().trim().max(500, 'This link is too long')
+  .refine((v) => !v || driveFolder(v), 'Paste the link of a Google Drive folder. It starts with https://drive.google.com/drive/folders/');
+
 /* ---------- Project wizard: one schema per step, merged for the final submit ---------- */
 export const projectBasicsSchema = z.object({
   name: z.string().trim().min(2, 'Project name is too short').max(60),
   status: z.enum(['pre_launch', 'selling', 'sold_out', 'paused']),
   reraId: z.string().trim().min(6, 'Enter the RERA registration number, or “Applied”'),
   possession: z.string().trim().regex(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d{2}$/, 'Use the format “Dec 2028”'),
+  /** Saved on its own once the project exists. */
+  photosUrl: photosUrlSchema.optional(),
 });
 export const projectLocationSchema = z.object({
   locality: z.string().trim().min(2, 'Enter the locality'),
@@ -127,6 +143,8 @@ const resalePropertySchema = z.object({
   areaSqft: z.number({ message: 'Enter the area' }).int('Enter a whole number').min(50, 'At least 50 sq ft').max(1_000_000, 'Check the area'),
   floor: z.string().trim().max(20, 'Keep it short, like “4” or “Ground”'),
   condition: z.enum(['vacant', 'owner', 'rented']),
+  /** Saved on its own once the property exists. */
+  photosUrl: photosUrlSchema.optional(),
 });
 const resaleOwnerSchema = z.object({
   priceLakh: z.number({ message: 'Enter the asking price' }).min(1, 'Price is in lakh, at least ₹1 L').max(5000, 'Check the price: it is in lakh'),
