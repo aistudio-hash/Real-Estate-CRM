@@ -101,6 +101,7 @@ async function fromDb(e: unknown, db: SupabaseClient, id: string): Promise<never
     if (e.hint === 'NOT_A_FIT') throw new ApiError(409, 'NOT_A_FIT', e.message);
     if (e.hint === 'FLOW_RUNNING') throw new ApiError(409, 'FLOW_RUNNING', e.message);
     if (e.code === '22023') throw new ApiError(422, 'INVALID', e.message);
+    if (e.code === '23503' && e.message.includes('flat_bookings')) throw new ApiError(409, 'HAS_BOOKING', 'This customer has a flat booking, so the lead stays in the FMS');
     // The app can be live before the database update that brings the function.
     if (e.code === 'PGRST202') throw new ApiError(409, 'NOT_READY', 'This is not ready yet. Run the latest database update first.');
   }

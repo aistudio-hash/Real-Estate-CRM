@@ -14,7 +14,7 @@ export const HEADERS: Record<ImportField, string[]> = {
   project: ['project', 'project name', 'property'],
   message: ['message', 'notes', 'note', 'remarks', 'comments', 'requirement', 'requirements'],
 };
-const norm = (h: string) => h.toLowerCase().replace(/[_\-.:]+/g, ' ').replace(/\s+/g, ' ').trim();
+export const norm = (h: string) => h.toLowerCase().replace(/[_\-.:]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Which column holds each field, by header; -1 when the file has none. First/last name columns are joined. */
 export function mapHeader(header: string[]): Record<ImportField, number> & { first: number; last: number } {
@@ -65,11 +65,13 @@ export function decodeCsv(bytes: Uint8Array): string {
   return new TextDecoder('utf-8').decode(bytes);
 }
 
-export async function readLeadFile(file: File): Promise<{ rows: ImportRow[]; missing: ('name' | 'phone')[] }> {
+/** The cells of a CSV or Excel file, header row included. */
+export async function readTable(file: File): Promise<unknown[][]> {
   if (/\.xlsx$/i.test(file.name)) {
     const { readSheet } = await import('read-excel-file/browser');  // loaded only when someone imports a spreadsheet
-    return toRows(await readSheet(file));
+    return readSheet(file);
   }
-  if (/\.(csv|tsv|txt)$/i.test(file.name)) return toRows(parseCsv(decodeCsv(new Uint8Array(await file.arrayBuffer()))));
+  if (/\.(csv|tsv|txt)$/i.test(file.name)) return parseCsv(decodeCsv(new Uint8Array(await file.arrayBuffer())));
   throw new Error('Choose a .csv or .xlsx file. For a Google Sheet: File, then Download, then CSV or Microsoft Excel.');
 }
+export const readLeadFile = async (file: File) => toRows(await readTable(file));

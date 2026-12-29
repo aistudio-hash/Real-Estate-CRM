@@ -44,6 +44,7 @@ export const ALL_NAV = [...PLATFORM_NAV, ...BUSINESS_NAV, ...BUSINESS_SECONDARY_
 /** Longest matching nav entry names the current page. */
 export function titleFor(pathname: string) {
   if (pathname.startsWith('/projects/new')) return 'New project';
+  if (/^\/projects\/[^/]+\/website-details/.test(pathname)) return 'Website details';
   if (/^\/projects\/[^/]+\/website/.test(pathname)) return 'Website studio';
   if (/^\/leads\/[^/]+/.test(pathname)) return 'Lead';
   const match = ALL_NAV.filter((n) => (n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + '/')))

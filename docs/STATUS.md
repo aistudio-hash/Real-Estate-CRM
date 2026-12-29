@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 29 December 2026, with resale properties and the visit clash rule (migrations 20261229000100 and 20261229000200, not yet on the live database). Update this file in every pull request that changes
+Last updated: 29 December 2026, with flats and bookings (migration 20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -29,6 +29,13 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   admin edits it, puts it on hold or marks it as sold: then nobody can book a new visit, and its open leads get no more automatic messages or
   calls. An enquiry only lands on a resale property when it names it in full, and the WhatsApp chat never lists resale properties: it offers
   one only to a buyer who already asked about it.
+- Flats and bookings (a builder project's page): the business admin uploads the project's flat list from Excel or CSV, and can upload it again when
+  prices change. Everyone sees each flat as free, on hold or sold. A hold is for one customer and ends by itself after 24 hours. Booking a flat
+  moves the lead to Booked (with the usual booking message), takes at most 10% and sets up seven instalments. Payments, due dates and which of four
+  documents were received are kept on the booking; the document files are not stored, and nobody is reminded automatically. Two people can never
+  sell the same flat. A customer's name and money show only to people who may open that lead. Only an admin or a manager cancels a booking, removes
+  a payment, or sets a building-stage date for every customer at once. The project card's units and the booking value in Reports and Home follow
+  these bookings. A lead that has or had a flat booking cannot be deleted.
 - One salesperson, one place: customers are only offered hours when their salesperson is not at another project, and cannot book one that was
   just taken. The team gets a warning and can "Book anyway". Two visits an hour at the same project stay allowed.
 - Home: new leads this month (against last month), qualified, bookings and conversion, the pipeline by stage with the leads in
@@ -197,6 +204,7 @@ Backend phase 1 (core), in plans:
 | First contact | A small booking page behind a personal "Book a visit" link (`/visit/<code>`): it greets the customer, shows the week's free times and books in two taps. Customer e-mails have one design with the project's photo and a button. Needs live-update file 33, after the merge | In review |
 | First contact, next | The first WhatsApp with the project's photo, "More details" and "Book a visit"; the panel's bot shows the project cards, which open the project pages; the visit confirmation with the photo, "Change time" and "Add to calendar"; one lead per customer however many projects they look at (`docs/designs/whatsapp_bot_flow.md`). Off until live-update files 34 and 35 and the two switch-on files are run; the tap on "More details" still needs a test on a phone | In review |
 | Visit booking, not built | Direct Google Calendar connection, rescheduling by the buyer, a booking link, visit hours per project | Not built |
+| Project websites | Website details of a builder project (`/projects/<id>/website-details`): text, contacts, photos, floor plans and papers, saved half done, with a list of what is still missing. Files are in the private storage bucket `project-files`. Needs database update `20261230000100_project_website_details.sql`; without it the card says so. Sending them to the website team is not built | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

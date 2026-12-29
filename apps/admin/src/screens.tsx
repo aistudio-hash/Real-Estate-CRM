@@ -28,6 +28,7 @@ export const Customer360 = screen(() => import('@/views/leads/Customer360Page').
 export const Sources = screen(() => import('@/views/LeadSourcesPage').then((m) => m.LeadSourcesPage), 'business', undefined, 'sources');
 export const Projects = screen(() => import('@/views/projects/ProjectsPage').then((m) => m.ProjectsPage), 'business', undefined, 'projects');
 export const ProjectWizard = screen(() => import('@/views/projects/ProjectWizardPage').then((m) => m.ProjectWizardPage), 'business', undefined, 'projects');
+export const WebsiteDetails = screen(() => import('@/views/projects/WebsiteDetailsPage').then((m) => m.WebsiteDetailsPage), 'business', undefined, 'projects');
 export const ProjectDetail = screen(() => import('@/views/projects/ProjectDetailPage').then((m) => m.ProjectDetailPage), 'business', undefined, 'projects');
 export const WebsiteStudio = screen(() => import('@/views/website/WebsiteStudioPage').then((m) => m.WebsiteStudioPage), 'business', undefined, 'websites');
 export const Pipeline = screen(() => import('@/views/PipelinePage').then((m) => m.PipelinePage), 'business');

@@ -9,6 +9,8 @@ import { notConnected } from './notConnected';
 import { createApiPlatform } from './platform';
 import { createApiProjects, createApiWorkspace } from './projects';
 import { createApiSiteVisits } from './visits';
+import { createApiFlats } from './flats';
+import { createApiWebsiteDetails } from './websiteDetails';
 import { createApiReports } from './reports';
 
 /**
@@ -23,6 +25,8 @@ export function createApiRepositories(apiUrl: string): Repositories {
     auth: createApiAuthRepository(createApiClient(apiUrl, undefined, { quietAuth: true })),
     leads: createApiLeadRepository(api),
     projects: createApiProjects(api),
+    flats: createApiFlats(api),
+    websiteDetails: createApiWebsiteDetails(api),
     team: createApiTeam(api),
     businesses: platform.businesses,
     dashboard: createApiDashboard(api),

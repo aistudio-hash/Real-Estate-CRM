@@ -9,6 +9,7 @@ import type {
   TimelineEvent, User, Thread, Message, MessageTemplate, AICall, AICallStats, AgentConfig, Automation, Channel, FlowRunResult,
   ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
   BusinessSettings, ReportData, ReportRange, SystemHealth, TeamOverview, TeamSettings,
+  Flat, FlatDocument,
 } from './types';
 import {
   agentSchema, automationSchema, replySchema, type AgentInput, type AutomationInput, type ReplyInput,
@@ -32,10 +33,14 @@ import { maskPhone, phoneSearch, toE164 } from '@fms/shared/phone';
 import { createApiRepositories } from './api';
 import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
+import { createMockFlats } from './mock/flats';
+import { createMockWebsiteDetails } from './mock/websiteDetails';
+import type { FileKind, ProjectFileNote, ProjectWebsiteInfo, WebsiteDetails } from '@fms/shared/website-details';
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
 import { resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
+import type { FlatBookingInput, FlatPaymentInput, FlatRow } from './schemas';
 import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
@@ -180,6 +185,33 @@ export interface PlatformRepository {
   saveSettings(input: SettingsInput): Promise<PlatformSettings>;
 }
 
+// ── Flats: availability, holds and bookings of a builder project ──
+export interface FlatRepository {
+  list(projectId: ID): Promise<Flat[]>;
+  /** Adds new flats and updates the ones already there; all rows or none. */
+  importList(projectId: ID, rows: FlatRow[]): Promise<{ added: number; updated: number }>;
+  remove(flatId: ID): Promise<void>;
+  hold(flatId: ID, leadId: ID): Promise<void>;
+  release(flatId: ID): Promise<void>;
+  /** Moves the lead to Booked. Refused when the flat was sold or held for someone else in the meantime. */
+  book(flatId: ID, input: FlatBookingInput): Promise<void>;
+  cancel(bookingId: ID, reason: string): Promise<void>;
+  recordPayment(bookingId: ID, input: FlatPaymentInput): Promise<void>;
+  removePayment(paymentId: ID): Promise<void>;
+  setDocument(bookingId: ID, document: FlatDocument, received: boolean): Promise<void>;
+  /** `all`: the building reached this stage, so every live booking of the project gets the date. */
+  setDue(instalmentId: ID, dueOn: string, all: boolean): Promise<void>;
+}
+
+// ── What a project's website needs: details, photos and papers. Nothing is published or sent from here ──
+export interface WebsiteDetailsRepository {
+  get(projectId: ID): Promise<ProjectWebsiteInfo>;
+  save(projectId: ID, details: WebsiteDetails): Promise<void>;
+  addFile(projectId: ID, kind: FileKind, file: File): Promise<void>;
+  setFile(fileId: ID, note: ProjectFileNote): Promise<void>;
+  removeFile(fileId: ID): Promise<void>;
+}
+
 // ── Sprint 7: website studio, public site, site visits (simulated) ──
 export interface WebsiteRepository {
   get(projectId: ID): Promise<ProjectWebsite | null>;
@@ -243,7 +275,7 @@ export interface CallingConnection { phone: string; keyHint: string; apiUrl: str
 export interface CallingConnectionInput { key: string; phone: string; apiUrl: string }
 
 export interface Repositories {
-  reports: ReportRepository; workspace: WorkspaceRepository;
+  flats: FlatRepository; websiteDetails: WebsiteDetailsRepository; reports: ReportRepository; workspace: WorkspaceRepository;
   websites: WebsiteRepository; siteVisits: SiteVisitRepository; publicSite: PublicSiteRepository;
   leads: LeadRepository; projects: ProjectRepository; team: TeamRepository; dashboard: DashboardRepository; sources: SourceRepository;
   inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
@@ -685,6 +717,12 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         return delay(p);
       },
     },
+    websiteDetails: createMockWebsiteDetails(delay, fail),
+    flats: createMockFlats({
+      leads, projects: projectsDetailed, delay, fail, now: loadedAt, nextId: () => String(++seq),
+      moveStage: (id, to) => r.leads.moveStage(id, to),
+      addLine: (leadId, title) => { timeline.unshift({ id: 't' + ++seq, leadId, at: new Date().toISOString(), kind: 'edit', actor: 'Kavya Rao', title }); },
+    }),
     team: { list: () => delay(db.executives) },
     dashboard: { summary: () => delay(db.dashboardSummary), attention: () => delay(db.attention.map((a) => ({ ...a, customerName: leads.find((l) => l.id === a.leadId)?.customerName }))) },
 

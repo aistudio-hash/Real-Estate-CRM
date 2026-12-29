@@ -208,3 +208,13 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 
 * New: the "What are you adding?" choice, the four-step resale form, the resale property page with Edit, Put on hold and Mark as sold. Changed: Projects (type filter, Sold, resale cards and rows), Home's featured properties, project pickers (resale in its own group), Schedule visit (clash warning).
 * Looked at in the demo at 360, 390, 1440 and 1920 px, light and dark, with automated accessibility checks.
+
+## Flats and bookings · open PR, 29 December 2026
+
+* New: the "Flats & bookings" tab, now the first tab of a builder project: every flat by tower and floor, one flat with its hold, booking, payments and documents (a card beside the map, a side sheet on phones), the list of bookings, and the flat list upload. Changed: the empty hint of Booking value in Reports.
+* Looked at in the demo at 360, 390, 768 and 1440 px, light and dark, and with real sign-ins (admin and salesperson) on the local database.
+
+## Home scrolling lists · open PR, 29 December 2026
+
+* Changed: Needs your attention scrolls inside a short card; Featured properties shows every project in a sideways row (D80).
+* Looked at in the demo with 20 tasks and six projects at 390, 1024 and 1440 px in light, and 1440 px in dark.
