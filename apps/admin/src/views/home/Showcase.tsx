@@ -19,7 +19,7 @@ export const HOT_SCORE = 75;
 export const isHot = (l: Lead) => l.score >= HOT_SCORE && l.stage !== 'booking' && l.qualification !== 'not_qualified';
 
 /** A sideways-scrolling row with arrow buttons; arrows grey out at either end. */
-function Scroller({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+export function Scroller({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLUListElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
   const update = () => { const el = ref.current; if (el) setEdge({ start: el.scrollLeft < 4, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 4 }); };
@@ -35,7 +35,7 @@ function Scroller({ label, children, className }: { label: string; children: Rea
     <div className="flex items-center gap-2">
       <button type="button" className={arrow} aria-label={`Scroll ${label} left`} disabled={edge.start} onClick={() => go(-1)}><ChevronLeft className="size-4" aria-hidden /></button>
       <ul ref={ref} onScroll={update} aria-label={label}
-        className={cn('flex min-w-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:thin] motion-reduce:scroll-auto', className)}>
+        className={cn('flex min-w-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-2 [scrollbar-color:var(--fms-border-strong)_transparent] [scrollbar-width:thin] motion-reduce:scroll-auto', className)}>
         {children}
       </ul>
       <button type="button" className={arrow} aria-label={`Scroll ${label} right`} disabled={edge.end} onClick={() => go(1)}><ChevronRight className="size-4" aria-hidden /></button>
