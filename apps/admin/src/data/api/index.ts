@@ -39,6 +39,8 @@ export function createApiRepositories(apiUrl: string): Repositories {
     flow: createApiFlow(api),
     platform: platform.platform,
     onboarding: createApiOnboarding(api),
+    billing: notConnected('billing'),
+    amuwaTeam: notConnected('amuwaTeam'),
     reports: createApiReports(api),
     workspace: createApiWorkspace(api),
     websites: notConnected('websites'),

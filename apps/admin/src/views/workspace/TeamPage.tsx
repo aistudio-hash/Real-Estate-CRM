@@ -37,6 +37,7 @@ const EXEC_BY_NAME: Record<string, string> = { 'Kavya Rao': 'e1', 'Siddharth Paw
 export function TeamPage() {
   const q = useTeamOverview();
   const [inviting, setInviting] = useState(false);
+  const invite = useInvite();
   const canInvite = useSession((st) => !real || actsAsBusinessAdmin(st));
   const full = !!q.data && used(q.data) >= q.data.places;
   return (
@@ -49,7 +50,7 @@ export function TeamPage() {
           <Assignment key={JSON.stringify(q.data.settings)} t={q.data} />
         </div>
       )}
-      <Dialog open={inviting} onOpenChange={setInviting}>{inviting && <InviteDialog onDone={() => setInviting(false)} />}</Dialog>
+      <Dialog open={inviting} onOpenChange={setInviting}>{inviting && <InviteDialog invite={invite} onDone={() => setInviting(false)} />}</Dialog>
     </div>
   );
 }
@@ -150,8 +151,8 @@ function Assignment({ t }: { t: TeamOverview }) {
   );
 }
 
-function InviteDialog({ onDone }: { onDone: () => void }) {
-  const invite = useInvite();
+/** Also used by the Super Admin to add someone to a client's team. */
+export function InviteDialog({ invite, onDone }: { invite: Pick<ReturnType<typeof useInvite>, 'mutateAsync' | 'isPending'>; onDone: () => void }) {
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState: { errors } } = useForm<InviteInput>({ resolver: zodResolver(inviteSchema), defaultValues: { name: '', email: '', role: 'sales_executive' } });
   const onSubmit = handleSubmit(async (v) => {

@@ -112,6 +112,13 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Super Admin inside a business: read-only by default; "Act on behalf" (with a reason) allows changes for one hour, each
   recorded under the Super Admin's own name; starting and stopping are audited.
 
+## Demo only (no database yet)
+
+- Super Admin billing (`/admin/billing` and the Billing tab of a client): plan, user limit, AI credits, bills, recharges, payments, dues and
+  late days. Rules: `packages/shared/src/billing.ts`. The plan figures are examples. Bills are added by hand, and no message is sent.
+- Amuwa team (`/admin/team`): people, access level and the clients they work on. The access levels are not enforced yet: that needs the
+  database. In real-data mode both pages say "not connected yet".
+
 ## Partly connected
 
 - Customer 360: details, stage, notes, tasks and history are real; calling and WhatsApp say "not connected yet".

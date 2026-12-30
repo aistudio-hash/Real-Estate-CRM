@@ -18,6 +18,8 @@ export const Businesses = screen(() => import('@/views/admin/BusinessesPage').th
 export const BusinessDetail = screen(() => import('@/views/admin/BusinessDetailPage').then((m) => m.BusinessDetailPage), 'platform', undefined, 'platform');
 export const WebsiteRequests = screen(() => import('@/views/admin/WebsiteRequestsPage').then((m) => m.WebsiteRequestsPage), 'platform', undefined, 'platform');
 export const Onboarding = screen(() => import('@/views/admin/OnboardingPage').then((m) => m.OnboardingPage), 'platform', undefined, 'platform');
+export const Billing = screen(() => import('@/views/admin/BillingPage').then((m) => m.BillingPage), 'platform', undefined, 'billing');
+export const AmuwaTeam = screen(() => import('@/views/admin/AmuwaTeamPage').then((m) => m.AmuwaTeamPage), 'platform', undefined, 'amuwaTeam');
 export const Users = screen(() => import('@/views/admin/UsersPage').then((m) => m.UsersPage), 'platform', undefined, 'platform');
 export const Integrations = screen(() => import('@/views/admin/IntegrationsPage').then((m) => m.IntegrationsPage), 'platform', undefined, 'platformSettings');
 export const Audit = screen(() => import('@/views/admin/AuditPage').then((m) => m.AuditPage), 'platform', undefined, 'platform');

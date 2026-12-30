@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { stopActingIfAny } from '@/components/shell/ActingBanner';
-import { Link, useNavigate, useParams } from '@/lib/router';
+import { Link, useNavigate, useParams, useSearchParams } from '@/lib/router';
 import { ArrowRightLeft, Lock, LockOpen } from 'lucide-react';
 import { Bot, House, UserPlus, Users } from '@/components/ui/icons';
-import { useBusiness, useInviteAdmin, useOpenInvites, useProjects, useSetBusinessStatus, useUsers } from '@/data/queries';
+import { useAccounts, useAddUser, useBusiness, useInviteAdmin, useOpenInvites, useProjects, useSetBusinessStatus, useUsers } from '@/data/queries';
 import { RepositoryError } from '@/data/repositories';
+import { isConnected } from '@/data/connected';
 import { formatCount, formatINR } from '@/lib/format';
 import { useSession } from '@/store/session';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -17,6 +18,10 @@ import { FormError, FormField } from '@/components/ui/form';
 import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { BusinessStatusPill, HealthPill, MfaPill, ProjectStatusPill, RoleBadge, UserStatusPill } from '@/components/domain/PlatformPills';
+import { InviteDialog } from '@/views/workspace/TeamPage';
+import { ClientBilling, rupees } from './ClientBilling';
+
+const TABS = ['overview', 'users', 'projects', ...(isConnected('billing') ? ['billing'] : [])];
 
 export function BusinessDetailPage() {
   const { id = '' } = useParams();
@@ -28,12 +33,18 @@ export function BusinessDetailPage() {
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
   const [reason, setReason] = useState('');
+  const accounts = useAccounts();
+  const addUser = useAddUser(id);
+  const [adding, setAdding] = useState(false);
+  const [params, setParams] = useSearchParams();
 
   if (q.isPending) return <Skeleton className="h-96" />;
   if (q.isError) return <ErrorState body={q.error.message} onRetry={() => q.refetch()} />;
   const b = q.data;
   if (!b) return <Card><EmptyState title="Business not found" body="It may have been removed." action={<Link to="/admin/businesses" className="text-sm font-semibold text-accent-subtle-fg">Back to businesses</Link>} /></Card>;
   const suspending = b.status === 'active';
+  const late = accounts.data?.find((a) => a.businessId === b.id)?.balance;
+  const askAccess = () => { if (suspending && late?.overdue) setReason(`Payment late: ${rupees(late.overdue)}, ${late.daysLate} days`); setConfirm(true); };
 
   return (
     <div className="fms-page">
@@ -42,7 +53,7 @@ export function BusinessDetailPage() {
         description={`${b.legalName} · ${b.city} · ${b.plan} plan`}
         actions={<>
           <Button variant="secondary" disabled={!suspending} onClick={async () => { if (!(await stopActingIfAny())) return; enterBusiness(b.id); navigate('/'); }}><ArrowRightLeft />Open workspace</Button>
-          <Button variant={suspending ? 'destructive' : 'primary'} onClick={() => setConfirm(true)}>{suspending ? <><Lock />Suspend</> : <><LockOpen />Reactivate</>}</Button>
+          <Button variant={suspending ? 'destructive' : 'primary'} onClick={askAccess}>{suspending ? <><Lock />Stop access</> : <><LockOpen />Restore access</>}</Button>
         </>} />
 
       {b.health !== 'healthy' && <div className="flex flex-wrap items-center gap-3 rounded-md border border-default bg-surface p-3 text-sm"><HealthPill health={b.health} /><span className="text-fg-secondary">{b.healthNote}</span></div>}
@@ -54,8 +65,8 @@ export function BusinessDetailPage() {
         <MetricCard icon={<Bot />} tone="ai" label="AI minutes" value={formatCount(b.aiMinutesThisMonth)} />
       </section>
 
-      <Tabs defaultValue="overview">
-        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger></TabsList>
+      <Tabs value={TABS.find((t) => t === params.get('tab')) ?? 'overview'} onValueChange={(tab) => setParams({ tab })}>
+        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger>{isConnected('billing') && <TabsTrigger value="billing">Billing</TabsTrigger>}</TabsList>
         <TabsContent value="overview" className="mt-4">
           <Card><CardHeader title="Details" /><CardBody>
             <dl className="grid grid-cols-3 gap-x-6 gap-y-4 text-sm max-md:grid-cols-2 max-sm:grid-cols-1">
@@ -65,9 +76,12 @@ export function BusinessDetailPage() {
             </dl>
           </CardBody></Card>
         </TabsContent>
+        {isConnected('billing') && <TabsContent value="billing" className="mt-4"><ClientBilling business={b} onAccess={askAccess} /></TabsContent>}
         <TabsContent value="users" className="mt-4">
-          <Invites businessId={b.id} owner={{ name: b.ownerName, email: b.ownerEmail }} active={suspending} />
+          {/* With billing (the demo for now) people are added below, up to the client's user limit. */}
+          {!isConnected('billing') && <Invites businessId={b.id} owner={{ name: b.ownerName, email: b.ownerEmail }} active={suspending} />}
           <Card>
+            {isConnected('billing') && <CardHeader title="Team members" description="Everyone at this client who can sign in" action={<Button size="sm" onClick={() => setAdding(true)}>Add team member</Button>} className="pb-3" />}
             {!users.data ? <Skeleton className="m-4 h-40" /> : users.data.length === 0 ? <EmptyState title="No users yet" /> : (
               <ul className="divide-y divide-subtle">
                 {users.data.map((u) => (
@@ -98,15 +112,16 @@ export function BusinessDetailPage() {
         </TabsContent>
       </Tabs>
 
+      <Dialog open={adding} onOpenChange={setAdding}>{adding && <InviteDialog invite={addUser} onDone={() => setAdding(false)} />}</Dialog>
       <Dialog open={confirm} onOpenChange={(o) => { setConfirm(o); if (!o) setReason(''); }}>
-        <DialogContent size="sm" title={suspending ? `Suspend ${b.name}?` : `Reactivate ${b.name}?`}
+        <DialogContent size="sm" title={suspending ? `Stop access for ${b.name}?` : `Restore access for ${b.name}?`}
           description={suspending ? 'All its users are signed out and can’t sign in. AI calls and automations stop. Data is kept.' : 'Users can sign in again. Automations stay paused until the business resumes them.'}
           footer={<>
             <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
             <Button variant={suspending ? 'destructive' : 'primary'} loading={setStatus.isPending} disabled={suspending && reason.trim().length < 5}
               onClick={() => setStatus.mutate({ id: b.id, status: suspending ? 'suspended' : 'active', reason }, {
-                onSuccess: () => { setConfirm(false); setReason(''); toast({ tone: suspending ? 'info' : 'success', title: suspending ? `${b.name} suspended` : `${b.name} reactivated`, body: 'Recorded in the audit log.' }); },
-              })}>{suspending ? 'Suspend business' : 'Reactivate'}</Button>
+                onSuccess: () => { setConfirm(false); setReason(''); toast({ tone: suspending ? 'info' : 'success', title: suspending ? `Access stopped for ${b.name}` : `Access restored for ${b.name}`, body: 'Recorded in the audit log.' }); },
+              })}>{suspending ? 'Stop access' : 'Restore access'}</Button>
           </>}>
           {suspending && <FormField label="Reason" hint="Required · at least 5 characters · shown in the audit log">{(p) => <Input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Unpaid invoice for November" {...p} />}</FormField>}
         </DialogContent>

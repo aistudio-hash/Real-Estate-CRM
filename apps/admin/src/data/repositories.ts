@@ -39,6 +39,8 @@ import * as ws from './mock/workspace';
 import { createMockFlats } from './mock/flats';
 import { createMockWebsiteDetails } from './mock/websiteDetails';
 import { websiteRequestUpdateSchema, type FileKind, type PlatformWebsiteRequest, type ProjectChange, type ProjectFileNote, type ProjectWebsiteInfo, type WebsiteDetails, type WebsiteRequestUpdate } from '@fms/shared/website-details';
+import { createMockAmuwaTeam, createMockBilling } from './mock/billing';
+import type { BillEntry, ChargeInput, ClientAccount, PaymentInput, PlanInput, TeamMember, TeamMemberInput } from '@fms/shared/billing';
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
@@ -192,6 +194,28 @@ export interface PlatformRepository {
   integrations(): Promise<Integration[]>;
   settings(): Promise<PlatformSettings>;
   saveSettings(input: SettingsInput): Promise<PlatformSettings>;
+  /** Adds a person to a client's team, up to that client's user limit. */
+  addUser(businessId: ID, input: InviteInput): Promise<User>;
+}
+
+// ── Billing: what each client owes Amuwa, and Amuwa's own team (rules in @fms/shared/billing) ──
+export interface BillingRepository {
+  /** One line per client: plan limits, AI credits and what is due. */
+  accounts(): Promise<ClientAccount[]>;
+  /** A client's charges and payments, newest first. */
+  entries(businessId: ID): Promise<BillEntry[]>;
+  savePlan(businessId: ID, input: PlanInput): Promise<void>;
+  /** A recharge adds its credits at once. */
+  addCharge(businessId: ID, input: ChargeInput): Promise<void>;
+  addPayment(businessId: ID, input: PaymentInput): Promise<void>;
+  changeDue(entryId: ID, due: string): Promise<void>;
+  /** Takes back a mistake; the entry stays visible with the reason. */
+  cancel(entryId: ID, reason: string): Promise<void>;
+}
+export interface AmuwaTeamRepository {
+  list(): Promise<TeamMember[]>;
+  add(input: TeamMemberInput): Promise<TeamMember>;
+  update(id: ID, change: Partial<Pick<TeamMember, 'access' | 'clientIds'>> & { status?: 'active' | 'disabled' }): Promise<TeamMember>;
 }
 
 /** The client onboarding form at /client-onboarding (open, save, upload: no sign-in) and the Super Admin's view of every form. */
@@ -313,6 +337,7 @@ export interface Repositories {
   inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
   onboarding: OnboardingRepository;
+  billing: BillingRepository; amuwaTeam: AmuwaTeamRepository;
 }
 
 
@@ -350,6 +375,9 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   let seq = 100;
   const log = (actor: string, action: string, target: string, severity: AuditEvent['severity'] = 'info') =>
     audit.unshift({ id: 'ev' + ++seq, at: 'Just now', actor, action, target, severity });
+  const people = structuredClone(pf.users);
+  const ownLog = (action: string, target: string, severity?: AuditEvent['severity']) => log('Platform Owner', action, target, severity);
+  const billing = createMockBilling({ businesses, delay, fail, log: ownLog });
   const websites = structuredClone(web.websites);
   const visits = web.seedVisits(loadedAt);
   const members = pf.users.filter((u) => u.businessId === 'b1').map((u) => ({ ...u }));
@@ -787,7 +815,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       signIn: (raw) => {
         const parsed = signInSchema.safeParse(raw);
         if (!parsed.success) return fail(parsed.error.issues[0].message);
-        const u = pf.users.find((x) => x.email.toLowerCase() === parsed.data.email.toLowerCase());
+        const u = people.find((x) => x.email.toLowerCase() === parsed.data.email.toLowerCase());
         if (!u || parsed.data.password !== pf.DEMO_PASSWORD) return fail('That email and password don’t match. Check both and try again.');
         if (u.status === 'disabled') return fail('This account has been disabled. Contact your administrator.');
         const biz = businesses.find((b) => b.id === u.businessId);
@@ -837,6 +865,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
           health: 'attention', healthNote: 'Owner invited — waiting for first sign-in', languages: i.languages,
         };
         businesses.unshift(b); invites.set(b.id, [{ id: 'iv' + ++seq, name: i.ownerName, email: i.ownerEmail, status: 'waiting', error: '' }]); log('Platform Owner', 'Created business', b.name);
+        people.push({ id: 'u' + ++seq, name: i.ownerName, email: i.ownerEmail, role: 'business_admin', businessId: b.id, status: 'invited', mfaEnabled: false, lastActive: '—' });
         return delay(b);
       },
       setStatus: (id, status, reason) => {
@@ -852,7 +881,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
 
     platform: {
       stats: () => delay({ ...pf.platformStats, activeBusinesses: businesses.filter((b) => b.status === 'active').length, suspendedBusinesses: businesses.filter((b) => b.status === 'suspended').length }),
-      users: (businessId) => delay(pf.users.filter((u) => !businessId || u.businessId === businessId)),
+      users: (businessId) => delay(people.filter((u) => !businessId || u.businessId === businessId)),
       audit: () => delay(audit),
       invites: (businessId) => delay(invites.get(businessId) ?? []),
       inviteAdmin: (businessId, raw) => {
@@ -874,6 +903,18 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const parsed = settingsSchema.safeParse(raw);
         if (!parsed.success) return fail(parsed.error.issues[0].message);
         settings = parsed.data; log('Platform Owner', 'Updated platform settings', 'Platform'); return delay(settings);
+      },
+      addUser: (businessId, raw) => {
+        const parsed = inviteSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        const b = businesses.find((x) => x.id === businessId);
+        if (!b) return fail('Business not found');
+        const limit = billing.limitOf(b.id), i = parsed.data;
+        if (b.users >= limit) return fail(`${b.name} already has all ${limit} users of its plan. Raise the user limit under Billing first.`);
+        if (people.some((u) => u.email.toLowerCase() === i.email.toLowerCase())) return fail('Someone with this email already has an account', 'email');
+        const u: User = { id: 'u' + ++seq, name: i.name, email: i.email, role: i.role, businessId, status: 'invited', mfaEnabled: false, lastActive: '—' };
+        people.push(u); b.users += 1; ownLog(`Added ${i.name} to the team`, b.name);
+        return delay(u);
       },
     },
 
@@ -905,6 +946,8 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       },
       remove: (id) => { forms = forms.filter((x) => x.id !== id); return delay(undefined); },
     },
+    billing: billing.repository,
+    amuwaTeam: createMockAmuwaTeam({ businesses, delay, fail, log: ownLog }),
   };
   return r;
 }
