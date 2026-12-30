@@ -5,7 +5,10 @@ import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
+import { idParam } from '../leads/controller';
 import { dayInIndia } from '../leads/mappers';
+import { adminInviteSchema } from '@fms/shared/schemas';
+import { websiteRequestUpdateSchema } from '@fms/shared/website-details';
 
 type C = Context<AppEnv>;
 const db = (c: C) => userDb(c.env, c.get('caller').token);
@@ -26,6 +29,7 @@ const toBusiness = (b: BusinessRow) => ({
 /** Database refusals in plain words: not allowed, bad input, not found. */
 function fail(e: PostgrestError): never {
   if (e.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only the Super Admin can do this');
+  if (e.hint?.startsWith('FIELD:')) throw new ApiError(422, 'INVALID', e.message, e.hint.slice(6));
   if (e.code === '22023') throw new ApiError(422, 'INVALID', e.message);
   if (e.hint === 'NOT_FOUND') throw new ApiError(404, 'NOT_FOUND', e.message);
   throw new Error(`platform call failed: ${e.code} ${e.message}`);
@@ -66,7 +70,8 @@ export const platformController = {
     const i = await parse(c, businessBody);
     const { data, error } = await db(c).rpc('create_business', { p_name: i.name, p_city: i.city, p_legal_name: i.legalName, p_plan: i.plan,
       p_owner_name: i.ownerName, p_owner_email: i.ownerEmail, p_languages: i.languages }).single<BusinessRow>();
-    if (error) fail(error);
+    // The owner is invited in the same step: what is wrong with the invite is shown on the owner's own field.
+    if (error) fail({ ...error, hint: error.hint?.replace('FIELD:email', 'FIELD:ownerEmail').replace('FIELD:name', 'FIELD:ownerName') } as PostgrestError);
     return ok(c, toBusiness(data), 201);
   },
   setStatus: async (c: C) => {
@@ -89,6 +94,29 @@ export const platformController = {
     if (error) fail(error);
     return ok(c, (data as unknown as { id: string; at: string; action: string; target: string; severity: string; actor: { full_name: string } | null }[])
       .map((e) => ({ id: e.id, at: e.at, actor: e.actor?.full_name ?? 'System', action: e.action, target: e.target, severity: e.severity })));
+  },
+  invites: async (c: C) => {
+    const { data, error } = await db(c).rpc('platform_invites', { p_business: idParam(c) });
+    if (error) fail(error);
+    return ok(c, (data as { id: string; name: string; email: string; status: string; error: string | null }[])
+      .map((i) => ({ id: i.id, name: i.name, email: i.email, status: i.status === 'failed' ? 'failed' : 'waiting', error: i.error ?? '' })));
+  },
+  inviteAdmin: async (c: C) => {
+    const i = await parse(c, adminInviteSchema);
+    const { error } = await db(c).rpc('platform_invite_admin', { p_business: idParam(c), p_name: i.name, p_email: i.email });
+    if (error) fail(error);
+    return ok(c, null, 201);
+  },
+  websiteRequests: async (c: C) => {
+    const { data, error } = await db(c).rpc('platform_website_requests');
+    if (error) fail(error);
+    return ok(c, data);
+  },
+  setWebsiteRequest: async (c: C) => {
+    const i = await parse(c, websiteRequestUpdateSchema);
+    const { error } = await db(c).rpc('set_website_request', { p_request: idParam(c), p_status: i.status, p_url: i.url });
+    if (error) fail(error);
+    return ok(c, null);
   },
   startActing: async (c: C) => {
     const i = await parse(c, actingBody);

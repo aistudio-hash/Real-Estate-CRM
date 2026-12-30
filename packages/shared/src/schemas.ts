@@ -285,6 +285,11 @@ export const inviteSchema = z.object({
   role: z.enum(['business_admin', 'sales_manager', 'sales_executive']),
 });
 export type InviteInput = z.input<typeof inviteSchema>;
+/** The Super Admin invites a business's admin. */
+export const adminInviteSchema = inviteSchema.omit({ role: true });
+export type AdminInviteInput = z.input<typeof adminInviteSchema>;
+/** Someone leaves (their leads go to `leadsTo`; empty = wait for an owner) or comes back. */
+export const memberActiveSchema = z.object({ active: z.boolean(), leadsTo: z.union([z.literal(''), z.guid('Pick someone from the list')]).default('') });
 
 export const teamSettingsSchema = z.object({
   rule: z.enum(['round_robin', 'by_project', 'manual']),

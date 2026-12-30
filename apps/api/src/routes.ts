@@ -62,6 +62,8 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.put('/api/v1/workspace/settings', workspace.saveBusinessSettings);
   app.get('/api/v1/workspace/team', workspace.team);
   app.post('/api/v1/workspace/invites', workspace.invite);
+  app.delete('/api/v1/workspace/invites/:id', workspace.cancelInvite);
+  app.put('/api/v1/workspace/team/:id/active', workspace.setMemberActive);
   app.put('/api/v1/workspace/team/settings', workspace.saveSettings);
   app.get('/api/v1/workspace/calling-provider', workspace.callingProvider);
   app.put('/api/v1/workspace/calling-provider', workspace.saveCallingProvider);
@@ -85,6 +87,10 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/platform/businesses/:id/status', platform.setStatus);
   app.get('/api/v1/platform/users', platform.users);
   app.get('/api/v1/platform/audit', platform.audit);
+  app.get('/api/v1/platform/businesses/:id/invites', platform.invites);
+  app.post('/api/v1/platform/businesses/:id/invites', platform.inviteAdmin);
+  app.get('/api/v1/platform/website-requests', platform.websiteRequests);
+  app.put('/api/v1/platform/website-requests/:id', platform.setWebsiteRequest);
   app.post('/api/v1/acting', platform.startActing);
   app.delete('/api/v1/acting', platform.stopActing);
 

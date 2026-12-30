@@ -142,6 +142,10 @@ export const PROJECT_FIELDS = { name: 'Project name', status: 'Sales status', re
 export type WebsiteRequestStatus = 'queued' | 'sent' | 'working' | 'done';
 export type WebsiteChange = { field: string; old: string; new: string };
 export type WebsiteRequest = { id: string; kind: 'new' | 'change'; status: WebsiteRequestStatus; changes: WebsiteChange[]; note: string; by: string; at: string };
+/** The same request as the website team sees it, across all businesses. */
+export type PlatformWebsiteRequest = WebsiteRequest & { business: string; projectId: string; project: string; websiteUrl: string };
+export const websiteRequestUpdateSchema = z.object({ status: z.enum(['queued', 'working', 'done']), url: z.string().trim().max(500).default('') });
+export type WebsiteRequestUpdate = z.input<typeof websiteRequestUpdateSchema>;
 
 const LABELS: Record<string, string> = { ...PROJECT_FIELDS, ...Object.fromEntries(FIELDS.map((f) => [f.key, f.label])), files: 'Photos and papers', reraPending: 'Not registered with MahaRERA yet', rightsConfirmed: 'Details confirmed' };
 /** A price is noted as "price:2 BHK, 700 sq ft", in rupees. */

@@ -1,12 +1,12 @@
 /** Demo website details: kept in this browser tab only. A picked photo is shown from the visitor's own device and never leaves it; nobody is notified. */
 import {
   FILE_KINDS, mergeChanges, missingForWebsite, PROJECT_FIELDS, projectChangeSchema, projectFileNoteSchema, projectFileSchema, websiteDetailsSchema,
-  type ProjectWebsiteInfo, type WebsiteChange,
+  type PlatformWebsiteRequest, type ProjectWebsiteInfo, type WebsiteChange, type WebsiteRequestStatus,
 } from '@fms/shared/website-details';
 import type { ID, ProjectDetail } from '../types';
 import type { WebsiteDetailsRepository } from '../repositories';
 
-export function createMockWebsiteDetails(delay: <T>(v: T) => Promise<T>, fail: (msg: string, field?: string) => Promise<never>, projects: ProjectDetail[]): WebsiteDetailsRepository {
+export function createMockWebsiteDetails(delay: <T>(v: T) => Promise<T>, fail: (msg: string, field?: string) => Promise<never>, projects: ProjectDetail[]) {
   const store = new Map<ID, ProjectWebsiteInfo>();
   const of = (id: ID) => { if (!store.has(id)) store.set(id, { details: {}, files: [], requests: [] }); return store.get(id)!; };
   const holding = (fileId: ID) => [...store.values()].find((p) => p.files.some((f) => f.id === fileId));
@@ -20,7 +20,7 @@ export function createMockWebsiteDetails(delay: <T>(v: T) => Promise<T>, fail: (
     if (all.length || notes) p.requests.unshift({ id: open?.id ?? `wr${++seq}`, kind: 'change', status: 'sent', changes: all, note: notes, by: 'Kavya Rao', at: new Date().toISOString() });
   };
   const diff = (fields: string[], was: object, now: object): WebsiteChange[] => fields.map((field) => ({ field, old: String((was as Record<string, unknown>)[field] ?? ''), new: String((now as Record<string, unknown>)[field] ?? '') })).filter((c) => c.old !== c.new);
-  return {
+  const mine: WebsiteDetailsRepository = {
     get: (projectId) => delay(of(projectId)),
     save: (projectId, raw) => {
       const r = websiteDetailsSchema.safeParse(raw);
@@ -75,6 +75,24 @@ export function createMockWebsiteDetails(delay: <T>(v: T) => Promise<T>, fail: (
       for (const { u, price } of priced) u.price = price;
       if (priced.length) project.startingPrice = Math.min(...project.unitTypes.map((u) => u.price));
       return delay(undefined);
+    },
+  };
+  return {
+    ...mine,
+    /** The Super Admin's side: every request, open ones first. */
+    allRequests: (businessName: (id: ID) => string): PlatformWebsiteRequest[] => projects.flatMap((p) => (store.get(p.id)?.requests ?? []).map((r) => ({
+      ...r, business: businessName(p.businessId), projectId: p.id, project: p.name, websiteUrl: p.websiteUrl ?? '' })))
+      .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || b.at.localeCompare(a.at)),
+    /** Answers what is wrong, or nothing. */
+    setRequest: (id: ID, status: WebsiteRequestStatus, url: string): string | undefined => {
+      const [projectId, info] = [...store].find(([, x]) => x.requests.some((r) => r.id === id)) ?? [];
+      const r = info?.requests.find((x) => x.id === id), project = projects.find((x) => x.id === projectId);
+      if (!r || !project) return 'Request not found';
+      if (status === 'done' && r.kind === 'new') {
+        if (!/^https:\/\/[^\s<>"]+$/.test(url)) return 'Enter the website’s address, starting with https://';
+        project.websiteUrl = url; project.websiteStatus = 'published';
+      }
+      r.status = status; r.at = new Date().toISOString();
     },
   };
 }
