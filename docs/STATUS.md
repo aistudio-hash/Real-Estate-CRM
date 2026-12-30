@@ -145,8 +145,7 @@ notifications.
 - Password reset links work only in the browser that asked for them until the e-mail template is changed
   (`docs/deploy/plan2-switch-over.md`, step 1.4).
 - Supabase's built-in e-mail sender is limited to a few messages an hour; real users need an SMTP provider.
-- Invites wait in the queue until the invite job runs: it is not scheduled yet (where background jobs run is the owner's choice),
-  so run it by hand after inviting, and real addresses need an SMTP provider in Supabase.
+- Invites are sent by a job in the database, once `private.connect_invites()` has run (`docs/deploy/first-client.md`); real addresses need an SMTP provider in Supabase.
 
 ## Pending from the owner
 

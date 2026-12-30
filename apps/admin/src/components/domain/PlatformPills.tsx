@@ -15,7 +15,7 @@ export function RoleBadge({ role }: { role: Role }) {
   return <Badge tone={role === 'super_admin' ? 'ai' : role === 'business_admin' ? 'accent' : 'neutral'}>{ROLE_LABEL[role]}</Badge>;
 }
 export function UserStatusPill({ status }: { status: User['status'] }) {
-  const m = { active: ['success', CircleCheck, 'Active'], invited: ['info', Clock, 'Invited'], disabled: ['neutral', CircleX, 'Disabled'] } as const;
+  const m = { active: ['success', CircleCheck, 'Active'], invite_waiting: ['info', Clock, 'Invite waiting'], invited: ['info', Clock, 'Invited'], invite_failed: ['error', CircleX, 'Invite failed'], disabled: ['neutral', CircleX, 'Disabled'] } as const;
   const [tone, Icon, label] = m[status];
   return <Badge tone={tone}><Icon aria-hidden />{label}</Badge>;
 }

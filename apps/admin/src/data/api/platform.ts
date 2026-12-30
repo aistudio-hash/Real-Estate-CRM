@@ -26,6 +26,10 @@ export function createApiPlatform(api: ApiFetch): { businesses: BusinessReposito
     },
     platform: notConnected<PlatformRepository>('platformSettings', {
       users,
+      invites: (id) => api(`/platform/businesses/${id}/invites`),
+      inviteAdmin: async (id, input) => { await api(`/platform/businesses/${id}/invites`, { method: 'POST', body: input }); },
+      websiteRequests: () => api('/platform/website-requests'),
+      setWebsiteRequest: async (id, input) => { await api(`/platform/website-requests/${id}`, { method: 'PUT', body: input }); },
       audit: async () => (await api<AuditEvent[]>('/platform/audit')).map((e) => ({ ...e, at: formatWhen(e.at) })),
       stats: async () => {
         const [bs, people] = await Promise.all([list(), users()]);

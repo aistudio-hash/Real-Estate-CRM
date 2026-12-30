@@ -47,7 +47,7 @@ set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
 select throws_ok($$select public.set_sending_mode('test', '{}')$$, '22023', 'Test mode needs at least one test number', 'test mode needs a test number');
 select throws_ok($$select public.set_sending_mode('test', array['9820000001'])$$, '22023', null, 'a number without +91 is refused');
-select throws_ok($$select public.set_sending_mode('live', array['+919820000001'])$$, '22023', 'Pick Simulated or Test', 'live is not offered yet');
+select throws_ok($$select public.set_sending_mode('live', array['+919820000001'])$$, '22023', 'Only Amuwa can turn on real messages', 'a business cannot turn on real messages itself');
 select lives_ok($$select public.set_sending_mode('test', array['+919820000001', '+919820000002'])$$, 'the admin turns on test mode');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');

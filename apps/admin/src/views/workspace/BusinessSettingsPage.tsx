@@ -9,6 +9,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/controls';
 import { ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { FormError, FormField, ToggleRow } from '@/components/ui/form';
+import { CustomerMessagesCard } from './CustomerMessagesCard';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { env } from '@/lib/env';
@@ -32,6 +33,7 @@ export function BusinessSettingsPage() {
   );
 
   return (
+    <>
     <form noValidate onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: (s) => { reset(s); toast({ tone: 'success', title: 'Settings saved', body: 'Recorded in the audit log.' }); } }))} className="fms-page pb-20">
       <PageHeader title="Business settings" description={canEdit ? 'Details and rules for your business. Platform-wide rules are set by the Super Admin.' : 'Details and rules for your business. Only the business admin can change them.'} />
       <FormError message={save.error?.message} />
@@ -81,5 +83,7 @@ export function BusinessSettingsPage() {
         </div>
       )}
     </form>
+    {canEdit && <CustomerMessagesCard />}
+    </>
   );
 }

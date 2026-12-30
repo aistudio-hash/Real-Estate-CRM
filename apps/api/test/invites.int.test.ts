@@ -44,7 +44,7 @@ describe('team invites (queued; sent by the background job)', () => {
     const taken = await asAdmin('POST', '/workspace/invites', { name: 'Arjun', email: 'exec1.a@demo.local', role: 'sales_executive' });
     expect(taken.json.error?.message).toMatch(/can’t be invited|can't be invited/);
     const team = await asAdmin('GET', '/workspace/team');
-    expect(team.json.data.members).toContainEqual(expect.objectContaining({ email, status: 'invited' }));
+    expect(team.json.data.members).toContainEqual(expect.objectContaining({ email, status: 'invite_waiting' }));
   });
 
   it('the job sends it through Supabase (local mail catcher only) and adds the person to the team', async () => {

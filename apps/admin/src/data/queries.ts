@@ -10,7 +10,8 @@ import type { ResaleInput, ResaleStatus } from './schemas';
 import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
 import type { FunnelStage, ID, Lead, Thread } from './types';
 import type { ReportRange, WebsiteTone } from './types';
-import type { BusinessSettingsInput, InviteInput, TeamSettingsInput } from './schemas';
+import type { AdminInviteInput, BusinessSettingsInput, InviteInput, TeamSettingsInput } from './schemas';
+import type { WebsiteRequestUpdate } from '@fms/shared/website-details';
 import type { CallingConnectionInput, CallingProvider, LeadQuery, ThreadQuery } from './repositories';
 import type { ImportRow } from './importFile';
 
@@ -48,6 +49,14 @@ export const useBusiness = (id: ID) => useQuery({ queryKey: qk.business(id), que
 export const usePlatformStats = () => useQuery({ queryKey: qk.stats, queryFn: repo.platform.stats });
 export const useUsers = (businessId?: ID) => useQuery({ queryKey: qk.users(businessId), queryFn: () => repo.platform.users(businessId) });
 export const useAudit = () => useQuery({ queryKey: qk.audit, queryFn: repo.platform.audit });
+export const useOpenInvites = (businessId: ID) => useQuery({ queryKey: ['platform', 'invites', businessId], queryFn: () => repo.platform.invites(businessId) });
+export const useWebsiteRequests = () => useQuery({ queryKey: ['platform', 'website-requests'], queryFn: repo.platform.websiteRequests });
+function usePlatformChange<V>(mutationFn: (v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => { for (const k of ['platform', 'projects']) qc.invalidateQueries({ queryKey: [k] }); } });
+}
+export const useInviteAdmin = () => usePlatformChange((v: { businessId: ID; input: AdminInviteInput }) => repo.platform.inviteAdmin(v.businessId, v.input));
+export const useSetWebsiteRequest = () => usePlatformChange((v: { id: ID; input: WebsiteRequestUpdate }) => repo.platform.setWebsiteRequest(v.id, v.input));
 export const useIntegrations = () => useQuery({ queryKey: qk.integrations, queryFn: repo.platform.integrations });
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: repo.platform.settings });
 export const useProjects = (businessId?: ID) => useQuery({ queryKey: qk.projects(businessId), queryFn: () => repo.projects.listDetailed(businessId) });
@@ -349,6 +358,14 @@ export function useInvite() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (input: InviteInput) => repo.workspace.invite(input), onSuccess: () => qc.invalidateQueries({ queryKey: ['workspace', 'team'] }) });
 }
+function useTeamChange<V, T>(mutationFn: (v: V) => Promise<T>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => { for (const k of ['workspace', 'leads', 'tasks']) qc.invalidateQueries({ queryKey: [k] }); } });
+}
+export const useCancelInvite = () => useTeamChange((id: ID) => repo.workspace.cancelInvite(id));
+export const useSetMemberActive = () => useTeamChange((v: { id: ID; active: boolean; leadsTo: ID }) => repo.workspace.setMemberActive(v.id, v.active, v.leadsTo));
+export const useCustomerMessages = (enabled: boolean) => useQuery({ enabled, queryKey: ['workspace', 'customer-messages'], queryFn: repo.workspace.customerMessages });
+export const useSetRealMessages = () => useTeamChange((on: boolean) => repo.workspace.setRealMessages(on));
 export const useCallingProvider = () => useQuery({ queryKey: ['workspace', 'calling-provider'], queryFn: repo.workspace.callingProvider });
 export function useSaveCallingProvider() {
   const qc = useQueryClient();

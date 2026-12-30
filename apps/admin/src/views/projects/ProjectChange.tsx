@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Pencil } from 'lucide-react';
 import { changeLabel, projectChangeSchema, type ProjectChange, type WebsiteRequest, type WebsiteRequestStatus } from '@fms/shared/website-details';
-import { env } from '@/lib/env';
 import { formatINR, formatWhen } from '@/lib/format';
 import { useFlats, useWebsiteDetails, useWebsiteDetailsChange } from '@/data/queries';
 import { RepositoryError } from '@/data/repositories';
@@ -72,25 +71,32 @@ function ChangeDialog({ p, sent, onDone }: { p: ProjectDetail; sent: boolean; on
 }
 
 const STATUS: Record<WebsiteRequestStatus, { label: string; tone: 'warning' | 'info' | 'accent' | 'success' }> = {
-  queued: { label: 'Waiting to be delivered', tone: 'warning' }, sent: { label: 'Sent', tone: 'info' }, working: { label: 'Working on it', tone: 'accent' }, done: { label: 'Done', tone: 'success' },
+  queued: { label: 'Sent', tone: 'info' }, sent: { label: 'Sent', tone: 'info' }, working: { label: 'Working on it', tone: 'accent' }, done: { label: 'Done', tone: 'success' },
 };
+/** The old and the new value of everything a request asks for, and its note. */
+export function WhatChanged({ r }: { r: WebsiteRequest }) {
+  return (
+    <>
+      {r.changes.length > 0 && <dl className="flex flex-col gap-1.5 text-sm">{r.changes.map((c, i) => (
+        <div key={i} className="min-w-0"><dt className="text-xs text-fg-muted">{changeLabel(c.field)}</dt>
+          <dd className="line-clamp-4 break-words text-fg">{c.field !== 'files' && <><del className="text-fg-muted"><span className="sr-only">Was: </span>{shown(c.field, c.old)}</del><span aria-hidden> → </span><span className="sr-only">, now: </span></>}{shown(c.field, c.new)}</dd></div>
+      ))}</dl>}
+      {r.note && <p className="whitespace-pre-line break-words text-sm text-fg-secondary">“{r.note}”</p>}
+    </>
+  );
+}
 const shown = (field: string, v: string) => field.startsWith('price:') ? formatINR(Number(v)) : field === 'status' ? PROJECT_STATUS_LABEL[v as keyof typeof PROJECT_STATUS_LABEL] ?? v : v === 'true' ? 'Yes' : v === 'false' ? 'No' : v || 'Empty';
 
 export function WebsiteRequests({ requests }: { requests: WebsiteRequest[] }) {
   if (!requests.length) return null;
   return (
     <Card>
-      <CardHeader title="Requests to the website team" action={<SimulatedBadge />}
-        description={env.data === 'api' && requests.some((r) => r.status === 'queued') ? 'Saved here. The website team’s side is not connected yet, so please tell them yourself for now.' : undefined} />
+      <CardHeader title="Requests to the website team" action={<SimulatedBadge />} />
       <CardBody className="pt-2"><ul className="flex flex-col divide-y divide-[var(--fms-border-subtle)]">{requests.map((r) => (
         <li key={r.id} className="flex flex-col gap-2 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><p className="text-sm font-semibold text-fg">{r.kind === 'new' ? 'New website' : 'Change'}</p><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
             <p className="ml-auto text-xs text-fg-muted max-sm:ml-0">{formatWhen(r.at)}{r.by && ` · ${r.by}`}</p></div>
-          {r.changes.length > 0 && <dl className="flex flex-col gap-1.5 text-sm">{r.changes.map((c, i) => (
-            <div key={i} className="min-w-0"><dt className="text-xs text-fg-muted">{changeLabel(c.field)}</dt>
-              <dd className="line-clamp-4 break-words text-fg">{c.field !== 'files' && <><del className="text-fg-muted"><span className="sr-only">Was: </span>{shown(c.field, c.old)}</del><span aria-hidden> → </span><span className="sr-only">, now: </span></>}{shown(c.field, c.new)}</dd></div>
-          ))}</dl>}
-          {r.note && <p className="whitespace-pre-line break-words text-sm text-fg-secondary">“{r.note}”</p>}
+          <WhatChanged r={r} />
         </li>
       ))}</ul></CardBody>
     </Card>

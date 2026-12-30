@@ -15,7 +15,7 @@ const agentBody = z.object({
   dialerId: z.string().trim().regex(BOLIFY_ID, 'Paste the dialer id from Bolify'),
 });
 const sendingBody = z.object({
-  mode: z.enum(['simulated', 'test'], { message: 'Pick Simulated or Test' }),
+  mode: z.enum(['simulated', 'test', 'live'], { message: 'Pick Off, Test or Real' }),
   testNumbers: z.array(z.string().regex(/^\+91[6-9]\d{9}$/, 'Enter each test number like +919876543210')).max(10, 'At most 10 test numbers').default([]),
 });
 const outcomeBody = z.object({

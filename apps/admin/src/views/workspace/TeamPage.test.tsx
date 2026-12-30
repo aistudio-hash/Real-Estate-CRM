@@ -14,7 +14,7 @@ afterAll(() => { env.data = 'mock'; });
 
 it('does not offer "By project" on real data, and shows a business that saved it what happens: people take turns', async () => {
   useSession.setState({ session: { userId: 'u1', name: 'Asha', email: 'a@x.invalid', role: 'business_admin', businessId: 'b1', issuedAt: '', simulated: false } });
-  vi.spyOn(repositories.workspace, 'team').mockResolvedValue({ members: [], openLeads: {}, settings: { rule: 'by_project', maxOpenLeads: 40 } });
+  vi.spyOn(repositories.workspace, 'team').mockResolvedValue({ members: [], openLeads: {}, settings: { rule: 'by_project', maxOpenLeads: 40 }, places: 6 });
   const save = vi.spyOn(repositories.workspace, 'saveTeamSettings').mockImplementation(async (v) => v);
   memoryRouter.reset('/team');
   render(<QueryClientProvider client={createQueryClient()}><TeamPage /></QueryClientProvider>);

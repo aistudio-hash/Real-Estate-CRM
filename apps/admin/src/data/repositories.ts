@@ -10,6 +10,7 @@ import type {
   ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
   BusinessSettings, ReportData, ReportRange, SystemHealth, TeamOverview, TeamSettings,
   Flat, FlatDocument,
+  CustomerMessages, OpenInvite,
 } from './types';
 import {
   agentSchema, automationSchema, replySchema, type AgentInput, type AutomationInput, type ReplyInput,
@@ -35,13 +36,13 @@ import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
 import { createMockFlats } from './mock/flats';
 import { createMockWebsiteDetails } from './mock/websiteDetails';
-import type { FileKind, ProjectChange, ProjectFileNote, ProjectWebsiteInfo, WebsiteDetails } from '@fms/shared/website-details';
+import { websiteRequestUpdateSchema, type FileKind, type PlatformWebsiteRequest, type ProjectChange, type ProjectFileNote, type ProjectWebsiteInfo, type WebsiteDetails, type WebsiteRequestUpdate } from '@fms/shared/website-details';
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
 import { resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
 import type { FlatBookingInput, FlatPaymentInput, FlatRow } from './schemas';
-import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
+import { adminInviteSchema, businessSettingsSchema, inviteSchema, teamSettingsSchema, type AdminInviteInput, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
 const stageLabel = (s: FunnelStage) => STAGES.find((x) => x.id === s)!.label;
@@ -180,6 +181,12 @@ export interface PlatformRepository {
   stats(): Promise<PlatformStats>;
   users(businessId?: ID): Promise<User[]>;
   audit(): Promise<AuditEvent[]>;
+  /** Invites of one business that have not gone out, and inviting its admin (again). */
+  invites(businessId: ID): Promise<OpenInvite[]>;
+  inviteAdmin(businessId: ID, input: AdminInviteInput): Promise<void>;
+  /** What the businesses ask of the website team: new pages and changes. */
+  websiteRequests(): Promise<PlatformWebsiteRequest[]>;
+  setWebsiteRequest(id: ID, input: WebsiteRequestUpdate): Promise<void>;
   integrations(): Promise<Integration[]>;
   settings(): Promise<PlatformSettings>;
   saveSettings(input: SettingsInput): Promise<PlatformSettings>;
@@ -262,6 +269,12 @@ export interface WorkspaceRepository {
   team(): Promise<TeamOverview>;
   saveTeamSettings(input: TeamSettingsInput): Promise<TeamSettings>;
   invite(input: InviteInput): Promise<User>;
+  cancelInvite(id: ID): Promise<void>;
+  /** Turns a person off (their leads go to `leadsTo`; empty = nobody yet) or on again. Answers how many leads moved. */
+  setMemberActive(id: ID, active: boolean, leadsTo: ID): Promise<{ moved: number }>;
+  customerMessages(): Promise<CustomerMessages>;
+  /** On: real messages to new leads (Super Admin only). Off: nothing goes out. */
+  setRealMessages(on: boolean): Promise<void>;
   health(): Promise<SystemHealth>;
   settings(): Promise<BusinessSettings>;
   saveSettings(input: BusinessSettingsInput): Promise<BusinessSettings>;
@@ -327,6 +340,9 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   let bizSettings = { ...ws.businessSettings };
   let callingProvider: CallingProvider = '';
   let callingConnection: CallingConnection | null = null;
+  let realMessages = false; // demo: only the switch moves, nothing is ever sent
+  const invites = new Map<ID, OpenInvite[]>();
+  const websiteDetails = createMockWebsiteDetails(delay, fail, projectsDetailed);
   const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true });
 
   const r: Repositories = {
@@ -341,7 +357,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       team: () => {
         const openLeads: Record<ID, number> = {};
         for (const l of leads) if (l.ownerId && l.stage !== 'booking' && !l.flow?.closedAt) openLeads[l.ownerId] = (openLeads[l.ownerId] ?? 0) + 1;
-        return delay({ members, settings: teamSettings, openLeads });
+        return delay({ members, settings: teamSettings, openLeads, places: 6 });
       },
       saveTeamSettings: (raw) => {
         const parsed = teamSettingsSchema.safeParse(raw);
@@ -355,9 +371,29 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const i = parsed.data;
         if (members.some((m) => m.email.toLowerCase() === i.email.toLowerCase())) return fail('This person is already on the team', 'email');
         const u: User = { id: 'u' + ++seq, name: i.name, email: i.email, role: i.role, businessId: 'b1', status: 'invited', mfaEnabled: false, lastActive: '—' };
+        if (members.filter((m) => m.status !== 'disabled').length >= 6) return fail('All 6 places are in use. Turn someone off first, or ask Amuwa for more', 'email');
         members.push(u); log('Kavya Rao', 'Invited team member', i.email);
         return delay(u);
       },
+      cancelInvite: (id) => {
+        const at = members.findIndex((m) => m.id === id && m.status.startsWith('invite'));
+        if (at < 0) return fail('This invite has gone out already');
+        members.splice(at, 1);
+        return delay(undefined);
+      },
+      setMemberActive: (id, active, leadsTo) => {
+        const m = members.find((x) => x.id === id), to = members.find((x) => x.id === leadsTo);
+        if (!m) return fail('Person not found');
+        if (active && members.filter((x) => x.status !== 'disabled').length >= 6) return fail('All 6 places are in use. Turn someone off first, or ask Amuwa for more');
+        // The demo's lead owners are a separate list, matched by name.
+        const owner = (u?: User) => db.executives.find((e) => e.name === u?.name)?.id, mine = active ? [] : leads.filter((l) => l.ownerId && l.ownerId === owner(m));
+        for (const l of mine) l.ownerId = owner(to) ?? null;
+        m.status = active ? 'active' : 'disabled';
+        log('Kavya Rao', active ? 'Turned on team member' : 'Turned off team member', m.name, 'warning');
+        return delay({ moved: mine.length });
+      },
+      customerMessages: () => delay({ mode: realMessages ? 'live' as const : 'simulated' as const, testNumbers: [], whatsapp: '+91 98200 12345', email: 'Sahyadri Developers <hello@sahyadri.demo>' }),
+      setRealMessages: (on) => { realMessages = on; return delay(undefined); },
       health: () => delay(ws.systemHealth),
       settings: () => delay(bizSettings),
       saveSettings: (raw) => {
@@ -721,7 +757,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         return delay(p);
       },
     },
-    websiteDetails: createMockWebsiteDetails(delay, fail, projectsDetailed),
+    websiteDetails,
     flats: createMockFlats({
       leads, projects: projectsDetailed, delay, fail, now: loadedAt, nextId: () => String(++seq),
       moveStage: (id, to) => r.leads.moveStage(id, to),
@@ -783,7 +819,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
           status: 'active', createdAt: todayIST(), users: 1, projects: 0, leadsThisMonth: 0, aiMinutesThisMonth: 0,
           health: 'attention', healthNote: 'Owner invited — waiting for first sign-in', languages: i.languages,
         };
-        businesses.unshift(b); log('Platform Owner', 'Created business', b.name);
+        businesses.unshift(b); invites.set(b.id, [{ id: 'iv' + ++seq, name: i.ownerName, email: i.ownerEmail, status: 'waiting', error: '' }]); log('Platform Owner', 'Created business', b.name);
         return delay(b);
       },
       setStatus: (id, status, reason) => {
@@ -801,6 +837,20 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       stats: () => delay({ ...pf.platformStats, activeBusinesses: businesses.filter((b) => b.status === 'active').length, suspendedBusinesses: businesses.filter((b) => b.status === 'suspended').length }),
       users: (businessId) => delay(pf.users.filter((u) => !businessId || u.businessId === businessId)),
       audit: () => delay(audit),
+      invites: (businessId) => delay(invites.get(businessId) ?? []),
+      inviteAdmin: (businessId, raw) => {
+        const parsed = adminInviteSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        invites.set(businessId, [{ id: 'iv' + ++seq, ...parsed.data, status: 'waiting', error: '' }, ...(invites.get(businessId) ?? [])]);
+        return delay(undefined);
+      },
+      websiteRequests: () => delay(websiteDetails.allRequests((id) => businesses.find((b) => b.id === id)?.name ?? '')),
+      setWebsiteRequest: (id, raw) => {
+        const parsed = websiteRequestUpdateSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message);
+        const wrong = websiteDetails.setRequest(id, parsed.data.status, parsed.data.url);
+        return wrong ? fail(wrong, 'url') : delay(undefined);
+      },
       integrations: () => delay(pf.integrations),
       settings: () => delay(settings),
       saveSettings: (raw) => {

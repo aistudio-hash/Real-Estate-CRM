@@ -3,7 +3,8 @@ import { stopActingIfAny } from '@/components/shell/ActingBanner';
 import { Link, useNavigate, useParams } from '@/lib/router';
 import { ArrowRightLeft, Lock, LockOpen } from 'lucide-react';
 import { Bot, House, UserPlus, Users } from '@/components/ui/icons';
-import { useBusiness, useProjects, useSetBusinessStatus, useUsers } from '@/data/queries';
+import { useBusiness, useInviteAdmin, useOpenInvites, useProjects, useSetBusinessStatus, useUsers } from '@/data/queries';
+import { RepositoryError } from '@/data/repositories';
 import { formatCount, formatINR } from '@/lib/format';
 import { useSession } from '@/store/session';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -12,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/controls';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/overlay';
 import { Avatar, EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
-import { FormField } from '@/components/ui/form';
+import { FormError, FormField } from '@/components/ui/form';
 import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { BusinessStatusPill, HealthPill, MfaPill, ProjectStatusPill, RoleBadge, UserStatusPill } from '@/components/domain/PlatformPills';
@@ -65,6 +66,7 @@ export function BusinessDetailPage() {
           </CardBody></Card>
         </TabsContent>
         <TabsContent value="users" className="mt-4">
+          <Invites businessId={b.id} owner={{ name: b.ownerName, email: b.ownerEmail }} active={suspending} />
           <Card>
             {!users.data ? <Skeleton className="m-4 h-40" /> : users.data.length === 0 ? <EmptyState title="No users yet" /> : (
               <ul className="divide-y divide-subtle">
@@ -109,6 +111,35 @@ export function BusinessDetailPage() {
           {suspending && <FormField label="Reason" hint="Required · at least 5 characters · shown in the audit log">{(p) => <Input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Unpaid invoice for November" {...p} />}</FormField>}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** Invites that have not gone out, and inviting the business's admin (again). */
+function Invites({ businessId, owner, active }: { businessId: string; owner: { name: string; email: string }; active: boolean }) {
+  const q = useOpenInvites(businessId), invite = useInviteAdmin();
+  const [form, setForm] = useState<{ name: string; email: string } | null>(null);
+  const wrong = (f: string) => invite.error instanceof RepositoryError && invite.error.field === f ? invite.error.message : undefined;
+  return (
+    <div className="mb-4 flex flex-col gap-3">
+      <Button variant="secondary" className="self-start" disabled={!active} onClick={() => { invite.reset(); setForm(owner); }}><UserPlus />Invite an admin</Button>
+      {q.isError && <ErrorState body={q.error.message} onRetry={() => q.refetch()} />}
+      {!!q.data?.length && <Card><ul className="divide-y divide-subtle" aria-label="Invites not sent yet">{q.data.map((i) => (
+        <li key={i.id} className="flex flex-wrap items-center gap-3 px-5 py-3 max-sm:px-4">
+          <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-fg">{i.name}</span><span className="block truncate text-xs text-fg-muted">{i.email}{i.error && ` · ${i.error}`}</span></span>
+          <UserStatusPill status={i.status === 'failed' ? 'invite_failed' : 'invite_waiting'} />
+        </li>
+      ))}</ul></Card>}
+      <Dialog open={!!form} onOpenChange={(o) => { if (!o) setForm(null); }}>{form && (
+        <DialogContent size="sm" title="Invite an admin" description="They get an e-mail to set a password, then see only this business."
+          footer={<><DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose><Button type="submit" form="invite-admin" loading={invite.isPending}>Send invite</Button></>}>
+          <form id="invite-admin" noValidate className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); invite.mutate({ businessId, input: form }, { onSuccess: () => { setForm(null); toast({ tone: 'success', title: 'Invite queued', body: `${form.email} · the e-mail goes out in a minute or two` }); } }); }}>
+            <FormError message={invite.error && !wrong('name') && !wrong('email') ? invite.error.message : null} />
+            <FormField label="Name" error={wrong('name')}>{(p) => <Input {...p} autoComplete="off" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</FormField>
+            <FormField label="Work e-mail" error={wrong('email')}>{(p) => <Input {...p} type="email" autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}</FormField>
+          </form>
+        </DialogContent>
+      )}</Dialog>
     </div>
   );
 }
