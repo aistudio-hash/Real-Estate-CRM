@@ -16,10 +16,11 @@ import type { ProjectDetail } from '@/data/types';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { ErrorState, Skeleton, toast } from '@/components/ui/feedback';
+import { confirmAction, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
 import { Input, Textarea } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
+import { WebsiteRequests, wasSent } from './ProjectChange';
 import { useCanEdit, WebsiteFiles } from './WebsiteFiles';
 import { NEW_PROJECT_STEPS, WizardSteps } from './WizardSteps';
 
@@ -43,12 +44,13 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const step = canEdit && ['photos', 'details'].includes(params.get('step') ?? '') ? params.get('step') : null;
-  const save = useWebsiteDetailsChange<WebsiteDetails>(p.id, (r, v) => r.save(p.id, v));
+  const save = useWebsiteDetailsChange<WebsiteDetails>((r, v) => r.save(p.id, v));
   // Read once: a later refresh (after a photo, say) must not wipe what is being typed.
   const form = useForm<WebsiteDetails>({ resolver: zodResolver(websiteDetailsSchema) as never,
     defaultValues: { ...EMPTY, description: p.developerNote ?? '', amenities: p.amenities.join('\n'),
       reraPending: !/\d{5}/.test(p.reraId), ...info.details } });
   const { register, handleSubmit, setError, reset, watch, formState: { errors, isDirty } } = form;
+  const sent = wasSent(info.requests);
   const [allOpen, setAllOpen] = useState(false);
   const missing = missingForWebsite(watch(), info.files);
   const filled = (fields: readonly AnyField[]) => fields.filter((f) => watch(f.key)?.trim()).length;
@@ -68,7 +70,7 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
   return (
     <div className="fms-page">
       <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }, { label: p.name, to: `/projects/${p.id}` }]} title={step ? 'New project' : 'Website details'}
-        description={step ? `${p.name} is saved. Add what you have now; the rest can be added later on its Website tab.` : 'What the website team needs to build this project’s page. Save it half done and come back any time. Nothing is published from here.'} />
+        description={step ? `${p.name} is saved. Add what you have now; the rest can be added later on its Website tab.` : sent ? 'The website team has this project. What you change here, photos too, goes to them as a request.' : 'What the website team needs to build this project’s page. Save it half done and come back any time. Nothing is published from here.'} />
       {step && <WizardSteps steps={NEW_PROJECT_STEPS} step={step === 'photos' ? 4 : 5} />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className={cn('flex min-w-0 flex-col gap-4', !step && 'max-lg:order-2')}>
@@ -105,7 +107,7 @@ function Details({ p, info }: { p: ProjectDetail; info: ProjectWebsiteInfo }) {
               <div className={BAR}>
                 {step && <Button type="button" variant="ghost" onClick={() => { setParams({ step: 'photos' }); window.scrollTo(0, 0); }}>Back</Button>}
                 <p role="status" className="mr-auto text-sm text-fg-secondary">{Object.keys(errors).length ? 'Check the marked fields' : isDirty ? 'Not saved yet' : ''}</p>
-                <Button type="submit" loading={save.isPending}>{step ? 'Save and finish' : 'Save details'}</Button>
+                <Button type="submit" loading={save.isPending}>{step ? 'Save and finish' : sent ? 'Save and tell the website team' : 'Save details'}</Button>
               </div>
             )}
           </form>}
@@ -149,14 +151,22 @@ export function WebsiteDetailsCard({ projectId }: { projectId: string }) {
   const q = useWebsiteDetails(projectId);
   const canEdit = useCanEdit();
   const left = q.data ? missingForWebsite(q.data.details, q.data.files).length : 0;
+  const sent = wasSent(q.data?.requests);
+  const send = useWebsiteDetailsChange<void>((r) => r.send(projectId));
+  const ask = async () => {
+    if (!await confirmAction({ title: 'Send this project to the website team?', body: 'They build its page from these details and photos. After this, use “Request a change”.', confirmLabel: 'Send' })) return;
+    send.mutate(undefined, { onSuccess: () => toast({ tone: 'success', title: 'Request saved', body: 'You can follow it here on the Website tab.' }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t send it', body: e.message }) });
+  };
   return (
-    <Card><CardBody className="flex flex-wrap items-center justify-between gap-4">
+    <><Card><CardBody className="flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-3"><h2 className="font-semibold">Website details</h2>
           {q.data && (left ? <Badge tone="warning">{WEBSITE_CHECKS - left} of {WEBSITE_CHECKS} ready</Badge> : <Badge tone="success"><Check aria-hidden />Complete</Badge>)}</div>
         <p className="mt-1 text-sm text-fg-secondary">{q.isError ? q.error.message : 'Photos, floor plans, amenities and contact numbers for the website team.'}</p>
       </div>
-      {q.data && <Link to={`/projects/${projectId}/website-details`} className={buttonVariants({ variant: 'primary' })}>{canEdit ? 'Fill in details' : 'View details'}</Link>}
+      {q.data && <div className="flex flex-wrap gap-2"><Link to={`/projects/${projectId}/website-details`} className={buttonVariants({ variant: left ? 'primary' : 'secondary' })}>{!canEdit ? 'View details' : left ? 'Fill in details' : 'Change details'}</Link>
+        {canEdit && !left && !sent && <Button loading={send.isPending} onClick={ask}>Send to website team</Button>}</div>}
     </CardBody></Card>
+    {q.data && <WebsiteRequests requests={q.data.requests} />}</>
   );
 }

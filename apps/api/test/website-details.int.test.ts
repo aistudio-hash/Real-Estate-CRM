@@ -73,4 +73,26 @@ describe('website details', () => {
     expect((await asAdmin('DELETE', `/website-files/${file.id}`)).status).toBe(200);
     expect((await asAdmin('GET', `/projects/${project}/website-details`)).json.data.files).toEqual([]);
   });
+
+  it('is sent only when complete; a correction after that is saved at once and noted as a request', async () => {
+    const facts = { name: 'Test Website', status: 'selling', reraId: 'P51700099997', possession: 'Dec 2028', locality: 'Kharghar', city: 'Navi Mumbai', pincode: '410210', note: '' };
+    expect((await asAdmin('POST', `/projects/${project}/website-request`)).json.error).toMatchObject({ code: 'INCOMPLETE' });
+    await asAdmin('PUT', `/projects/${project}/website-details`, { developer: 'A', description: 'B', address: 'C', mapUrl: 'https://maps.app.goo.gl/x1', phone: '9812345670', whatsapp: '9812345670', reraPending: true, rightsConfirmed: true });
+    for (const kind of ['main_photo', 'photo', 'photo', 'photo', 'photo', 'photo']) {
+      const { path, url } = (await asAdmin('POST', `/projects/${project}/website-files/upload`, { kind, name: 'a.png', mimeType: 'image/png', sizeBytes: PNG.length })).json.data;
+      await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: PNG });
+      await asAdmin('POST', `/projects/${project}/website-files`, { path, kind, name: 'a.png' });
+    }
+    for (const f of (await asAdmin('GET', `/projects/${project}/website-details`)).json.data.files) await asAdmin('PUT', `/website-files/${f.id}`, { label: '', source: 'real' });
+    expect((await call('manager.a', 'POST', `/projects/${project}/website-request`)).status).toBe(403);
+    expect((await asAdmin('POST', `/projects/${project}/website-request`)).status).toBe(201);
+
+    expect((await asAdmin('PUT', `/projects/${project}/facts`, { ...facts, possession: 'soon' })).json.error).toMatchObject({ field: 'possession' });
+    expect((await call('manager.a', 'PUT', `/projects/${project}/facts`, facts)).status).toBe(403);
+    expect((await asAdmin('PUT', `/projects/${project}/facts`, { ...facts, possession: 'Jun 2029', note: 'Delay' })).status).toBe(200);
+    expect((await asAdmin('GET', `/projects/${project}`)).json.data).toMatchObject({ possession: 'Jun 2029' });
+    const { requests } = (await asAdmin('GET', `/projects/${project}/website-details`)).json.data;
+    expect(requests).toHaveLength(2);
+    expect(requests[0]).toMatchObject({ kind: 'change', status: 'queued', note: 'Delay', changes: [{ field: 'possession', old: 'Dec 2028', new: 'Jun 2029' }] });
+  });
 });

@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { toE164 } from './phone';
+import { projectBasicsSchema, projectLocationSchema, unitTypeSchema } from './schemas';
 
 type Field = { key: string; label: string; type?: 'long' | 'url' | 'map' | 'phone' | 'date'; max?: number; hint?: string; example?: string };
 export const WEBSITE_GROUPS = [
@@ -88,7 +89,7 @@ export type FileKind = keyof typeof FILE_KINDS;
 export const PHOTO_LABELS = ['Outside', 'Inside', 'Amenity', 'View', 'Construction'] as const;
 export const PHOTO_SOURCES = { real: 'Real photo', render: 'Computer picture', sample: 'Sample, not this project' } as const;
 export type ProjectFile = { id: string; kind: FileKind; label: string; source: '' | keyof typeof PHOTO_SOURCES; name: string; mimeType: string; sizeBytes: number; url: string };
-export type ProjectWebsiteInfo = { details: Partial<WebsiteDetails>; files: ProjectFile[] };
+export type ProjectWebsiteInfo = { details: Partial<WebsiteDetails>; files: ProjectFile[]; requests: WebsiteRequest[] };
 
 /** The kinds of file taken, with the ending each is stored under. The storage bucket has the same list and limit. */
 export const FILE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf',
@@ -129,3 +130,29 @@ export function missingForWebsite(d: Partial<WebsiteDetails>, files: Pick<Projec
   return checks.filter(([ok]) => !ok).map(([, text]) => text);
 }
 export const WEBSITE_CHECKS = 11;
+
+/* ---------- The request to the website team, and changes after it ---------- */
+export const projectChangeSchema = z.object({ ...projectBasicsSchema.shape, ...projectLocationSchema.shape,
+  /** The starting price of each home type. Empty when the prices come from the list of flats. */
+  prices: z.array(z.object({ id: z.string(), priceLakh: unitTypeSchema.shape.priceLakh })).default([]), note: z.string().trim().max(1000, 'Use at most 1,000 letters').default('') });
+export type ProjectChange = z.output<typeof projectChangeSchema>;
+export const PROJECT_FIELDS = { name: 'Project name', status: 'Sales status', reraId: 'RERA registration', possession: 'Possession', locality: 'Locality', city: 'City', pincode: 'PIN code' } as const;
+
+/** queued: saved here, the website team does not have it yet. */
+export type WebsiteRequestStatus = 'queued' | 'sent' | 'working' | 'done';
+export type WebsiteChange = { field: string; old: string; new: string };
+export type WebsiteRequest = { id: string; kind: 'new' | 'change'; status: WebsiteRequestStatus; changes: WebsiteChange[]; note: string; by: string; at: string };
+
+const LABELS: Record<string, string> = { ...PROJECT_FIELDS, ...Object.fromEntries(FIELDS.map((f) => [f.key, f.label])), files: 'Photos and papers', reraPending: 'Not registered with MahaRERA yet', rightsConfirmed: 'Details confirmed' };
+/** A price is noted as "price:2 BHK, 700 sq ft", in rupees. */
+export const changeLabel = (field: string) => field.startsWith('price:') ? `Price of ${field.slice(6)}` : LABELS[field] ?? field;
+
+/** Adds new changes to a request the team has not started: the first old value and the last new one count. The database does the same (private.website_change). */
+export function mergeChanges(had: WebsiteChange[], more: WebsiteChange[]): WebsiteChange[] {
+  const out = [...had];
+  for (const c of more) {
+    const i = c.field === 'files' ? -1 : out.findIndex((x) => x.field === c.field);
+    if (i < 0) out.push(c); else out[i] = { ...c, old: out[i]!.old };
+  }
+  return out.filter((c) => c.field === 'files' || c.old !== c.new);
+}

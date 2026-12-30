@@ -56,9 +56,10 @@ export const useProject = (id: ID) => useQuery({ queryKey: qk.project(id), query
 /** Flats of one project; loaded again every minute, so a colleague's hold or booking shows up. */
 export const useFlats = (projectId: ID) => useQuery({ queryKey: ['projects', 'flats', projectId], queryFn: () => repo.flats.list(projectId), refetchInterval: 60_000 });
 export const useWebsiteDetails = (projectId: ID, enabled = true) => useQuery({ enabled, queryKey: ['projects', 'website-details', projectId], queryFn: () => repo.websiteDetails.get(projectId), staleTime: 30 * 60_000 });
-export function useWebsiteDetailsChange<V>(projectId: ID, fn: (r: typeof repo.websiteDetails, v: V) => Promise<void>) {
+/** Also the project itself: its facts may be what changed. */
+export function useWebsiteDetailsChange<V>(fn: (r: typeof repo.websiteDetails, v: V) => Promise<void>) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (v: V) => fn(repo.websiteDetails, v), onSettled: () => qc.invalidateQueries({ queryKey: ['projects', 'website-details', projectId] }) });
+  return useMutation({ mutationFn: (v: V) => fn(repo.websiteDetails, v), onSettled: () => qc.invalidateQueries({ queryKey: ['projects'] }) });
 }
 /** Any change to flats. Also refreshed when refused: then somebody else was usually faster. */
 export function useFlatChange<V, R>(fn: (flats: typeof repo.flats, v: V) => Promise<R>) {

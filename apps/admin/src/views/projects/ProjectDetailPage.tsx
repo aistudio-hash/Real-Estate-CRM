@@ -17,6 +17,7 @@ import { env } from '@/lib/env';
 import { ProjectWebsiteLink } from './ProjectWebsiteLink';
 import { WebsiteDetailsCard } from './WebsiteDetailsPage';
 import { ProjectFiles } from './WebsiteFiles';
+import { ProjectChangeButton } from './ProjectChange';
 import { Flats } from './Flats';
 import { ResaleDetail } from './ResaleDetail';
 
@@ -37,7 +38,7 @@ export function ProjectDetailPage() {
 
   return (
     <div className="fms-page">
-      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} actions={<Link className={buttonVariants({variant: 'secondary'})} to={`/leads?project=${encodeURIComponent(p.id)}`}>View project leads</Link>} title={<span className="flex flex-wrap items-center gap-3"><span>{p.name}</span><ProjectStatusPill status={p.status} /></span>}
+      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} actions={<><ProjectChangeButton p={p} /><Link className={buttonVariants({variant: 'secondary'})} to={`/leads?project=${encodeURIComponent(p.id)}`}>View project leads</Link></>} title={<span className="flex flex-wrap items-center gap-3"><span>{p.name}</span><ProjectStatusPill status={p.status} /></span>}
         description={`${p.locality}, ${p.city} · RERA ${p.reraId} · possession ${p.possession}`} />
       <div className="fms-enter relative overflow-hidden rounded-lg border border-default">
         <ProjectCover projectId={p.id} photo={main && { url: main.url, note: main.source ? PHOTO_SOURCES[main.source] : 'Main photo' }} hue={p.hue} name={p.configurations.join(' · ')} className="h-52 max-sm:h-32" />

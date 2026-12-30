@@ -17,6 +17,8 @@ export function createApiWebsiteDetails(api: ApiFetch): WebsiteDetailsRepository
       await api(`/projects/${id(projectId)}/website-files`, { method: 'POST', body: { path, kind, name: checked.data.name } });
     },
     setFile: (fileId, note) => api(`/website-files/${id(fileId)}`, { method: 'PUT', body: note }),
+    send: (projectId) => api(`/projects/${id(projectId)}/website-request`, { method: 'POST' }),
+    change: (projectId, input) => api(`/projects/${id(projectId)}/facts`, { method: 'PUT', body: input }),
     removeFile: (fileId) => api(`/website-files/${id(fileId)}`, { method: 'DELETE' }),
   };
 }

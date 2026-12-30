@@ -35,7 +35,7 @@ import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
 import { createMockFlats } from './mock/flats';
 import { createMockWebsiteDetails } from './mock/websiteDetails';
-import type { FileKind, ProjectFileNote, ProjectWebsiteInfo, WebsiteDetails } from '@fms/shared/website-details';
+import type { FileKind, ProjectChange, ProjectFileNote, ProjectWebsiteInfo, WebsiteDetails } from '@fms/shared/website-details';
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
@@ -210,6 +210,10 @@ export interface WebsiteDetailsRepository {
   addFile(projectId: ID, kind: FileKind, file: File): Promise<void>;
   setFile(fileId: ID, note: ProjectFileNote): Promise<void>;
   removeFile(fileId: ID): Promise<void>;
+  /** Asks the website team for the page; once per project, when nothing is missing. */
+  send(projectId: ID): Promise<void>;
+  /** Corrects the project. After `send`, the website team gets what changed as a request. */
+  change(projectId: ID, input: ProjectChange): Promise<void>;
 }
 
 // ── Sprint 7: website studio, public site, site visits (simulated) ──
@@ -683,7 +687,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (projectsDetailed.some((p) => p.name.toLowerCase() === input.name.toLowerCase())) return fail('A project with this name already exists', 'name');
         const units = input.unitTypes.map((u, i) => ({ id: `ut${++seq}-${i}`, configuration: u.configuration, carpetSqft: u.carpetSqft, price: Math.round(u.priceLakh * 1e5), total: u.total, available: u.total }));
         const p: ProjectDetail = {
-          id: 'p' + ++seq, businessId, name: input.name, locality: input.locality, city: input.city,
+          id: 'p' + ++seq, businessId, name: input.name, locality: input.locality, city: input.city, pincode: input.pincode,
           configurations: [...new Set(units.map((u) => u.configuration))], carpetSqft: [Math.min(...units.map((u) => u.carpetSqft)), Math.max(...units.map((u) => u.carpetSqft))],
           startingPrice: Math.min(...units.map((u) => u.price)), possession: input.possession, websiteStatus: 'draft',
           status: input.status, reraId: input.reraId, developerNote: '', amenities: [], towers: [], unitTypes: units,
@@ -717,7 +721,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         return delay(p);
       },
     },
-    websiteDetails: createMockWebsiteDetails(delay, fail),
+    websiteDetails: createMockWebsiteDetails(delay, fail, projectsDetailed),
     flats: createMockFlats({
       leads, projects: projectsDetailed, delay, fail, now: loadedAt, nextId: () => String(++seq),
       moveStage: (id, to) => r.leads.moveStage(id, to),

@@ -27,7 +27,7 @@ export function ProjectFiles({ projectId, homes, resale }: { projectId: string; 
 }
 
 export function WebsiteFiles({ projectId, files, homes, canEdit, resale }: { projectId: string; files: ProjectFile[]; homes: string[]; canEdit: boolean; resale?: boolean }) {
-  const add = useWebsiteDetailsChange<{ kind: FileKind; file: File }>(projectId, (r, v) => r.addFile(projectId, v.kind, v.file));
+  const add = useWebsiteDetailsChange<{ kind: FileKind; file: File }>((r, v) => r.addFile(projectId, v.kind, v.file));
   const [sending, setSending] = useState<{ kind: FileKind; left: number } | null>(null);
 
   const pick = async (kind: FileKind, list: File[]) => {
@@ -54,7 +54,7 @@ export function WebsiteFiles({ projectId, files, homes, canEdit, resale }: { pro
                     text={sending?.kind === kind ? `Adding ${sending.left}…` : 'Add'} onPick={(list) => pick(kind, list)} />
                 )}
               </div>
-              {mine.length > 0 && <ul className="grid grid-cols-3 gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">{mine.map((f) => <FileItem key={f.id} f={f} projectId={projectId} homes={homes} canEdit={canEdit} />)}</ul>}
+              {mine.length > 0 && <ul className="grid grid-cols-3 gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">{mine.map((f) => <FileItem key={f.id} f={f} homes={homes} canEdit={canEdit} />)}</ul>}
             </section>
           );
         })}
@@ -74,9 +74,9 @@ function PickButton({ label, text, kind, busy, onPick }: { label: string; text: 
   );
 }
 
-function FileItem({ f, projectId, homes, canEdit }: { f: ProjectFile; projectId: string; homes: string[]; canEdit: boolean }) {
-  const note = useWebsiteDetailsChange<ProjectFileNote>(projectId, (r, v) => r.setFile(f.id, v));
-  const remove = useWebsiteDetailsChange<void>(projectId, (r) => r.removeFile(f.id));
+function FileItem({ f, homes, canEdit }: { f: ProjectFile; homes: string[]; canEdit: boolean }) {
+  const note = useWebsiteDetailsChange<ProjectFileNote>((r, v) => r.setFile(f.id, v));
+  const remove = useWebsiteDetailsChange<void>((r) => r.removeFile(f.id));
   const onError = (e: Error) => toast({ tone: 'error', title: 'Couldn’t change it', body: e.message });
   const labels = f.kind === 'photo' ? PHOTO_LABELS : f.kind === 'floor_plan' ? homes : [];
   const isPhoto = f.kind === 'photo' || f.kind === 'main_photo';
