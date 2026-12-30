@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { missingForWebsite, projectFileSchema, websiteDetailsSchema, WEBSITE_CHECKS } from './website-details';
+import { mergeChanges, missingForWebsite, projectFileSchema, websiteDetailsSchema, WEBSITE_CHECKS } from './website-details';
 
 const full = { developer: 'A', description: 'B', address: 'C', mapUrl: 'https://maps.example/x', phone: '9812345670', whatsapp: '9812345670', rightsConfirmed: true };
 const photo = (source: '' | 'real' = 'real') => ({ kind: 'photo' as const, source });
@@ -23,6 +23,13 @@ describe('website details', () => {
     expect(missingForWebsite(full, files)).toEqual([]);
     expect(missingForWebsite({ ...full, reraPending: true }, files.slice(0, 6))).toEqual([]);
     expect(missingForWebsite(full, [...files, photo('')])).toEqual(['For each photo: real, computer picture or sample']);
+  });
+
+  it('keeps the first old and the last new value of a change, drops one that was changed back, and lists every file', () => {
+    const a = mergeChanges([], [{ field: 'reraId', old: 'Applied', new: 'P1' }, { field: 'files', old: '', new: 'Added a.jpg' }]);
+    expect(mergeChanges(a, [{ field: 'reraId', old: 'P1', new: 'P2' }, { field: 'files', old: '', new: 'Added b.jpg' }])).toEqual([
+      { field: 'reraId', old: 'Applied', new: 'P2' }, { field: 'files', old: '', new: 'Added a.jpg' }, { field: 'files', old: '', new: 'Added b.jpg' }]);
+    expect(mergeChanges(a.slice(0, 1), [{ field: 'reraId', old: 'P1', new: 'Applied' }])).toEqual([]);
   });
 
   it('takes pictures everywhere and PDFs only for plans and papers', () => {

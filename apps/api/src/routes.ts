@@ -31,6 +31,8 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.put('/api/v1/projects/:id/website', projects.setWebsite);
   app.get('/api/v1/projects/:id/website-details', websiteDetails.get);
   app.put('/api/v1/projects/:id/website-details', websiteDetails.save);
+  app.post('/api/v1/projects/:id/website-request', websiteDetails.send);
+  app.put('/api/v1/projects/:id/facts', websiteDetails.change);
   app.post('/api/v1/projects/:id/website-files/upload', websiteDetails.startUpload);
   app.post('/api/v1/projects/:id/website-files', websiteDetails.addFile);
   app.put('/api/v1/website-files/:id', websiteDetails.setFile);

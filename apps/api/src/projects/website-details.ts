@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { FILE_TYPES, projectFileNoteSchema, projectFileSchema, websiteDetailsSchema, type ProjectFile, type ProjectWebsiteInfo } from '@fms/shared/website-details';
+import { FILE_TYPES, missingForWebsite, projectChangeSchema, projectFileNoteSchema, projectFileSchema, websiteDetailsSchema, type ProjectFile, type ProjectWebsiteInfo } from '@fms/shared/website-details';
 import type { AppEnv } from '../app';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
@@ -13,6 +13,7 @@ async function call<T>(c: C, fn: string, args: Record<string, unknown>): Promise
   const { data, error } = await dbOf(c).rpc(fn, args);
   if (!error) return data as T;
   if (error.hint === 'NOT_FOUND') throw new ApiError(404, 'NOT_FOUND', error.message);
+  if (error.hint?.startsWith('FIELD:')) throw new ApiError(422, 'INVALID', error.message, error.hint.slice(6));
   if (error.code === '42501') throw new ApiError(403, 'FORBIDDEN', error.message);
   if (error.code === '22023') throw new ApiError(422, 'INVALID', error.message);
   // The app can be live before the database update that brings the functions.
@@ -20,20 +21,36 @@ async function call<T>(c: C, fn: string, args: Record<string, unknown>): Promise
   throw new Error(`website details failed: ${error.code}`);
 }
 
+type Stored = Omit<ProjectWebsiteInfo, 'files'> & { files: (Omit<ProjectFile, 'url'> & { path: string })[] };
+const read = (c: C) => call<Stored>(c, 'project_website_details', { p_project: idParam(c) });
+
 /** A project's website details and files. The database decides who may read and change them; files go straight from the browser to the storage. */
 export const websiteDetailsController = {
   get: async (c: C) => {
-    const info = await call<{ details: ProjectWebsiteInfo['details']; files: (Omit<ProjectFile, 'url'> & { path: string })[] }>(c, 'project_website_details', { p_project: idParam(c) });
+    const info = await read(c);
     const links = new Map<string, string>();
     if (info.files.length) {
       const { data, error } = await dbOf(c).storage.from(BUCKET).createSignedUrls(info.files.map((f) => f.path), 3600);
       if (error) throw new Error(`file links failed: ${error.message}`);
       for (const l of data) if (l.path && l.signedUrl) links.set(l.path, l.signedUrl);
     }
-    return ok(c, { details: info.details, files: info.files.map(({ path, ...f }) => ({ ...f, url: links.get(path) ?? '' })) });
+    return ok(c, { details: info.details, requests: info.requests, files: info.files.map(({ path, ...f }) => ({ ...f, url: links.get(path) ?? '' })) });
   },
   save: async (c: C) => {
     await call(c, 'save_project_website_details', { p_project: idParam(c), p_details: parse(websiteDetailsSchema, await body(c)) });
+    return ok(c, null);
+  },
+  /** Asks the website team for the page. Only when nothing they need is missing. */
+  send: async (c: C) => {
+    const info = await read(c), missing = missingForWebsite(info.details, info.files);
+    if (missing.length) throw new ApiError(422, 'INCOMPLETE', `Still missing: ${missing[0]}`);
+    await call(c, 'send_project_website', { p_project: idParam(c) });
+    return ok(c, null, 201);
+  },
+  /** Corrects the project itself; once the website team has it, they are told what changed. */
+  change: async (c: C) => {
+    const { note, ...facts } = parse(projectChangeSchema, await body(c));
+    await call(c, 'change_project', { p_project: idParam(c), p: facts, p_note: note });
     return ok(c, null);
   },
   /** Step 1: a link the browser uploads one file to. Our server picks the name; the storage checks the folder, the type and the size. */
