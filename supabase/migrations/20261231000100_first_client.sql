@@ -217,15 +217,14 @@ create function private.live_first(l public.leads) returns boolean language sql 
   select not l.imported and l.created_at >= b.live_since from public.businesses b where b.id = l.business_id $$;
 revoke all on function private.live_first(public.leads) from public;
 
--- Each of the three must hold exactly one copy of the old line, else this file stops and nothing changes.
+-- Each of the three must hold exactly one copy of the old words, else this file stops and nothing changes.
+-- The words are never more than one line: a file pasted from Windows has other line ends.
 do $do$
 declare c record; src text;
 begin
   for c in select * from (values
-    ('private.test_mode_block(public.leads,text,text,uuid)', $a$  select case
-$a$, $b$  select case
-    when b.sending_mode = 'live' then case when (p_template = 'welcome' or p_template like 'flow:%') and not private.live_first(l) then 'Not a new lead: write to them yourself first' end
-$b$),
+    ('private.test_mode_block(public.leads,text,text,uuid)', $a$select case$a$, $b$select case
+    when b.sending_mode = 'live' then case when (p_template = 'welcome' or p_template like 'flow:%') and not private.live_first(l) then 'Not a new lead: write to them yourself first' end$b$),
     ('private.place_ai_call(public.leads,uuid,boolean)', $a$  if not test_number and not (b.live_for_typed_leads and l.entered_by_hand) then$a$,
      $b$  if b.sending_mode = 'live' then
     if p_auto and not test_number and not private.live_first(l) then return null; end if;
