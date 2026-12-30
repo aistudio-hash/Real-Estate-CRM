@@ -11,6 +11,12 @@ export function createMockWebsiteDetails(delay: <T>(v: T) => Promise<T>, fail: (
   const of = (id: ID) => { if (!store.has(id)) store.set(id, { details: {}, files: [], requests: [] }); return store.get(id)!; };
   const holding = (fileId: ID) => [...store.values()].find((p) => p.files.some((f) => f.id === fileId));
   let seq = 0;
+  // Two samples on the last project, so the Super Admin's list is not empty (this data does not survive a new sign-in).
+  const sample = projects.filter((p) => p.kind !== 'resale').at(-1);
+  if (sample) of(sample.id).requests = [
+    { id: 'wr-sample-2', kind: 'change', status: 'sent', changes: [{ field: 'possession', old: 'Dec 2027', new: 'Mar 2028' }], note: 'Please update this before Sunday', by: 'Kavya Rao', at: '2026-12-30T05:30:00.000Z' },
+    { id: 'wr-sample-1', kind: 'new', status: 'sent', changes: [], note: '', by: 'Kavya Rao', at: '2026-12-29T09:00:00.000Z' },
+  ];
   /** As private.website_change in the database: nothing before the project was sent, then one request until the team starts on it. */
   const tell = (p: ProjectWebsiteInfo, changes: WebsiteChange[], note = '') => {
     if (!p.requests.some((r) => r.kind === 'new') || (!changes.length && !note)) return;

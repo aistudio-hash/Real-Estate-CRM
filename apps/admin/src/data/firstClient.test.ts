@@ -17,7 +17,11 @@ it('demo: a new business has its owner’s invite', async () => {
   expect(await repo.platform.invites(b.id)).toEqual([expect.objectContaining({ email: 'rohan@example.com', status: 'waiting' })]);
 });
 
-it('demo: no website request before a business sends one', async () => {
-  expect(await repo.platform.websiteRequests()).toEqual([]);
-  await expect(repo.platform.setWebsiteRequest('none', { status: 'working' })).rejects.toThrow('Request not found');
+it('demo: a sample website request goes from New to Live, with its address', async () => {
+  const [change, page] = await repo.platform.websiteRequests();
+  expect([change?.kind, page?.kind]).toEqual(['change', 'new']);
+  await repo.platform.setWebsiteRequest(page!.id, { status: 'working' });
+  await expect(repo.platform.setWebsiteRequest(page!.id, { status: 'done' })).rejects.toThrow('starting with https://');
+  await repo.platform.setWebsiteRequest(page!.id, { status: 'done', url: 'https://homes.example.com/x' });
+  expect((await repo.platform.websiteRequests()).at(-1)).toMatchObject({ id: page!.id, status: 'done', websiteUrl: 'https://homes.example.com/x' });
 });
