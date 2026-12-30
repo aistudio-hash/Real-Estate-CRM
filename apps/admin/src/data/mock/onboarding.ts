@@ -7,16 +7,10 @@ const photo = (n: number, name: string) => ({ f: `${String(n).padStart(36, '0')}
 /** Two made-up clients for the demo: one with most answers in, one just started. */
 export function seedOnboarding(): OnboardingForm[] {
   const a = emptyAnswers(), b = emptyAnswers();
-  put(a, 'biz.', { name: 'Sahyadri Developers', legal: 'Sahyadri Developers Pvt. Ltd.', type: 'Builder', phone: '9000000001', addr: 'Office 402, Sector 12, Kharghar', city: 'Navi Mumbai', owner: 'Kiran Rao', omob: '9000000002', omail: 'kiran@example.com', dc: 'Meera Patel', dcm: '9000000003', dce: 'meera@example.com', open: '10:00', close: '19:00', off: ['Tue'], lang: ['Hindi', 'English', 'Marathi'] });
-  a.ids['team.p'] = [1, 2];
-  put(a, 'team.p.1.', { n: 'Kiran Rao', m: '9000000002', e: 'kiran@example.com', r: 'Admin', pr: 'All projects' });
-  put(a, 'team.p.2.', { n: 'Rohan Deshmukh', m: '9000000004', r: 'Executive', pr: 'Sample Heights' });
-  a.ids['proj.p'] = [1]; a.ids['proj.p.1.ft'] = [1, 2]; a.later['proj.p.1.rera'] = true;
-  put(a, 'proj.p.1.', { kind: 'Builder project', n: 'Sample Heights', area: 'Kharghar', city: 'Navi Mumbai', pin: '410210', st: 'Under construction', pos: '2028-12', am: 'Pool, gym, covered parking', ph: [photo(1, 'front-view.jpg'), photo(2, 'lobby.jpg')] });
-  put(a, 'proj.p.1.ft.1.', { t: '2 BHK', a: '720', s: '₹98 L' }); put(a, 'proj.p.1.ft.2.', { t: '3 BHK', a: '1010' });
-  put(a, 'web.', { best: 'Close to the station\nLarge balconies\nHill view' });
-  put(a, 'src.s.', { 's0.u': 'Yes', 's0.n': '120', 's0.i': 'Not sure', 's1.u': 'No', 's2.u': 'Yes', 's3.u': 'Yes', 's4.u': 'No' });
-  put(a, 'msg.', { wa: '9000000001', api: 'No' }); put(a, 'sell.', { share: 'In turns', max: '40' });
+  put(a, 'biz.', { name: 'Sahyadri Developers', city: 'Navi Mumbai', type: 'Builder', owner: 'Kiran Rao', omob: '9000000002', omail: 'kiran@example.com', phone: '9000000001' });
+  a.ids['proj.p'] = [1];
+  put(a, 'proj.p.1.', { kind: 'Builder project', n: 'Sample Heights', area: 'Kharghar, Navi Mumbai', price: '2 BHK ₹98 L, 3 BHK ₹1.4 Cr', files: [photo(1, 'front-view.jpg'), photo(2, 'lobby.jpg')] });
+  put(a, 'work.', { src: ['99acres', 'Housing.com', 'Facebook and Instagram ads'], share: 'In turns', team: 'Rohan Deshmukh, 9000000004, salesperson' }); a.later['work.wa'] = true;
   put(b, 'biz.', { name: 'Seaside Resale Homes', type: 'Resale broker', owner: 'Imran Shaikh', omob: '9000000005' });
   b.ids['proj.p'] = [1]; put(b, 'proj.p.1.', { kind: 'Resale property', n: '3 BHK, Seawoods' });
   return [

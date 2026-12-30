@@ -227,6 +227,6 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 
 ## Client onboarding · 30 December 2026
 
-* New public page `/client-onboarding`: nine steps with what is left in each, "I don't have this yet", repeatable people, projects and flat types, file uploads, and answers that save by themselves.
+* New public page `/client-onboarding`: three short steps with what is left in each (first built with nine, cut at the owner's request), "I don't have this yet", repeatable projects, file uploads, and answers that save by themselves.
 * New Super Admin page "Client onboarding": every client's form with its progress, all answers or only the missing ones, a reminder text, and "Approve and create workspace".
 * Looked at with a real sign-in on the local database: the form at 1280 px in light and 360 px in dark, the Super Admin page at 1280 and 360 px in light. No sideways scrolling on any step.

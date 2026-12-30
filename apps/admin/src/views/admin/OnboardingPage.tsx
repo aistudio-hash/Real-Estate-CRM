@@ -112,17 +112,11 @@ function Client({ form: f }: { form: OnboardingForm }) {
   );
 }
 
-const DATES: Partial<Record<OnboardingLine['field']['type'], (v: string) => string>> = {
-  date: (v) => new Date(`${v}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-  month: (v) => new Date(`${v}-01T00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
-  time: (v) => new Date(`2026-01-01T${v}`).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }),
-};
 function Answer({ line: { state, value, field }, links }: { line: OnboardingLine; links: Record<string, string> }): ReactNode {
   if (state === 'later') return <Badge tone="warning">Client will send later</Badge>;
   if (!isFilled(value)) return state === 'missing' ? <Badge tone="error">Missing</Badge> : <span className="text-fg-muted">Not given</span>;
   if (typeof value === 'string') {
-    const nice = DATES[field.type]?.(value);
-    return <>{nice && nice !== 'Invalid Date' ? nice : value}{answerError(field, value) && <Badge tone="error" className="ml-2">Check this</Badge>}</>;
+    return <>{value}{answerError(field, value) && <Badge tone="error" className="ml-2">Check this</Badge>}</>;
   }
   if (field.type !== 'file') return value!.join(', ');
   return <ul>{value!.map((x) => typeof x === 'object' && <li key={x.f}>{links[x.f] ? <a className="text-accent-subtle-fg underline underline-offset-4" href={links[x.f]}>{x.n}</a> : x.n}</li>)}</ul>;
@@ -147,7 +141,7 @@ function Approve({ form: f, onDone }: { form: OnboardingForm; onDone: () => void
         <Button loading={approve.isPending} onClick={() => approve.mutate(plan, { onSuccess: () => { toast({ tone: 'success', title: `${nameOf(f)} is created` }); onDone(); } })}>Create workspace</Button></>}>
       <div className="flex flex-col gap-4 text-sm text-fg-secondary">
         <FormError message={approve.error?.message ?? null} />
-        <p>This makes the business with its owner, office hours, languages, GST number and lead sharing filled in. The client can’t change the form after that.</p>
+        <p>This makes the business with its owner, languages, GST number and lead sharing filled in. The client can’t change the form after that.</p>
         <p>Team logins, projects, lead sources and messages are not created by this. Add them from the answers here. Nobody gets a message.</p>
         <FormField label="Plan">{(p) => <Select {...p} value={plan} onChange={(e) => setPlan(e.target.value as BusinessInput['plan'])}><option>Standard</option><option>Growth</option><option>Enterprise</option></Select>}</FormField>
       </div>
