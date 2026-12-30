@@ -30,7 +30,7 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.put('/api/v1/projects/:id/resale/status', projects.setResaleStatus);
   app.put('/api/v1/projects/:id/website', projects.setWebsite);
   app.get('/api/v1/projects/:id/media', projectMedia.list);
-  app.post('/api/v1/projects/:id/media', projectMedia.add);
+  app.put('/api/v1/projects/:id/media-link', projectMedia.setLink);
   app.delete('/api/v1/projects/:id/media/:file', projectMedia.remove);
   app.get('/api/v1/projects/:id/flats', flats.list);
   app.post('/api/v1/projects/:id/flats', flats.importList);

@@ -123,7 +123,9 @@ export interface ProjectDetail extends Project {
 }
 
 /* ---------- Project photos and videos ---------- */
-export interface ProjectMedia { id: ID; kind: 'photo' | 'video'; url: string }
+export interface ProjectMediaFile { id: ID; kind: 'photo' | 'video'; url: string }
+/** `files`: uploaded before the Google Drive link replaced uploading. */
+export interface ProjectMedia { link: string | null; files: ProjectMediaFile[] }
 
 /* ---------- Flats: availability, holds and bookings ---------- */
 export type FlatStatus = 'free' | 'hold' | 'sold';

@@ -119,9 +119,9 @@ export function useSetProjectWebsite(id: ID) {
 
 /** Site photos and videos of a project. Their links work for an hour, so an open page asks for new ones before that. */
 export const useProjectMedia = (id: ID) => useQuery({ queryKey: ['projects', 'media', id], queryFn: () => repo.projects.media(id), refetchInterval: 50 * 60_000 });
-export function useAddProjectMedia() {
+export function useSetMediaLink() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (v: { id: ID; file: File }) => repo.projects.addMedia(v.id, v.file), onSettled: (_d, _e, v) => qc.invalidateQueries({ queryKey: ['projects', 'media', v.id] }) });
+  return useMutation({ mutationFn: (v: { id: ID; url: string }) => repo.projects.setMediaLink(v.id, v.url), onSuccess: (_d, v) => qc.invalidateQueries({ queryKey: ['projects', 'media', v.id] }) });
 }
 export function useRemoveProjectMedia(id: ID) {
   const qc = useQueryClient();
