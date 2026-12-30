@@ -13,7 +13,8 @@
     "./leads": "./src/leads.ts",
     "./website-details": "./src/website-details.ts",
     "./onboarding": "./src/onboarding.ts",
-    "./billing": "./src/billing.ts"
+    "./billing": "./src/billing.ts",
+    "./work": "./src/work.ts"
   },
   "scripts": {
     "test": "vitest run",

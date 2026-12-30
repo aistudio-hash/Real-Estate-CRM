@@ -20,8 +20,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { BusinessStatusPill, HealthPill, MfaPill, ProjectStatusPill, RoleBadge, UserStatusPill } from '@/components/domain/PlatformPills';
 import { InviteDialog } from '@/views/workspace/TeamPage';
 import { ClientBilling, rupees } from './ClientBilling';
+import { ClientWork } from './WorkPage';
 
-const TABS = ['overview', 'users', 'projects', ...(isConnected('billing') ? ['billing'] : [])];
+const TABS = ['overview', 'users', 'projects', ...(isConnected('billing') ? ['billing'] : []), ...(isConnected('work') ? ['work'] : [])];
 
 export function BusinessDetailPage() {
   const { id = '' } = useParams();
@@ -66,7 +67,7 @@ export function BusinessDetailPage() {
       </section>
 
       <Tabs value={TABS.find((t) => t === params.get('tab')) ?? 'overview'} onValueChange={(tab) => setParams({ tab })}>
-        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger>{isConnected('billing') && <TabsTrigger value="billing">Billing</TabsTrigger>}</TabsList>
+        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger>{isConnected('billing') && <TabsTrigger value="billing">Billing</TabsTrigger>}{isConnected('work') && <TabsTrigger value="work">Tasks & updates</TabsTrigger>}</TabsList>
         <TabsContent value="overview" className="mt-4">
           <Card><CardHeader title="Details" /><CardBody>
             <dl className="grid grid-cols-3 gap-x-6 gap-y-4 text-sm max-md:grid-cols-2 max-sm:grid-cols-1">
@@ -77,6 +78,7 @@ export function BusinessDetailPage() {
           </CardBody></Card>
         </TabsContent>
         {isConnected('billing') && <TabsContent value="billing" className="mt-4"><ClientBilling business={b} onAccess={askAccess} /></TabsContent>}
+        {isConnected('work') && <TabsContent value="work" className="mt-4"><ClientWork businessId={b.id} /></TabsContent>}
         <TabsContent value="users" className="mt-4">
           {/* With billing (the demo for now) people are added below, up to the client's user limit. */}
           {!isConnected('billing') && <Invites businessId={b.id} owner={{ name: b.ownerName, email: b.ownerEmail }} active={suspending} />}

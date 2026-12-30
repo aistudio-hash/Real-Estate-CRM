@@ -40,6 +40,8 @@ import { createMockFlats } from './mock/flats';
 import { createMockWebsiteDetails } from './mock/websiteDetails';
 import { websiteRequestUpdateSchema, type FileKind, type PlatformWebsiteRequest, type ProjectChange, type ProjectFileNote, type ProjectWebsiteInfo, type WebsiteDetails, type WebsiteRequestUpdate } from '@fms/shared/website-details';
 import { createMockAmuwaTeam, createMockBilling } from './mock/billing';
+import { createMockWork } from './mock/work';
+import type { ProjectUpdate, ProjectUpdateInput, TaskStatus, WorkTask, WorkTaskInput } from '@fms/shared/work';
 import type { BillEntry, ChargeInput, ClientAccount, PaymentInput, PlanInput, TeamMember, TeamMemberInput } from '@fms/shared/billing';
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
@@ -215,6 +217,17 @@ export interface BillingRepository {
   /** Takes back a mistake; the entry stays visible with the reason. */
   cancel(entryId: ID, reason: string): Promise<void>;
 }
+/** Amuwa's own tasks and project updates (rules in @fms/shared/work). Clients never see these. */
+export interface WorkRepository {
+  tasks(): Promise<WorkTask[]>;
+  /** Adds a task, or changes the one with this id. */
+  saveTask(input: WorkTaskInput, id?: ID): Promise<void>;
+  setStatus(id: ID, status: TaskStatus): Promise<void>;
+  addNote(id: ID, text: string): Promise<void>;
+  /** Newest first. */
+  updates(): Promise<ProjectUpdate[]>;
+  postUpdate(input: ProjectUpdateInput): Promise<void>;
+}
 export interface AmuwaTeamRepository {
   list(): Promise<TeamMember[]>;
   add(input: TeamMemberInput): Promise<TeamMember>;
@@ -340,7 +353,7 @@ export interface Repositories {
   inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
   onboarding: OnboardingRepository;
-  billing: BillingRepository; amuwaTeam: AmuwaTeamRepository;
+  billing: BillingRepository; amuwaTeam: AmuwaTeamRepository; work: WorkRepository;
 }
 
 
@@ -382,6 +395,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const people = structuredClone(pf.users);
   const ownLog = (action: string, target: string, severity?: AuditEvent['severity']) => log('Platform Owner', action, target, severity);
   const billing = createMockBilling({ businesses, delay, fail, log: ownLog });
+  const amuwaTeam = createMockAmuwaTeam({ businesses, delay, fail, log: ownLog });
   const websites = structuredClone(web.websites);
   const visits = web.seedVisits(loadedAt);
   const members = pf.users.filter((u) => u.businessId === 'b1').map((u) => ({ ...u }));
@@ -957,7 +971,8 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       remove: (id) => { forms = forms.filter((x) => x.id !== id); return delay(undefined); },
     },
     billing: billing.repository,
-    amuwaTeam: createMockAmuwaTeam({ businesses, delay, fail, log: ownLog }),
+    amuwaTeam,
+    work: createMockWork({ businesses, delay, fail, log: ownLog, isActive: amuwaTeam.isActive }),
   };
   return r;
 }

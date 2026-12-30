@@ -117,6 +117,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 
 - Super Admin billing (`/admin/billing` and the Billing tab of a client): plan, user limit, AI credits, bills, recharges, payments, dues and
   late days. Rules: `packages/shared/src/billing.ts`. The plan figures are examples. Bills are added by hand, and no message is sent.
+- Tasks and project updates of Amuwa's team (`/admin/work` and the Tasks & updates tab of a client): a task has a client, a person, a status, a priority, a due
+  date and notes; an update says how a client's project is going. Rules: `packages/shared/src/work.ts`. No reminders are sent.
 - Amuwa team (`/admin/team`): people, access level and the clients they work on. The access levels are not enforced yet: that needs the
   database. In real-data mode both pages say "not connected yet".
 
