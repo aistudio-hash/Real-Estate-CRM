@@ -1,7 +1,7 @@
--- Site photos and videos: the business reads them, only its admin adds and removes them. Rolled back.
+-- Site photos and videos: the business reads the files and the Google Drive link, only its admin changes them. Rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(12);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -30,6 +30,16 @@ reset role;
 -- Deleting itself goes through the storage API (tested in apps/api/test/project_media.int.test.ts); SQL may not delete files.
 select is((select count(*)::int from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'project_media_%' and cmd in ('UPDATE', 'ALL')), 0,
   'a file is never overwritten');
+
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
+update public.projects set media_link = 'https://drive.google.com/manager' where id = '00000000-0000-0000-0000-0000000000a2';
+select is((select media_link from public.projects where id = '00000000-0000-0000-0000-0000000000a2'), null, 'a sales manager cannot set the Google Drive link');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+update public.projects set media_link = 'https://drive.google.com/admin' where id = '00000000-0000-0000-0000-0000000000a2';
+select is((select media_link from public.projects where id = '00000000-0000-0000-0000-0000000000a2'), 'https://drive.google.com/admin', 'a business admin can');
+select throws_ok($$update public.projects set media_link = 'https://example.com/x' where id = '00000000-0000-0000-0000-0000000000a2'$$, '23514', null, 'and only a Google Drive one');
+reset role;
 
 select * from finish();
 rollback;

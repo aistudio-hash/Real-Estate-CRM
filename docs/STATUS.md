@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 30 December 2026, with the client onboarding form (migration 20261230000100), project photos and videos (migration 20261229000400), flats and bookings (20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
+Last updated: 30 December 2026, with the client onboarding form (migration 20261231000200), a Google Drive link per project (20261230000200), project photos and videos (migration 20261229000400), flats and bookings (20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -104,6 +104,7 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Photos, videos and papers (builder projects and resale properties): the business admin adds and removes them, up to 50 MB each, as a step of New
   project and on the project's page; everyone in the business sees them. They are private files in Supabase Storage (bucket `project-media`), opened through
   links that work for an hour. The main photo is the cover of the project's own page. They are not used yet on a website or in WhatsApp messages.
+  A Google Drive link can be added next to them, for more photos and videos; Google Drive decides who sees those files.
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
   new leads are shared and the per-person limit. Executives can't open it.
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.

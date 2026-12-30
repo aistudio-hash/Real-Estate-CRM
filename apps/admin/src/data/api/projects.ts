@@ -1,5 +1,5 @@
 import { RepositoryError, type CallingConnection, type CallingProvider, type ProjectRepository, type WorkspaceRepository } from '../repositories';
-import type { BusinessSettings, CustomerMessages, ID, ProjectDetail, ServiceHealth, SystemHealth, TeamOverview, TeamSettings, User } from '../types';
+import type { BusinessSettings, CustomerMessages, ID, ProjectDetail, ProjectMedia, ServiceHealth, SystemHealth, TeamOverview, TeamSettings, User } from '../types';
 import { formatWhen } from '@/lib/format';
 import type { ApiFetch } from './client';
 
@@ -16,6 +16,8 @@ export function createApiProjects(api: ApiFetch): ProjectRepository {
     createResale: (input) => api<ProjectDetail>('/projects/resale', { method: 'POST', body: input }),
     updateResale: (id, input) => api<ProjectDetail>(`/projects/${encodeURIComponent(id)}/resale`, { method: 'PUT', body: input }),
     setResaleStatus: (id, status) => api<ProjectDetail>(`/projects/${encodeURIComponent(id)}/resale/status`, { method: 'PUT', body: { status } }),
+    media: (id) => api<ProjectMedia>(`/projects/${encodeURIComponent(id)}/media`),
+    setMediaLink: async (id, url) => { await api(`/projects/${encodeURIComponent(id)}/media-link`, { method: 'PUT', body: { url } }); },
     setWebsite: async (id, url) => { await api(`/projects/${encodeURIComponent(id)}/website`, { method: 'PUT', body: { url } }); },
   };
 }

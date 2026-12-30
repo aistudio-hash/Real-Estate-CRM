@@ -1,7 +1,7 @@
 /** The website team's list: new project pages and changes, from every business. New → Working → Live (a change: Done). */
 import { useState } from 'react';
 import { FILE_KINDS, PHOTO_SOURCES, WEBSITE_GROUPS, type PlatformWebsiteRequest } from '@fms/shared/website-details';
-import { useProject, useSetWebsiteRequest, useWebsiteDetails, useWebsiteRequests } from '@/data/queries';
+import { useProject, useProjectMedia, useSetWebsiteRequest, useWebsiteDetails, useWebsiteRequests } from '@/data/queries';
 import { formatINR, formatWhen } from '@/lib/format';
 import { Globe } from '@/components/ui/icons';
 import { Badge } from '@/components/ui/badge';
@@ -75,7 +75,7 @@ function Request({ r }: { r: PlatformWebsiteRequest }) {
 
 /** Everything the page is built from: the project's facts, what the business wrote, and its files. */
 function Details({ projectId }: { projectId: string }) {
-  const p = useProject(projectId), q = useWebsiteDetails(projectId);
+  const p = useProject(projectId), q = useWebsiteDetails(projectId), drive = useProjectMedia(projectId).data?.link;
   if (p.isError || q.isError) return <ErrorState body={(p.error ?? q.error)!.message} onRetry={() => { void p.refetch(); void q.refetch(); }} />;
   if (!p.data || !q.data) return <Skeleton className="h-40" />;
   const { details: d, files } = q.data, f = p.data;
@@ -90,6 +90,7 @@ function Details({ projectId }: { projectId: string }) {
         <div key={k} className="min-w-0"><dt className="text-xs text-fg-muted">{k}</dt><dd className="whitespace-pre-line break-words text-fg">{v}</dd></div>
       ))}</dl>
       {!d.rightsConfirmed && <p className="text-sm font-medium text-error">The business has not confirmed that these photos may be used.</p>}
+      {drive && <a href={drive} target="_blank" rel="noreferrer" className="break-all text-sm font-semibold text-accent-subtle-fg">More photos and videos in Google Drive</a>}
       {files.length > 0 && <ul className="flex flex-col divide-y divide-subtle text-sm" aria-label="Files">{files.map((x) => (
         <li key={x.id} className="flex flex-wrap items-center gap-x-3 py-2"><a href={x.url} target="_blank" rel="noreferrer" className="min-w-0 break-all font-semibold text-accent-subtle-fg">{x.name}</a>
           <span className="text-xs text-fg-muted">{[FILE_KINDS[x.kind].label, x.label, x.source && PHOTO_SOURCES[x.source]].filter(Boolean).join(' · ')}</span></li>

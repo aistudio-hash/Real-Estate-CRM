@@ -24,6 +24,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { ProjectCover } from './ProjectCover';
 import { ProjectFiles } from './WebsiteFiles';
+import { ProjectMedia } from './ProjectMedia';
 import { CONDITION_LABEL, LocationFields, OwnerFields, PropertyFields, resaleInputOf } from './ResaleFields';
 
 const plural = (n: number, one: string) => `${formatCount(n)} ${one}${n === 1 ? '' : 's'}`;
@@ -98,6 +99,7 @@ export function ResaleDetail({ p }: { p: ProjectDetail }) {
         </Card>
       </div>
       <ProjectFiles projectId={p.id} homes={p.configurations} resale />
+      <ProjectMedia projectId={p.id} />
       <Dialog open={editing} onOpenChange={setEditing}>{editing && <EditDialog p={p} onDone={() => setEditing(false)} />}</Dialog>
     </div>
   );

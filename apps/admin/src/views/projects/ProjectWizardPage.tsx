@@ -5,7 +5,7 @@ import { useFieldArray, useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, Trash2 } from 'lucide-react';
 import { Building2, KeyRound } from '@/components/ui/icons';
-import { useCreateProject } from '@/data/queries';
+import { useCreateProject, useSetMediaLink } from '@/data/queries';
 import { PROJECT_STEPS, projectSchema, type ProjectInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
 import { formatINR } from '@/lib/format';
@@ -13,10 +13,12 @@ import { cn } from '@/lib/cn';
 import { Card, CardBody } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
+import { toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { PROJECT_STATUS_LABEL } from '@/components/domain/PlatformPills';
 import { useWorkspace } from '@/components/shell/useWorkspace';
+import { DriveLinkField } from './DriveLinkField';
 import { ResaleWizard } from './ResaleWizard';
 import { NEW_PROJECT_STEPS, WizardSteps } from './WizardSteps';
 
@@ -68,6 +70,7 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate();
   const { business } = useWorkspace();
   const create = useCreateProject();
+  const saveLink = useSetMediaLink();
   const form = useForm<ProjectInput>({
     resolver: zodResolver(projectSchema), mode: 'onTouched',
     defaultValues: { name: '', status: 'pre_launch', reraId: '', possession: '', locality: '', city: 'Navi Mumbai', pincode: '', unitTypes: [NEW_HOME] },
@@ -81,7 +84,11 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
     if (ok) setStep((s) => Math.min(s + 1, last));
   };
   const submit = handleSubmit((v) => create.mutate({ input: v, businessId: business?.id ?? 'b1' }, {
-    onSuccess: (p) => navigate(`/projects/${p.id}/website-details?step=photos`, { replace: true }), // that page says it is saved,
+    onSuccess: async (p) => {
+      // The project exists by now, so a link that can't be saved must not look like a failed project.
+      if (v.mediaLink) await saveLink.mutateAsync({ id: p.id, url: v.mediaLink }).catch((e: Error) => toast({ tone: 'error', title: 'The Google Drive link wasn’t saved', body: `Add it on the project’s page. ${e.message}` }));
+      navigate(`/projects/${p.id}/website-details?step=photos`, { replace: true }); // that page says it is saved
+    },
     onError: (e) => { if (e instanceof RepositoryError && e.field === 'name') { setError('name', { message: e.message }); setStep(0); } },
   }));
   const v = getValues();
@@ -104,6 +111,7 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
               <FormField label="Possession" error={errors.possession?.message} hint="The month and year of the keys">{(p) => <Input placeholder="e.g. Dec 2028" {...p} {...register('possession')} />}</FormField>
               <FormField label="RERA registration" error={errors.reraId?.message} hint="Or “Applied” if pending" className="col-span-2 max-sm:col-span-1">{(p) => <Input placeholder="e.g. P52000012345" {...p} {...register('reraId')} />}</FormField>
             </div>}
+            {step === 0 && <DriveLinkField optional error={errors.mediaLink?.message} {...register('mediaLink')} />}
 
             {step === 1 && <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
               <FormField label="Locality" error={errors.locality?.message} className="col-span-2 max-sm:col-span-1">{(p) => <Input autoFocus placeholder="e.g. Sector 35, Kharghar" {...p} {...register('locality')} />}</FormField>
@@ -130,16 +138,16 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
             </div>}
 
             {step === 3 && <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm max-sm:grid-cols-1">
-              {([['Name', v.name], ['Status', PROJECT_STATUS_LABEL[v.status]], ['RERA', v.reraId], ['Possession', v.possession], ['Location', `${v.locality}, ${v.city} ${v.pincode}`],
+              {([['Name', v.name], ['Status', PROJECT_STATUS_LABEL[v.status]], ['RERA', v.reraId], ['Possession', v.possession], ['Location', `${v.locality}, ${v.city} ${v.pincode}`], ['Google Drive link', v.mediaLink || 'None'],
                 ['Unit types', v.unitTypes.map((u) => `${u.configuration} · ${u.carpetSqft} sq ft · ${formatINR(u.priceLakh * 1e5)} × ${u.total}`).join('\n')]] as const).map(([k, val]) => (
-                <div key={k} className={k === 'Unit types' ? 'col-span-2 max-sm:col-span-1' : ''}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 whitespace-pre-line font-medium text-fg">{val}</dd></div>
+                <div key={k} className={k === 'Unit types' ? 'col-span-2 max-sm:col-span-1' : ''}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 whitespace-pre-line break-words font-medium text-fg">{val}</dd></div>
               ))}
             </dl>}
           </CardBody>
           <div className="flex items-center justify-between gap-2 border-t border-subtle p-4">
             <Button variant="ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
             {/* Leaving a field clears its error and moves this button up, so the first press missed it. Keep the focus until the press is done. */}
-            <Button type="submit" onMouseDown={(e) => e.preventDefault()} loading={create.isPending}>{step === last ? 'Save and add photos' : 'Continue'}</Button>
+            <Button type="submit" onMouseDown={(e) => e.preventDefault()} loading={create.isPending || saveLink.isPending}>{step === last ? 'Save and add photos' : 'Continue'}</Button>
           </div>
         </form>
       </Card>

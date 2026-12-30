@@ -10,7 +10,7 @@ import type {
   ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
   BusinessSettings, ReportData, ReportRange, SystemHealth, TeamOverview, TeamSettings,
   Flat, FlatDocument,
-  CustomerMessages, OpenInvite,
+  CustomerMessages, OpenInvite, ProjectMedia,
 } from './types';
 import {
   agentSchema, automationSchema, replySchema, type AgentInput, type AutomationInput, type ReplyInput,
@@ -44,7 +44,7 @@ import type { BillEntry, ChargeInput, ClientAccount, PaymentInput, PlanInput, Te
 import { RepositoryError } from './errors';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
-import { resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
+import { mediaLinkSchema, resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
 import type { FlatBookingInput, FlatPaymentInput, FlatRow } from './schemas';
 import { adminInviteSchema, businessSettingsSchema, inviteSchema, teamSettingsSchema, type AdminInviteInput, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
@@ -152,6 +152,9 @@ export interface ProjectRepository {
   createResale(input: ResaleInput, businessId: ID): Promise<ProjectDetail>;
   updateResale(id: ID, input: ResaleInput): Promise<ProjectDetail>;
   setResaleStatus(id: ID, status: ResaleStatus): Promise<ProjectDetail>;
+  /** A Google Drive folder with more photos and videos, next to the uploaded files (websiteDetails). An empty link removes it. */
+  media(id: ID): Promise<ProjectMedia>;
+  setMediaLink(id: ID, url: string): Promise<void>;
   /** Real data only: the project's website link; empty removes it. */
   setWebsite?(id: ID, url: string): Promise<void>;
 }
@@ -372,6 +375,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   let settings = { ...pf.platformSettings };
   const challenges = new Map<string, User>();
   const usedRecovery = new Set<string>();
+  const mediaLinks: Record<ID, string> = {};
   let seq = 100;
   const log = (actor: string, action: string, target: string, severity: AuditEvent['severity'] = 'info') =>
     audit.unshift({ id: 'ev' + ++seq, at: 'Just now', actor, action, target, severity });
@@ -800,6 +804,12 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         p.status = status; p.unitTypes = p.unitTypes.map((u) => ({ ...u, available: status === 'sold_out' ? 0 : 1 }));
         log('Kavya Rao', status === 'sold_out' ? 'Marked resale property as sold' : status === 'paused' ? 'Put resale property on hold' : 'Put resale property up for sale', p.name);
         return delay(p);
+      },
+      media: (id) => delay({ link: mediaLinks[id] || null }),
+      setMediaLink: (id, url) => {
+        const parsed = mediaLinkSchema.safeParse(url);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, 'url');
+        mediaLinks[id] = parsed.data; return delay(undefined);
       },
     },
     websiteDetails,

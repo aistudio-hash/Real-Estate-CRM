@@ -123,6 +123,9 @@ export interface ProjectDetail extends Project {
   towers: Tower[]; unitTypes: UnitType[]; leads: number; siteVisits: number; bookings: number; hue: number;
 }
 
+/** A Google Drive folder with more photos and videos of a project, next to the uploaded files. */
+export interface ProjectMedia { link: string | null }
+
 /* ---------- Flats: availability, holds and bookings ---------- */
 export type FlatStatus = 'free' | 'hold' | 'sold';
 export type FlatDocument = 'identity' | 'booking_form' | 'agreement' | 'loan_letter';

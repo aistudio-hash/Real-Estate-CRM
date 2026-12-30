@@ -59,11 +59,14 @@ export const settingsSchema = z.object({
 export type SettingsInput = z.infer<typeof settingsSchema>;
 
 /* ---------- Project wizard: one schema per step, merged for the final submit ---------- */
+/** Site photos and videos stay in the client's Google Drive: only the link is kept. Empty means none. */
+export const mediaLinkSchema = z.string().trim().max(500, 'This link is too long').regex(/^(https:\/\/drive\.google\.com\/\S+)?$/, 'Paste a link that starts with https://drive.google.com/');
 export const projectBasicsSchema = z.object({
   name: z.string().trim().min(1, 'Enter the project name').min(2, 'Project name is too short').max(60),
   status: z.enum(['pre_launch', 'selling', 'sold_out', 'paused']),
   reraId: z.string().trim().min(6, 'Enter the RERA registration number, or “Applied”'),
   possession: z.string().trim().regex(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d{2}$/, 'Use the format “Dec 2028”'),
+  mediaLink: mediaLinkSchema.optional(),
 });
 export const projectLocationSchema = z.object({
   locality: z.string().trim().min(2, 'Enter the locality'),
@@ -127,6 +130,8 @@ const resalePropertySchema = z.object({
   areaSqft: z.number({ message: 'Enter the area' }).int('Enter a whole number').min(50, 'At least 50 sq ft').max(1_000_000, 'Check the area'),
   floor: z.string().trim().max(20, 'Keep it short, like “4” or “Ground”'),
   condition: z.enum(['vacant', 'owner', 'rented']),
+  /** Only in the form that adds a property; its page changes it later. */
+  mediaLink: mediaLinkSchema.optional(),
 });
 const resaleOwnerSchema = z.object({
   priceLakh: z.number({ message: 'Enter the asking price' }).min(1, 'Price is in lakh, at least ₹1 L').max(5000, 'Check the price: it is in lakh'),

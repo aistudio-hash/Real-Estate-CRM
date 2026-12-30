@@ -168,6 +168,13 @@ export function useSetProjectWebsite(id: ID) {
   });
 }
 
+/** The Google Drive link of a project. */
+export const useProjectMedia = (id: ID) => useQuery({ queryKey: ['projects', 'media', id], queryFn: () => repo.projects.media(id) });
+export function useSetMediaLink() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { id: ID; url: string }) => repo.projects.setMediaLink(v.id, v.url), onSuccess: (_d, v) => qc.invalidateQueries({ queryKey: ['projects', 'media', v.id] }) });
+}
+
 /* ---------- Sprint 4: leads workspace ---------- */
 export const useLead = (id: ID, refetchInterval: number | false = false) => useQuery({ queryKey: ['leads', 'detail', id], queryFn: () => orNull(repo.leads.get(id)), refetchInterval });
 /** Real data: whether an AI call to the lead is on. Checks every 3 s during a call and every 10 s otherwise, so a new call shows up;

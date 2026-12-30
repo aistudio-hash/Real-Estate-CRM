@@ -8,6 +8,7 @@ import { projectsController as projects } from './projects/controller';
 import { flatsController as flats } from './flats/controller';
 import { workspaceController as workspace } from './workspace/controller';
 import { dashboardController as dashboard } from './dashboard/controller';
+import { projectMediaController as projectMedia } from './projects/media';
 import { websiteDetailsController as websiteDetails } from './projects/website-details';
 import { captureController as capture } from './capture/controller';
 import { visitsController as visits } from './visits/controller';
@@ -38,6 +39,8 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/projects/:id/website-files', websiteDetails.addFile);
   app.put('/api/v1/website-files/:id', websiteDetails.setFile);
   app.delete('/api/v1/website-files/:id', websiteDetails.removeFile);
+  app.get('/api/v1/projects/:id/media', projectMedia.get);
+  app.put('/api/v1/projects/:id/media-link', projectMedia.setLink);
   app.get('/api/v1/projects/:id/flats', flats.list);
   app.post('/api/v1/projects/:id/flats', flats.importList);
   app.delete('/api/v1/flats/:id', flats.remove);

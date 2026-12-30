@@ -17,6 +17,7 @@ import { env } from '@/lib/env';
 import { ProjectWebsiteLink } from './ProjectWebsiteLink';
 import { WebsiteDetailsCard } from './WebsiteDetailsPage';
 import { ProjectFiles } from './WebsiteFiles';
+import { ProjectMedia } from './ProjectMedia';
 import { ProjectChangeButton } from './ProjectChange';
 import { Flats } from './Flats';
 import { ResaleDetail } from './ResaleDetail';
@@ -81,7 +82,7 @@ export function ProjectDetailPage() {
             {p.unitTypes.length > 0 && <p className="text-sm text-fg-secondary">Carpet {formatCount(p.carpetSqft[0])}–{formatCount(p.carpetSqft[1])} sq ft · from {formatINR(p.startingPrice)}</p>}
           </CardBody></Card>
         </TabsContent>
-        <TabsContent value="media" className="mt-4"><ProjectFiles projectId={p.id} homes={p.configurations} /></TabsContent>
+        <TabsContent value="media" className="mt-4 flex flex-col gap-4"><ProjectFiles projectId={p.id} homes={p.configurations} /><ProjectMedia projectId={p.id} /></TabsContent>
         <TabsContent value="website" className="mt-4 flex flex-col gap-4">
           <WebsiteDetailsCard projectId={p.id} />
           {real ? <ProjectWebsiteLink projectId={p.id} url={p.websiteUrl ?? null} /> : <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}
