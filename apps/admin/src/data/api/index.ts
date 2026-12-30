@@ -11,6 +11,7 @@ import { createApiProjects, createApiWorkspace } from './projects';
 import { createApiSiteVisits } from './visits';
 import { createApiFlats } from './flats';
 import { createApiWebsiteDetails } from './websiteDetails';
+import { createApiOnboarding } from './onboarding';
 import { createApiReports } from './reports';
 
 /**
@@ -37,6 +38,7 @@ export function createApiRepositories(apiUrl: string): Repositories {
     automations: notConnected('automations'),
     flow: createApiFlow(api),
     platform: platform.platform,
+    onboarding: createApiOnboarding(api),
     reports: createApiReports(api),
     workspace: createApiWorkspace(api),
     websites: notConnected('websites'),

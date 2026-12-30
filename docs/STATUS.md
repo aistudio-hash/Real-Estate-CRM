@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 29 December 2026, with project photos and videos (migration 20261229000400), flats and bookings (20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
+Last updated: 30 December 2026, with the client onboarding form (migration 20261230000100), project photos and videos (migration 20261229000400), flats and bookings (20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
@@ -36,6 +36,11 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   sell the same flat. A customer's name and money show only to people who may open that lead. Only an admin or a manager cancels a booking, removes
   a payment, or sets a building-stage date for every customer at once. The project card's units and the booking value in Reports and Home follow
   these bookings. A lead that has or had a flat booking cannot be deleted.
+- Client onboarding: a new client opens `/client-onboarding` (one open link, no sign-in) and answers nine steps about their business, team, projects,
+  website, lead sources, WhatsApp and e-mail, AI calling, way of selling and approval, with files up to 50 MB each. Answers are kept on their device
+  and saved to us once the business has a name. The Super Admin sees every form, what is missing, a reminder text to copy, and turns a sent form
+  into a business with its settings. Team logins, projects, sources and messages are not created from it, and nothing is sent to anyone. Anybody with
+  the link can start a form: at most 30 new ones an hour, and the Super Admin removes junk. The list shows the newest 200 forms.
 - One salesperson, one place: customers are only offered hours when their salesperson is not at another project, and cannot book one that was
   just taken. The team gets a warning and can "Book anyway". Two visits an hour at the same project stay allowed.
 - Home: new leads this month (against last month), qualified, bookings and conversion, the pipeline by stage with the leads in

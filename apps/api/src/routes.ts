@@ -14,6 +14,7 @@ import { visitsController as visits } from './visits/controller';
 import { reportsController as reports } from './reports/controller';
 import { crocodialController as crocodial } from './crocodial/controller';
 import { callingController as calling } from './calling/controller';
+import { platformOnboardingController as onboarding } from './onboarding/controller';
 import { callReport } from './reports/calls';
 import { performanceReport } from './reports/performance';
 
@@ -85,6 +86,10 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/platform/businesses', platform.createBusiness);
   app.get('/api/v1/platform/businesses/:id', platform.business);
   app.post('/api/v1/platform/businesses/:id/status', platform.setStatus);
+  app.get('/api/v1/platform/onboarding', onboarding.list);
+  app.get('/api/v1/platform/onboarding/:id/files', onboarding.files);
+  app.post('/api/v1/platform/onboarding/:id/approve', onboarding.approve);
+  app.delete('/api/v1/platform/onboarding/:id', onboarding.remove);
   app.get('/api/v1/platform/users', platform.users);
   app.get('/api/v1/platform/audit', platform.audit);
   app.get('/api/v1/platform/businesses/:id/invites', platform.invites);

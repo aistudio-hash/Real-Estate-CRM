@@ -1,4 +1,4 @@
-import { Activity, Bot, Building2, CalendarCheck, ChartColumn, Globe, House, Inbox, LayoutDashboard, MessageCircle, Network, ScrollText, Settings, SquareKanban, TrendingUp, UserCog, UserPlus, Users, Waypoints, Workflow, type IconComponent } from '@/components/ui/icons';
+import { Activity, Bot, Building2, CalendarCheck, ChartColumn, Globe, House, Inbox, LayoutDashboard, MessageCircle, Network, NotebookPen, ScrollText, Settings, SquareKanban, TrendingUp, UserCog, UserPlus, Users, Waypoints, Workflow, type IconComponent } from '@/components/ui/icons';
 
 export interface NavItem { to: string; label: string; icon: IconComponent; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean;
   /** Sidebar section heading; consecutive items with the same group are shown together. */
@@ -24,6 +24,7 @@ export const PLATFORM_NAV: NavItem[] = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, mobileTab: true, end: true },
   { to: '/admin/businesses', label: 'Businesses', icon: Building2, mobileTab: true },
   { to: '/admin/website-requests', label: 'Website requests', icon: Globe },
+  { to: '/admin/onboarding', label: 'Client onboarding', icon: NotebookPen },
   { to: '/admin/users', label: 'Users & roles', icon: UserCog, mobileTab: true },
   { to: '/admin/integrations', label: 'Integrations', icon: Network },
   { to: '/admin/audit', label: 'Audit log', icon: ScrollText, mobileTab: true },
