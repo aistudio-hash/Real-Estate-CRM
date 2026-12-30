@@ -34,8 +34,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   sell the same flat. A customer's name and money show only to people who may open that lead. Only an admin or a manager cancels a booking, removes
   a payment, or sets a building-stage date for every customer at once. The project card's units and the booking value in Reports and Home follow
   these bookings. A lead that has or had a flat booking cannot be deleted.
-- Client onboarding: a new client opens `/client-onboarding` (one open link, no sign-in) and answers three short steps (business, projects, how they work: 14 needed
-  answers with one project), with files up to 50 MB each. Everything else is asked in person during setup. Answers are kept on their device
+- Client onboarding: a new client opens `/client-onboarding` (one open link, no sign-in) and answers nine steps about their business, team, projects,
+  website, lead sources, WhatsApp and e-mail, AI calling, way of selling and approval, with files up to 50 MB each. Answers are kept on their device
   and saved to us once the business has a name. The Super Admin sees every form, what is missing, a reminder text to copy, and turns a sent form
   into a business with its settings. Team logins, projects, sources and messages are not created from it, and nothing is sent to anyone. Anybody with
   the link can start a form: at most 30 new ones an hour, and the Super Admin removes junk. The list shows the newest 200 forms.

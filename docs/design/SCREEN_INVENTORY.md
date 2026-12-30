@@ -31,7 +31,7 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | AI website generation studio | B | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
 | Public property website + 3D + AI assistant | C | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
 | Site visits & conversion | B | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated reminders |
-| Client onboarding: public three-step form (`/client-onboarding`) and the Super Admin's list, answers, reminder and approval | A | 9 | Real in real-data mode · looked at 1280 and 360 |
+| Client onboarding: public nine-step form (`/client-onboarding`) and the Super Admin's list, answers, reminder and approval | A | 9 | Real in real-data mode · looked at 1280 and 360 |
 | Analytics, team, system health, settings | B | 8 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
 
 ### Workspace refresh

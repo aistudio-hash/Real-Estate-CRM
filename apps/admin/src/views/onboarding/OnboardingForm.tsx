@@ -1,6 +1,6 @@
 'use client';
 /**
- * The page a new client fills in before their setup starts (/client-onboarding): three short steps, no sign-in. Answers save by
+ * The page a new client fills in before their setup starts (/client-onboarding): nine short steps, no sign-in. Answers save by
  * themselves, "I don't have this yet" keeps a missing paper from blocking the rest, and everything lands under Super Admin.
  */
 import { useEffect, useId, useRef, useState } from 'react';
@@ -111,7 +111,7 @@ function Steps({ form }: { form: Form }) {
         <div>
           <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">{section.title}</h1>
           <p className="mt-1 max-w-2xl text-fg-secondary">{section.intro}</p>
-          {step === 0 && <p className="mt-2 max-w-2xl text-fg-secondary">Three short steps. Your answers save by themselves, so you can stop and come back on this device. <strong className="text-fg">Never type a password or a secret key here.</strong> We collect account access separately.</p>}
+          {step === 0 && <p className="mt-2 max-w-2xl text-fg-secondary">Your answers save by themselves, so you can stop and come back on this device. <strong className="text-fg">Never type a password or a secret key here.</strong> We collect account access separately.</p>}
         </div>
         <Card className="p-6 max-sm:p-4">
           <Grid>{section.fields.map((f) => <Field key={f.k} form={form} change={change} prefix={`${section.id}.`} field={f} onRemoved={setUndo} />)}</Grid>
@@ -168,8 +168,8 @@ function Field(p: FieldProps) {
 }
 
 const INPUT: Partial<Record<OnboardingField['type'], React.InputHTMLAttributes<HTMLInputElement>>> = {
-  email: { type: 'email' }, mobile: { type: 'tel' }, phone: { type: 'tel' },
-  gst: { autoCapitalize: 'characters' },
+  email: { type: 'email' }, mobile: { type: 'tel' }, phone: { type: 'tel' }, url: { type: 'url' }, date: { type: 'date' }, month: { type: 'month', placeholder: '2028-12' }, time: { type: 'time' },
+  number: { inputMode: 'decimal' }, pin: { inputMode: 'numeric' }, gst: { autoCapitalize: 'characters' },
 };
 function Typed({ field: f, value, set }: { field: OnboardingField; value: string; set: (v: string) => void }) {
   // Wrong only after leaving the field: nobody likes a red line while still typing.
@@ -177,7 +177,7 @@ function Typed({ field: f, value, set }: { field: OnboardingField; value: string
   const props = { value, placeholder: f.placeholder, maxLength: 5000, onChange: (e: { target: { value: string } }) => set(e.target.value), onBlur: () => setChecked(true) };
   return (
     <FormField label={f.label} hint={f.hint} optional={!f.needed} error={(checked && answerError(f, value)) || undefined}>
-      {(p) => (f.type === 'long' ? <Textarea {...p} {...props} /> : <Input {...p} {...INPUT[f.type]} {...props} />)}
+      {(p) => (f.type === 'long' ? <Textarea {...p} {...props} /> : <Input {...p} {...INPUT[f.type]} {...props} placeholder={f.placeholder ?? INPUT[f.type]?.placeholder} />)}
     </FormField>
   );
 }
@@ -237,22 +237,23 @@ function Files({ form, change, field: f, value, id }: FieldProps & { value: Onbo
 function Rows({ id: key, ...p }: FieldProps & { id: string }) {
   const { form: { answers: a }, change, field: f, onRemoved } = p;
   const label = useId(), list = useRef<HTMLDivElement>(null), added = useRef(false);
-  const rows = rowsOf(a, f, key);
+  const rows = rowsOf(a, f, key), nested = key.split('.').length > 2;
   // A new row takes the focus, so a keyboard or screen reader lands on its first question.
   useEffect(() => { if (added.current) { added.current = false; list.current?.querySelector<HTMLElement>(':scope > section:last-of-type :is(input,textarea)')?.focus(); } }, [rows.length]);
   const add = () => { added.current = true; change((x) => ({ ...x, ids: { ...x.ids, [key]: [...(x.ids[key] ?? []), Math.max(0, ...(x.ids[key] ?? [])) + 1] } })); };
+  const Title = nested ? 'h3' : 'h2';
   return (
     <div role="group" aria-labelledby={label} ref={list} className="flex flex-col gap-4">
       <Legend field={f} as="p" id={label} />
       {f.hint && !rows.length && <p className="-mt-3 text-sm text-fg-muted">{f.hint}</p>}
       {rows.map(([id, title]) => (
-        <section key={id} aria-label={title} className="rounded-lg border border-default p-5 max-sm:p-4">
-          <div className="mb-4 flex items-center justify-between gap-3"><h2 className="min-w-0 truncate font-semibold">{title}</h2>
-            <Button size="sm" variant="ghost" aria-label={`Remove ${title}`} onClick={() => { change((x) => withoutRow(x, key, id)); onRemoved({ answers: a, name: title }); }}>Remove</Button></div>
+        <section key={id} aria-label={title} className={cn('rounded-lg border border-default p-5 max-sm:p-4', nested && 'bg-sunken')}>
+          <div className="mb-4 flex items-center justify-between gap-3"><Title className="min-w-0 truncate font-semibold">{title}</Title>
+            {!f.fixed && <Button size="sm" variant="ghost" aria-label={`Remove ${title}`} onClick={() => { change((x) => withoutRow(x, key, id)); onRemoved({ answers: a, name: title }); }}>Remove</Button>}</div>
           <Grid>{f.fields!.map((x) => <Field key={x.k} {...p} prefix={`${key}.${id}.`} field={x} />)}</Grid>
         </section>
       ))}
-      <Button variant="secondary" className="self-start" onClick={add}><Plus />Add {rows.length ? 'another' : 'a'} {f.row}</Button>
+      {!f.fixed && <Button variant="secondary" className="self-start" onClick={add}><Plus />Add {rows.length ? 'another' : 'a'} {f.row}</Button>}
     </div>
   );
 }
