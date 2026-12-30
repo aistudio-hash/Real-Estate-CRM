@@ -64,6 +64,18 @@ export function useFlatChange<V, R>(fn: (flats: typeof repo.flats, v: V) => Prom
   });
 }
 
+export const useOnboardingForms = () => useQuery({ queryKey: ['onboarding'], queryFn: repo.onboarding.list, refetchInterval: 60_000 });
+/** The links work for an hour, so an open page fetches new ones before that. */
+export const useOnboardingFiles = (id: ID) => useQuery({ queryKey: ['onboarding', 'files', id], queryFn: () => repo.onboarding.files(id), staleTime: 0, refetchInterval: 45 * 60_000 });
+/** Approve or remove a form. Also refreshed when refused: then the client or a colleague changed it first. */
+export function useOnboardingChange<V, R>(fn: (onboarding: typeof repo.onboarding, v: V) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => fn(repo.onboarding, v),
+    onSettled: () => { for (const key of ['onboarding', 'businesses', 'platform']) void qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
 export function useCreateBusiness() {
   const qc = useQueryClient();
   return useMutation({

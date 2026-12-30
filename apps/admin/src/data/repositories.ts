@@ -5,7 +5,7 @@
  */
 import type {
   AttentionItem, AuditEvent, BusinessDetail, DashboardSummary, Executive, FunnelStage, ID, Integration, Lead,
-  LeadSourceStat, LeadTask, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult, MfaEnrollment,
+  LeadSourceStat, LeadTask, OnboardingForm, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult, MfaEnrollment,
   TimelineEvent, User, Thread, Message, MessageTemplate, AICall, AICallStats, AgentConfig, Automation, Channel, FlowRunResult,
   ProjectMedia, ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
   BusinessSettings, ReportData, ReportRange, SystemHealth, TeamOverview, TeamSettings,
@@ -19,6 +19,8 @@ import {
 import { markTitle, STAGES } from './stages';
 import * as db from './mock/dataset';
 import * as pf from './mock/platform';
+import { seedOnboarding } from './mock/onboarding';
+import { businessFrom, fileEnding, type OnboardingAnswers, type OnboardingFile } from '@fms/shared/onboarding';
 import * as act from './mock/activity';
 import * as eng from './mock/engagement';
 import { seedFlow } from './mock/flow';
@@ -187,6 +189,19 @@ export interface PlatformRepository {
   saveSettings(input: SettingsInput): Promise<PlatformSettings>;
 }
 
+/** The client onboarding form at /client-onboarding (open, save, upload: no sign-in) and the Super Admin's view of every form. */
+export interface OnboardingRepository {
+  open(code: string): Promise<{ result: 'ok'; sent: boolean; answers: OnboardingAnswers } | { result: 'closed' } | { result: 'unknown' }>;
+  /** Without a code this starts a new form. Refused with code CLOSED once approved, NOT_FOUND once removed. */
+  save(input: { code?: string; answers: OnboardingAnswers; send?: boolean }): Promise<{ code: string; sent: boolean }>;
+  upload(code: string, file: File): Promise<OnboardingFile>;
+  list(): Promise<OnboardingForm[]>;
+  /** Links to the files of one form, by file id. */
+  files(id: ID): Promise<Record<string, string>>;
+  approve(id: ID, plan: BusinessInput['plan']): Promise<{ businessId: ID }>;
+  remove(id: ID): Promise<void>;
+}
+
 // ── Flats: availability, holds and bookings of a builder project ──
 export interface FlatRepository {
   list(projectId: ID): Promise<Flat[]>;
@@ -273,6 +288,7 @@ export interface Repositories {
   leads: LeadRepository; projects: ProjectRepository; team: TeamRepository; dashboard: DashboardRepository; sources: SourceRepository;
   inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
+  onboarding: OnboardingRepository;
 }
 
 
@@ -293,6 +309,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const leads = structuredClone(db.leads);
   const loadedAt = new Date();
   for (const l of leads) l.flow = seedFlow(l, loadedAt);
+  let forms = seedOnboarding();
   const timeline = act.seedTimeline(leads);
   const tasks = structuredClone(act.seedTasks);
   const threads = structuredClone(eng.threads);
@@ -805,6 +822,35 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (!parsed.success) return fail(parsed.error.issues[0].message);
         settings = parsed.data; log('Platform Owner', 'Updated platform settings', 'Platform'); return delay(settings);
       },
+    },
+
+    // Demo: the forms live in this browser tab only, and a chosen file is remembered by its name.
+    onboarding: {
+      open: (code) => {
+        const f = forms.find((x) => x.code === code);
+        return delay(!f ? { result: 'unknown' as const } : f.approved ? { result: 'closed' as const } : { result: 'ok' as const, sent: !!f.sentAt, answers: f.answers });
+      },
+      save: ({ code, answers, send }) => {
+        const now = new Date().toISOString();
+        let f = forms.find((x) => x.code === code);
+        if (code && !f) return Promise.reject(new RepositoryError('We can’t find this form any more', undefined, 'NOT_FOUND'));
+        if (f?.approved) return Promise.reject(new RepositoryError('Your details are already approved.', undefined, 'CLOSED'));
+        if (!f) { f = { id: 'of' + ++seq, code: (++seq).toString(16).padStart(32, '0'), answers, sentAt: null, businessId: null, approved: false, updatedAt: now }; forms.unshift(f); }
+        Object.assign(f, { answers: structuredClone(answers), updatedAt: now, sentAt: send ? now : f.sentAt });
+        return delay({ code: f.code, sent: !!f.sentAt });
+      },
+      upload: (_code, file) => delay({ f: `${String(++seq).padStart(36, '0')}.${fileEnding(file.name)}`, n: file.name.slice(-200) }),
+      list: () => delay(forms),
+      files: () => delay({}),
+      approve: async (id, plan) => {
+        const f = forms.find((x) => x.id === id);
+        if (!f?.sentAt) return fail('The client has not sent the form yet');
+        const i = businessFrom(f.answers);
+        const b = await r.businesses.create({ name: i.name, city: i.city, legalName: i.legalName, plan, ownerName: i.ownerName, ownerEmail: i.ownerEmail, ownerPhone: String(f.answers.v['biz.omob'] ?? ''), languages: i.languages as BusinessInput['languages'] });
+        f.approved = true; f.businessId = b.id;
+        return { businessId: b.id };
+      },
+      remove: (id) => { forms = forms.filter((x) => x.id !== id); return delay(undefined); },
     },
   };
   return r;

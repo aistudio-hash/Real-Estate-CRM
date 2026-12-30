@@ -16,6 +16,7 @@ export const PublicSite = screen(() => import('@/views/website/PublicSitePage').
 export const AdminOverview = screen(() => import('@/views/admin/AdminOverview').then((m) => m.AdminOverview), 'platform', undefined, 'platform');
 export const Businesses = screen(() => import('@/views/admin/BusinessesPage').then((m) => m.BusinessesPage), 'platform', undefined, 'platform');
 export const BusinessDetail = screen(() => import('@/views/admin/BusinessDetailPage').then((m) => m.BusinessDetailPage), 'platform', undefined, 'platform');
+export const Onboarding = screen(() => import('@/views/admin/OnboardingPage').then((m) => m.OnboardingPage), 'platform', undefined, 'platform');
 export const Users = screen(() => import('@/views/admin/UsersPage').then((m) => m.UsersPage), 'platform', undefined, 'platform');
 export const Integrations = screen(() => import('@/views/admin/IntegrationsPage').then((m) => m.IntegrationsPage), 'platform', undefined, 'platformSettings');
 export const Audit = screen(() => import('@/views/admin/AuditPage').then((m) => m.AuditPage), 'platform', undefined, 'platform');
