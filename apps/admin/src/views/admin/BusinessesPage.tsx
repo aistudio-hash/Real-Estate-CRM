@@ -26,6 +26,7 @@ const columns: ColumnDef<BusinessDetail, unknown>[] = [
     <span className="flex items-center gap-3"><Avatar name={b.name} size="sm" tone="accent" /><span><span className="block font-semibold text-fg">{b.name}</span><span className="block text-xs text-fg-muted">{b.city} · since {b.createdAt}</span></span></span>) },
   { id: 'plan', header: 'Plan', accessorKey: 'plan', cell: ({ getValue }) => <span className="text-fg-secondary">{getValue() as string}</span> },
   { id: 'users', header: 'Users', accessorKey: 'users', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{getValue() as number}</span> },
+  { id: 'projects', header: 'Projects', accessorKey: 'projects', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{getValue() as number}</span> },
   { id: 'leads', header: 'Leads (month)', accessorKey: 'leadsThisMonth', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{formatCount(getValue() as number)}</span> },
   { id: 'health', header: 'Health', accessorKey: 'health', cell: ({ row: { original: b } }) => <HealthPill health={b.health} /> },
   { id: 'status', header: 'Status', accessorKey: 'status', cell: ({ row: { original: b } }) => <BusinessStatusPill status={b.status} /> },
@@ -62,7 +63,7 @@ export function BusinessesPage() {
                 <Avatar name={b.name} size="sm" tone="accent" className="mt-0.5" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2"><span className="truncate font-semibold text-fg">{b.name}</span><BusinessStatusPill status={b.status} /></span>
-                  <span className="mt-0.5 block text-xs text-fg-muted">{b.city} · {b.plan} · {b.users} users · {formatCount(b.leadsThisMonth)} leads</span>
+                  <span className="mt-0.5 block text-xs text-fg-muted">{b.city} · {b.plan} · {b.users} users · {b.projects} projects · {formatCount(b.leadsThisMonth)} leads</span>
                   <span className="mt-1.5 block"><HealthPill health={b.health} /></span>
                 </span>
               </span>

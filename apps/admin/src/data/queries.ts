@@ -5,6 +5,7 @@
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
+import { isConnected } from './connected';
 import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, QualificationInput, SettingsInput } from './schemas';
 import type { ResaleInput, ResaleStatus } from './schemas';
 import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
@@ -12,6 +13,7 @@ import type { FunnelStage, ID, Lead, Thread } from './types';
 import type { ReportRange, WebsiteTone } from './types';
 import type { BusinessSettingsInput, InviteInput, TeamSettingsInput } from './schemas';
 import type { CallingConnectionInput, CallingProvider, LeadQuery, ThreadQuery } from './repositories';
+import type { AmuwaTeamRepository, BillingRepository } from './repositories';
 import type { ImportRow } from './importFile';
 
 export const createQueryClient = () => new QueryClient({
@@ -74,7 +76,7 @@ export function useCreateBusiness() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: BusinessInput) => repo.businesses.create(input),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: qk.businesses }); qc.invalidateQueries({ queryKey: ['platform'] }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['billing'] }); qc.invalidateQueries({ queryKey: qk.businesses }); qc.invalidateQueries({ queryKey: ['platform'] }); },
   });
 }
 export function useSetBusinessStatus() {
@@ -90,6 +92,28 @@ export function useSaveSettings() {
     mutationFn: (input: SettingsInput) => repo.platform.saveSettings(input),
     onSuccess: (s) => { qc.setQueryData(qk.settings, s); qc.invalidateQueries({ queryKey: qk.audit }); },
   });
+}
+export function useAddUser(businessId: ID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: InviteInput) => repo.platform.addUser(businessId, input),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['platform'] }); void qc.invalidateQueries({ queryKey: qk.businesses }); },
+  });
+}
+// ── Billing and Amuwa's own team ──
+export const useAccounts = () => useQuery({ queryKey: ['billing', 'accounts'], queryFn: repo.billing.accounts, enabled: isConnected('billing') });
+export const useBillEntries = (businessId: ID) => useQuery({ queryKey: ['billing', 'entries', businessId], queryFn: () => repo.billing.entries(businessId) });
+export function useBillingChange<V>(fn: (b: BillingRepository, v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => fn(repo.billing, v),
+    onSettled: () => { for (const key of ['billing', 'businesses', 'platform']) void qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+export const useAmuwaTeam = () => useQuery({ queryKey: ['amuwa-team'], queryFn: repo.amuwaTeam.list });
+export function useAmuwaTeamChange<V>(fn: (t: AmuwaTeamRepository, v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: V) => fn(repo.amuwaTeam, v), onSettled: () => { void qc.invalidateQueries({ queryKey: ['amuwa-team'] }); void qc.invalidateQueries({ queryKey: qk.audit }); } });
 }
 export function useCreateProject() {
   const qc = useQueryClient();

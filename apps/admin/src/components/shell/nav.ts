@@ -1,4 +1,4 @@
-import { Activity, Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, LayoutDashboard, MessageCircle, Network, ScrollText, Settings, SquareKanban, TrendingUp, UserCog, UserPlus, Users, Waypoints, Workflow, type IconComponent } from '@/components/ui/icons';
+import { Activity, Bot, Building2, CalendarCheck, ChartColumn, House, Inbox, IndianRupee, LayoutDashboard, MessageCircle, Network, ScrollText, Settings, SquareKanban, TrendingUp, UserCog, UserPlus, Users, UsersRound, Waypoints, Workflow, type IconComponent } from '@/components/ui/icons';
 
 export interface NavItem { to: string; label: string; icon: IconComponent; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean;
   /** Sidebar section heading; consecutive items with the same group are shown together. */
@@ -19,10 +19,12 @@ export const BUSINESS_NAV: NavItem[] = [
   { to: '/performance', label: 'Performance', icon: TrendingUp, group: 'Insights' },
 ];
 
-/** Platform (Super Admin — the client who owns the platform). */
+/** Platform (Super Admin: Amuwa, which owns the platform). */
 export const PLATFORM_NAV: NavItem[] = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, mobileTab: true, end: true },
   { to: '/admin/businesses', label: 'Businesses', icon: Building2, mobileTab: true },
+  { to: '/admin/billing', label: 'Billing & dues', icon: IndianRupee },
+  { to: '/admin/team', label: 'Amuwa team', icon: UsersRound },
   { to: '/admin/users', label: 'Users & roles', icon: UserCog, mobileTab: true },
   { to: '/admin/integrations', label: 'Integrations', icon: Network },
   { to: '/admin/audit', label: 'Audit log', icon: ScrollText, mobileTab: true },

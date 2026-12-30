@@ -18,6 +18,7 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Super Admin dashboard | A | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Business management (list, create, detail, suspend) | A | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Platform administration (users & roles, integrations, audit log, settings) | A | 3 | Responsive verified · Accessibility reviewed (automated) |
+| Billing & dues, client Billing tab, Amuwa team | A | 9 | Interactive prototype ready (demo only, no database yet) |
 | Projects gallery/table, project workspace, create wizard | B | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Resale property: add (4 steps), page, edit, on hold and sold | B | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Customer 360° (profile, timeline, notes, tasks, requirements, owner) | B | 4 | Responsive verified · Accessibility reviewed (automated) |
