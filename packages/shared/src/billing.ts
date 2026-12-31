@@ -177,7 +177,7 @@ export type TeamAccess = keyof typeof TEAM_ACCESS;
 const OPENS: Record<TeamAccess, RegExp> = {
   full: /^\/admin(\/|$)/, billing: /^\/admin($|\/(billing|businesses)(\/|$))/, projects: /^\/admin\/(businesses|website-requests|work)(\/|$)/,
 };
-/** Which pages of Amuwa's control panel a level opens. shortcut: the screens only (demo); the database must check it too before real people get a level. */
+/** Which pages of Amuwa's control panel a level opens. The screens only hide what the database refuses anyway (20261231000400_amuwa_levels.sql). */
 export const amuwaMayOpen = (access: TeamAccess, path: string) => OPENS[access].test(path);
 export interface TeamMember { id: ID; name: string; email: string; access: TeamAccess; /** Only for "projects" access: the clients they work on. */ clientIds: ID[]; status: 'active' | 'invited' | 'disabled' }
 
@@ -185,6 +185,6 @@ export const teamMemberSchema = z.object({
   name: z.string().trim().min(2, 'Enter their name').max(60),
   email: z.string().trim().toLowerCase().min(1, 'Enter their email').email('Enter a valid email address'),
   access: z.enum(['full', 'billing', 'projects']),
-  clientIds: z.array(z.string()),
+  clientIds: z.array(z.string()).max(1_000),
 });
 export type TeamMemberInput = z.infer<typeof teamMemberSchema>;

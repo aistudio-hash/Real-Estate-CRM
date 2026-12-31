@@ -6,7 +6,7 @@ import * as actions from '@/server/auth-actions';
 import type { ActionResult } from '@/server/auth-actions';
 import type { ApiFetch } from './client';
 
-type Me = { userId: ID; businessId: ID | null; role: Role; name: string; email: string; aal: 'aal1' | 'aal2'; mfaRequired: boolean; hasFactor: boolean; mfaSatisfied: boolean; realRole?: Role; actingUntil?: string | null };
+type Me = { userId: ID; businessId: ID | null; role: Role; name: string; email: string; aal: 'aal1' | 'aal2'; mfaRequired: boolean; hasFactor: boolean; mfaSatisfied: boolean; realRole?: Role; actingUntil?: string | null; access?: Session['access'] | null; clientIds?: ID[] };
 
 const unwrap = async <T>(p: Promise<ActionResult<T>>): Promise<T> => {
   const r = await p;
@@ -14,7 +14,7 @@ const unwrap = async <T>(p: Promise<ActionResult<T>>): Promise<T> => {
   return r.data;
 };
 // A Super Admin acting on behalf is still the Super Admin to the screens; the business they act for is the workspace.
-const toSession = (me: Me): Session => ({ userId: me.userId, businessId: (me.realRole ?? me.role) === 'super_admin' ? null : me.businessId, role: me.realRole ?? me.role, name: me.name, email: me.email, issuedAt: new Date().toISOString(), simulated: false });
+const toSession = (me: Me): Session => ({ userId: me.userId, businessId: (me.realRole ?? me.role) === 'super_admin' ? null : me.businessId, role: me.realRole ?? me.role, name: me.name, email: me.email, issuedAt: new Date().toISOString(), simulated: false, ...(me.access && { access: me.access, clientIds: me.clientIds ?? [] }) });
 const mask = (email: string) => { const [name, domain] = email.split('@'); return `${name?.[0] ?? ''}•••@${domain ?? ''}`; };
 
 /**

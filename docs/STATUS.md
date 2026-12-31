@@ -111,6 +111,10 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   The counts are made up there: nothing is measured yet.
 - Demo only: a sample client website (`/website/sahyadri-developers`, pages in `src/data/clientSites.ts`): home page, two project pages and the enquiry form.
   It opens inside this site for now; "How the links work" on it shows the addresses on the client's own domain. Serving a real domain is not built.
+- Amuwa's own people (migration 20261231000400): three levels, checked by the database. Full: everything. Billing: the list of clients (their bills once
+  those are in the database), never leads, people or projects. Projects: their own clients only, also when acting on behalf. The Amuwa team page invites
+  people and changes levels; one person always keeps full access. Every Amuwa person needs a second code from an authenticator app; people at a client
+  still sign in with a password only.
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
   new leads are shared and the per-person limit. Executives can't open it.
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.

@@ -56,7 +56,7 @@ export const useBusinesses = () => {
 };
 export const useBusiness = (id: ID) => useQuery({ queryKey: qk.business(id), queryFn: () => orNull(repo.businesses.get(id)) });
 export const usePlatformStats = () => useQuery({ queryKey: qk.stats, queryFn: repo.platform.stats });
-export const useUsers = (businessId?: ID) => useQuery({ queryKey: qk.users(businessId), queryFn: () => repo.platform.users(businessId) });
+export const useUsers = (businessId?: ID, enabled = true) => useQuery({ queryKey: qk.users(businessId), queryFn: () => repo.platform.users(businessId), enabled });
 export const useAudit = () => useQuery({ queryKey: qk.audit, queryFn: repo.platform.audit });
 export const useOpenInvites = (businessId: ID) => useQuery({ queryKey: ['platform', 'invites', businessId], queryFn: () => repo.platform.invites(businessId) });
 export const useWebsiteRequests = () => useQuery({ queryKey: ['platform', 'website-requests'], queryFn: repo.platform.websiteRequests });
@@ -68,7 +68,7 @@ export const useInviteAdmin = () => usePlatformChange((v: { businessId: ID; inpu
 export const useSetWebsiteRequest = () => usePlatformChange((v: { id: ID; input: WebsiteRequestUpdate }) => repo.platform.setWebsiteRequest(v.id, v.input));
 export const useIntegrations = () => useQuery({ queryKey: qk.integrations, queryFn: repo.platform.integrations });
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: repo.platform.settings });
-export const useProjects = (businessId?: ID) => useQuery({ queryKey: qk.projects(businessId), queryFn: () => repo.projects.listDetailed(businessId) });
+export const useProjects = (businessId?: ID, enabled = true) => useQuery({ queryKey: qk.projects(businessId), queryFn: () => repo.projects.listDetailed(businessId), enabled });
 export const useProject = (id: ID) => useQuery({ queryKey: qk.project(id), queryFn: () => orNull(repo.projects.getDetailed(id)) });
 
 /** Flats of one project; loaded again every minute, so a colleague's hold or booking shows up. */

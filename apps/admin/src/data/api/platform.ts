@@ -1,4 +1,6 @@
-import type { BusinessRepository, PlatformRepository } from '../repositories';
+import type { TeamMember } from '@fms/shared/billing';
+import type { AmuwaTeamRepository, BusinessRepository, PlatformRepository } from '../repositories';
+import { RepositoryError } from '../errors';
 import type { AuditEvent, BusinessDetail, User } from '../types';
 import { formatWhen } from '@/lib/format';
 import { useSession } from '@/store/session';
@@ -32,14 +34,30 @@ export function createApiPlatform(api: ApiFetch): { businesses: BusinessReposito
       setWebsiteRequest: async (id, input) => { await api(`/platform/website-requests/${id}`, { method: 'PUT', body: input }); },
       audit: async () => (await api<AuditEvent[]>('/platform/audit')).map((e) => ({ ...e, at: formatWhen(e.at) })),
       stats: async () => {
-        const [bs, people] = await Promise.all([list(), users()]);
+        const bs = await list();
         return {
           activeBusinesses: bs.filter((b) => b.status === 'active').length, suspendedBusinesses: bs.filter((b) => b.status === 'suspended').length,
-          users: people.length, leadsThisMonth: bs.reduce((n, b) => n + b.leadsThisMonth, 0),
+          users: bs.reduce((n, b) => n + b.users, 0), leadsThisMonth: bs.reduce((n, b) => n + b.leadsThisMonth, 0),
           leadsDeltaPct: 0, aiMinutes: 0, aiMinutesQuota: 0, uptimePct: 0, leadsTrend: [],
         };
       },
     }),
+  };
+}
+
+/** Amuwa's own people and their levels. */
+export function createApiAmuwaTeam(api: ApiFetch): AmuwaTeamRepository {
+  const list = () => api<TeamMember[]>('/platform/team');
+  return {
+    list,
+    add: (input) => api<TeamMember>('/platform/team', { method: 'POST', body: input }),
+    update: async (id, change) => {
+      const now = (await list()).find((m) => m.id === id);
+      if (!now) throw new RepositoryError('Person not found');
+      const next = { ...now, ...change };
+      await api(`/platform/team/${id}`, { method: 'PUT', body: { access: next.access, clientIds: next.clientIds, active: next.status !== 'disabled' } });
+      return next;
+    },
   };
 }
 

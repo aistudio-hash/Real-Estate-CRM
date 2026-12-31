@@ -95,6 +95,9 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.delete('/api/v1/platform/onboarding/:id', onboarding.remove);
   app.get('/api/v1/platform/users', platform.users);
   app.get('/api/v1/platform/audit', platform.audit);
+  app.get('/api/v1/platform/team', platform.team);
+  app.post('/api/v1/platform/team', platform.addTeamMember);
+  app.put('/api/v1/platform/team/:id', platform.setTeamMember);
   app.get('/api/v1/platform/businesses/:id/invites', platform.invites);
   app.post('/api/v1/platform/businesses/:id/invites', platform.inviteAdmin);
   app.get('/api/v1/platform/website-requests', platform.websiteRequests);

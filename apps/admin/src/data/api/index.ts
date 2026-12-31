@@ -6,7 +6,7 @@ import { createApiSources } from './sources';
 import { createApiFlow, createApiLeadRepository } from './leads';
 import { createApiTeam } from './lookups';
 import { notConnected } from './notConnected';
-import { createApiPlatform } from './platform';
+import { createApiAmuwaTeam, createApiPlatform } from './platform';
 import { createApiProjects, createApiWorkspace } from './projects';
 import { createApiSiteVisits } from './visits';
 import { createApiFlats } from './flats';
@@ -41,7 +41,7 @@ export function createApiRepositories(apiUrl: string): Repositories {
     onboarding: createApiOnboarding(api),
     billing: notConnected('billing'),
     clientPackage: notConnected('billing'),
-    amuwaTeam: notConnected('amuwaTeam'),
+    amuwaTeam: createApiAmuwaTeam(api),
     work: notConnected('work'),
     reports: createApiReports(api),
     workspace: createApiWorkspace(api),
