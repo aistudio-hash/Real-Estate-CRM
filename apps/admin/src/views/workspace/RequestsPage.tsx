@@ -54,7 +54,7 @@ function DecideDialog({ r, yes, onDone }: { r: ClientRequest; yes: boolean; onDo
   const price = formatINR(r.price ?? 0, { compact: false });
   return (
     <DialogContent size="sm" title={yes ? `Say yes to ${price}?` : 'Say no to this price?'}
-      description={yes ? `Amuwa starts the work. ${price} goes on your bill, to pay within ${REQUEST_PAY_DAYS} days. No payment is taken here.` : 'Amuwa does not do this work. You can ask again later.'}
+      description={yes ? `Amuwa starts the work. ${price}, GST included, goes on your bill, to pay within ${REQUEST_PAY_DAYS} days. No payment is taken here.` : 'Amuwa does not do this work. You can ask again later.'}
       footer={<><DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose><Button loading={decide.isPending} onClick={() => decide.mutate(undefined, { onSuccess: () => { toast({ tone: 'success', title: yes ? 'Amuwa can start now' : 'Amuwa knows you don’t want it' }); onDone(); } })}>{yes ? 'Yes, go ahead' : 'Say no'}</Button></>}>
       <FormError message={decide.error?.message ?? null} />
     </DialogContent>

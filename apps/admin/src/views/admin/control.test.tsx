@@ -76,7 +76,7 @@ describe('client requests', () => {
     await user.selectOptions(await screen.findByLabelText('Your answer'), 'price');
     await user.click(screen.getByRole('button', { name: 'Send answer' }));
     expect(await screen.findByText('Enter the price')).toBeTruthy();
-    await user.type(screen.getByLabelText('Price (₹)'), '9000');
+    await user.type(screen.getByLabelText('Price with GST (₹)'), '9000');
     await user.click(screen.getByRole('button', { name: 'Send answer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     cleanup(); as('business_admin'); show(<RequestsPage />);

@@ -62,7 +62,7 @@ function AnswerDialog({ r, client, onDone }: { r: AmuwaRequest; client: string; 
       <form id="answer" noValidate className="flex flex-col gap-4" onSubmit={handleSubmit((v) => reply.mutate({ ...v, price: v.answer === 'price' ? v.price : null }, { onSuccess: () => { toast({ tone: 'success', title: DONE[v.answer] }); onDone(); }, onError: onField(setError, setBanner) }))}>
         <FormError message={banner} />
         <FormField label="Your answer">{(p) => <Select {...p} {...register('answer')}><option value="accept">Yes, no extra cost</option><option value="price">Yes, for a price</option><option value="decline">No</option></Select>}</FormField>
-        {answer === 'price' && <FormField label="Price (₹)" error={errors.price?.message} hint={`Work starts when the client says yes. It then goes on their bill, to pay within ${REQUEST_PAY_DAYS} days.`}>
+        {answer === 'price' && <FormField label="Price with GST (₹)" error={errors.price?.message} hint={`Work starts when the client says yes. It then goes on their bill, to pay within ${REQUEST_PAY_DAYS} days.`}>
           {(p) => <Input type="number" inputMode="numeric" {...p} {...register('price', { setValueAs: (v) => (v === '' || v === null ? null : Number(v)) })} />}</FormField>}
         <FormField label={answer === 'decline' ? 'Why not' : 'Message to the client'} optional={answer !== 'decline'} error={errors.reply?.message}>{(p) => <Textarea {...p} {...register('reply')} />}</FormField>
         {answer !== 'decline' && <FormField label="Who does it" error={errors.assigneeId?.message}>{(p) => (
