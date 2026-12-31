@@ -24,3 +24,10 @@ Files 3 and 4 can be put back with the "Rollback" lines at their top.
 3. Run the file. From then on an Amuwa person who signs in is asked to set up an authenticator app and to save ten recovery codes.
 4. Sign in as the first person with full access and finish that step before inviting anybody else on the Amuwa team page.
 
+## Packages and bills (20261231000500_billing.sql)
+
+1. Run it after 20261231000400_amuwa_levels.sql, and before or together with the app that has the billing screens (without it those screens show an error).
+2. Nothing changes for a client until somebody opens the client, Billing, and presses "Start package". Messages count from the start date, also when that is in the past.
+3. After the last day nothing stops: the count goes on until the next period starts. A person at Amuwa decides about access.
+4. A client with bills cannot be deleted. Deleting a lead does not give its messages back.
+

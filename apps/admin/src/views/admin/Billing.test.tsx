@@ -54,19 +54,19 @@ describe('billing rules in the demo', () => {
     await expect(r.billing.savePlan('b5', { ...limits, userLimit: 4 })).rejects.toMatchObject({ field: 'userLimit' });
   });
   it('a client asks for more once, Amuwa adds it, and the request is answered', async () => {
-    const r = fresh(), left = async () => leftOf((await r.clientPackage.get('b1')).usage.messages);
+    const r = fresh(), left = async () => leftOf((await r.clientPackage.get('b1'))!.usage.messages);
     const before = await left(), ask = { pot: 'messages' as const, quantity: 1_000, note: '' };
     await r.clientPackage.ask('b1', ask);
     await expect(r.clientPackage.ask('b1', ask)).rejects.toThrow(/already asked/);
-    const [request] = (await r.clientPackage.get('b1')).requests;
+    const [request] = (await r.clientPackage.get('b1'))!.requests;
     expect(await left()).toBe(before); // asking alone adds nothing
     const charge = { kind: 'messages' as const, amount: 500, due: today, credits: 1_000, note: '' };
     await expect(r.billing.addCharge('b2', charge, request!.id)).rejects.toThrow(/already answered/); // not for another client
     await r.billing.addCharge('b1', charge, request!.id);
     expect(await left()).toBe(before + 1_000);
-    expect((await r.clientPackage.get('b1')).requests[0]!.status).toBe('added');
+    expect((await r.clientPackage.get('b1'))!.requests[0]!.status).toBe('added');
     await expect(r.billing.addCharge('b1', charge, request!.id)).rejects.toThrow(/already answered/);
-    expect((await r.clientPackage.get('b2')).requests).toEqual([]); // and no client sees another's
+    expect((await r.clientPackage.get('b2'))!.requests).toEqual([]); // and no client sees another's
   });
   it('renewing starts the counts again, keeps recharges, bills once and does not open a stopped client', async () => {
     const r = fresh();

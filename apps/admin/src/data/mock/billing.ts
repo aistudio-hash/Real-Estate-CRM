@@ -1,6 +1,6 @@
 /** Demo billing and Amuwa team: fictional clients, people and amounts, kept in memory. Dates follow the calendar, so something is always due. */
 import {
-  balanceOf, CHARGE_LABEL, chargeSchema, monthEnd, PACKAGE, paymentSchema, planSchema, potOf, POTS, rechargeRequestSchema, renewSchema, teamMemberSchema, unpaid,
+  balanceOf, CHARGE_LABEL, chargeSchema, monthEnd, PACKAGE, paymentSchema, planSchema, potOf, POTS, receivedIn, rechargeRequestSchema, renewSchema, teamMemberSchema, unpaid,
   type BillEntry, type PackageLimits, type Pot, type RechargeRequest, type TeamMember, type Usage,
 } from '@fms/shared/billing';
 import type { AuditEvent, BusinessDetail, ID } from '../types';
@@ -73,7 +73,7 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
       const today = todayIST();
       return delay(businesses.map((b) => ({
         businessId: b.id, monthlyFee: planOf(b.id).monthlyFee, userLimit: planOf(b.id).userLimit, ...packageOf(b), balance: balanceOf(of(b.id), today),
-        receivedThisMonth: of(b.id).filter((e) => e.kind === 'payment' && !e.cancelled && e.method !== 'TDS deducted by client' && e.on.slice(0, 7) === today.slice(0, 7)).reduce((n, e) => n + e.amount, 0),
+        receivedThisMonth: receivedIn(of(b.id), today.slice(0, 7)),
       })));
     },
     entries: (id) => delay(of(id).reverse().sort((a, b) => b.on.localeCompare(a.on))),

@@ -6,6 +6,7 @@ import { Bot, House, UserPlus, Users } from '@/components/ui/icons';
 import { useAccounts, useAddUser, useBusiness, useInviteAdmin, useOpenInvites, useProjects, useSetBusinessStatus, useUsers } from '@/data/queries';
 import { RepositoryError } from '@/data/repositories';
 import { isConnected } from '@/data/connected';
+import { env } from '@/lib/env';
 import { formatCount, formatDay, formatINR } from '@/lib/format';
 import { amuwaAccess, seesClient, useSession } from '@/store/session';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -65,7 +66,7 @@ export function BusinessDetailPage() {
         <MetricCard icon={<Users />} tone="info" label="Users" value={b.users} />
         <MetricCard icon={<House />} label="Projects" value={b.projects} />
         <MetricCard icon={<UserPlus />} tone="success" label="Leads this month" value={formatCount(b.leadsThisMonth)} />
-        <MetricCard icon={<Bot />} tone="ai" label="AI minutes" value={formatCount(b.aiMinutesThisMonth)} />
+        <MetricCard icon={<Bot />} tone="ai" label="AI minutes" value={env.data === 'api' ? '—' : formatCount(b.aiMinutesThisMonth)} />
       </section>
 
       <Tabs value={TABS.find((t) => t === params.get('tab') && (t !== 'billing' || money) && (t !== 'work' || work) && ((t !== 'users' && t !== 'projects') || access !== 'billing')) ?? 'overview'} onValueChange={(tab) => setParams({ tab })}>
@@ -82,10 +83,10 @@ export function BusinessDetailPage() {
         {money && <TabsContent value="billing" className="mt-4"><ClientBilling business={b} onAccess={access === 'full' ? askAccess : undefined} /></TabsContent>}
         {work && <TabsContent value="work" className="mt-4"><ClientWork businessId={b.id} /></TabsContent>}
         <TabsContent value="users" className="mt-4">
-          {/* With billing (the demo for now) people are added below, up to the client's user limit. */}
-          {!isConnected('billing') && access === 'full' && <Invites businessId={b.id} owner={{ name: b.ownerName, email: b.ownerEmail }} active={suspending} />}
+          {/* Real people get an invite by e-mail; the demo adds them to the list below. */}
+          {env.data === 'api' && access === 'full' && <Invites businessId={b.id} owner={{ name: b.ownerName, email: b.ownerEmail }} active={suspending} />}
           <Card>
-            {isConnected('billing') && <CardHeader title="Team members" description="Everyone at this client who can sign in" action={access === 'full' && <Button size="sm" onClick={() => setAdding(true)}>Add team member</Button>} className="pb-3" />}
+            {env.data !== 'api' && <CardHeader title="Team members" description="Everyone at this client who can sign in" action={access === 'full' && <Button size="sm" onClick={() => setAdding(true)}>Add team member</Button>} className="pb-3" />}
             {!users.data ? <Skeleton className="m-4 h-40" /> : users.data.length === 0 ? <EmptyState title="No users yet" /> : (
               <ul className="divide-y divide-subtle">
                 {users.data.map((u) => (

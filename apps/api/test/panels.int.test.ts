@@ -7,6 +7,12 @@ import { admin, call, IDS, tokenFor } from './support/local';
 const routes = [...readFileSync(new URL('../src/routes.ts', import.meta.url), 'utf8').matchAll(/app\.(get|post|put|delete|patch)\('\/api\/v1(\/(?:platform|acting)[^']*)'/g)]
   .map((m) => [m[1]!.toUpperCase(), m[2]!] as const).filter(([m, p]) => !(m === 'DELETE' && p === '/acting')); // stopping what never started is harmless
 const body: Record<string, unknown> = {
+  '/platform/businesses/:id/bills': { kind: 'other', amount: 1, due: '2027-01-01', credits: 0, note: 'Nothing' },
+  '/platform/businesses/:id/payments': { amount: 1, on: '2026-12-01', method: 'UPI', reference: '', note: '' },
+  '/platform/businesses/:id/renewals': { startsOn: '2027-01-01', endsOn: '2027-01-31', amount: 1, due: '2027-01-01' },
+  '/platform/businesses/:id/package': { monthlyFee: 1, userLimit: 1, messages: 1, calls: 1, pages: 1, crocodialUsers: 1 },
+  '/platform/bills/:id/due': { due: '2027-01-01' },
+  '/platform/bills/:id/cancel': { reason: 'A mistake' },
   '/platform/businesses': { name: 'Sneaky Co', city: 'Pune', languages: ['English'], ownerName: 'Sneaky One', ownerEmail: 's@demo.local' },
   '/platform/businesses/:id/status': { status: 'suspended', reason: 'not allowed' }, '/platform/businesses/:id/invites': { name: 'Sneaky One', email: 's@demo.local' },
   '/platform/onboarding/:id/approve': { plan: 'Standard' }, '/platform/website-requests/:id': { status: 'working' },

@@ -24,12 +24,14 @@ export function UsageBars({ usage }: { usage: Record<Pot, Usage> }) {
           <li key={pot}>
             <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
               <span className="font-semibold text-fg">{POTS[pot].label}{low && <Badge tone="warning" className="ml-2">Running low</Badge>}</span>
-              <span className="tabular text-fg-secondary">{inUnit(pot, leftOf(u))} left</span>
+              <span className="tabular text-fg-secondary">{u.seconds !== undefined ? 'Not counted yet' : `${inUnit(pot, leftOf(u))} left`}</span>
             </p>
             <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-sunken" aria-hidden>
               <span className={cn('block h-full rounded-full', low ? 'bg-warning' : 'bg-[var(--fms-chart-1)]')} style={{ width: `${u.included ? Math.min(100, (u.used / u.included) * 100) : 0}%` }} />
             </span>
-            <p className="mt-1 text-xs text-fg-muted">{inUnit(pot, Math.min(u.used, u.included))} of {inUnit(pot, u.included)} in the package used{u.extra > 0 && ` · plus ${inUnit(pot, u.extra)} from recharges`}</p>
+            <p className="mt-1 text-xs text-fg-muted">{u.seconds !== undefined ? `${inUnit(pot, u.included)} in the package` : `${inUnit(pot, Math.min(u.used, u.included))} of ${inUnit(pot, u.included)} in the package used`}{u.extra > 0 && ` · plus ${inUnit(pot, u.extra)} from recharges`}</p>
+            {!!u.over && <p className="mt-1 text-xs font-semibold text-warning">{inUnit(pot, u.over)} above the package. The next recharge covers this first.</p>}
+            {u.seconds !== undefined && <p className="mt-1 text-xs text-fg-muted">{formatCount(Math.round(u.seconds / 60))} minutes of AI calls so far. They do not come out of the credit yet.</p>}
           </li>
         );
       })}

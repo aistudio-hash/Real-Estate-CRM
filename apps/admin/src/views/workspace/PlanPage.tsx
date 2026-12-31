@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { POTS, priceOf, rechargeRequestSchema, renewalOf, type Pot, type RechargeRequest, type RechargeRequestInput } from '@fms/shared/billing';
 import { hereLink, siteOf } from '@/data/clientSites';
 import { cn } from '@/lib/cn';
+import { env } from '@/lib/env';
 import { Link } from '@/lib/router';
 import { useAskRecharge, useClientPackage } from '@/data/queries';
 import { formatDue, formatINR, todayIST } from '@/lib/format';
@@ -29,22 +30,23 @@ export const requestText = (r: Pick<RechargeRequest, 'pot' | 'quantity'>) => `${
 export function PlanPage() {
   const { business } = useWorkspace();
   const q = useClientPackage(business?.id);
-  const mayAsk = useSession((s) => s.session?.role === 'super_admin' || actsAsBusinessAdmin(s));
+  const mayAsk = useSession((s) => (env.data !== 'api' && s.session?.role === 'super_admin') || actsAsBusinessAdmin(s));
   const [asking, setAsking] = useState(false);
   if (q.isError) return <ErrorState body={q.error.message} onRetry={() => q.refetch()} />;
-  if (!business || !q.data) return <Skeleton className="h-96" />;
+  if (!business || q.isPending) return <Skeleton className="h-96" />;
+  if (!q.data) return <Card><EmptyState title="No package set up yet" body="Your CRM works as usual. Amuwa sets up the package, and then you see here what is left of it." /></Card>;
   const site = siteOf(business.id);
   const p = q.data, renewal = renewalOf(p.endsOn, todayIST());
   return (
     <div className="fms-page">
-      <PageHeader title="Plan & usage" description="What is left of your package this month. The counts start again when it is renewed." actions={<><span className="self-center"><SimulatedBadge label="Demo data" /></span>{mayAsk && <Button onClick={() => setAsking(true)}>Recharge</Button>}</>} />
+      <PageHeader title="Plan & usage" description="What is left of your package this month. The counts start again when it is renewed." actions={<><span className="self-center empty:hidden"><SimulatedBadge label="Demo data" /></span>{mayAsk && <Button onClick={() => setAsking(true)}>Recharge</Button>}</>} />
       <Card>
         <CardHeader title="Your package" action={<RenewalPill renewal={renewal} />}
           description={renewal.state === 'ended' ? 'It has ended. Contact Amuwa to renew it, so your CRM stays open.' : renewal.state === 'soon' ? 'It ends soon. Contact Amuwa to renew it.' : undefined} />
         <CardBody className="flex flex-col gap-6"><PackageFacts p={p} /><UsageBars usage={p.usage} />{site && <Link to={hereLink(site)} className={cn(buttonVariants({ variant: 'secondary' }), 'self-start')}>Open your website</Link>}</CardBody>
       </Card>
       <Card>
-        <CardHeader title="Your recharge requests" description="Amuwa adds a recharge after agreeing the payment with you. If messages or calling credit run out, only that part stops. New leads still arrive." />
+        <CardHeader title="Your recharge requests" description="Amuwa adds a recharge after agreeing the payment with you. New leads always arrive, whatever is left." />
         {!p.requests.length ? <EmptyState title="No requests yet" body="Ask for more messages, calling credit or a project page here." /> : (
           <ul className="mt-3 divide-y divide-subtle border-t border-subtle">
             {p.requests.map((r) => (

@@ -4,7 +4,7 @@ import { useForm, type FieldValues, type Path, type UseFormSetError } from 'reac
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CircleCheck, Plus, TriangleAlert } from 'lucide-react';
 import {
-  CHARGE_LABEL, chargeSchema, dayAfter, lateStep, monthEnd, PAYMENT_METHODS, paymentSchema, planSchema, potOf, POTS, priceOf, renewalOf, renewSchema, unpaid,
+  CHARGE_LABEL, chargeSchema, dayAfter, lateStep, monthEnd, PACKAGE, PAYMENT_METHODS, paymentSchema, planSchema, potOf, POTS, priceOf, renewalOf, renewSchema, unpaid,
   type Balance, type BillEntry, type ChargeInput, type ChargeKind, type ClientAccount, type PaymentInput, type PlanInput, type RechargeRequest, type RenewInput,
 } from '@fms/shared/billing';
 import { hereLink, siteOf } from '@/data/clientSites';
@@ -44,8 +44,14 @@ export function ClientBilling({ business: b, onAccess }: { business: BusinessDet
   const failed = accounts.error ?? q.error;
   if (failed) return <ErrorState body={failed.message} onRetry={() => { void accounts.refetch(); void q.refetch(); }} />;
   const a = accounts.data?.find((x) => x.businessId === b.id);
-  if (!a || !q.data) return <Skeleton className="h-96" />;
-  const { balance } = a, left = unpaid(q.data), step = lateStep(balance.daysLate, !!onAccess), close = () => setOpen(null), renewal = renewalOf(a.endsOn, todayIST()), site = siteOf(b.id);
+  if (!accounts.data || !q.data) return <Skeleton className="h-96" />;
+  if (!a) return (
+    <Card>
+      <EmptyState title="No package yet" body="Nothing is counted against a limit and there are no bills. Starting a package does not stop or change anything the client uses now." action={<Button onClick={() => setOpen({ kind: 'renew' })}>Start package</Button>} />
+      <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>{open && <RenewDialog business={b} onDone={() => setOpen(null)} />}</Dialog>
+    </Card>
+  );
+  const { balance } = a, left = unpaid([...q.data].reverse()), step = lateStep(balance.daysLate, !!onAccess), close = () => setOpen(null), renewal = renewalOf(a.endsOn, todayIST()), site = siteOf(b.id);
 
   return (
     <div className="flex flex-col gap-4">
@@ -220,17 +226,17 @@ function PlanDialog({ business: b, account: a, onDone }: { business: BusinessDet
   );
 }
 
-function RenewDialog({ business: b, account: a, onDone }: { business: BusinessDetail; account: ClientAccount; onDone: () => void }) {
+function RenewDialog({ business: b, account: a, onDone }: { business: BusinessDetail; /** None: this starts the first package. */ account?: ClientAccount; onDone: () => void }) {
   const [banner, setBanner] = useState<string | null>(null);
   const save = useBillingChange((r, v: RenewInput) => r.renew(b.id, v));
   // Renewed in time: the next period follows this one. Renewed late: it starts today.
-  const next = dayAfter(a.endsOn), start = next < todayIST() ? todayIST() : next;
-  const { register, handleSubmit, setError, setValue, formState: { errors } } = useForm<RenewInput>({ resolver: zodResolver(renewSchema), defaultValues: { startsOn: start, endsOn: monthEnd(start), amount: a.monthlyFee, due: start } });
+  const next = a ? dayAfter(a.endsOn) : todayIST(), start = next < todayIST() ? todayIST() : next;
+  const { register, handleSubmit, setError, setValue, formState: { errors } } = useForm<RenewInput>({ resolver: zodResolver(renewSchema), defaultValues: { startsOn: start, endsOn: monthEnd(start), amount: a?.monthlyFee ?? PACKAGE.monthlyFee, due: start } });
   const field = register('startsOn');
   return (
-    <DialogContent title="Renew the package" description="Messages and calling credit start again on the start date. Recharges stay. The fee is added to the client’s bills, unless that month is billed already."
-      footer={<Footer form="renew" label="Renew" loading={save.isPending} />}>
-      <form id="renew" noValidate className="grid grid-cols-2 gap-4 max-sm:grid-cols-1" onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: () => { toast({ tone: 'success', title: `Renewed until ${formatDue(v.endsOn)}`, body: b.status === 'suspended' ? 'Access is still stopped. Restore it when you are ready.' : undefined }); onDone(); }, onError: onField(setError, setBanner) }))}>
+    <DialogContent title={a ? 'Renew the package' : 'Start the package'} description={a ? 'Messages and calling credit start again on the start date. Recharges stay. The fee is added to the client’s bills, unless that month is billed already.' : 'It starts with the usual limits, which you can change afterwards. Messages are counted from the start date, and the fee is added to the client’s bills.'}
+      footer={<Footer form="renew" label={a ? 'Renew' : 'Start package'} loading={save.isPending} />}>
+      <form id="renew" noValidate className="grid grid-cols-2 gap-4 max-sm:grid-cols-1" onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: () => { toast({ tone: 'success', title: `${a ? 'Renewed' : 'Started'} until ${formatDue(v.endsOn)}`, body: b.status === 'suspended' ? 'Access is still stopped. Restore it when you are ready.' : undefined }); onDone(); }, onError: onField(setError, setBanner) }))}>
         <div className="col-span-full empty:hidden"><FormError message={banner} /></div>
         <FormField label="Starts on" error={errors.startsOn?.message}>{(p) => <Input type="date" {...p} {...field} onChange={(e) => { void field.onChange(e); if (e.target.value) setValue('endsOn', monthEnd(e.target.value)); }} />}</FormField>
         <FormField label="Ends on" error={errors.endsOn?.message}>{(p) => <Input type="date" {...p} {...register('endsOn')} />}</FormField>

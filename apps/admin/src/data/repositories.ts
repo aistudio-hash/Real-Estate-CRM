@@ -206,7 +206,7 @@ export interface PlatformRepository {
 
 // ── Billing: what each client owes Amuwa, and Amuwa's own team (rules in @fms/shared/billing) ──
 export interface BillingRepository {
-  /** One line per client: plan limits, AI credits and what is due. */
+  /** One line per client with a package: its limits, what is used and what is due. */
   accounts(): Promise<ClientAccount[]>;
   /** A client's charges and payments, newest first. */
   entries(businessId: ID): Promise<BillEntry[]>;
@@ -216,7 +216,7 @@ export interface BillingRepository {
   /** What clients asked for, newest first. */
   requests(): Promise<RechargeRequest[]>;
   decline(requestId: ID): Promise<void>;
-  /** Starts the next period: the counts begin again and the fee is billed. It does not restore stopped access. */
+  /** Starts the next period (or the first one): the counts begin again and the fee is billed. It does not restore stopped access. */
   renew(businessId: ID, input: RenewInput): Promise<void>;
   addPayment(businessId: ID, input: PaymentInput): Promise<void>;
   changeDue(entryId: ID, due: string): Promise<void>;
@@ -236,7 +236,8 @@ export interface WorkRepository {
 }
 /** A client's own package: what is left, until when, and asking for more. */
 export interface ClientPackageRepository {
-  get(businessId: ID): Promise<ClientPackage>;
+  /** Null: Amuwa has not started a package for this client. */
+  get(businessId: ID): Promise<ClientPackage | null>;
   ask(businessId: ID, input: RechargeRequestInput): Promise<void>;
 }
 export interface AmuwaTeamRepository {
