@@ -171,7 +171,7 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
   return { repository, mine, limitOf: (id: ID) => (client(id) ? planOf(id).userLimit : 0) };
 }
 
-export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): { repository: AmuwaTeamRepository; member: (email: string) => TeamMember | undefined } {
+export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): { repository: AmuwaTeamRepository; member: (email: string) => TeamMember | undefined; canTake: (id: ID, businessId: ID | null) => boolean } {
   const team: TeamMember[] = [
     { id: 'tm1', name: 'Platform Owner', email: 'owner@fms.demo', access: 'full', clientIds: [], status: 'active' },
     { id: 'tm2', name: 'Isha Deshmukh', email: 'isha@fms.demo', access: 'projects', clientIds: ['b1', 'b2'], status: 'active' },
@@ -202,5 +202,7 @@ export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): { 
       return delay(m);
     },
   };
-  return { repository, member: (email) => team.find((m) => m.email === email.toLowerCase()) };
+  return { repository, member: (email) => team.find((m) => m.email === email.toLowerCase()),
+    // Whoever gets a task must be able to open it: billing people have no task board, project people only their own clients.
+    canTake: (id, businessId) => team.some((m) => m.id === id && m.status !== 'disabled' && (m.access === 'full' || (m.access === 'projects' && (!businessId || m.clientIds.includes(businessId))))) };
 }

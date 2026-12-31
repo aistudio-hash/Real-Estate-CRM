@@ -42,6 +42,7 @@ export function createApiRepositories(apiUrl: string): Repositories {
     billing: notConnected('billing'),
     clientPackage: notConnected('billing'),
     amuwaTeam: notConnected('amuwaTeam'),
+    work: notConnected('work'),
     reports: createApiReports(api),
     workspace: createApiWorkspace(api),
     websites: notConnected('websites'),

@@ -10,6 +10,7 @@ import { memoryRouter } from '@/test/router';
 import { AdminPanelPage } from '@/views/workspace/AdminPanelPage';
 import { BusinessDetailPage } from '@/views/admin/BusinessDetailPage';
 import { BusinessesPage } from '@/views/admin/BusinessesPage';
+import { WorkPage } from '@/views/admin/WorkPage';
 import { RequireBusiness, RequireRole } from './guards';
 import { Sidebar } from './Sidebar';
 
@@ -26,9 +27,9 @@ const menu = () => screen.getAllByRole('link').map((a) => a.textContent!.replace
 
 describe('two panels: Amuwa above, each client below', () => {
   it.each([
-    ['owner@fms.demo', ['Overview', 'Businesses', 'Client onboarding', 'Website requests', 'Billing & dues', 'Amuwa team', 'Users & roles', 'Audit log', 'Integrations', 'Settings']],
+    ['owner@fms.demo', ['Overview', 'Businesses', 'Client onboarding', 'Website requests', 'Tasks & updates', 'Billing & dues', 'Amuwa team', 'Users & roles', 'Audit log', 'Integrations', 'Settings']],
     ['leena@fms.demo', ['Overview', 'Businesses', 'Billing & dues']],
-    ['isha@fms.demo', ['Businesses', 'Website requests']],
+    ['isha@fms.demo', ['Businesses', 'Website requests', 'Tasks & updates']],
   ])('the control panel of %s', async (email, pages) => {
     await as(email); show(<Sidebar />, '/admin/businesses');
     expect(screen.getByText('Control panel')).toBeTruthy();
@@ -44,6 +45,7 @@ describe('two panels: Amuwa above, each client below', () => {
     ['kavya@sahyadri.demo', '/admin/billing', false], ['siddharth@sahyadri.demo', '/admin', false], ['owner@fms.demo', '/admin/team', true],
     ['leena@fms.demo', '/admin/billing', true], ['leena@fms.demo', '/admin/team', false], ['leena@fms.demo', '/admin/website-requests', false],
     ['isha@fms.demo', '/admin/website-requests', true], ['isha@fms.demo', '/admin/billing', false], ['isha@fms.demo', '/admin', false],
+    ['isha@fms.demo', '/admin/work', true], ['leena@fms.demo', '/admin/work', false],
   ])('typing the address as %s: %s opens %s', async (email, path, opens) => {
     const s = await as(email);
     show(<RequireRole roles={['super_admin']}><p>Amuwa page</p></RequireRole>, path);
@@ -59,6 +61,14 @@ describe('two panels: Amuwa above, each client below', () => {
     expect([screen.queryByRole('tab', { name: 'Billing' }), screen.queryByRole('button', { name: 'Stop access' })]).toEqual([null, null]);
     cleanup(); show(<BusinessDetailPage />, '/admin/businesses/b5', { id: 'b5' });
     expect(await screen.findByText('Business not found')).toBeTruthy();
+  });
+  it('project people see their own clients’ tasks, and a task only goes to someone who can open it', async () => {
+    await as('isha@fms.demo'); show(<WorkPage />, '/admin/work');
+    expect(await screen.findByRole('button', { name: 'Fix the rejected WhatsApp template' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Connect WhatsApp and test one message' })).toBeNull(); // Narmada Estates, not hers
+    const task = { title: 'Check the form', details: '', businessId: 'b5', status: 'todo' as const, priority: 'normal' as const, due: null };
+    for (const assigneeId of ['tm2', 'tm4']) await expect(repo.work.saveTask({ ...task, assigneeId })).rejects.toMatchObject({ field: 'assigneeId' });
+    await repo.work.saveTask({ ...task, assigneeId: 'tm3' });
   });
   it('billing people see bills but never a client’s leads, and cannot stop access', async () => {
     await as('leena@fms.demo'); show(<BusinessDetailPage />, '/admin/businesses/b2', { id: 'b2' });
