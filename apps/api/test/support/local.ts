@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { inject } from 'vitest';
 import { createApp } from '../../src/app';
 import type { Env } from '../../src/env';
+import { totp } from './totp';
 
 const sb = inject('supabase');
 export const env: Env = { SUPABASE_URL: sb.url, SUPABASE_ANON_KEY: sb.anon, API_ALLOWED_ORIGINS: 'http://localhost:5173' };
@@ -25,6 +26,20 @@ export async function tokenFor(email: string): Promise<string> {
   if (error || !data.session) throw new Error(`Could not sign in ${email}: ${error?.message}`);
   tokens.set(email, data.session.access_token);
   return data.session.access_token;
+}
+
+/** Amuwa's people need the second code: signs one in with a password and a fresh authenticator. Also gives the password-only token. */
+export async function amuwaTokens(email = 'super@demo.local', password = 'demo-pass-2026') {
+  const client = createClient(sb.url, sb.anon, { auth: { persistSession: false } });
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error || !data.session) throw new Error(`Could not sign in ${email}: ${error?.message}`);
+  const { data: old } = await admin.auth.admin.mfa.listFactors({ userId: data.user.id });
+  for (const f of old?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ userId: data.user.id, id: f.id });
+  const enrolled = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: `test-${Date.now()}` });
+  if (enrolled.error) throw enrolled.error;
+  const verified = await client.auth.mfa.challengeAndVerify({ factorId: enrolled.data.id, code: totp(enrolled.data.totp.secret) });
+  if (verified.error) throw verified.error;
+  return { passwordOnly: data.session.access_token, token: verified.data.access_token };
 }
 
 const app = createApp();

@@ -4,6 +4,8 @@ export interface NavItem { to: string; label: string; icon: IconComponent; badge
   /** Sidebar section heading; consecutive items with the same group are shown together. */
   group?: string;
   /** Not offered to a salesperson: the server answers only managers and admins. */
+  /** The name in the phone's bottom bar, when the full one is too long. */
+  short?: string;
   managersOnly?: boolean;
   /** The client's admin (and Amuwa, inside the workspace). */
   adminsOnly?: boolean }
@@ -29,10 +31,10 @@ export const PLATFORM_NAV: NavItem[] = [
   { to: '/admin/requests', label: 'Client requests', icon: MessageCircle, group: 'Clients' },
   { to: '/admin/website-requests', label: 'Website requests', icon: Globe, group: 'Clients' },
   { to: '/admin/work', label: 'Tasks & updates', icon: SquareKanban, group: 'Clients' },
-  { to: '/admin/billing', label: 'Billing & dues', icon: IndianRupee, mobileTab: true, group: 'Money' },
+  { to: '/admin/billing', label: 'Billing & dues', icon: IndianRupee, mobileTab: true, short: 'Billing', group: 'Money' },
   { to: '/admin/features', label: 'Features', icon: Workflow, group: 'Amuwa' },
   { to: '/admin/team', label: 'Amuwa team', icon: UsersRound, group: 'Amuwa' },
-  { to: '/admin/users', label: 'Users & roles', icon: UserCog, mobileTab: true, group: 'Amuwa' },
+  { to: '/admin/users', label: 'Users & roles', icon: UserCog, mobileTab: true, short: 'Users', group: 'Amuwa' },
   { to: '/admin/audit', label: 'Audit log', icon: ScrollText, group: 'Amuwa' },
   { to: '/admin/integrations', label: 'Integrations', icon: Network, group: 'Amuwa' },
   { to: '/admin/settings', label: 'Settings', icon: Settings, group: 'Amuwa' },

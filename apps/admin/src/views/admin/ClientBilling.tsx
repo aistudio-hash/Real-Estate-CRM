@@ -45,7 +45,7 @@ export function ClientBilling({ business: b, onAccess }: { business: BusinessDet
   if (failed) return <ErrorState body={failed.message} onRetry={() => { void accounts.refetch(); void q.refetch(); }} />;
   const a = accounts.data?.find((x) => x.businessId === b.id);
   if (!a || !q.data) return <Skeleton className="h-96" />;
-  const { balance } = a, left = unpaid(q.data), step = lateStep(balance.daysLate), close = () => setOpen(null), renewal = renewalOf(a.endsOn, todayIST()), site = siteOf(b.id);
+  const { balance } = a, left = unpaid(q.data), step = lateStep(balance.daysLate, !!onAccess), close = () => setOpen(null), renewal = renewalOf(a.endsOn, todayIST()), site = siteOf(b.id);
 
   return (
     <div className="flex flex-col gap-4">
@@ -58,7 +58,7 @@ export function ClientBilling({ business: b, onAccess }: { business: BusinessDet
         : <Notice tone="success" title="Nothing is late any more" body={`${waiting(b)} Access is still stopped until you restore it.`} action={onAccess && <Button size="sm" onClick={onAccess}>Restore access</Button>} />)}
       {renewal.state !== 'active' && b.status === 'active' && (
         <Notice tone={renewal.state === 'ended' ? 'error' : 'warning'} title={renewal.state === 'ended' ? `The package ended on ${formatDue(a.endsOn)}` : `The package ends on ${formatDue(a.endsOn)}`}
-          body={renewal.state === 'ended' ? 'The client can still work. Renew it, or stop access. New leads are saved either way.' : 'The client sees a reminder in the CRM. No message is sent.'}
+          body={renewal.state === 'ended' ? `The client can still work. Renew it${onAccess ? ', or stop access' : ''}. New leads are saved either way.` : 'The client sees a reminder in the CRM. No message is sent.'}
           action={renewal.state === 'ended' && onAccess && <Button size="sm" variant="destructive" onClick={onAccess}>Stop access</Button>} />
       )}
       {asked.map((r) => (

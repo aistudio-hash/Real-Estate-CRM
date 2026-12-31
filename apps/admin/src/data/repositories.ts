@@ -419,7 +419,8 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const titleTaken = (name: string, except?: ID) => projectsDetailed.some((p) => p.id !== except && p.name.toLowerCase() === name.toLowerCase());
   const audit = [...pf.auditEvents];
   let settings = { ...pf.platformSettings };
-  const challenges = new Map<string, User>();
+  // The pending person is named in the challenge itself, so a page that reloads between the password and the code does not lose it.
+  const pending = (challengeId: string) => people.find((u) => `ch-${u.id}` === challengeId);
   const usedRecovery = new Set<string>();
   const mediaLinks: Record<ID, string> = {};
   let seq = 100;
@@ -692,6 +693,10 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         }
         return delay(changed);
       },
+      // What the bell shows, newest first: new leads, AI calls, visits and what customers wrote.
+      notifications: () => delay(timeline.filter((e) => ['created', 'ai_call', 'site_visit'].includes(e.kind) || (e.kind === 'whatsapp' && e.actor !== 'Automation'))
+        .sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12)
+        .flatMap((e) => { const l = leads.find((x) => x.id === e.leadId); return l ? [{ id: e.id, leadId: l.id, customerName: l.customerName, kind: e.kind, title: e.title, at: e.at }] : []; })),
       timeline: (id) => delay(timeline.filter((e) => e.leadId === id).sort((a, b) => b.at.localeCompare(a.at))),
       addNote: (id, body, actor = 'Kavya Rao') => {
         const parsed = noteSchema.safeParse({ body });
@@ -880,24 +885,24 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const biz = businesses.find((b) => b.id === u.businessId);
         if (biz?.status === 'suspended') return fail(LOCKED_TEXT);
         if (u.mfaEnabled) {
-          const challengeId = 'ch' + ++seq; challenges.set(challengeId, u);
+          const challengeId = `ch-${u.id}`;
           const [name, domain] = u.email.split('@');
           return delay({ kind: 'mfa_required' as const, challengeId, maskedEmail: `${name[0]}•••@${domain}` });
         }
         log(u.name, 'Signed in', 'Platform'); return delay({ kind: 'signed_in' as const, session: toSession(u) });
       },
       verifyMfa: (challengeId, code) => {
-        const u = challenges.get(challengeId);
+        const u = pending(challengeId);
         if (!u) return fail('This sign-in has expired. Start again.');
         if (code !== pf.DEMO_MFA_CODE) return fail('That code isn’t right. Codes change every 30 seconds.', 'code');
-        challenges.delete(challengeId); log(u.name, 'Signed in (MFA)', 'Platform'); return delay(toSession(u));
+        log(u.name, 'Signed in (MFA)', 'Platform'); return delay(toSession(u));
       },
       useRecoveryCode: (challengeId, raw) => {
-        const u = challenges.get(challengeId); const code = raw.trim().toUpperCase();
+        const u = pending(challengeId); const code = raw.trim().toUpperCase();
         if (!u) return fail('This sign-in has expired. Start again.');
         if (!pf.DEMO_RECOVERY_CODES.includes(code)) return fail('That recovery code isn’t valid.', 'code');
         if (usedRecovery.has(code)) return fail('That recovery code has already been used.', 'code');
-        usedRecovery.add(code); challenges.delete(challengeId); log(u.name, 'Signed in with recovery code', 'Platform', 'warning');
+        usedRecovery.add(code); log(u.name, 'Signed in with recovery code', 'Platform', 'warning');
         return delay({ kind: 'signed_in' as const, session: toSession(u) });
       },
       // Always resolves, whether or not the account exists — avoids revealing which emails are registered.

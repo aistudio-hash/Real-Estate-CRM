@@ -140,7 +140,7 @@ export const aiCalls: AICall[] = [
   { id: 'c9', leadId: 'L12', status: 'failed', startedAt: ago(6 * 60), durationSec: 0, language: 'Marathi', agentName: 'Saanvi', outcome: 'Number unreachable', summary: 'Network said the number was unreachable. Moved to WhatsApp follow-up.', transcript: [], extracted: [] },
 ];
 
-export const aiCallStats: AICallStats = { placedToday: 186, connectedPct: 64, qualifiedPct: 38, avgDurationSec: 214, minutesThisMonth: 8420, minutesLimit: 12000 };
+export const aiCallStats: AICallStats = { placedToday: 186, connectedPct: 64, qualifiedPct: 38, avgDurationSec: 214, minutesThisMonth: 6_420, minutesLimit: 10_000 };
 
 export const agentConfig: AgentConfig = {
   name: 'Saanvi', voice: 'Saanvi · warm', languages: ['Hindi', 'English', 'Marathi', 'Gujarati'], defaultLanguage: 'Hindi',

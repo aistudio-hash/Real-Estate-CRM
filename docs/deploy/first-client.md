@@ -16,3 +16,11 @@ What stays as it was: every business keeps its people (one with more than 6 keep
 Real messages stay off until the Super Admin turns them on for a business, under its Settings.
 
 Files 3 and 4 can be put back with the "Rollback" lines at their top.
+
+## Amuwa's levels and the second code (20261231000400_amuwa_levels.sql)
+
+1. Somebody must have full access and a password that works before this runs. Every Super Admin who exists already keeps full access.
+2. Deploy the app that knows the levels first, or at the same time. The app before it also asks for the code, but shows every Amuwa person the full menu.
+3. Run the file. From then on an Amuwa person who signs in is asked to set up an authenticator app and to save ten recovery codes.
+4. Sign in as the first person with full access and finish that step before inviting anybody else on the Amuwa team page.
+

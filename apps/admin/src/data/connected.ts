@@ -15,7 +15,7 @@ export const AREAS = {
   platform: { name: 'Platform administration', arrives: '' },
   platformSettings: { name: 'Integrations and platform settings', arrives: 'backend phase 6 (system health) and the settings plan' },
   billing: { name: 'Billing and dues', arrives: 'the billing database update' },
-  amuwaTeam: { name: 'Amuwa team', arrives: 'the billing database update' },
+  amuwaTeam: { name: 'Amuwa team', arrives: '' },
   work: { name: 'Team tasks and project updates', arrives: 'the team database update' },
   features: { name: 'Feature switches', arrives: 'the feature switch database update' },
   requests: { name: 'Client requests', arrives: 'the client requests database update' },

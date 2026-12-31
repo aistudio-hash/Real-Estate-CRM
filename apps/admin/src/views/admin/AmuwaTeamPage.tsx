@@ -1,5 +1,6 @@
 /** Amuwa's own people: who may open the Super Admin, and which clients they work on. */
 import { useState } from 'react';
+import { env } from '@/lib/env';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TEAM_ACCESS, teamMemberSchema, type TeamAccess, type TeamMember, type TeamMemberInput } from '@fms/shared/billing';
@@ -28,13 +29,13 @@ export function AmuwaTeamPage() {
   const setStatus = useAmuwaTeamChange((t, v: { id: string; status: 'active' | 'disabled' }) => t.update(v.id, { status: v.status }));
   const names = (m: TeamMember) => m.access !== 'projects' ? 'All clients' : m.clientIds.map((id) => clients.data?.find((c) => c.id === id)?.name).filter(Boolean).join(', ') || 'No clients yet';
   const change = async (m: TeamMember, status: 'active' | 'disabled') => {
-    if (status === 'disabled' && !(await confirmAction({ title: `Remove ${m.name}’s access?`, body: 'They can no longer open the Super Admin. You can give access back later.', confirmLabel: 'Remove access' }))) return;
+    if (status === 'disabled' && !(await confirmAction({ title: `Remove ${m.name}’s access?`, body: 'They can no longer open Amuwa’s control panel. You can give access back later.', confirmLabel: 'Remove access' }))) return;
     setStatus.mutate({ id: m.id, status }, { onSuccess: () => toast({ tone: 'success', title: status === 'disabled' ? `${m.name}’s access removed` : `${m.name} has access again` }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t change access', body: e.message }) });
   };
 
   return (
     <div className="fms-page">
-      <PageHeader title="Amuwa team" description={<>Your own people and the clients they work on. <SimulatedBadge label="Demo: access is not enforced yet" /></>} actions={<Button onClick={() => setOpen('new')}><UserPlus />Add team member</Button>} />
+      <PageHeader title="Amuwa team" description={<>Your own people and the clients they work on. <SimulatedBadge label="Demo people" /></>} actions={<Button onClick={() => setOpen('new')}><UserPlus />Add team member</Button>} />
       <ul className="grid grid-cols-3 gap-3 max-md:grid-cols-1" aria-label="What each access level can do">
         {levels.map(([k, a]) => <li key={k} className="rounded-lg border border-default bg-surface p-3.5"><Badge tone={TONE[k]}>{a.label}</Badge><p className="mt-2 text-xs text-fg-secondary">{a.can}</p></li>)}
       </ul>
@@ -69,7 +70,7 @@ function MemberDialog({ member, onDone }: { member: TeamMember | null; onDone: (
   });
   const access = watch('access');
   return (
-    <DialogContent title={member ? `Edit ${member.name}` : 'Add team member'} description={member ? member.email : 'Demo only: no email is sent.'}
+    <DialogContent title={member ? `Edit ${member.name}` : 'Add team member'} description={member ? member.email : env.data === 'api' ? 'They get an e-mail to choose a password, and set up the second code when they first sign in.' : 'Demo only: no email is sent.'}
       footer={<><DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose><Button type="submit" form="member" loading={save.isPending}>{member ? 'Save' : 'Add team member'}</Button></>}>
       <form id="member" noValidate className="flex flex-col gap-4" onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: () => { toast({ tone: 'success', title: member ? `${v.name} updated` : `${v.name} added` }); onDone(); }, onError: onField(setError, setBanner) }))}>
         <FormError message={banner} />

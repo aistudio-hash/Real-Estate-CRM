@@ -17,6 +17,8 @@ export type Caller = {
   actingUntil: string | null;
   /** A Super Admin looking at one business without acting: reads are narrowed to it. Never used for writes. */
   viewBusinessId: string | null;
+  /** Amuwa's own people: their level, and the clients of a "projects" person. null for everybody at a client. The database decides; the screens use this. */
+  access: 'full' | 'billing' | 'projects' | null; clientIds: string[];
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,6 +27,8 @@ type SessionRow = {
   user_id: string; business_id: string | null; role: Role; full_name: string; email: string | null; user_status: string; business_status: string | null;
   aal: 'aal1' | 'aal2'; mfa_required: boolean; has_factor: boolean; mfa_satisfied: boolean;
   real_role: Role; acting_business_id: string | null; acting_until: string | null;
+  /** Missing until 20261231000400 has run. */
+  access?: 'full' | 'billing' | 'projects' | null; client_ids?: string[] | null;
 };
 
 /** Routes a person needs while still finishing two-step verification (who am I, set up or use the authenticator, recovery). */
@@ -59,6 +63,7 @@ export const authenticate: MiddlewareHandler<{ Bindings: Env; Variables: { calle
     aal: data.aal, mfaRequired: data.mfa_required, hasFactor: data.has_factor, mfaSatisfied: data.mfa_satisfied,
     realRole: data.real_role, actingUntil: data.acting_until,
     viewBusinessId: data.real_role === 'super_admin' && !data.acting_business_id ? header : null,
+    access: data.access ?? (data.real_role === 'super_admin' ? 'full' : null), clientIds: data.client_ids ?? [],
   });
   await next();
 };

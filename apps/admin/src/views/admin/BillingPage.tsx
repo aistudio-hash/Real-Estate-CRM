@@ -63,7 +63,7 @@ export function BillingPage() {
   if (error) return <ErrorState body={error.message} onRetry={() => { void accounts.refetch(); void clients.refetch(); }} />;
   return (
     <div className="fms-page">
-      <PageHeader title="Billing & dues" description="What every client owes, and what is left of their package. Open a client to renew, record a payment, add a recharge or stop access." actions={<SimulatedBadge label="Demo data" />} />
+      <PageHeader title="Billing & dues" description="What every client owes, and what is left of their package. Open a client to renew, record a payment or add a recharge." actions={<SimulatedBadge label="Demo data" />} />
       <section className="metric-strip" aria-label="Billing numbers">
         {loading ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
           <MetricCard icon={<IndianRupee />} tone="success" label="Received this month" value={rupees(sum((r) => r.receivedThisMonth))} hint="TDS not included" />

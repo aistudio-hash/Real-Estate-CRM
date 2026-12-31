@@ -129,11 +129,11 @@ export function balanceOf(entries: BillEntry[], today: string): Balance {
 }
 
 /** A suggestion for the person deciding (docs: late payment policy). Nothing happens by itself. */
-export function lateStep(daysLate: number): string | null {
+export function lateStep(daysLate: number, mayStop = true): string | null {
   if (daysLate <= 0) return null;
   if (daysLate <= 5) return 'Call the client and agree a payment date.';
   if (daysLate <= 20) return 'Send a last reminder. Tell the client that access may be stopped.';
-  return 'Stop access, or agree a new date with the client.';
+  return mayStop ? 'Stop access, or agree a new date with the client.' : 'Agree a new date with the client, or ask somebody with full access to stop access.';
 }
 
 const rupees = z.number({ message: 'Enter an amount' }).int('Enter whole rupees').min(1, 'Enter an amount').max(10_000_000, 'That is more than ₹1 crore. Check the amount');
@@ -177,7 +177,7 @@ export type TeamAccess = keyof typeof TEAM_ACCESS;
 const OPENS: Record<TeamAccess, RegExp> = {
   full: /^\/admin(\/|$)/, billing: /^\/admin($|\/(billing|businesses)(\/|$))/, projects: /^\/admin\/(businesses|website-requests|work)(\/|$)/,
 };
-/** Which pages of Amuwa's control panel a level opens. shortcut: the screens only (demo); the database must check it too before real people get a level. */
+/** Which pages of Amuwa's control panel a level opens. The screens only hide what the database refuses anyway (20261231000400_amuwa_levels.sql). */
 export const amuwaMayOpen = (access: TeamAccess, path: string) => OPENS[access].test(path);
 export interface TeamMember { id: ID; name: string; email: string; access: TeamAccess; /** Only for "projects" access: the clients they work on. */ clientIds: ID[]; status: 'active' | 'invited' | 'disabled' }
 
@@ -188,6 +188,6 @@ export const teamMemberSchema = z.object({
   name: z.string().trim().min(2, 'Enter their name').max(60),
   email: z.string().trim().toLowerCase().min(1, 'Enter their email').email('Enter a valid email address'),
   access: z.enum(['full', 'billing', 'projects']),
-  clientIds: z.array(z.string()),
+  clientIds: z.array(z.string()).max(1_000),
 });
 export type TeamMemberInput = z.infer<typeof teamMemberSchema>;

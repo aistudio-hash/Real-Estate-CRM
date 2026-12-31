@@ -7,6 +7,7 @@ import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
 import { idParam } from '../leads/controller';
 import { dayInIndia } from '../leads/mappers';
+import { teamMemberSchema } from '@fms/shared/billing';
 import { adminInviteSchema } from '@fms/shared/schemas';
 import { websiteRequestUpdateSchema } from '@fms/shared/website-details';
 
@@ -89,11 +90,30 @@ export const platformController = {
         mfaEnabled: u.mfa_enabled, lastActive: u.last_sign_in_at })));
   },
   audit: async (c: C) => {
-    if (c.get('caller').realRole !== 'super_admin') throw new ApiError(403, 'FORBIDDEN', 'Only the Super Admin can do this');
+    if (c.get('caller').access !== 'full') throw new ApiError(403, 'FORBIDDEN', 'Only the Super Admin can do this');
     const { data, error } = await db(c).from('audit_events').select('id, at, action, target, severity, actor:profiles(full_name)').order('at', { ascending: false }).limit(200);
     if (error) platformError(error);
     return ok(c, (data as unknown as { id: string; at: string; action: string; target: string; severity: string; actor: { full_name: string } | null }[])
       .map((e) => ({ id: e.id, at: e.at, actor: e.actor?.full_name ?? 'System', action: e.action, target: e.target, severity: e.severity })));
+  },
+  /** Amuwa's own people. Only full access gets here; the database refuses the rest, and keeps one person with full access. */
+  team: async (c: C) => {
+    const { data, error } = await db(c).rpc('amuwa_team');
+    if (error) platformError(error);
+    return ok(c, (data as { id: string; name: string; email: string | null; access: string; client_ids: string[]; status: string }[])
+      .map((m) => ({ id: m.id, name: m.name, email: m.email ?? '', access: m.access, clientIds: m.client_ids, status: m.status })));
+  },
+  addTeamMember: async (c: C) => {
+    const i = await parse(c, teamMemberSchema);
+    const { data, error } = await db(c).rpc('invite_amuwa_member', { p_name: i.name, p_email: i.email, p_access: i.access, p_clients: i.clientIds });
+    if (error) platformError(error);
+    return ok(c, { ...i, id: data as string, status: 'invited' }, 201);
+  },
+  setTeamMember: async (c: C) => {
+    const i = await parse(c, teamMemberSchema.pick({ access: true, clientIds: true }).extend({ active: z.boolean() }));
+    const { error } = await db(c).rpc('set_amuwa_member', { p_id: idParam(c), p_access: i.access, p_clients: i.clientIds, p_active: i.active });
+    if (error) platformError(error);
+    return ok(c, null);
   },
   invites: async (c: C) => {
     const { data, error } = await db(c).rpc('platform_invites', { p_business: idParam(c) });

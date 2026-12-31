@@ -2,23 +2,23 @@ import { repositories } from '@/data/repositories';
 import { useNavigate } from '@/lib/router';
 import { env } from '@/lib/env';
 import { Check, ChevronsUpDown, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
-import { Bell, LayoutDashboard } from '@/components/ui/icons';
+import { LayoutDashboard } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/controls';
 import { Avatar, toast } from '@/components/ui/feedback';
 import { stopActingIfAny } from './ActingBanner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/overlay';
 import { useUI } from '@/store/ui';
-import { homeFor, ROLE_LABEL, useSession } from '@/store/session';
+import { homeFor, roleName, useSession } from '@/store/session';
 import { initials } from '@/lib/format';
 import type { Viewport } from '@/lib/useMediaQuery';
-import { useWorkspace } from './useWorkspace';
+import { useNoSamples, useWorkspace } from './useWorkspace';
 import { NotificationBell } from './NotificationBell';
 
 export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; title: string; onOpenSearch: () => void }) {
   const { sidebarCollapsed, toggleSidebar, navOpen, setNavOpen, theme, setTheme } = useUI();
   const { signOut, enterBusiness } = useSession();
-  const { mode, isSuper, business, businesses, session, mayEnter } = useWorkspace();
+  const { mode, isSuper, business, businesses, session, mayEnter } = useWorkspace(), noSamples = useNoSamples();
   const navigate = useNavigate();
   const desktop = viewport === 'desktop';
   const hamburgerLabel = desktop ? (sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar') : 'Open navigation';
@@ -74,11 +74,8 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
           {theme === 'dark' ? <Sun key="sun" className="!size-5 motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)]" /> : <Moon key="moon" className="!size-5 motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)]" />}
         </Button>
       </Tooltip>
-      {env.data === 'api' ? <NotificationBell className={`max-[359px]:hidden ${onNavy}`} /> : (
-        <Button variant="ghost" size="icon" aria-label="Notifications, 4 unread" className={`fms-bell relative max-[359px]:hidden ${onNavy}`}>
-          <Bell className="!size-5" /><span className="fms-dot absolute right-2.5 top-2.5 size-2 rounded-full bg-[#ef5a4c] ring-2 ring-[var(--fms-chrome)]" aria-hidden />
-        </Button>
-      )}
+      {/* The demo's sample leads belong to one client; nobody else has anything to be told. */}
+      {(env.data === 'api' || (mode === 'business' && !noSamples)) && <NotificationBell className={`max-[359px]:hidden ${onNavy}`} />}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="rounded-full ring-2 ring-[var(--fms-chrome-border)] transition-shadow transition-fms hover:ring-accent" aria-label={`${initials(name)} — ${name}, account menu`} data-testid="account-menu">
@@ -89,7 +86,7 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
           <div className="px-2.5 py-2">
             <p className="truncate text-sm font-medium text-fg">{name}</p>
             <p className="truncate text-xs text-fg-muted">{session?.email}</p>
-            <p className="mt-1 text-xs text-fg-muted">{session ? ROLE_LABEL[session.role] : ''} · {session?.simulated === false ? 'signed in' : 'simulated session'}</p>
+            <p className="mt-1 text-xs text-fg-muted">{session ? roleName(session) : ''} · {session?.simulated === false ? 'signed in' : 'simulated session'}</p>
           </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={async () => {

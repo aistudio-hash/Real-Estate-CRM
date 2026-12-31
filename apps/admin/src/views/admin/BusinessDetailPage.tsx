@@ -30,8 +30,9 @@ const TABS = ['overview', 'users', 'projects', ...(isConnected('billing') ? ['bi
 export function BusinessDetailPage() {
   const { id = '' } = useParams();
   const q = useBusiness(id);
-  const users = useUsers(id);
-  const projects = useProjects(id);
+  const bills = useSession((s) => amuwaAccess(s) === 'billing'); // billing people get no people or projects of a client
+  const users = useUsers(id, !bills);
+  const projects = useProjects(id, !bills);
   const setStatus = useSetBusinessStatus();
   const enterBusiness = useSession((s) => s.enterBusiness);
   const navigate = useNavigate();
@@ -70,8 +71,8 @@ export function BusinessDetailPage() {
         <MetricCard icon={<Bot />} tone="ai" label="AI minutes" value={formatCount(b.aiMinutesThisMonth)} />
       </section>
 
-      <Tabs value={TABS.find((t) => t === params.get('tab')) ?? 'overview'} onValueChange={(tab) => setParams({ tab })}>
-        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger>{money && <TabsTrigger value="billing">Billing</TabsTrigger>}{work && <><TabsTrigger value="work">Tasks & updates</TabsTrigger><TabsTrigger value="setup">Set-up answers</TabsTrigger></>}</TabsList>
+      <Tabs value={TABS.find((t) => t === params.get('tab') && (t !== 'billing' || money) && ((t !== 'work' && t !== 'setup') || work) && ((t !== 'users' && t !== 'projects') || access !== 'billing')) ?? 'overview'} onValueChange={(tab) => setParams({ tab })}>
+        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger>{access !== 'billing' && <><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger></>}{money && <TabsTrigger value="billing">Billing</TabsTrigger>}{work && <><TabsTrigger value="work">Tasks & updates</TabsTrigger><TabsTrigger value="setup">Set-up answers</TabsTrigger></>}</TabsList>
         <TabsContent value="overview" className="mt-4">
           <Card><CardHeader title="Details" /><CardBody>
             <dl className="grid grid-cols-3 gap-x-6 gap-y-4 text-sm max-md:grid-cols-2 max-sm:grid-cols-1">
@@ -90,7 +91,7 @@ export function BusinessDetailPage() {
         {work && <TabsContent value="setup" className="mt-4"><SetupAnswers businessId={b.id} /></TabsContent>}
         <TabsContent value="users" className="mt-4">
           {/* With billing (the demo for now) people are added below, up to the client's user limit. */}
-          {!isConnected('billing') && <Invites businessId={b.id} owner={{ name: b.ownerName, email: b.ownerEmail }} active={suspending} />}
+          {!isConnected('billing') && access === 'full' && <Invites businessId={b.id} owner={{ name: b.ownerName, email: b.ownerEmail }} active={suspending} />}
           <Card>
             {isConnected('billing') && <CardHeader title="Team members" description="Everyone at this client who can sign in" action={access === 'full' && <Button size="sm" onClick={() => setAdding(true)}>Add team member</Button>} className="pb-3" />}
             {!users.data ? <Skeleton className="m-4 h-40" /> : users.data.length === 0 ? <EmptyState title="No users yet" /> : (

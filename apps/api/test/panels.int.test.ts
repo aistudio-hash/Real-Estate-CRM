@@ -9,7 +9,8 @@ const routes = [...readFileSync(new URL('../src/routes.ts', import.meta.url), 'u
 const body: Record<string, unknown> = {
   '/platform/businesses': { name: 'Sneaky Co', city: 'Pune', languages: ['English'], ownerName: 'Sneaky One', ownerEmail: 's@demo.local' },
   '/platform/businesses/:id/status': { status: 'suspended', reason: 'not allowed' }, '/platform/businesses/:id/invites': { name: 'Sneaky One', email: 's@demo.local' },
-  '/platform/onboarding/:id/approve': { plan: 'Standard' }, '/platform/website-requests/:id': { status: 'working' }, '/acting': { businessId: IDS.businessB, reason: 'not allowed' },
+  '/platform/onboarding/:id/approve': { plan: 'Standard' }, '/platform/website-requests/:id': { status: 'working' },
+  '/platform/team': { name: 'Sneaky One', email: 's@demo.local', access: 'full', clientIds: [] }, '/platform/team/:id': { access: 'full', clientIds: [], active: true }, '/acting': { businessId: IDS.businessB, reason: 'not allowed' },
 };
 
 describe('Amuwa above, the clients below', () => {
