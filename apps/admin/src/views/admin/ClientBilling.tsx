@@ -231,7 +231,8 @@ function RenewDialog({ business: b, account: a, onDone }: { business: BusinessDe
   const save = useBillingChange((r, v: RenewInput) => r.renew(b.id, v));
   // Renewed in time: the next period follows this one. Renewed late: it starts today.
   const next = a ? dayAfter(a.endsOn) : todayIST(), start = next < todayIST() ? todayIST() : next;
-  const { register, handleSubmit, setError, setValue, formState: { errors } } = useForm<RenewInput>({ resolver: zodResolver(renewSchema), defaultValues: { startsOn: start, endsOn: monthEnd(start), amount: a?.monthlyFee ?? PACKAGE.monthlyFee, due: start } });
+  const week = todayIST(new Date(Date.now() + 7 * 864e5)); // like every other bill: never late the day after it is added
+  const { register, handleSubmit, setError, setValue, formState: { errors } } = useForm<RenewInput>({ resolver: zodResolver(renewSchema), defaultValues: { startsOn: start, endsOn: monthEnd(start), amount: a?.monthlyFee ?? PACKAGE.monthlyFee, due: start > week ? start : week } });
   const field = register('startsOn');
   return (
     <DialogContent title={a ? 'Renew the package' : 'Start the package'} description={a ? 'Messages and calling credit start again on the start date. Recharges stay. The fee is added to the client’s bills, unless you already added one for that month.' : 'It starts with the usual limits, which you can change afterwards. Messages are counted from the start date, and the fee is added to the client’s bills.'}

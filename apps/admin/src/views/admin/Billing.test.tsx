@@ -111,6 +111,11 @@ describe('billing rules in the demo', () => {
 });
 
 describe('screens', () => {
+  it('a renewal gives the client a week to pay', async () => {
+    show(<BusinessDetailPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Renew' }));
+    expect((await screen.findByLabelText('Pay by') as HTMLInputElement).value).toBe(inDays(7));
+  });
   it('records a payment from the client page', async () => {
     show(<BusinessDetailPage />);
     expect(await screen.findByText(/15,000 is 8 days late/)).toBeTruthy();

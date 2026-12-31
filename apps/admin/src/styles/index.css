@@ -151,7 +151,7 @@
 .fms-bell svg { transform-origin: 50% 10%; animation: fms-ring 1.2s var(--fms-ease-out) 900ms 1; }
 .fms-bell .fms-dot::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; animation: fms-ping 1.6s var(--fms-ease-out) 3; }
 /* Glass: translucent surfaces where content scrolls beneath them. */
-.fms-glass { background: color-mix(in srgb, var(--fms-bg-surface) 94%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); }
+.fms-glass { background: color-mix(in srgb, var(--fms-bg-surface) 98%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); }
 /*
  * Welcome banner: a property photo under a navy-to-teal wash, one light sweep on arrival and a slow glow.
  * The photo follows the pointer by a few pixels (--px/--py are set by Home's Hero, from -1 to 1).

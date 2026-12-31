@@ -108,7 +108,8 @@ export function BillingPage() {
           renderCard={(r) => (
             <span className="block">
               <span className="flex items-center justify-between gap-2"><span className="truncate font-semibold text-fg">{r.client.name}</span><span className="tabular font-semibold text-fg">{rupees(r.balance.due)}</span></span>
-              <span className="mt-1.5 flex flex-wrap items-center gap-1.5"><BalancePill balance={r.balance} />{r.client.status === 'suspended' && <BusinessStatusPill status="suspended" />}<RenewalPill renewal={renewal(r)} />{low(r) && <span className="text-xs font-semibold text-error">Running low</span>}</span>
+              <span className="mt-1.5 flex flex-wrap items-center gap-1.5"><BalancePill balance={r.balance} />{r.client.status === 'suspended' && <BusinessStatusPill status="suspended" />}<RenewalPill renewal={renewal(r)} /></span>
+              <span className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-fg-secondary"><span>Messages: <Left r={r} pot="messages" /></span><span>Calling credit: <Left r={r} pot="calls" /></span></span>
             </span>
           )} />
       </Card>
