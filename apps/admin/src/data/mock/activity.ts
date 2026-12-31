@@ -42,7 +42,7 @@ export const seedTasks: LeadTask[] = [
   { id: 'k1', leadId: 'L1', title: 'Share Tower A high-floor availability', due: '2026-12-11', done: false, ownerId: 'e1' },
   { id: 'k2', leadId: 'L1', title: 'Confirm weekend site visit slot', due: '2026-12-12', done: false, ownerId: 'e1' },
   { id: 'k3', leadId: 'L1', title: 'Send brochure (Hindi)', due: '2026-12-10', done: true, ownerId: 'e1' },
-  { id: 'k4', leadId: 'L2', title: 'Call back about Ulwe Greens 2 BHK', due: '2026-12-10', done: false, ownerId: 'e2' },
+  { id: 'k4', leadId: 'L2', title: 'Call back about the 2 BHK at Aaranya Residences', due: '2026-12-10', done: false, ownerId: 'e2' },
   { id: 'k5', leadId: 'L6', title: 'Reply to discount request', due: '2026-12-11', done: false, ownerId: 'e1' },
   { id: 'k6', leadId: 'L12', title: 'Send cost sheet', due: '2026-12-10', done: false, ownerId: 'e3' },
 ];

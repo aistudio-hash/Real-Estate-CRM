@@ -4,12 +4,12 @@ import { ROLE_LABEL } from '@/store/session';
 import type { AuditEvent, BusinessDetail, ProjectStatus, Role, User } from '@/data/types';
 
 export function HealthPill({ health }: { health: BusinessDetail['health'] }) {
-  const m = { healthy: ['success', CircleCheck, 'Healthy'], attention: ['warning', TriangleAlert, 'Needs attention'], blocked: ['error', CircleX, 'Blocked'] } as const;
+  const m = { healthy: ['success', CircleCheck, 'Healthy'], attention: ['warning', TriangleAlert, 'Needs attention'], blocked: ['error', CircleX, 'Access stopped'] } as const;
   const [tone, Icon, label] = m[health];
   return <Badge tone={tone}><Icon aria-hidden />{label}</Badge>;
 }
 export function BusinessStatusPill({ status }: { status: BusinessDetail['status'] }) {
-  return status === 'active' ? <Badge tone="accent"><Play aria-hidden />Active</Badge> : <Badge tone="error"><Lock aria-hidden />Suspended</Badge>;
+  return status === 'active' ? <Badge tone="accent"><Play aria-hidden />Active</Badge> : <Badge tone="error"><Lock aria-hidden />Access stopped</Badge>;
 }
 export function RoleBadge({ role }: { role: Role }) {
   return <Badge tone={role === 'super_admin' ? 'ai' : role === 'business_admin' ? 'accent' : 'neutral'}>{ROLE_LABEL[role]}</Badge>;

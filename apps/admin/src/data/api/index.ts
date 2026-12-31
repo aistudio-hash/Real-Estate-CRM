@@ -40,6 +40,7 @@ export function createApiRepositories(apiUrl: string): Repositories {
     platform: platform.platform,
     onboarding: createApiOnboarding(api),
     billing: notConnected('billing'),
+    clientPackage: notConnected('billing'),
     amuwaTeam: notConnected('amuwaTeam'),
     work: notConnected('work'),
     reports: createApiReports(api),

@@ -38,10 +38,10 @@ describe('website studio and assistant', async () => {
   });
 
   it('needs the banner and enquiry form to publish', async () => {
-    await repo.websites.generate('p3', 'Family');
-    await expect(repo.websites.save('p3', { tone: 'Family', headline: 'Homes at Ulwe Greens', tagline: '', sections: ['hero'], languages: ['English'] })).rejects.toThrow(/enquiry form/);
-    expect((await repo.websites.publish('p3')).status).toBe('published');
-    expect((await repo.projects.getDetailed('p3'))!.websiteStatus).toBe('published');
+    await repo.websites.generate('p2', 'Family');
+    await expect(repo.websites.save('p2', { tone: 'Family', headline: 'Homes at Seawoods Crest', tagline: '', sections: ['hero'], languages: ['English'] })).rejects.toThrow(/enquiry form/);
+    expect((await repo.websites.publish('p2')).status).toBe('published');
+    expect((await repo.projects.getDetailed('p2'))!.websiteStatus).toBe('published');
   });
 });
 
@@ -64,20 +64,20 @@ describe('site visits', () => {
   it('refuses a visit for a "Not a fit" lead and a second open visit', async () => {
     const repo = createMockRepositories({ latency: 0 });
     const date = new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-    await expect(repo.siteVisits.schedule({ leadId: 'L10', projectId: 'p4', date, time: '11:00' })).rejects.toThrow(/Not a fit/);
+    await expect(repo.siteVisits.schedule({ leadId: 'L10', projectId: 'p1', date, time: '11:00' })).rejects.toThrow(/Not a fit/);
     await expect(repo.siteVisits.schedule({ leadId: 'L3', projectId: 'p1', date, time: '11:00' })).rejects.toThrow(/already has a visit/);
-    await expect(repo.siteVisits.schedule({ leadId: 'L9', projectId: 'p3', date, time: '20:00' })).rejects.toThrow(/09:00 and 18:30/);
-    await repo.siteVisits.schedule({ leadId: 'L9', projectId: 'p3', date, time: '11:00' });
+    await expect(repo.siteVisits.schedule({ leadId: 'L9', projectId: 'p2', date, time: '20:00' })).rejects.toThrow(/09:00 and 18:30/);
+    await repo.siteVisits.schedule({ leadId: 'L9', projectId: 'p2', date, time: '11:00' });
     expect((await repo.leads.get('L9'))!.stage).toBe('site_visit');
   });
 
   it('refuses a third open visit in the same hour of a project, like the database', async () => {
     const repo = createMockRepositories({ latency: 0 });
     const date = new Date(Date.now() + 3 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-    await repo.siteVisits.schedule({ leadId: 'L1', projectId: 'p3', date, time: '15:00' });
-    await repo.siteVisits.schedule({ leadId: 'L6', projectId: 'p3', date, time: '15:30' });
-    await expect(repo.siteVisits.schedule({ leadId: 'L5', projectId: 'p3', date, time: '15:45' })).rejects.toMatchObject({ field: 'time', message: expect.stringMatching(/already has 2 visits/) });
-    await repo.siteVisits.schedule({ leadId: 'L5', projectId: 'p3', date, time: '16:00' });
+    await repo.siteVisits.schedule({ leadId: 'L1', projectId: 'p2', date, time: '15:00' });
+    await repo.siteVisits.schedule({ leadId: 'L6', projectId: 'p2', date, time: '15:30' });
+    await expect(repo.siteVisits.schedule({ leadId: 'L5', projectId: 'p2', date, time: '15:45' })).rejects.toMatchObject({ field: 'time', message: expect.stringMatching(/already has 2 visits/) });
+    await repo.siteVisits.schedule({ leadId: 'L5', projectId: 'p2', date, time: '16:00' });
   });
 
   it('turns a website enquiry into a lead and a visit', async () => {

@@ -6,8 +6,8 @@ import { Bot, House, UserPlus, Users } from '@/components/ui/icons';
 import { useAccounts, useAddUser, useBusiness, useInviteAdmin, useOpenInvites, useProjects, useSetBusinessStatus, useUsers } from '@/data/queries';
 import { RepositoryError } from '@/data/repositories';
 import { isConnected } from '@/data/connected';
-import { formatCount, formatINR } from '@/lib/format';
-import { useSession } from '@/store/session';
+import { formatCount, formatDay, formatINR } from '@/lib/format';
+import { amuwaAccess, seesClient, useSession } from '@/store/session';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,10 +39,11 @@ export function BusinessDetailPage() {
   const [adding, setAdding] = useState(false);
   const [params, setParams] = useSearchParams();
 
+  const access = useSession(amuwaAccess), mine = useSession((s) => seesClient(s, id)), money = isConnected('billing') && access !== 'projects', work = isConnected('work') && access !== 'billing';
   if (q.isPending) return <Skeleton className="h-96" />;
   if (q.isError) return <ErrorState body={q.error.message} onRetry={() => q.refetch()} />;
   const b = q.data;
-  if (!b) return <Card><EmptyState title="Business not found" body="It may have been removed." action={<Link to="/admin/businesses" className="text-sm font-semibold text-accent-subtle-fg">Back to businesses</Link>} /></Card>;
+  if (!b || !mine) return <Card><EmptyState title="Business not found" body="It may have been removed." action={<Link to="/admin/businesses" className="text-sm font-semibold text-accent-subtle-fg">Back to businesses</Link>} /></Card>;
   const suspending = b.status === 'active';
   const late = accounts.data?.find((a) => a.businessId === b.id)?.balance;
   const askAccess = () => { if (suspending && late?.overdue) setReason(`Payment late: ${rupees(late.overdue)}, ${late.daysLate} days`); setConfirm(true); };
@@ -51,13 +52,13 @@ export function BusinessDetailPage() {
     <div className="fms-page">
       <PageHeader crumbs={[{ label: 'Businesses', to: '/admin/businesses' }]}
         title={<span className="flex flex-wrap items-center gap-3">{b.name}<BusinessStatusPill status={b.status} /></span>}
-        description={`${b.legalName} · ${b.city} · ${b.plan} plan`}
+        description={`${b.legalName} · ${b.city}`}
         actions={<>
-          <Button variant="secondary" disabled={!suspending} onClick={async () => { if (!(await stopActingIfAny())) return; enterBusiness(b.id); navigate('/'); }}><ArrowRightLeft />Open workspace</Button>
-          <Button variant={suspending ? 'destructive' : 'primary'} onClick={askAccess}>{suspending ? <><Lock />Stop access</> : <><LockOpen />Restore access</>}</Button>
+          {access !== 'billing' && <Button variant="secondary" disabled={!suspending} onClick={async () => { if (!(await stopActingIfAny())) return; enterBusiness(b.id); navigate('/'); }}><ArrowRightLeft />Open workspace</Button>}
+          {access === 'full' && <Button variant={suspending ? 'destructive' : 'primary'} onClick={askAccess}>{suspending ? <><Lock />Stop access</> : <><LockOpen />Restore access</>}</Button>}
         </>} />
 
-      {b.health !== 'healthy' && <div className="flex flex-wrap items-center gap-3 rounded-md border border-default bg-surface p-3 text-sm"><HealthPill health={b.health} /><span className="text-fg-secondary">{b.healthNote}</span></div>}
+      {b.health !== 'healthy' && b.status === 'active' && <div className="flex flex-wrap items-center gap-3 rounded-md border border-default bg-surface p-3 text-sm"><HealthPill health={b.health} /><span className="text-fg-secondary">{b.healthNote}</span></div>}
 
       <section className="metric-strip" aria-label="Business numbers">
         <MetricCard icon={<Users />} tone="info" label="Users" value={b.users} />
@@ -67,23 +68,23 @@ export function BusinessDetailPage() {
       </section>
 
       <Tabs value={TABS.find((t) => t === params.get('tab')) ?? 'overview'} onValueChange={(tab) => setParams({ tab })}>
-        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger>{isConnected('billing') && <TabsTrigger value="billing">Billing</TabsTrigger>}{isConnected('work') && <TabsTrigger value="work">Tasks & updates</TabsTrigger>}</TabsList>
+        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger>{money && <TabsTrigger value="billing">Billing</TabsTrigger>}{work && <TabsTrigger value="work">Tasks & updates</TabsTrigger>}</TabsList>
         <TabsContent value="overview" className="mt-4">
           <Card><CardHeader title="Details" /><CardBody>
             <dl className="grid grid-cols-3 gap-x-6 gap-y-4 text-sm max-md:grid-cols-2 max-sm:grid-cols-1">
-              {([['Owner', b.ownerName], ['Owner email', b.ownerEmail], ['Created', b.createdAt], ['Plan', b.plan], ['City', b.city], ['Languages', b.languages.join(', ')]] as const).map(([k, v]) => (
+              {([['Owner', b.ownerName], ['Owner email', b.ownerEmail], ['Created', formatDay(b.createdAt)], ['City', b.city], ['Languages', b.languages.join(', ')]] as const).map(([k, v]) => (
                 <div key={k}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 break-words font-medium text-fg">{v}</dd></div>
               ))}
             </dl>
           </CardBody></Card>
         </TabsContent>
-        {isConnected('billing') && <TabsContent value="billing" className="mt-4"><ClientBilling business={b} onAccess={askAccess} /></TabsContent>}
-        {isConnected('work') && <TabsContent value="work" className="mt-4"><ClientWork businessId={b.id} /></TabsContent>}
+        {money && <TabsContent value="billing" className="mt-4"><ClientBilling business={b} onAccess={access === 'full' ? askAccess : undefined} /></TabsContent>}
+        {work && <TabsContent value="work" className="mt-4"><ClientWork businessId={b.id} /></TabsContent>}
         <TabsContent value="users" className="mt-4">
           {/* With billing (the demo for now) people are added below, up to the client's user limit. */}
           {!isConnected('billing') && <Invites businessId={b.id} owner={{ name: b.ownerName, email: b.ownerEmail }} active={suspending} />}
           <Card>
-            {isConnected('billing') && <CardHeader title="Team members" description="Everyone at this client who can sign in" action={<Button size="sm" onClick={() => setAdding(true)}>Add team member</Button>} className="pb-3" />}
+            {isConnected('billing') && <CardHeader title="Team members" description="Everyone at this client who can sign in" action={access === 'full' && <Button size="sm" onClick={() => setAdding(true)}>Add team member</Button>} className="pb-3" />}
             {!users.data ? <Skeleton className="m-4 h-40" /> : users.data.length === 0 ? <EmptyState title="No users yet" /> : (
               <ul className="divide-y divide-subtle">
                 {users.data.map((u) => (
@@ -117,7 +118,7 @@ export function BusinessDetailPage() {
       <Dialog open={adding} onOpenChange={setAdding}>{adding && <InviteDialog invite={addUser} onDone={() => setAdding(false)} />}</Dialog>
       <Dialog open={confirm} onOpenChange={(o) => { setConfirm(o); if (!o) setReason(''); }}>
         <DialogContent size="sm" title={suspending ? `Stop access for ${b.name}?` : `Restore access for ${b.name}?`}
-          description={suspending ? 'All its users are signed out and can’t sign in. AI calls and automations stop. Data is kept.' : 'Users can sign in again. Automations stay paused until the business resumes them.'}
+          description={suspending ? 'All its users are signed out and can’t sign in. AI calls and messages stop. Data is kept, and new leads are still saved.' : `${late?.overdue ? `${rupees(late.overdue)} is still late. ` : ''}Its people can sign in again${b.leadsWaiting ? ` and find ${formatCount(b.leadsWaiting)} new leads` : ''}. Messages and AI calls start again.`}
           footer={<>
             <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
             <Button variant={suspending ? 'destructive' : 'primary'} loading={setStatus.isPending} disabled={suspending && reason.trim().length < 5}

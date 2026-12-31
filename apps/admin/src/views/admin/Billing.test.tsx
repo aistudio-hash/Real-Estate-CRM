@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { leftOf } from '@fms/shared/billing';
 import { createMockRepositories } from '@/data/repositories';
 import { todayIST } from '@/lib/format';
 import { AmuwaTeamPage } from './AmuwaTeamPage';
@@ -17,38 +18,74 @@ const show = (el: React.ReactNode) => render(<QueryClientProvider client={new Qu
 const fresh = () => createMockRepositories({ latency: 0 });
 const account = async (r: ReturnType<typeof fresh>, id: string) => (await r.billing.accounts()).find((a) => a.businessId === id)!;
 const today = todayIST();
+const inDays = (n: number) => todayIST(new Date(Date.now() + n * 864e5));
+const limits = { monthlyFee: 30_000, userLimit: 6, messages: 10_000, calls: 1_000, pages: 2, crocodialUsers: 2 };
 
 describe('billing rules in the demo', () => {
   it('a payment clears what is late, and the same reference is refused', async () => {
     const r = fresh();
-    expect((await account(r, 'b2')).balance).toMatchObject({ overdue: 13_750, daysLate: 8 });
-    const pay = { amount: 13_750, on: today, method: 'UPI' as const, reference: 'UPI 5555', note: '' };
+    expect((await account(r, 'b2')).balance).toMatchObject({ overdue: 15_000, daysLate: 8 });
+    const pay = { amount: 15_000, on: today, method: 'UPI' as const, reference: 'UPI 5555', note: '' };
     await r.billing.addPayment('b2', pay);
     expect((await account(r, 'b2')).balance).toMatchObject({ due: 0, overdue: 0 });
     await expect(r.billing.addPayment('b4', { ...pay, reference: 'upi 5555' })).rejects.toMatchObject({ field: 'reference' });
     await expect(r.billing.addPayment('b4', { ...pay, reference: '', on: '2999-01-01' })).rejects.toMatchObject({ field: 'on' });
   });
-  it('a recharge adds credits at once; cancelling it takes them back', async () => {
+  it('a recharge adds credit at once; cancelling it takes them back', async () => {
     const r = fresh();
-    await r.billing.addCharge('b2', { kind: 'recharge', amount: 8_000, due: today, credits: 1_000, note: '' });
-    expect(await account(r, 'b2')).toMatchObject({ creditsLeft: 1_000, balance: { due: 21_750 } });
+    await r.billing.addCharge('b2', { kind: 'recharge', amount: 1_000, due: today, credits: 1_000, note: '' });
+    expect(await account(r, 'b2')).toMatchObject({ usage: { calls: { extra: 1_000 }, messages: { extra: 0 } }, balance: { due: 16_000 } });
     await r.billing.cancel((await r.billing.entries('b2'))[0].id, 'Wrong client');
-    expect(await account(r, 'b2')).toMatchObject({ creditsLeft: 0, balance: { due: 13_750 } });
+    expect(await account(r, 'b2')).toMatchObject({ usage: { calls: { extra: 0 } }, balance: { due: 15_000 } });
   });
   it('never bills the same month twice, and paying does not restore access by itself', async () => {
     const r = fresh();
     const fee = { kind: 'monthly_fee' as const, amount: 25_000, due: '2030-01-10', credits: 0, note: '' };
     await r.billing.addCharge('b3', fee);
     await expect(r.billing.addCharge('b3', { ...fee, due: '2030-01-20' })).rejects.toMatchObject({ field: 'due' });
-    await r.billing.addPayment('b3', { amount: 54_000, on: today, method: 'Cash', reference: '', note: '' });
+    await r.billing.addPayment('b3', { amount: 60_500, on: today, method: 'Cash', reference: '', note: '' });
     expect((await r.businesses.get('b3'))?.status).toBe('suspended');
   });
   it('holds the user limit of the plan', async () => {
     const r = fresh();
-    await r.billing.savePlan('b5', { plan: 'Standard', monthlyFee: 25_000, userLimit: 5, monthlyCredits: 1_000 });
+    await r.billing.savePlan('b5', { ...limits, userLimit: 5 });
     await r.platform.addUser('b5', { name: 'Omkar Jadhav', email: 'omkar@narmada.demo', role: 'sales_executive' });
     await expect(r.platform.addUser('b5', { name: 'Riya Shah', email: 'riya@narmada.demo', role: 'sales_executive' })).rejects.toThrow(/all 5 users/);
-    await expect(r.billing.savePlan('b5', { plan: 'Standard', monthlyFee: 25_000, userLimit: 4, monthlyCredits: 0 })).rejects.toMatchObject({ field: 'userLimit' });
+    await expect(r.billing.savePlan('b5', { ...limits, userLimit: 4 })).rejects.toMatchObject({ field: 'userLimit' });
+  });
+  it('a client asks for more once, Amuwa adds it, and the request is answered', async () => {
+    const r = fresh(), left = async () => leftOf((await r.clientPackage.get('b1')).usage.messages);
+    const before = await left(), ask = { pot: 'messages' as const, quantity: 1_000, note: '' };
+    await r.clientPackage.ask('b1', ask);
+    await expect(r.clientPackage.ask('b1', ask)).rejects.toThrow(/already asked/);
+    const [request] = (await r.clientPackage.get('b1')).requests;
+    expect(await left()).toBe(before); // asking alone adds nothing
+    const charge = { kind: 'messages' as const, amount: 500, due: today, credits: 1_000, note: '' };
+    await expect(r.billing.addCharge('b2', charge, request!.id)).rejects.toThrow(/already answered/); // not for another client
+    await r.billing.addCharge('b1', charge, request!.id);
+    expect(await left()).toBe(before + 1_000);
+    expect((await r.clientPackage.get('b1')).requests[0]!.status).toBe('added');
+    await expect(r.billing.addCharge('b1', charge, request!.id)).rejects.toThrow(/already answered/);
+    expect((await r.clientPackage.get('b2')).requests).toEqual([]); // and no client sees another's
+  });
+  it('renewing starts the counts again, keeps recharges, bills once and does not open a stopped client', async () => {
+    const r = fresh();
+    await expect(r.billing.renew('b1', { startsOn: today, endsOn: inDays(30), amount: 30_000, due: today })).rejects.toMatchObject({ field: 'startsOn' });
+    const due = (await account(r, 'b3')).balance.due, start = { startsOn: today, endsOn: inDays(30), amount: 30_000, due: today };
+    await r.billing.renew('b3', start);
+    expect(await account(r, 'b3')).toMatchObject({ endsOn: inDays(30), usage: { messages: { used: 0 }, calls: { used: 0, extra: 500 }, pages: { used: 2 } }, balance: { due: due + 30_000 } });
+    expect((await r.businesses.get('b3'))?.status).toBe('suspended');
+    // Renewed before the end: this month's counts go on.
+    const b4 = await account(r, 'b4');
+    await r.billing.renew('b4', { startsOn: inDays(26), endsOn: inDays(56), amount: 30_000, due: inDays(26) });
+    expect(await account(r, 'b4')).toMatchObject({ endsOn: inDays(56), nextStartsOn: inDays(26), usage: { messages: { used: b4.usage.messages.used } } });
+  });
+  it('a stopped client cannot sign in; its new leads wait and are there after access is restored', async () => {
+    const r = fresh();
+    await expect(r.auth.signIn({ email: 'hetal@sabarmati.demo', password: 'demo1234' })).rejects.toThrow(/New enquiries are still being saved/);
+    expect((await r.businesses.get('b3'))).toMatchObject({ leadsWaiting: 12, leadsThisMonth: 0 });
+    await r.businesses.setStatus('b3', 'active');
+    expect((await r.businesses.get('b3'))).toMatchObject({ leadsWaiting: 0, leadsThisMonth: 12 });
   });
   it('always keeps one active person with full access', async () => {
     const r = fresh();
@@ -60,10 +97,10 @@ describe('billing rules in the demo', () => {
 describe('screens', () => {
   it('records a payment from the client page', async () => {
     show(<BusinessDetailPage />);
-    expect(await screen.findByText(/13,750 is 8 days late/)).toBeTruthy();
+    expect(await screen.findByText(/15,000 is 8 days late/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Record payment' }));
     const box = within(await screen.findByRole('dialog'));
-    expect(box.getByLabelText('Amount received (₹)')).toHaveProperty('value', '13750');
+    expect(box.getByLabelText('Amount received (₹)')).toHaveProperty('value', '15000');
     await userEvent.click(box.getByRole('button', { name: 'Record payment' }));
     await waitFor(() => expect(screen.queryByText(/days late/)).toBeNull());
   });

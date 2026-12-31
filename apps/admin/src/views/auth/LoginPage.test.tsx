@@ -20,7 +20,7 @@ function renderAuth() {
 describe('Sign-in flow', () => {
   it('clears the selected demo role when the email is edited', async () => {
     renderAuth();
-    const role = screen.getByRole('button', { name: /Business admin/ });
+    const role = screen.getByRole('button', { name: /Client: admin/ });
     await userEvent.click(role);
     expect(role).toHaveAttribute('aria-pressed', 'true');
     await userEvent.clear(screen.getByLabelText('Work email'));
@@ -44,7 +44,7 @@ describe('Sign-in flow', () => {
 
   it('takes a Super Admin through MFA to the platform overview', async () => {
     renderAuth();
-    await userEvent.click(screen.getByRole('button', { name: /Super Admin/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Amuwa: full access/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     const code = await screen.findByLabelText('Verification code');
     await userEvent.type(code, '246810');
@@ -62,7 +62,7 @@ describe('Returning to where the person was going', () => {
         <Routes routes={{ '/login': <LoginPage />, '/projects': <p>Projects reached</p>, '/': <p>Home reached</p> }} />
       </QueryClientProvider>,
     );
-    await userEvent.click(screen.getByRole('button', { name: /Sales executive/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Client: salesperson/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText('Projects reached')).toBeInTheDocument();
   });

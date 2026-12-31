@@ -11,6 +11,8 @@ export const Recovery = screen(() => import('@/views/auth/VerifyPage').then((m) 
 export const ForgotPassword = screen(() => import('@/views/auth/PasswordPages').then((m) => m.ForgotPasswordPage));
 export const ResetPassword = screen(() => import('@/views/auth/PasswordPages').then((m) => m.ResetPasswordPage));
 export const PublicSite = screen(() => import('@/views/website/PublicSitePage').then((m) => m.PublicSitePage), 'none', undefined, 'websites');
+export const ClientSiteHome = screen(() => import('@/views/clientsite/ClientSite').then((m) => m.ClientSiteHome), 'none', undefined, 'websites');
+export const ClientSiteProject = screen(() => import('@/views/clientsite/ClientSite').then((m) => m.ClientSiteProject), 'none', undefined, 'websites');
 
 // Super Admin
 export const AdminOverview = screen(() => import('@/views/admin/AdminOverview').then((m) => m.AdminOverview), 'platform', undefined, 'platform');
@@ -30,12 +32,14 @@ export const PlatformSettings = screen(() => import('@/views/admin/SettingsPage'
 export const Home = screen(() => import('@/views/Home').then((m) => m.HomePage), 'business', undefined, 'dashboard');
 export const Leads = screen(() => import('@/views/Leads').then((m) => m.LeadsPage), 'business');
 export const Customer360 = screen(() => import('@/views/leads/Customer360Page').then((m) => m.Customer360Page), 'business');
-export const Sources = screen(() => import('@/views/LeadSourcesPage').then((m) => m.LeadSourcesPage), 'business', undefined, 'sources');
+export const Sources = screen(() => import('@/views/LeadSourcesPage').then((m) => m.LeadSourcesPage), 'managers', undefined, 'sources');
 export const Projects = screen(() => import('@/views/projects/ProjectsPage').then((m) => m.ProjectsPage), 'business', undefined, 'projects');
 export const ProjectWizard = screen(() => import('@/views/projects/ProjectWizardPage').then((m) => m.ProjectWizardPage), 'business', undefined, 'projects');
 export const WebsiteDetails = screen(() => import('@/views/projects/WebsiteDetailsPage').then((m) => m.WebsiteDetailsPage), 'business', undefined, 'projects');
 export const ProjectDetail = screen(() => import('@/views/projects/ProjectDetailPage').then((m) => m.ProjectDetailPage), 'business', undefined, 'projects');
 export const WebsiteStudio = screen(() => import('@/views/website/WebsiteStudioPage').then((m) => m.WebsiteStudioPage), 'business', undefined, 'websites');
+export const AdminPanel = screen(() => import('@/views/workspace/AdminPanelPage').then((m) => m.AdminPanelPage), 'managers', undefined, 'team');
+export const ClientPlan = screen(() => import('@/views/workspace/PlanPage').then((m) => m.PlanPage), 'managers', undefined, 'billing');
 export const Pipeline = screen(() => import('@/views/PipelinePage').then((m) => m.PipelinePage), 'business');
 // Real data: the WhatsApp and e-mail lines of every lead, sent and received (replying from here is not built yet).
 export const Inbox = env.data === 'api'
@@ -58,5 +62,5 @@ export const Reports = screen(() => import('@/views/reports/ReportsPage').then((
 export const Performance = screen(() => import('@/views/performance/PerformancePage').then((m) => m.PerformancePage), 'business', undefined, 'reports');
 export const Team = screen(() => import('@/views/workspace/TeamPage').then((m) => m.TeamPage), 'managers', undefined, 'team');
 export const SystemHealth = screen(() => import('@/views/workspace/SystemHealthPage').then((m) => m.SystemHealthPage), 'managers', undefined, 'health');
-export const BusinessSettings = screen(() => import('@/views/workspace/BusinessSettingsPage').then((m) => m.BusinessSettingsPage), 'business', undefined, 'settings');
+export const BusinessSettings = screen(() => import('@/views/workspace/BusinessSettingsPage').then((m) => m.BusinessSettingsPage), 'managers', undefined, 'settings');
 export const NotFound = screen(() => import('@/views/NotFound').then((m) => m.NotFoundPage));

@@ -1,14 +1,14 @@
-/** Money across all clients: who has paid, who is late and whose AI credits are running out. */
+/** Money across all clients: who has paid, who is late, whose package ends and who is running low or asks for more. */
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { TriangleAlert } from 'lucide-react';
-import type { ClientAccount } from '@fms/shared/billing';
+import { leftOf, renewalOf, runningLow, type ClientAccount } from '@fms/shared/billing';
 import { useNavigate } from '@/lib/router';
-import { useAccounts, useBusinesses } from '@/data/queries';
+import { useAccounts, useBusinesses, useRechargeRequests } from '@/data/queries';
 import type { BusinessDetail } from '@/data/types';
 import { cn } from '@/lib/cn';
-import { formatCount } from '@/lib/format';
-import { Card } from '@/components/ui/card';
+import { formatDue, todayIST } from '@/lib/format';
+import { Card, CardHeader } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/controls';
 import { DataTable } from '@/components/ui/data-table';
 import { Avatar, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
@@ -18,28 +18,34 @@ import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { BusinessStatusPill } from '@/components/domain/PlatformPills';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
+import { inUnit, RenewalPill } from '@/components/domain/PackageUsage';
+import { requestText } from '@/views/workspace/PlanPage';
+import { Button } from '@/components/ui/button';
 import { BalancePill, rupees } from './ClientBilling';
 
 type Row = ClientAccount & { client: BusinessDetail };
-type Filter = 'all' | 'late' | 'due' | 'paid' | 'stopped';
+type Filter = 'all' | 'late' | 'due' | 'paid' | 'ending' | 'stopped';
+const renewal = (r: ClientAccount) => renewalOf(r.endsOn, todayIST());
 const SHOWS: Record<Filter, (r: Row) => boolean> = {
-  all: () => true, late: (r) => r.balance.overdue > 0, due: (r) => r.balance.due > 0 && !r.balance.overdue, paid: (r) => !r.balance.due, stopped: (r) => r.client.status === 'suspended',
+  all: () => true, late: (r) => r.balance.overdue > 0, due: (r) => r.balance.due > 0 && !r.balance.overdue, paid: (r) => !r.balance.due, ending: (r) => renewal(r).state !== 'active', stopped: (r) => r.client.status === 'suspended',
 };
-/** Under a tenth of the monthly credits. */
-const low = (r: ClientAccount) => r.creditsLeft < r.monthlyCredits / 10;
+const low = (r: ClientAccount) => runningLow(r.usage.messages) || runningLow(r.usage.calls);
 
-const Credits = ({ r }: { r: Row }) => <span className={cn('tabular', low(r) ? 'font-semibold text-error' : 'text-fg-secondary')}>{formatCount(r.creditsLeft)}{low(r) && ' · low'}</span>;
+const Left = ({ r, pot }: { r: Row; pot: 'messages' | 'calls' }) => <span className={cn('tabular', runningLow(r.usage[pot]) ? 'font-semibold text-error' : 'text-fg-secondary')}>{inUnit(pot, leftOf(r.usage[pot]))}{runningLow(r.usage[pot]) && ' · low'}</span>;
 const columns: ColumnDef<Row, unknown>[] = [
-  { id: 'name', header: 'Client', accessorFn: (r) => r.client.name, cell: ({ row: { original: r } }) => <span className="flex items-center gap-3"><Avatar name={r.client.name} size="sm" tone="accent" /><span><span className="block font-semibold text-fg">{r.client.name}</span><span className="block text-xs text-fg-muted">{r.client.plan} · {rupees(r.monthlyFee)} a month</span></span></span> },
+  { id: 'name', header: 'Client', accessorFn: (r) => r.client.name, cell: ({ row: { original: r } }) => <span className="flex items-center gap-3"><Avatar name={r.client.name} size="sm" tone="accent" /><span><span className="block font-semibold text-fg">{r.client.name}</span><span className="block text-xs text-fg-muted">{rupees(r.monthlyFee)} a month</span></span></span> },
   { id: 'due', header: 'Total due', accessorFn: (r) => r.balance.due, cell: ({ getValue }) => <span className="tabular font-semibold text-fg">{rupees(getValue() as number)}</span> },
   { id: 'late', header: 'Payment', accessorFn: (r) => r.balance.daysLate, cell: ({ row: { original: r } }) => <BalancePill balance={r.balance} /> },
-  { id: 'credits', header: 'AI credits left', accessorKey: 'creditsLeft', cell: ({ row: { original: r } }) => <Credits r={r} /> },
+  { id: 'renewal', header: 'Package', accessorFn: (r) => r.endsOn, cell: ({ row: { original: r } }) => <RenewalPill renewal={renewal(r)} /> },
+  { id: 'messages', header: 'Messages left', accessorFn: (r) => leftOf(r.usage.messages), cell: ({ row: { original: r } }) => <Left r={r} pot="messages" /> },
+  { id: 'calls', header: 'Calling credit left', accessorFn: (r) => leftOf(r.usage.calls), cell: ({ row: { original: r } }) => <Left r={r} pot="calls" /> },
   { id: 'access', header: 'Access', accessorFn: (r) => r.client.status, cell: ({ row: { original: r } }) => <BusinessStatusPill status={r.client.status} /> },
 ];
 
 export function BillingPage() {
   const accounts = useAccounts();
   const clients = useBusinesses();
+  const asked = useRechargeRequests().data?.filter((r) => r.status === 'waiting') ?? [];
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -57,20 +63,31 @@ export function BillingPage() {
   if (error) return <ErrorState body={error.message} onRetry={() => { void accounts.refetch(); void clients.refetch(); }} />;
   return (
     <div className="fms-page">
-      <PageHeader title="Billing & dues" description="What every client owes, and their AI credits. Open a client to record a payment, add a recharge or stop access." actions={<SimulatedBadge label="Demo data" />} />
+      <PageHeader title="Billing & dues" description="What every client owes, and what is left of their package. Open a client to renew, record a payment, add a recharge or stop access." actions={<SimulatedBadge label="Demo data" />} />
       <section className="metric-strip" aria-label="Billing numbers">
         {loading ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
           <MetricCard icon={<IndianRupee />} tone="success" label="Received this month" value={rupees(sum((r) => r.receivedThisMonth))} hint="TDS not included" />
           <MetricCard icon={<Clock />} tone="info" label="Total due" value={rupees(sum((r) => r.balance.due))} hint={people(all.filter((r) => r.balance.due).length)} />
           <MetricCard icon={<TriangleAlert />} tone="error" label="Late" value={rupees(sum((r) => r.balance.overdue))} hint={people(count('late'))} />
-          <MetricCard icon={<Bot />} tone="ai" label="Low on AI credits" value={all.filter(low).length} hint="under a tenth of their plan" />
+          <MetricCard icon={<Bot />} tone="ai" label="Running low" value={all.filter(low).length} hint="messages or calling credit" />
         </>}
       </section>
+      {asked.length > 0 && <Card>
+        <CardHeader title="Recharge requests" description="Agree the payment with the client, then add it on their page." />
+        <ul className="mt-3 divide-y divide-subtle border-t border-subtle">
+          {asked.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3 max-sm:px-4">
+              <span className="min-w-0 flex-1 basis-52"><span className="block text-sm font-semibold text-fg">{all.find((c) => c.businessId === r.businessId)?.client.name}</span><span className="block break-words text-xs text-fg-secondary">{[requestText(r), formatDue(r.on), r.note].filter(Boolean).join(' · ')}</span></span>
+              <Button size="sm" variant="secondary" onClick={() => navigate(`/admin/businesses/${r.businessId}?tab=billing`)}>Open client</Button>
+            </li>
+          ))}
+        </ul>
+      </Card>}
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">
           <SearchField aria-label="Search clients" placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />
           <div className="min-w-0 max-w-full">
-            <Segmented label="Filter by payment" value={filter} onChange={setFilter} options={([['all', 'All'], ['late', 'Late'], ['due', 'Due'], ['paid', 'Paid'], ['stopped', 'Access stopped']] as const)
+            <Segmented label="Filter by payment" value={filter} onChange={setFilter} className="max-sm:flex-wrap" options={([['all', 'All'], ['late', 'Late'], ['due', 'Due'], ['paid', 'Paid'], ['ending', 'Ending'], ['stopped', 'Stopped']] as const)
               .map(([value, label]) => ({ value, label: <>{label}<span className="tabular text-xs text-fg-secondary">{count(value)}</span></> }))} />
           </div>
         </div>
@@ -79,7 +96,7 @@ export function BillingPage() {
           renderCard={(r) => (
             <span className="block">
               <span className="flex items-center justify-between gap-2"><span className="truncate font-semibold text-fg">{r.client.name}</span><span className="tabular font-semibold text-fg">{rupees(r.balance.due)}</span></span>
-              <span className="mt-1.5 flex flex-wrap items-center gap-1.5"><BalancePill balance={r.balance} />{r.client.status === 'suspended' && <BusinessStatusPill status="suspended" />}<span className="text-xs">Credits: <Credits r={r} /></span></span>
+              <span className="mt-1.5 flex flex-wrap items-center gap-1.5"><BalancePill balance={r.balance} />{r.client.status === 'suspended' && <BusinessStatusPill status="suspended" />}<RenewalPill renewal={renewal(r)} />{low(r) && <span className="text-xs font-semibold text-error">Running low</span>}</span>
             </span>
           )} />
       </Card>

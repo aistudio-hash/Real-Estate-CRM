@@ -151,7 +151,7 @@
 .fms-bell svg { transform-origin: 50% 10%; animation: fms-ring 1.2s var(--fms-ease-out) 900ms 1; }
 .fms-bell .fms-dot::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; animation: fms-ping 1.6s var(--fms-ease-out) 3; }
 /* Glass: translucent surfaces where content scrolls beneath them. */
-.fms-glass { background: color-mix(in srgb, var(--fms-bg-surface) 82%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); }
+.fms-glass { background: color-mix(in srgb, var(--fms-bg-surface) 94%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); }
 /*
  * Welcome banner: a property photo under a navy-to-teal wash, one light sweep on arrival and a slow glow.
  * The photo follows the pointer by a few pixels (--px/--py are set by Home's Hero, from -1 to 1).
@@ -206,6 +206,12 @@
   --fms-chrome-border: rgb(255 255 255 / .1);
   color-scheme: dark;
 }
+/* Amuwa's control panel is graphite and amber, so nobody mistakes it for a client's workspace. */
+.fms-side[data-panel="platform"] {
+  --fms-navy: #17181d; --fms-bg-selected: rgb(255 194 92 / .14); --fms-accent: #ffc25c; --fms-accent-subtle-text: #ffd48a;
+  --fms-text-secondary: #dcdde3; --fms-text-muted: #a9abb8; --fms-chrome-muted: #a9abb8;
+}
+.fms-side[data-panel="platform"].fms-side-bg, .fms-side[data-panel="platform"] .fms-side-bg { background: var(--fms-navy); }
 .fms-side-bg { background: radial-gradient(120% 40% at 0% 100%, rgb(3 115 140 / .55) 0%, transparent 70%), var(--fms-navy); }
 
 /* Page backdrop: still washes of blue and teal, a faint drafting pattern at the edge, and one light that slowly breathes. */

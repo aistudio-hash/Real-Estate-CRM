@@ -1,10 +1,10 @@
 /** Demo billing and Amuwa team: fictional clients, people and amounts, kept in memory. Dates follow the calendar, so something is always due. */
 import {
-  balanceOf, CHARGE_LABEL, chargeSchema, paymentSchema, PLAN_DEFAULTS, planSchema, teamMemberSchema, unpaid,
-  type BillEntry, type TeamMember,
+  balanceOf, CHARGE_LABEL, chargeSchema, monthEnd, PACKAGE, paymentSchema, planSchema, potOf, POTS, rechargeRequestSchema, renewSchema, teamMemberSchema, unpaid,
+  type BillEntry, type PackageLimits, type Pot, type RechargeRequest, type TeamMember, type Usage,
 } from '@fms/shared/billing';
 import type { AuditEvent, BusinessDetail, ID } from '../types';
-import type { AmuwaTeamRepository, BillingRepository } from '../repositories';
+import type { AmuwaTeamRepository, BillingRepository, ClientPackageRepository } from '../repositories';
 import { formatDue, formatINR, todayIST } from '@/lib/format';
 
 interface Tools {
@@ -20,16 +20,16 @@ const rupees = (n: number) => formatINR(n, { compact: false });
 
 const seed = (): BillEntry[] => ([
   // Paid in two halves, a recharge still open.
-  ['b1', 'monthly_fee', 30_000, 28, -2], ['b1', 'payment', 15_000, 22, 'UPI', 'UPI 4412'], ['b1', 'payment', 15_000, 9, 'Bank transfer', 'NEFT 9031'],
-  ['b1', 'recharge', 8_000, 4, -6, 1_000],
+  ['b1', 'monthly_fee', 30_000, 25, 18], ['b1', 'payment', 15_000, 22, 'UPI', 'UPI 4412'], ['b1', 'payment', 15_000, 9, 'Bank transfer', 'NEFT 9031'],
+  ['b1', 'recharge', 1_000, 4, -6, 1_000],
   // Half paid, the rest is late.
-  ['b2', 'monthly_fee', 27_500, 38, 8], ['b2', 'payment', 13_750, 32, 'UPI', 'UPI 7720'],
+  ['b2', 'monthly_fee', 30_000, 38, 8], ['b2', 'payment', 15_000, 32, 'UPI', 'UPI 7720'],
   // Nothing paid: access is stopped.
-  ['b3', 'monthly_fee', 25_000, 62, 32], ['b3', 'recharge', 4_000, 50, 35, 500],
+  ['b3', 'monthly_fee', 30_000, 62, 32], ['b3', 'recharge', 500, 50, 35, 500],
   // All clear.
-  ['b4', 'monthly_fee', 27_500, 26, -4], ['b4', 'payment', 27_500, 20, 'Bank transfer', 'RTGS 1185'],
+  ['b4', 'monthly_fee', 30_000, 26, -4], ['b4', 'payment', 30_000, 20, 'Bank transfer', 'RTGS 1185'],
   // New client, first weeks.
-  ['b5', 'setup_fee', 15_000, 20, 13], ['b5', 'payment', 15_000, 15, 'Cheque', 'Cheque 000218'], ['b5', 'monthly_fee', 25_000, 5, -25],
+  ['b5', 'monthly_fee', 30_000, 5, -25],
 ] as const).map((row, i) => {
   const [businessId, kind, amount, on] = row;
   const base = { id: `bill${i + 1}`, businessId, kind, amount, on: ago(on), note: '', by: 'Platform Owner', cancelled: null };
@@ -37,12 +37,31 @@ const seed = (): BillEntry[] => ([
     : { ...base, due: ago(row[4] as number), credits: (row as readonly unknown[])[5] as number ?? null, method: null, reference: '' };
 });
 
-export function createMockBilling({ businesses, delay, fail, log }: Tools) {
+/** Days since the package started and until it ends, what was used of it, and what is left of recharges. */
+const START: Record<ID, { from: number; to: number; used: Record<Pot, number>; extra: Partial<Record<Pot, number>>; crocodial: number }> = {
+  b1: { from: 25, to: 5, used: { messages: 8_420, calls: 1_000, pages: 2 }, extra: { calls: 580 }, crocodial: 2 },
+  b2: { from: 33, to: -3, used: { messages: 9_310, calls: 1_000, pages: 1 }, extra: {}, crocodial: 2 },
+  b3: { from: 62, to: -32, used: { messages: 6_100, calls: 1_000, pages: 2 }, extra: { calls: 500 }, crocodial: 1 },
+  b4: { from: 5, to: 25, used: { messages: 1_260, calls: 210, pages: 2 }, extra: { pages: 1 }, crocodial: 2 },
+  b5: { from: 5, to: 25, used: { messages: 340, calls: 0, pages: 0 }, extra: {}, crocodial: 0 },
+};
+
+/** `usersOf`: people who take a place now. */
+export function createMockBilling({ businesses, delay, fail, log, usersOf }: Tools & { usersOf: (b: BusinessDetail) => number }) {
   const entries = seed();
-  const creditsLeft: Record<ID, number> = { b1: 580, b2: 0, b3: 1_000, b4: 120, b5: 240 };
-  const plans: Record<ID, { monthlyFee: number; userLimit: number; monthlyCredits: number }> = {};
+  const limits: Record<ID, PackageLimits> = {}, state: Record<ID, { startsOn: string; endsOn: string; nextStartsOn: string | null; used: Record<Pot, number>; extra: Record<Pot, number>; crocodial: number }> = {};
+  const requests: RechargeRequest[] = [{ id: 'req1', businessId: 'b4', pot: 'calls', quantity: 1_000, note: 'For the weekend launch', on: ago(1), status: 'waiting' }];
   let seq = entries.length;
-  const planOf = (b: BusinessDetail) => (plans[b.id] ??= { ...PLAN_DEFAULTS[b.plan] });
+  const planOf = (id: ID) => (limits[id] ??= { ...PACKAGE });
+  // A client added in the demo starts today.
+  const stateOf = (id: ID) => (state[id] ??= (() => {
+    const s = START[id];
+    return { startsOn: ago(s?.from ?? 0), endsOn: s ? ago(-s.to) : monthEnd(todayIST()), nextStartsOn: null, used: { ...(s?.used ?? { messages: 0, calls: 0, pages: 0 }) }, extra: { messages: 0, calls: 0, pages: 0, ...s?.extra }, crocodial: s?.crocodial ?? 0 };
+  })());
+  const usageOf = (id: ID) => Object.fromEntries((Object.keys(POTS) as Pot[]).map((p) => [p, { included: planOf(id)[p], used: stateOf(id).used[p], extra: stateOf(id).extra[p] }])) as Record<Pot, Usage>;
+  const packageOf = (b: BusinessDetail) => ({
+    startsOn: stateOf(b.id).startsOn, endsOn: stateOf(b.id).endsOn, nextStartsOn: stateOf(b.id).nextStartsOn, usage: usageOf(b.id), crocodialUsers: { used: stateOf(b.id).crocodial, included: planOf(b.id).crocodialUsers },
+  });
   const of = (id: ID) => entries.filter((e) => e.businessId === id);
   const client = (id: ID) => businesses.find((b) => b.id === id);
   const invalid = (r: Invalid) => fail(r.error.issues[0].message, String(r.error.issues[0].path[0] ?? ''));
@@ -53,7 +72,7 @@ export function createMockBilling({ businesses, delay, fail, log }: Tools) {
     accounts: () => {
       const today = todayIST();
       return delay(businesses.map((b) => ({
-        businessId: b.id, ...planOf(b), creditsLeft: (creditsLeft[b.id] ??= planOf(b).monthlyCredits), balance: balanceOf(of(b.id), today),
+        businessId: b.id, monthlyFee: planOf(b.id).monthlyFee, userLimit: planOf(b.id).userLimit, ...packageOf(b), balance: balanceOf(of(b.id), today),
         receivedThisMonth: of(b.id).filter((e) => e.kind === 'payment' && !e.cancelled && e.method !== 'TDS deducted by client' && e.on.slice(0, 7) === today.slice(0, 7)).reduce((n, e) => n + e.amount, 0),
       })));
     },
@@ -62,22 +81,23 @@ export function createMockBilling({ businesses, delay, fail, log }: Tools) {
       const parsed = planSchema.safeParse(raw), b = client(id);
       if (!parsed.success) return invalid(parsed);
       if (!b) return fail('Business not found');
-      const { plan, ...limits } = parsed.data;
-      if (limits.userLimit < b.users) return fail(`${b.name} already has ${b.users} users`, 'userLimit');
-      b.plan = plan; plans[id] = limits;
-      log(`Changed plan to ${plan}, ${rupees(limits.monthlyFee)} a month`, b.name);
+      if (parsed.data.userLimit < usersOf(b)) return fail(`${b.name} already has ${usersOf(b)} users`, 'userLimit');
+      limits[id] = parsed.data;
+      log(`Changed the package, ${rupees(parsed.data.monthlyFee)} a month`, b.name);
       return delay(undefined);
     },
-    addCharge: (id, raw) => {
+    addCharge: (id, raw, requestId) => {
       const parsed = chargeSchema.safeParse(raw), b = client(id);
       if (!parsed.success) return invalid(parsed);
       if (!b) return fail('Business not found');
-      const c = parsed.data;
+      const c = parsed.data, pot = potOf(c.kind), asked = requests.find((r) => r.id === requestId);
+      if (requestId && (asked?.businessId !== id || asked.status !== 'waiting')) return fail('This request is already answered');
       if (c.kind === 'monthly_fee' && of(id).some((e) => e.kind === 'monthly_fee' && !e.cancelled && e.due?.slice(0, 7) === c.due.slice(0, 7)))
         return fail('This client already has a monthly fee due in that month', 'due');
-      const credits = c.kind === 'recharge' ? c.credits : null;
+      const credits = pot ? c.credits : null;
       push({ businessId: id, kind: c.kind, amount: c.amount, on: todayIST(), due: c.due, credits, note: c.note });
-      if (credits) creditsLeft[id] = (creditsLeft[id] ?? planOf(b).monthlyCredits) + credits;
+      if (pot) stateOf(id).extra[pot] += c.credits;
+      if (asked) asked.status = 'added';
       log(`Added ${CHARGE_LABEL[c.kind].toLowerCase()} of ${rupees(c.amount)}`, b.name);
       return delay(undefined);
     },
@@ -106,15 +126,52 @@ export function createMockBilling({ businesses, delay, fail, log }: Tools) {
       if (!e || e.cancelled) return fail('Entry not found');
       if (reason.trim().length < 5) return fail('Say why, in at least 5 characters', 'reason');
       e.cancelled = reason.trim();
-      if (e.credits) creditsLeft[e.businessId] = Math.max(0, creditsLeft[e.businessId] - e.credits);
+      const pot = potOf(e.kind);
+      if (pot && e.credits) stateOf(e.businessId).extra[pot] = Math.max(0, stateOf(e.businessId).extra[pot] - e.credits);
       log(`Cancelled a ${e.kind === 'payment' ? 'payment' : CHARGE_LABEL[e.kind].toLowerCase()} of ${rupees(e.amount)}: ${e.cancelled}`, client(e.businessId)?.name ?? '', 'warning');
       return delay(undefined);
     },
+    requests: () => delay([...requests].reverse()),
+    decline: (requestId) => {
+      const r = requests.find((x) => x.id === requestId);
+      if (r?.status !== 'waiting') return fail('This request is already answered');
+      r.status = 'declined'; log(`Declined a request for ${POTS[r.pot].label.toLowerCase()}`, client(r.businessId)?.name ?? '');
+      return delay(undefined);
+    },
+    // The counts start again and recharges stay. The month's bill is added unless it was billed already.
+    renew: (id, raw) => {
+      const parsed = renewSchema.safeParse(raw), b = client(id);
+      if (!parsed.success) return invalid(parsed);
+      if (!b) return fail('Business not found');
+      const r = parsed.data, s = stateOf(id);
+      if (r.startsOn <= s.endsOn) return fail(`The present package runs until ${formatDue(s.endsOn)}. Start after that`, 'startsOn');
+      // Renewed early: the running period goes on until its last day, so its counts stay. (The demo has no nightly job that starts the next one.)
+      if (r.startsOn <= todayIST()) Object.assign(s, { startsOn: r.startsOn, used: { ...s.used, messages: 0, calls: 0 } });
+      else s.nextStartsOn = r.startsOn;
+      s.endsOn = r.endsOn;
+      if (!of(id).some((e) => e.kind === 'monthly_fee' && !e.cancelled && e.due?.slice(0, 7) === r.due.slice(0, 7)))
+        push({ businessId: id, kind: 'monthly_fee', amount: r.amount, on: todayIST(), due: r.due, note: `${formatDue(r.startsOn)} to ${formatDue(r.endsOn)}` });
+      log(`Renewed the package until ${formatDue(r.endsOn)}`, b.name);
+      return delay(undefined);
+    },
   };
-  return { repository, limitOf: (id: ID) => { const b = client(id); return b ? planOf(b).userLimit : 0; } };
+  const mine: ClientPackageRepository = {
+    get: (id) => {
+      const b = client(id);
+      return b ? delay({ ...packageOf(b), users: { used: usersOf(b), included: planOf(id).userLimit }, requests: requests.filter((r) => r.businessId === id).reverse() }) : fail('Business not found');
+    },
+    ask: (id, raw) => {
+      const parsed = rechargeRequestSchema.safeParse(raw);
+      if (!parsed.success) return invalid(parsed);
+      if (requests.some((r) => r.businessId === id && r.pot === parsed.data.pot && r.status === 'waiting')) return fail('You already asked for this. Amuwa will answer that request first');
+      requests.push({ ...parsed.data, id: `req${++seq}`, businessId: id, on: todayIST(), status: 'waiting' });
+      return delay(undefined);
+    },
+  };
+  return { repository, mine, limitOf: (id: ID) => (client(id) ? planOf(id).userLimit : 0) };
 }
 
-export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): AmuwaTeamRepository & { isActive: (id: ID) => boolean } {
+export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): { repository: AmuwaTeamRepository; member: (email: string) => TeamMember | undefined; canTake: (id: ID, businessId: ID | null) => boolean } {
   const team: TeamMember[] = [
     { id: 'tm1', name: 'Platform Owner', email: 'owner@fms.demo', access: 'full', clientIds: [], status: 'active' },
     { id: 'tm2', name: 'Isha Deshmukh', email: 'isha@fms.demo', access: 'projects', clientIds: ['b1', 'b2'], status: 'active' },
@@ -123,8 +180,7 @@ export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): Am
   ];
   let seq = team.length;
   const known = (ids: ID[]) => ids.filter((id) => businesses.some((b) => b.id === id));
-  return {
-    isActive: (id) => team.some((m) => m.id === id && m.status !== 'disabled'),
+  const repository: AmuwaTeamRepository = {
     list: () => delay(team),
     add: (raw) => {
       const parsed = teamMemberSchema.safeParse(raw);
@@ -146,4 +202,7 @@ export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): Am
       return delay(m);
     },
   };
+  return { repository, member: (email) => team.find((m) => m.email === email.toLowerCase()),
+    // Whoever gets a task must be able to open it: billing people have no task board, project people only their own clients.
+    canTake: (id, businessId) => team.some((m) => m.id === id && m.status !== 'disabled' && (m.access === 'full' || (m.access === 'projects' && (!businessId || m.clientIds.includes(businessId))))) };
 }

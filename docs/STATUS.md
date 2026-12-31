@@ -105,6 +105,12 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   project and on the project's page; everyone in the business sees them. They are private files in Supabase Storage (bucket `project-media`), opened through
   links that work for an hour. The main photo is the cover of the project's own page. They are not used yet on a website or in WhatsApp messages.
   A Google Drive link can be added next to them, for more photos and videos; Google Drive decides who sees those files.
+- A stopped client keeps its leads (migration 20261231000300): portals, the website form and first WhatsApp messages are saved while access is stopped.
+  Nobody is contacted, no visit can be booked, and nobody of the client can sign in until access is restored.
+- Demo only, until the billing database update: Plan & usage (`/plan`) for the client's admin and managers, recharge requests, renewal and the package card.
+  The counts are made up there: nothing is measured yet.
+- Demo only: a sample client website (`/website/sahyadri-developers`, pages in `src/data/clientSites.ts`): home page, two project pages and the enquiry form.
+  It opens inside this site for now; "How the links work" on it shows the addresses on the client's own domain. Serving a real domain is not built.
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
   new leads are shared and the per-person limit. Executives can't open it.
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.
@@ -119,6 +125,7 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   late days. Rules: `packages/shared/src/billing.ts`. The plan figures are examples. Bills are added by hand, and no message is sent.
 - Tasks and project updates of Amuwa's team (`/admin/work` and the Tasks & updates tab of a client): a task has a client, a person, a status, a priority, a due
   date and notes; an update says how a client's project is going. Rules: `packages/shared/src/work.ts`. No reminders are sent.
+  Project people see their own clients' tasks and Amuwa's own; billing people have no task board; a task only goes to someone who can open it.
 - Amuwa team (`/admin/team`): people, access level and the clients they work on. The access levels are not enforced yet: that needs the
   database. In real-data mode both pages say "not connected yet".
 

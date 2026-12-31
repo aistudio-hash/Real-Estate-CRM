@@ -60,7 +60,7 @@ export function EnrollPage() {
           </div>
           <label className="flex items-start gap-2 text-sm text-fg-secondary"><Checkbox checked={saved} onCheckedChange={(v) => setSaved(!!v)} className="mt-0.5" />I’ve saved these codes somewhere safe, away from my phone.</label>
           <Button type="button" size="lg" disabled={!saved} className="w-full"
-            onClick={() => { signIn(done.session); navigate(from ?? homeFor(done.session.role), { replace: true }); }}>Continue</Button>
+            onClick={() => { signIn(done.session); navigate(from ?? homeFor(done.session.role, done.session.access), { replace: true }); }}>Continue</Button>
         </div>
       </AuthLayout>
     );

@@ -34,7 +34,7 @@ const seedUpdates = (): ProjectUpdate[] => ([
   ['b4', 'on_track', '99acres and MagicBricks leads arrive on their own.', 'Farhan Qureshi', 90],
 ] as const).map(([businessId, health, text, by, ago], i) => ({ id: `wu${i + 1}`, businessId, health, text, by, at: hours(ago) }));
 
-export function createMockWork({ businesses, delay, fail, log, isActive }: Tools & { isActive: (memberId: string) => boolean }): WorkRepository {
+export function createMockWork({ businesses, delay, fail, log, canTake }: Tools & { canTake: (memberId: string, businessId: string | null) => boolean }): WorkRepository {
   const tasks = seedTasks(), updates = seedUpdates();
   let seq = 100;
   const nameOf = (id: string | null) => businesses.find((b) => b.id === id)?.name ?? 'Amuwa';
@@ -48,7 +48,7 @@ export function createMockWork({ businesses, delay, fail, log, isActive }: Tools
       if (id && !old) return fail('Task not found');
       if (i.businessId && !businesses.some((b) => b.id === i.businessId)) return fail('Choose a client', 'businessId');
       // Someone who left keeps their old tasks, but gets no new ones.
-      if (i.assigneeId && i.assigneeId !== old?.assigneeId && !isActive(i.assigneeId)) return fail('This person has no access any more', 'assigneeId');
+      if (i.assigneeId && (i.assigneeId !== old?.assigneeId || i.businessId !== old.businessId) && !canTake(i.assigneeId, i.businessId)) return fail('This person has no access to this client’s tasks. Change it on the Amuwa team page', 'assigneeId');
       if (old) Object.assign(old, i); else tasks.push({ id: `wt${++seq}`, notes: [], ...i });
       log(old ? `Changed task: ${i.title}` : `Added task: ${i.title}`, nameOf(i.businessId));
       return delay(undefined);

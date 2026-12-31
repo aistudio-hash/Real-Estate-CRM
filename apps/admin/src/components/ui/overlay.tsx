@@ -31,7 +31,7 @@ export function DialogContent({ title, description, children, footer, size = 'md
             <X className="size-5" />
           </D.Close>
         </div>
-        <div className="overflow-y-auto p-5">{children}</div>
+        <div className="overflow-y-auto p-5 empty:hidden">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-subtle p-4">{footer}</div>}
       </D.Content>
     </D.Portal>

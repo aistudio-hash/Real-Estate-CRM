@@ -39,7 +39,7 @@ export function TeamPage() {
   const [inviting, setInviting] = useState(false);
   const invite = useInvite();
   const canInvite = useSession((st) => !real || actsAsBusinessAdmin(st));
-  const full = !!q.data && used(q.data) >= q.data.places;
+  const full = !!q.data && placesUsed(q.data) >= q.data.places;
   return (
     <div className="fms-page">
       <PageHeader title="Team" description={<>Who works on leads and how new leads are shared. <SimulatedBadge label="Invites not sent" /></>}
@@ -57,17 +57,17 @@ export function TeamPage() {
 
 const isInvite = (m: User) => m.status === 'invite_waiting' || m.status === 'invite_failed';
 /** Places in use, as the database counts them: people who are on, and invites still in the queue. */
-const used = (t: TeamOverview) => t.members.filter((m) => m.status !== 'disabled' && m.status !== 'invite_failed').length;
+export const placesUsed = (t: TeamOverview) => t.members.filter((m) => m.status !== 'disabled' && m.status !== 'invite_failed').length;
 
 function Members({ t, canChange }: { t: TeamOverview; canChange: boolean }) {
   const me = useSession((st) => st.session?.userId);
   const cancel = useCancelInvite(), setActive = useSetMemberActive();
   const [leaving, setLeaving] = useState<User | null>(null);
   const failed = (e: Error) => toast({ tone: 'error', title: 'Couldn’t do that', body: e.message });
-  const left = t.places - used(t);
+  const left = t.places - placesUsed(t);
   return (
     <Card>
-      <CardHeader title={`${used(t)} of ${t.places} places used`} description={`${left > 0 ? `${left} left.` : 'Turn someone off to free a place, or ask Amuwa for more.'} Open leads against the limit of ${t.settings.maxOpenLeads} per person${real ? '' : ' (sample data)'}`} />
+      <CardHeader title={`${placesUsed(t)} of ${t.places} places used`} description={`${left > 0 ? `${left} left.` : 'Turn someone off to free a place, or ask Amuwa for more.'} Open leads against the limit of ${t.settings.maxOpenLeads} per person${real ? '' : ' (sample data)'}`} />
       <ul className="flex flex-col divide-y divide-subtle px-5 pb-2 max-sm:px-4">
         {t.members.map((m) => {
           const open = t.openLeads[m.id] ?? t.openLeads[EXEC_BY_NAME[m.name] ?? ''] ?? 0;

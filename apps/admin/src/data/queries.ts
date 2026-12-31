@@ -2,10 +2,13 @@
  * TanStack Query hooks over the repository layer. Pages use these, never repositories directly,
  * so caching, loading/error states and invalidation behave like a real API client.
  */
+import type { ProjectUpdate, WorkTask } from '@fms/shared/work';
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
 import { isConnected } from './connected';
+import { seesClient, useSession } from '@/store/session';
+import type { RechargeRequestInput } from '@fms/shared/billing';
 import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, QualificationInput, SettingsInput } from './schemas';
 import type { ResaleInput, ResaleStatus } from './schemas';
 import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
@@ -46,7 +49,11 @@ export const reloadLeadLists = (qc: QueryClient) =>
 /** A record that does not exist is an answer, not a failed load; the query library treats `undefined` as an error. */
 const orNull = <T>(record: Promise<T | undefined>) => record.then((r) => r ?? null);
 
-export const useBusinesses = () => useQuery({ queryKey: qk.businesses, queryFn: repo.businesses.list });
+/** The clients this person may see: everyone's for Amuwa, except for its project people, who get their own. */
+export const useBusinesses = () => {
+  const session = useSession((s) => s.session);
+  return useQuery({ queryKey: qk.businesses, queryFn: repo.businesses.list, select: useCallback((list: Awaited<ReturnType<typeof repo.businesses.list>>) => list.filter((b) => seesClient({ session }, b.id)), [session]) });
+};
 export const useBusiness = (id: ID) => useQuery({ queryKey: qk.business(id), queryFn: () => orNull(repo.businesses.get(id)) });
 export const usePlatformStats = () => useQuery({ queryKey: qk.stats, queryFn: repo.platform.stats });
 export const useUsers = (businessId?: ID) => useQuery({ queryKey: qk.users(businessId), queryFn: () => repo.platform.users(businessId) });
@@ -131,13 +138,25 @@ export function useBillingChange<V>(fn: (b: BillingRepository, v: V) => Promise<
     onSettled: () => { for (const key of ['billing', 'businesses', 'platform']) void qc.invalidateQueries({ queryKey: [key] }); },
   });
 }
+export const useRechargeRequests = () => useQuery({ queryKey: ['billing', 'requests'], queryFn: repo.billing.requests, enabled: isConnected('billing') });
+/** The client's own package; nothing is asked for while no business is open. */
+export const useClientPackage = (businessId?: ID) => useQuery({ queryKey: ['billing', 'mine', businessId], queryFn: () => repo.clientPackage.get(businessId!), enabled: !!businessId && isConnected('billing') });
+export function useAskRecharge(businessId: ID) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: RechargeRequestInput) => repo.clientPackage.ask(businessId, v), onSuccess: () => qc.invalidateQueries({ queryKey: ['billing'] }) });
+}
 export const useAmuwaTeam = () => useQuery({ queryKey: ['amuwa-team'], queryFn: repo.amuwaTeam.list });
 export function useAmuwaTeamChange<V>(fn: (t: AmuwaTeamRepository, v: V) => Promise<unknown>) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: V) => fn(repo.amuwaTeam, v), onSettled: () => { void qc.invalidateQueries({ queryKey: ['amuwa-team'] }); void qc.invalidateQueries({ queryKey: qk.audit }); } });
 }
-export const useWorkTasks = () => useQuery({ queryKey: ['work', 'tasks'], queryFn: repo.work.tasks });
-export const useProjectUpdates = () => useQuery({ queryKey: ['work', 'updates'], queryFn: repo.work.updates });
+/** Project people get their own clients' tasks and news, and Amuwa's own tasks. */
+function useMine<T extends { businessId: ID | null }>() {
+  const session = useSession((s) => s.session);
+  return useCallback((list: T[]) => list.filter((x) => !x.businessId || seesClient({ session }, x.businessId)), [session]);
+}
+export const useWorkTasks = () => useQuery({ queryKey: ['work', 'tasks'], queryFn: repo.work.tasks, select: useMine<WorkTask>() });
+export const useProjectUpdates = () => useQuery({ queryKey: ['work', 'updates'], queryFn: repo.work.updates, select: useMine<ProjectUpdate>() });
 export function useWorkChange<V>(fn: (w: WorkRepository, v: V) => Promise<void>) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: V) => fn(repo.work, v), onSettled: () => { void qc.invalidateQueries({ queryKey: ['work'] }); void qc.invalidateQueries({ queryKey: qk.audit }); } });

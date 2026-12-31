@@ -40,6 +40,8 @@ const ROUTES = [
   ['/admin/billing', 'super', 'admin-billing', 'key'],
   ['/admin/work', 'super', 'admin-work', 'key'],
   ['/admin/work?tab=updates', 'super', 'admin-work-updates', 'minor'],
+  ['/plan', 'admin', 'plan', 'key'],
+  ['/website/sahyadri-developers', 'none', 'client-site', 'key'],
   ['/admin/team', 'super', 'admin-team', 'minor'],
   ['/admin/users', 'super', 'admin-users', 'minor'],
   ['/admin/integrations', 'super', 'admin-integrations', 'minor'],

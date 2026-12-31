@@ -1,7 +1,7 @@
 /** The website team's list: new project pages and changes, from every business. New → Working → Live (a change: Done). */
 import { useState } from 'react';
 import { FILE_KINDS, PHOTO_SOURCES, WEBSITE_GROUPS, type PlatformWebsiteRequest } from '@fms/shared/website-details';
-import { useProject, useProjectMedia, useSetWebsiteRequest, useWebsiteDetails, useWebsiteRequests } from '@/data/queries';
+import { useBusinesses, useProject, useProjectMedia, useSetWebsiteRequest, useWebsiteDetails, useWebsiteRequests } from '@/data/queries';
 import { formatINR, formatWhen } from '@/lib/format';
 import { Globe } from '@/components/ui/icons';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,9 @@ type Tab = 'new' | 'working' | 'done';
 const tabOf = (r: PlatformWebsiteRequest): Tab => r.status === 'working' || r.status === 'done' ? r.status : 'new';
 
 export function WebsiteRequestsPage() {
-  const q = useWebsiteRequests();
+  const all = useWebsiteRequests(), clients = useBusinesses().data;
+  // Amuwa's project people get the requests of their own clients.
+  const q = { ...all, data: all.data?.filter((r) => clients?.some((c) => c.name === r.business)) };
   const [tab, setTab] = useState<Tab>('new');
   const count = (t: Tab) => q.data?.filter((r) => tabOf(r) === t).length ?? 0;
   const rows = q.data?.filter((r) => tabOf(r) === tab) ?? [];
