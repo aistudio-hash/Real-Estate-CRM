@@ -171,11 +171,11 @@ export type RenewInput = z.infer<typeof renewSchema>;
 export const TEAM_ACCESS = {
   full: { label: 'Full access', can: 'Clients, billing, team and stopping access' },
   billing: { label: 'Billing', can: 'Bills, payments, dues and recharges' },
-  projects: { label: 'Projects', can: 'Assigned clients and their projects, no billing' },
+  projects: { label: 'Projects', can: 'Assigned clients, their projects and tasks, no billing' },
 } as const;
 export type TeamAccess = keyof typeof TEAM_ACCESS;
 const OPENS: Record<TeamAccess, RegExp> = {
-  full: /^\/admin(\/|$)/, billing: /^\/admin($|\/(billing|businesses)(\/|$))/, projects: /^\/admin\/(businesses|website-requests)(\/|$)/,
+  full: /^\/admin(\/|$)/, billing: /^\/admin($|\/(billing|businesses)(\/|$))/, projects: /^\/admin\/(businesses|website-requests|work)(\/|$)/,
 };
 /** Which pages of Amuwa's control panel a level opens. The screens only hide what the database refuses anyway (20261231000400_amuwa_levels.sql). */
 export const amuwaMayOpen = (access: TeamAccess, path: string) => OPENS[access].test(path);

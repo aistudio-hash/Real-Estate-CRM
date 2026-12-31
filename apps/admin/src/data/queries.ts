@@ -2,6 +2,7 @@
  * TanStack Query hooks over the repository layer. Pages use these, never repositories directly,
  * so caching, loading/error states and invalidation behave like a real API client.
  */
+import type { ProjectUpdate, WorkTask } from '@fms/shared/work';
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
@@ -16,7 +17,7 @@ import type { ReportRange, WebsiteTone } from './types';
 import type { AdminInviteInput, BusinessSettingsInput, InviteInput, TeamSettingsInput } from './schemas';
 import type { WebsiteRequestUpdate } from '@fms/shared/website-details';
 import type { CallingConnectionInput, CallingProvider, LeadQuery, ThreadQuery } from './repositories';
-import type { AmuwaTeamRepository, BillingRepository } from './repositories';
+import type { AmuwaTeamRepository, BillingRepository, WorkRepository } from './repositories';
 import type { ImportRow } from './importFile';
 
 export const createQueryClient = () => new QueryClient({
@@ -148,6 +149,17 @@ export const useAmuwaTeam = () => useQuery({ queryKey: ['amuwa-team'], queryFn: 
 export function useAmuwaTeamChange<V>(fn: (t: AmuwaTeamRepository, v: V) => Promise<unknown>) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: V) => fn(repo.amuwaTeam, v), onSettled: () => { void qc.invalidateQueries({ queryKey: ['amuwa-team'] }); void qc.invalidateQueries({ queryKey: qk.audit }); } });
+}
+/** Project people get their own clients' tasks and news, and Amuwa's own tasks. */
+function useMine<T extends { businessId: ID | null }>() {
+  const session = useSession((s) => s.session);
+  return useCallback((list: T[]) => list.filter((x) => !x.businessId || seesClient({ session }, x.businessId)), [session]);
+}
+export const useWorkTasks = () => useQuery({ queryKey: ['work', 'tasks'], queryFn: repo.work.tasks, select: useMine<WorkTask>() });
+export const useProjectUpdates = () => useQuery({ queryKey: ['work', 'updates'], queryFn: repo.work.updates, select: useMine<ProjectUpdate>() });
+export function useWorkChange<V>(fn: (w: WorkRepository, v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: V) => fn(repo.work, v), onSettled: () => { void qc.invalidateQueries({ queryKey: ['work'] }); void qc.invalidateQueries({ queryKey: qk.audit }); } });
 }
 export function useCreateProject() {
   const qc = useQueryClient();

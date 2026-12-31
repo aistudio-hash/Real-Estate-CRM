@@ -27,6 +27,7 @@ export const PLATFORM_NAV: NavItem[] = [
   { to: '/admin/businesses', label: 'Businesses', icon: Building2, mobileTab: true, group: 'Clients' },
   { to: '/admin/onboarding', label: 'Client onboarding', icon: NotebookPen, group: 'Clients' },
   { to: '/admin/website-requests', label: 'Website requests', icon: Globe, group: 'Clients' },
+  { to: '/admin/work', label: 'Tasks & updates', icon: SquareKanban, group: 'Clients' },
   { to: '/admin/billing', label: 'Billing & dues', icon: IndianRupee, mobileTab: true, group: 'Money' },
   { to: '/admin/team', label: 'Amuwa team', icon: UsersRound, group: 'Amuwa' },
   { to: '/admin/users', label: 'Users & roles', icon: UserCog, mobileTab: true, group: 'Amuwa' },

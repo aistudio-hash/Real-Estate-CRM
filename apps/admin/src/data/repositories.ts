@@ -40,6 +40,8 @@ import { createMockFlats } from './mock/flats';
 import { createMockWebsiteDetails } from './mock/websiteDetails';
 import { websiteRequestUpdateSchema, type FileKind, type PlatformWebsiteRequest, type ProjectChange, type ProjectFileNote, type ProjectWebsiteInfo, type WebsiteDetails, type WebsiteRequestUpdate } from '@fms/shared/website-details';
 import { createMockAmuwaTeam, createMockBilling } from './mock/billing';
+import { createMockWork } from './mock/work';
+import type { ProjectUpdate, ProjectUpdateInput, TaskStatus, WorkTask, WorkTaskInput } from '@fms/shared/work';
 import type { BillEntry, ChargeInput, ClientAccount, ClientPackage, PaymentInput, PlanInput, RechargeRequest, RechargeRequestInput, RenewInput, TeamMember, TeamMemberInput } from '@fms/shared/billing';
 import { RepositoryError } from './errors';
 import { LOCKED_TEXT } from './locked';
@@ -221,6 +223,17 @@ export interface BillingRepository {
   /** Takes back a mistake; the entry stays visible with the reason. */
   cancel(entryId: ID, reason: string): Promise<void>;
 }
+/** Amuwa's own tasks and project updates (rules in @fms/shared/work). Clients never see these. */
+export interface WorkRepository {
+  tasks(): Promise<WorkTask[]>;
+  /** Adds a task, or changes the one with this id. */
+  saveTask(input: WorkTaskInput, id?: ID): Promise<void>;
+  setStatus(id: ID, status: TaskStatus): Promise<void>;
+  addNote(id: ID, text: string): Promise<void>;
+  /** Newest first. */
+  updates(): Promise<ProjectUpdate[]>;
+  postUpdate(input: ProjectUpdateInput): Promise<void>;
+}
 /** A client's own package: what is left, until when, and asking for more. */
 export interface ClientPackageRepository {
   get(businessId: ID): Promise<ClientPackage>;
@@ -351,7 +364,7 @@ export interface Repositories {
   inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
   onboarding: OnboardingRepository;
-  billing: BillingRepository; clientPackage: ClientPackageRepository; amuwaTeam: AmuwaTeamRepository;
+  billing: BillingRepository; clientPackage: ClientPackageRepository; amuwaTeam: AmuwaTeamRepository; work: WorkRepository;
 }
 
 
@@ -973,6 +986,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
     billing: billing.repository,
     clientPackage: billing.mine,
     amuwaTeam: amuwaTeam.repository,
+    work: createMockWork({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake }),
   };
   return r;
 }
