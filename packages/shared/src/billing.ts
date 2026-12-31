@@ -20,7 +20,13 @@ export const POTS = {
 } as const;
 export type Pot = keyof typeof POTS;
 /** `used` comes out of the package first. `extra` is what is left of recharges: it stays while the client keeps renewing. */
-export interface Usage { included: number; used: number; extra: number }
+export interface Usage {
+  included: number; used: number; extra: number;
+  /** Used above the package and every recharge so far: the next recharge covers this first. */
+  over?: number;
+  /** Real calls only: the time talked. The price of a minute is not agreed yet, so it does not come out of the credit. */
+  seconds?: number;
+}
 export const leftOf = (u: Usage) => Math.max(0, u.included - u.used) + u.extra;
 /** From 80% used with no recharge behind it. */
 export const runningLow = (u: Usage) => u.included > 0 && leftOf(u) <= u.included * 0.2;
@@ -100,7 +106,7 @@ export interface ClientAccount {
   usage: Record<Pot, Usage>; balance: Balance; receivedThisMonth: number;
 }
 
-/** What is still unpaid of each charge: payments settle the oldest charge first. Moving a due date does not change that order. */
+/** What is still unpaid of each charge: payments settle the oldest charge first (give the entries oldest first, that decides within a day). Moving a due date does not change that order. */
 export function unpaid(entries: BillEntry[]): Map<ID, number> {
   const live = entries.filter((e) => !e.cancelled);
   let paid = live.filter((e) => e.kind === 'payment').reduce((n, e) => n + e.amount, 0);
@@ -127,6 +133,10 @@ export function balanceOf(entries: BillEntry[], today: string): Balance {
     nextDue: open.map((e) => e.due).filter((d) => d >= today).sort()[0] ?? null,
   };
 }
+
+/** Money that came in during a month (YYYY-MM); tax the client paid for Amuwa is not money received. */
+export const receivedIn = (entries: BillEntry[], month: string) =>
+  entries.filter((e) => e.kind === 'payment' && !e.cancelled && e.method !== 'TDS deducted by client' && e.on.slice(0, 7) === month).reduce((n, e) => n + e.amount, 0);
 
 /** A suggestion for the person deciding (docs: late payment policy). Nothing happens by itself. */
 export function lateStep(daysLate: number, mayStop = true): string | null {

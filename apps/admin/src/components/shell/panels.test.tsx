@@ -8,6 +8,7 @@ import { createMockRepositories } from '@/data/repositories';
 import { homeFor, useSession } from '@/store/session';
 import { memoryRouter } from '@/test/router';
 import { AdminPanelPage } from '@/views/workspace/AdminPanelPage';
+import { AdminOverview } from '@/views/admin/AdminOverview';
 import { BusinessDetailPage } from '@/views/admin/BusinessDetailPage';
 import { BusinessesPage } from '@/views/admin/BusinessesPage';
 import { WorkPage } from '@/views/admin/WorkPage';
@@ -104,5 +105,12 @@ describe('two panels: Amuwa above, each client below', () => {
     const list = await r.leads.notifications!();
     expect(list[0]).toMatchObject({ customerName: 'Bell Person', kind: 'created' });
     expect(list.map((n) => n.at)).toEqual(list.map((n) => n.at).sort().reverse());
+  });
+  it('the overview offers the log only to full access', async () => {
+    await as('leena@fms.demo'); show(<AdminOverview />, '/admin');
+    expect(await screen.findByText('Late payments')).toBeTruthy();
+    expect(screen.queryByText('Recent activity')).toBeNull();
+    cleanup(); await as('owner@fms.demo'); show(<AdminOverview />, '/admin');
+    expect(await screen.findByText('Recent activity')).toBeTruthy();
   });
 });

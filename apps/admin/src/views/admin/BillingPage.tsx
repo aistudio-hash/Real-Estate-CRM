@@ -31,7 +31,7 @@ const SHOWS: Record<Filter, (r: Row) => boolean> = {
 };
 const low = (r: ClientAccount) => runningLow(r.usage.messages) || runningLow(r.usage.calls);
 
-const Left = ({ r, pot }: { r: Row; pot: 'messages' | 'calls' }) => <span className={cn('tabular', runningLow(r.usage[pot]) ? 'font-semibold text-error' : 'text-fg-secondary')}>{inUnit(pot, leftOf(r.usage[pot]))}{runningLow(r.usage[pot]) && ' · low'}</span>;
+const Left = ({ r, pot }: { r: Row; pot: 'messages' | 'calls' }) => r.usage[pot].seconds !== undefined ? <span className="text-fg-secondary">Not counted yet</span> : <span className={cn('tabular', runningLow(r.usage[pot]) ? 'font-semibold text-error' : 'text-fg-secondary')}>{inUnit(pot, leftOf(r.usage[pot]))}{runningLow(r.usage[pot]) && ' · low'}</span>;
 const columns: ColumnDef<Row, unknown>[] = [
   { id: 'name', header: 'Client', accessorFn: (r) => r.client.name, cell: ({ row: { original: r } }) => <span className="flex items-center gap-3"><Avatar name={r.client.name} size="sm" tone="accent" /><span><span className="block font-semibold text-fg">{r.client.name}</span><span className="block text-xs text-fg-muted">{rupees(r.monthlyFee)} a month</span></span></span> },
   { id: 'due', header: 'Total due', accessorFn: (r) => r.balance.due, cell: ({ getValue }) => <span className="tabular font-semibold text-fg">{rupees(getValue() as number)}</span> },
@@ -55,6 +55,7 @@ export function BillingPage() {
       .sort((a, b) => b.balance.daysLate - a.balance.daysLate || b.balance.due - a.balance.due);
   }, [accounts.data, clients.data]);
   const rows = useMemo(() => all.filter((r) => SHOWS[filter](r) && r.client.name.toLowerCase().includes(search.trim().toLowerCase())), [all, filter, search]);
+  const without = accounts.data ? (clients.data ?? []).filter((c) => !accounts.data.some((a) => a.businessId === c.id)) : [];
   const loading = accounts.isPending || clients.isPending, error = accounts.error ?? clients.error;
   const sum = (of: (r: Row) => number) => all.reduce((n, r) => n + of(r), 0);
   const count = (f: Filter) => all.filter(SHOWS[f]).length;
@@ -83,6 +84,17 @@ export function BillingPage() {
           ))}
         </ul>
       </Card>}
+      {without.length > 0 && <Card>
+        <CardHeader title="No package yet" description="They work as usual. Nothing is counted and there are no bills." />
+        <ul className="mt-3 divide-y divide-subtle border-t border-subtle">
+          {without.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3 max-sm:px-4">
+              <span className="min-w-0 flex-1 basis-52 text-sm font-semibold text-fg">{c.name}</span>
+              <Button size="sm" variant="secondary" aria-label={`Open ${c.name}`} onClick={() => navigate(`/admin/businesses/${c.id}?tab=billing`)}>Open client</Button>
+            </li>
+          ))}
+        </ul>
+      </Card>}
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">
           <SearchField aria-label="Search clients" placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />
@@ -96,7 +108,8 @@ export function BillingPage() {
           renderCard={(r) => (
             <span className="block">
               <span className="flex items-center justify-between gap-2"><span className="truncate font-semibold text-fg">{r.client.name}</span><span className="tabular font-semibold text-fg">{rupees(r.balance.due)}</span></span>
-              <span className="mt-1.5 flex flex-wrap items-center gap-1.5"><BalancePill balance={r.balance} />{r.client.status === 'suspended' && <BusinessStatusPill status="suspended" />}<RenewalPill renewal={renewal(r)} />{low(r) && <span className="text-xs font-semibold text-error">Running low</span>}</span>
+              <span className="mt-1.5 flex flex-wrap items-center gap-1.5"><BalancePill balance={r.balance} />{r.client.status === 'suspended' && <BusinessStatusPill status="suspended" />}<RenewalPill renewal={renewal(r)} /></span>
+              <span className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-fg-secondary"><span>Messages: <Left r={r} pot="messages" /></span><span>Calling credit: <Left r={r} pot="calls" /></span></span>
             </span>
           )} />
       </Card>

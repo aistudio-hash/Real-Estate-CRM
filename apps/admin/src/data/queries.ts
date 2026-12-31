@@ -58,7 +58,7 @@ export const useBusinesses = () => {
 export const useBusiness = (id: ID) => useQuery({ queryKey: qk.business(id), queryFn: () => orNull(repo.businesses.get(id)) });
 export const usePlatformStats = () => useQuery({ queryKey: qk.stats, queryFn: repo.platform.stats });
 export const useUsers = (businessId?: ID, enabled = true) => useQuery({ queryKey: qk.users(businessId), queryFn: () => repo.platform.users(businessId), enabled });
-export const useAudit = () => useQuery({ queryKey: qk.audit, queryFn: repo.platform.audit });
+export const useAudit = (enabled = true) => useQuery({ queryKey: qk.audit, queryFn: repo.platform.audit, enabled });
 export const useOpenInvites = (businessId: ID) => useQuery({ queryKey: ['platform', 'invites', businessId], queryFn: () => repo.platform.invites(businessId) });
 export const useWebsiteRequests = () => useQuery({ queryKey: ['platform', 'website-requests'], queryFn: repo.platform.websiteRequests });
 function usePlatformChange<V>(mutationFn: (v: V) => Promise<void>) {

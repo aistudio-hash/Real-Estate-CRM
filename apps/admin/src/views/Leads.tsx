@@ -11,12 +11,13 @@ import { useAssignLeads, useLeads, useProjects, useRemoveLeads, useTeam } from '
 import { env } from '@/lib/env';
 import { useSession } from '@/store/session';
 import { useLeadForm } from '@/store/leadForm';
-import { formatCount, formatINRRange } from '@/lib/format';
+import { formatCount, formatDue, formatINRRange, todayIST } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { useViewport } from '@/lib/useMediaQuery';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { SearchField, Select } from '@/components/ui/input';
+import { Input, SearchField, Select } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/controls';
 import { DataTable } from '@/components/ui/data-table';
 import { SheetContent } from '@/components/ui/overlay';
@@ -31,7 +32,7 @@ const stageLabel = (id: Lead['stage']) => STAGES.find((s) => s.id === id)!.label
 type Named = { id: string; name: string };
 const nameOf = (list: Named[], id: string | null) => list.find((e) => e.id === id)?.name;
 
-const makeColumns = (owner: (id: string | null) => string, projects: Named[]): ColumnDef<Lead, unknown>[] => [
+const makeColumns = (owner: (id: string | null) => string, projects: Named[], tablet: boolean): ColumnDef<Lead, unknown>[] => [
   { id: 'name', header: 'Lead', accessorFn: (l) => l.customerName, cell: ({ row: { original: l } }) => (
     <span className="flex items-center gap-3"><Avatar name={l.customerName} size="sm" />
       <span><span className="block font-semibold text-fg">{l.customerName}</span><span className="block text-xs text-fg-muted">{nameOf(projects, l.projectId) ?? l.requirements.propertyType} · {l.source}</span></span></span>
@@ -40,8 +41,19 @@ const makeColumns = (owner: (id: string | null) => string, projects: Named[]): C
   { id: 'stage', header: 'Stage', accessorFn: (l) => STAGES.findIndex((s) => s.id === l.stage), cell: ({ row: { original: l } }) => <span className="text-fg-secondary">{stageLabel(l.stage)}</span> },
   { id: 'status', header: 'Status', accessorKey: 'qualification', cell: ({ row: { original: l } }) => <QualificationPill status={l.qualification} /> },
   { id: 'next', header: 'Next step', accessorKey: 'nextStep', enableSorting: false, cell: ({ row: { original: l } }) => <span className={cn('text-sm', l.nextStepOverdue ? 'font-semibold text-error' : 'text-fg-secondary')}>{l.nextStep}<span className="block text-xs font-normal text-fg-muted">{l.lastActivity}</span></span> },
-  { id: 'owner', header: 'Owner', accessorFn: (l) => owner(l.ownerId), cell: ({ getValue }) => <span className="whitespace-nowrap text-fg-secondary">{getValue() as string}</span> },
+  // A tablet has no room for one more column, so the date sits under the owner there.
+  ...(tablet ? [] : [{ id: 'added', header: 'Added', accessorKey: 'createdAt', cell: ({ row: { original: l } }) => <span className="tabular whitespace-nowrap text-fg-secondary">{formatDue(l.createdAt)}</span> } satisfies ColumnDef<Lead, unknown>]),
+  { id: 'owner', header: 'Owner', accessorFn: (l) => owner(l.ownerId), cell: ({ getValue, row: { original: l } }) => <span className="whitespace-nowrap text-fg-secondary">{getValue() as string}{tablet && <span className="block text-xs text-fg-muted">Added {formatDue(l.createdAt)}</span>}</span> },
 ];
+
+/** First and last day (India time) of the date filter; an empty end is open. */
+function addedBetween(pick: string, from: string, to: string): [string, string] {
+  const day = (ago: number) => todayIST(new Date(Date.now() - ago * 864e5));
+  if (pick === 'today') return [day(0), day(0)];
+  if (pick === 'yesterday') return [day(1), day(1)];
+  if (pick === 'week') return [day(6), day(0)];
+  return pick === 'dates' ? [from, to] : ['', ''];
+}
 
 export function LeadsPage() {
   const [search, setSearch] = useState('');
@@ -56,31 +68,41 @@ export function LeadsPage() {
   const source = params.get('source') ?? '';
   const assigned = params.get('owner') ?? '';
   const stage = params.get('stage') ?? '';
+  const sort = params.get('sort') ?? '';
+  const pickFrom = params.get('from') ?? '';
+  const pickTo = params.get('to') ?? '';
+  const [from, to] = addedBetween(sort, pickFrom, pickTo);
   const overdue = params.get('due') === 'overdue';
   const owner = (id: string | null) => id ? nameOf(team, id) ?? 'Assigned' : 'Unassigned';
-  const columns = useMemo(() => makeColumns((id) => id ? nameOf(team, id) ?? 'Assigned' : 'Unassigned', projects), [team, projects]);
+  const tablet = useViewport() === 'tablet';
+  const columns = useMemo(() => makeColumns((id) => id ? nameOf(team, id) ?? 'Assigned' : 'Unassigned', projects, tablet), [team, projects, tablet]);
   const allQuery = useLeads({}, true);
   const all = allQuery.data;
   const cut = leadsLeftOut(all?.length ?? 0);
   const selected = [...(filtered.data ?? []), ...(all ?? [])].find((l) => l.id === selectedId); // the search also finds leads older than the list
-  const change = (key: string, value?: string) => {
+  const change = (key: string, value?: string, also: Record<string, string> = {}) => {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value); else next.delete(key);
+    for (const [k, v] of Object.entries({ [key]: value, ...also })) if (v) next.set(k, v); else next.delete(k);
     if (key !== 'lead') { next.delete('lead'); setPicked([]); setAssignTo('choose'); }
     setParams(next, { replace: true });
   };
   const select = (id?: string) => change('lead', id);
   const scoped = useMemo(() => (filtered.data ?? []).filter(l =>
     (!project || l.projectId === project) && (!source || l.source === source) &&
-    (!stage || l.stage === stage) && (!overdue || l.nextStepOverdue) &&
+    (!stage || l.stage === stage) && (!from || l.createdAt >= from) && (!to || l.createdAt <= to) && (!overdue || l.nextStepOverdue) &&
     (!assigned || (assigned === 'unassigned' ? !l.ownerId : l.ownerId === assigned))
-  ), [filtered.data, project, source, stage, overdue, assigned]);
+  ), [filtered.data, project, source, stage, from, to, overdue, assigned]);
   const counts = useMemo(() => {
     const list = scoped;
     const c = (q: QualificationStatus) => list.filter((l) => l.qualification === q).length;
     return { all: list.length, new: c('new'), in_progress: c('in_progress'), qualified: c('qualified'), not_qualified: c('not_qualified') };
   }, [scoped]);
-  const visible = useMemo(() => filter === 'all' ? scoped : scoped.filter(l => l.qualification === filter), [filter, scoped]);
+  const visible = useMemo(() => {
+    const list = filter === 'all' ? scoped : scoped.filter(l => l.qualification === filter);
+    if (!sort) return list; // the list arrives with the latest activity first
+    const dir = sort === 'oldest' ? 1 : -1;
+    return [...list].sort((a, b) => dir * a.createdAt.localeCompare(b.createdAt));
+  }, [filter, scoped, sort]);
   // Keep the drawer in the same order as the sorted table, including subsequent pages.
   const [rowOrder, setRowOrder] = useState<string[]>([]);
   const matches = useMemo(() => {
@@ -146,7 +168,7 @@ export function LeadsPage() {
               options={(['all', 'new', 'in_progress', 'qualified', 'not_qualified'] as const).map((k) => ({ value: k, label: <>{{ all: 'All', new: 'New', in_progress: 'In progress', qualified: 'Qualified', not_qualified: 'Not a fit' }[k]}<span className="tabular text-xs text-fg-secondary">{counts[k]}</span></> }))} />
           </div>
         </div>
-        <div className="grid grid-cols-2 items-center gap-2 border-b border-default px-4 py-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 items-center gap-2 border-b border-default px-4 py-3 lg:grid-cols-5">
           <Select aria-label="Project" value={project} onChange={e => change('project', e.target.value)}>
             <option value="">All projects</option><ProjectOptions projects={projects} />
           </Select>
@@ -159,7 +181,20 @@ export function LeadsPage() {
           <Select aria-label="Sales stage" value={stage} onChange={e => change('stage', e.target.value)}>
             <option value="">All stages</option>{STAGES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
           </Select>
+          <Select aria-label="Sort or search by date" value={sort} onChange={e => change('sort', e.target.value, { from: '', to: '' })} className="max-lg:col-span-2">
+            <optgroup label="Sort all leads"><option value="">Sort: latest activity</option><option value="newest">Sort: newest added</option><option value="oldest">Sort: oldest added</option></optgroup>
+            <optgroup label="Show only leads added"><option value="today">Added today</option><option value="yesterday">Added yesterday</option><option value="week">Added in last 7 days</option><option value="dates">Choose dates…</option></optgroup>
+          </Select>
           <div className="col-span-full flex flex-wrap items-center gap-3">
+            {sort === 'dates' && (
+              // One pick shows that day; a later "To" widens it. The two never cross.
+              <div role="group" aria-label="Date added" className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:w-full">
+                <label className="flex items-center gap-2 text-sm text-fg-secondary max-sm:w-full"><span className="max-sm:w-20">Added from</span>
+                  <Input type="date" max={todayIST()} value={pickFrom} onChange={e => change('from', e.target.value, { to: pickTo < e.target.value ? e.target.value : pickTo })} className="w-40 max-sm:flex-1" /></label>
+                <label className="flex items-center gap-2 text-sm text-fg-secondary max-sm:w-full"><span className="max-sm:w-20">to</span>
+                  <Input type="date" max={todayIST()} value={pickTo} onChange={e => change('to', e.target.value, { from: e.target.value && pickFrom > e.target.value ? e.target.value : pickFrom })} className="w-40 max-sm:flex-1" /></label>
+              </div>
+            )}
             <label className="flex min-h-9 items-center gap-2 text-sm"><input className="size-4 accent-accent" type="checkbox" checked={overdue} onChange={() => change('due', overdue ? '' : 'overdue')} />Overdue only</label>
             <span role="status" className="ml-auto text-xs text-fg-muted">{filtered.isPlaceholderData ? 'Updating…' : visible.length + ' matching'}</span>
             <Button size="sm" variant="ghost" onClick={clear}>Reset filters</Button>
@@ -179,7 +214,7 @@ export function LeadsPage() {
           </div>
         )}
         {filtered.isError && !filtered.data ? <div className="p-4"><ErrorState body={filtered.error.message} onRetry={() => filtered.refetch()} /></div> : (
-          <DataTable key={JSON.stringify([tableKey, project, source, assigned, stage, overdue, filter, search])} data={visible} loading={filtered.isPending || filtered.isPlaceholderData} columns={columns} caption="Leads" selectable onSelectionChange={setPicked}
+          <DataTable key={JSON.stringify([tableKey, project, source, assigned, stage, overdue, sort, from, to, filter, search])} data={visible} loading={filtered.isPending || filtered.isPlaceholderData} columns={columns} caption="Leads" scroll selectable onSelectionChange={setPicked}
             getRowId={(l) => l.id} selectedId={selectedId} onRowClick={(l, ids) => { setRowOrder(ids); select(l.id); }}
             empty={<EmptyState icon={<Users />} title="No leads match" body="Try a different name or reset the filters." action={<Button variant="secondary" onClick={clear}>Clear filters</Button>} />}
             renderCard={(l) => (
@@ -188,7 +223,7 @@ export function LeadsPage() {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2"><span className="truncate font-semibold text-fg">{l.customerName}</span><QualificationPill status={l.qualification} /></span>
                   <span className="mt-0.5 block text-xs text-fg-muted">{l.requirements.propertyType ?? '—'} · {formatINRRange(l.requirements.budgetMin, l.requirements.budgetMax)} · {stageLabel(l.stage)}</span>
-                  <span className="mt-1 block text-xs text-fg-muted">{owner(l.ownerId)} · {l.source}</span>
+                  <span className="mt-1 block text-xs text-fg-muted">{owner(l.ownerId)} · {l.source} · Added {formatDue(l.createdAt)}</span>
                   <span className={cn('mt-1 block text-xs', l.nextStepOverdue ? 'font-semibold text-error' : 'text-fg-secondary')}>{l.nextStep}</span>
                 </span>
               </span>

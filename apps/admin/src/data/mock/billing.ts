@@ -1,6 +1,6 @@
 /** Demo billing and Amuwa team: fictional clients, people and amounts, kept in memory. Dates follow the calendar, so something is always due. */
 import {
-  balanceOf, CHARGE_LABEL, chargeSchema, mayWorkFor, monthEnd, PACKAGE, paymentSchema, planSchema, potOf, POTS, rechargeRequestSchema, renewSchema, teamMemberSchema, unpaid,
+  balanceOf, CHARGE_LABEL, chargeSchema, mayWorkFor, monthEnd, PACKAGE, paymentSchema, planSchema, potOf, POTS, receivedIn, rechargeRequestSchema, renewSchema, teamMemberSchema, unpaid,
   type BillEntry, type PackageLimits, type Pot, type RechargeRequest, type TeamMember, type Usage,
 } from '@fms/shared/billing';
 import type { AuditEvent, BusinessDetail, ID } from '../types';
@@ -49,6 +49,9 @@ const START: Record<ID, { from: number; to: number; used: Record<Pot, number>; e
 /** `usersOf`: people who take a place now. */
 export function createMockBilling({ businesses, delay, fail, log, usersOf }: Tools & { usersOf: (b: BusinessDetail) => number }) {
   const entries = seed();
+  /** The month each fee is for, and whether a package period already uses it. Not worked out from the due date: an agreed later date moves that. */
+  const fees = new Map(entries.filter((e) => e.kind === 'monthly_fee').map((e) => [e.id, { month: e.due!.slice(0, 7), used: true }]));
+  const feeFor = (id: ID, month: string, unused = false) => of(id).find((e) => !e.cancelled && fees.get(e.id)?.month === month && !(unused && fees.get(e.id)!.used));
   const limits: Record<ID, PackageLimits> = {}, state: Record<ID, { startsOn: string; endsOn: string; nextStartsOn: string | null; used: Record<Pot, number>; extra: Record<Pot, number>; crocodial: number }> = {};
   const requests: RechargeRequest[] = [{ id: 'req1', businessId: 'b4', pot: 'calls', quantity: 1_000, note: 'For the weekend launch', on: ago(1), status: 'waiting' }];
   let seq = entries.length;
@@ -73,7 +76,7 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
       const today = todayIST();
       return delay(businesses.map((b) => ({
         businessId: b.id, monthlyFee: planOf(b.id).monthlyFee, userLimit: planOf(b.id).userLimit, ...packageOf(b), balance: balanceOf(of(b.id), today),
-        receivedThisMonth: of(b.id).filter((e) => e.kind === 'payment' && !e.cancelled && e.method !== 'TDS deducted by client' && e.on.slice(0, 7) === today.slice(0, 7)).reduce((n, e) => n + e.amount, 0),
+        receivedThisMonth: receivedIn(of(b.id), today.slice(0, 7)),
       })));
     },
     entries: (id) => delay(of(id).reverse().sort((a, b) => b.on.localeCompare(a.on))),
@@ -92,10 +95,11 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
       if (!b) return fail('Business not found');
       const c = parsed.data, pot = potOf(c.kind), asked = requests.find((r) => r.id === requestId);
       if (requestId && (asked?.businessId !== id || asked.status !== 'waiting')) return fail('This request is already answered');
-      if (c.kind === 'monthly_fee' && of(id).some((e) => e.kind === 'monthly_fee' && !e.cancelled && e.due?.slice(0, 7) === c.due.slice(0, 7)))
-        return fail('This client already has a monthly fee due in that month', 'due');
+      if (c.kind === 'monthly_fee' && feeFor(id, c.due.slice(0, 7)))
+        return fail('This client already has a monthly fee for that month', 'due');
       const credits = pot ? c.credits : null;
       push({ businessId: id, kind: c.kind, amount: c.amount, on: todayIST(), due: c.due, credits, note: c.note });
+      if (c.kind === 'monthly_fee') fees.set(entries.at(-1)!.id, { month: c.due.slice(0, 7), used: false });
       if (pot) stateOf(id).extra[pot] += c.credits;
       if (asked) asked.status = 'added';
       log(`Added ${CHARGE_LABEL[c.kind].toLowerCase()} of ${rupees(c.amount)}`, b.name);
@@ -138,7 +142,7 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
       r.status = 'declined'; log(`Declined a request for ${POTS[r.pot].label.toLowerCase()}`, client(r.businessId)?.name ?? '');
       return delay(undefined);
     },
-    // The counts start again and recharges stay. The month's bill is added unless it was billed already.
+    // The counts start again and recharges stay. Every period gets its own fee: one already added by hand for that month, or a new one.
     renew: (id, raw) => {
       const parsed = renewSchema.safeParse(raw), b = client(id);
       if (!parsed.success) return invalid(parsed);
@@ -149,8 +153,12 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
       if (r.startsOn <= todayIST()) Object.assign(s, { startsOn: r.startsOn, used: { ...s.used, messages: 0, calls: 0 } });
       else s.nextStartsOn = r.startsOn;
       s.endsOn = r.endsOn;
-      if (!of(id).some((e) => e.kind === 'monthly_fee' && !e.cancelled && e.due?.slice(0, 7) === r.due.slice(0, 7)))
+      const month = r.startsOn.slice(0, 7), ready = feeFor(id, month, true);
+      if (ready) fees.get(ready.id)!.used = true;
+      else {
         push({ businessId: id, kind: 'monthly_fee', amount: r.amount, on: todayIST(), due: r.due, note: `${formatDue(r.startsOn)} to ${formatDue(r.endsOn)}` });
+        fees.set(entries.at(-1)!.id, { month, used: true });
+      }
       log(`Renewed the package until ${formatDue(r.endsOn)}`, b.name);
       return delay(undefined);
     },

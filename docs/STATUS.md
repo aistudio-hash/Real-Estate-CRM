@@ -115,6 +115,10 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   those are in the database), never leads, people or projects. Projects: their own clients only, also when acting on behalf. The Amuwa team page invites
   people and changes levels; one person always keeps full access. Every Amuwa person needs a second code from an authenticator app; people at a client
   still sign in with a password only.
+- Packages and bills (migration 20261231000500): packages with periods, bills, payments, recharges, renewals and recharge requests, for Amuwa's full and
+  billing people; the client's admin and managers see their own package, never a bill. It counts and never blocks. A client without a package is not
+  counted and gets no bill; nobody gets one from the migration. WhatsApp templates count once WhatsApp took them, not the answers in a chat. AI calls
+  count their time only: the price of a minute is not agreed, so nothing comes out of the calling credit yet.
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
   new leads are shared and the per-person limit. Executives can't open it.
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.

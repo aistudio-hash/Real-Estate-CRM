@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from './data-table';
@@ -32,5 +32,18 @@ describe('DataTable on a list that reloads itself', () => {
     rerender(list(rows(2)));
     expect(all).toHaveFocus();
     expect(row).toBeInTheDocument();
+  });
+});
+
+describe('DataTable that scrolls instead of paging', () => {
+  it('draws more rows as the reader nears the end, until every row is there', () => {
+    render(<DataTable data={rows(120)} columns={columns} caption="Leads" scroll getRowId={(r) => r.id} renderCard={(r) => r.name} />);
+    const box = screen.getByRole('table').parentElement!.parentElement!;
+    const shown = () => screen.getAllByRole('row').length - 1;
+    expect(shown()).toBe(50);
+    fireEvent.scroll(box); fireEvent.scroll(box);
+    expect(shown()).toBeGreaterThanOrEqual(120);
+    fireEvent.scroll(box);
+    expect(screen.getByRole('button', { name: 'Back to top' })).toBeInTheDocument();
   });
 });

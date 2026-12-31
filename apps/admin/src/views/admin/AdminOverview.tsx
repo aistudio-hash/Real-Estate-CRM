@@ -2,6 +2,7 @@ import { Link } from '@/lib/router';
 import { ArrowUpRight } from 'lucide-react';
 import { Activity, Bot, Building2, Plug, PlugZap, UserPlus, Users } from '@/components/ui/icons';
 import { env } from '@/lib/env';
+import { amuwaAccess, useSession } from '@/store/session';
 import { useAccounts, useAudit, useBusinesses, useIntegrations, usePlatformStats } from '@/data/queries';
 import { formatCount } from '@/lib/format';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -19,7 +20,8 @@ import { BalancePill, rupees } from './ClientBilling';
 export function AdminOverview() {
   const stats = usePlatformStats();
   const businesses = useBusinesses();
-  const audit = useAudit();
+  const full = useSession(amuwaAccess) === 'full'; // the log and the integrations are not for the other levels
+  const audit = useAudit(full);
   const accounts = useAccounts();
   const integrations = useIntegrations();
 
@@ -115,7 +117,7 @@ export function AdminOverview() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1 max-sm:gap-4">
+      {full && <div className="grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1 max-sm:gap-4">
         <Card>
           <CardHeader title="Recent activity" action={<Link to="/admin/audit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Audit log<ArrowUpRight /></Link>} />
           <CardBody className="pt-3">
@@ -149,7 +151,7 @@ export function AdminOverview() {
             )}
           </CardBody>
         </Card>
-      </div>
+      </div>}
     </div>
   );
 }

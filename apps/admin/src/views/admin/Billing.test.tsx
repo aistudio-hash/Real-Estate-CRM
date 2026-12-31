@@ -54,19 +54,19 @@ describe('billing rules in the demo', () => {
     await expect(r.billing.savePlan('b5', { ...limits, userLimit: 4 })).rejects.toMatchObject({ field: 'userLimit' });
   });
   it('a client asks for more once, Amuwa adds it, and the request is answered', async () => {
-    const r = fresh(), left = async () => leftOf((await r.clientPackage.get('b1')).usage.messages);
+    const r = fresh(), left = async () => leftOf((await r.clientPackage.get('b1'))!.usage.messages);
     const before = await left(), ask = { pot: 'messages' as const, quantity: 1_000, note: '' };
     await r.clientPackage.ask('b1', ask);
     await expect(r.clientPackage.ask('b1', ask)).rejects.toThrow(/already asked/);
-    const [request] = (await r.clientPackage.get('b1')).requests;
+    const [request] = (await r.clientPackage.get('b1'))!.requests;
     expect(await left()).toBe(before); // asking alone adds nothing
     const charge = { kind: 'messages' as const, amount: 500, due: today, credits: 1_000, note: '' };
     await expect(r.billing.addCharge('b2', charge, request!.id)).rejects.toThrow(/already answered/); // not for another client
     await r.billing.addCharge('b1', charge, request!.id);
     expect(await left()).toBe(before + 1_000);
-    expect((await r.clientPackage.get('b1')).requests[0]!.status).toBe('added');
+    expect((await r.clientPackage.get('b1'))!.requests[0]!.status).toBe('added');
     await expect(r.billing.addCharge('b1', charge, request!.id)).rejects.toThrow(/already answered/);
-    expect((await r.clientPackage.get('b2')).requests).toEqual([]); // and no client sees another's
+    expect((await r.clientPackage.get('b2'))!.requests).toEqual([]); // and no client sees another's
   });
   it('renewing starts the counts again, keeps recharges, bills once and does not open a stopped client', async () => {
     const r = fresh();
@@ -79,6 +79,22 @@ describe('billing rules in the demo', () => {
     const b4 = await account(r, 'b4');
     await r.billing.renew('b4', { startsOn: inDays(26), endsOn: inDays(56), amount: 30_000, due: inDays(26) });
     expect(await account(r, 'b4')).toMatchObject({ endsOn: inDays(56), nextStartsOn: inDays(26), usage: { messages: { used: b4.usage.messages.used } } });
+  });
+  it('a late fee moved into the next month does not swallow that month’s fee', async () => {
+    const r = fresh(), feesOf = async () => (await r.billing.entries('b2')).filter((e) => e.kind === 'monthly_fee');
+    const [late] = await feesOf(), before = (await account(r, 'b2')).balance.due;
+    await r.billing.changeDue(late!.id, inDays(3));
+    await r.billing.renew('b2', { startsOn: today, endsOn: inDays(30), amount: 30_000, due: inDays(3) });
+    expect((await feesOf()).length).toBe(2);
+    expect((await account(r, 'b2')).balance.due).toBe(before + 30_000);
+  });
+  it('a fee added by hand is used by the renewal of that month, once', async () => {
+    const r = fresh(), feesOf = async () => (await r.billing.entries('b4')).filter((e) => e.kind === 'monthly_fee').length;
+    await r.billing.addCharge('b4', { kind: 'monthly_fee', amount: 30_000, due: '2098-03-01', credits: 0, note: '' });
+    await r.billing.renew('b4', { startsOn: '2098-03-05', endsOn: '2098-03-30', amount: 30_000, due: '2098-03-05' });
+    expect(await feesOf()).toBe(2);
+    await r.billing.renew('b4', { startsOn: '2098-03-31', endsOn: '2098-04-30', amount: 30_000, due: '2098-03-31' });
+    expect(await feesOf()).toBe(3);
   });
   it('a stopped client cannot sign in; its new leads wait and are there after access is restored', async () => {
     const r = fresh();
@@ -95,6 +111,11 @@ describe('billing rules in the demo', () => {
 });
 
 describe('screens', () => {
+  it('a renewal gives the client a week to pay', async () => {
+    show(<BusinessDetailPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Renew' }));
+    expect((await screen.findByLabelText('Pay by') as HTMLInputElement).value).toBe(inDays(7));
+  });
   it('records a payment from the client page', async () => {
     show(<BusinessDetailPage />);
     expect(await screen.findByText(/15,000 is 8 days late/)).toBeTruthy();

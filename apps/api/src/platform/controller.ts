@@ -46,7 +46,7 @@ const statusBody = z.object({ status: z.enum(['active', 'suspended']), reason: z
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const actingBody = z.object({ businessId: z.string().regex(UUID, 'Pick a business'), reason: z.string().trim().max(200) });
 
-async function parse<T extends z.ZodTypeAny>(c: C, schema: T): Promise<z.infer<T>> {
+export async function parse<T extends z.ZodTypeAny>(c: C, schema: T): Promise<z.infer<T>> {
   const r = schema.safeParse(await c.req.json().catch(() => ({})));
   if (r.success) return r.data;
   const issue = r.error.issues[0]!;
