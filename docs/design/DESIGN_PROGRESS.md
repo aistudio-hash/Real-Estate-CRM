@@ -234,3 +234,8 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 ## Google Drive link next to uploads · 30 December 2026
 
 * Both New project forms and the Photos & videos section also take a Google Drive link. Uploading stays.
+
+## Leads: search by date and one scrolling list · open PR, 31 December 2026
+
+* Changed: Leads has a date dropdown (sort, or show only the leads added on certain dates), an Added column, and a Scroll down button instead of page arrows (D85). Other tables keep their pages.
+* Looked at in the demo with 45 made-up leads at 390, 800 and 1440 px in dark, and the scrolling list at 1440 px in light.
