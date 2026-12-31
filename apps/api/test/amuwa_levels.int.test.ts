@@ -55,11 +55,14 @@ describe('Amuwa’s own people', () => {
     expect((await projects('GET', `/platform/businesses/${IDS.businessB}`)).status).toBe(404);
   });
   it('are refused everything above their level', async () => {
-    const above: [string, string, unknown?][] = [['GET', '/platform/users'], ['GET', '/platform/audit'], ['GET', '/platform/team'], ['GET', '/platform/onboarding'], ['GET', `/platform/businesses/${IDS.businessA}/invites`],
+    const above: [string, string, unknown?][] = [['GET', '/platform/users'], ['GET', '/platform/audit'], ['GET', '/platform/team'], ['GET', `/platform/businesses/${IDS.businessA}/invites`],
       ['POST', `/platform/businesses/${IDS.businessA}/status`, { status: 'suspended', reason: 'not allowed' }], ['POST', '/acting', { businessId: IDS.businessB, reason: 'not allowed' }],
       ['POST', '/platform/team', { name: 'Sneaky', email: mail('sneaky'), access: 'full', clientIds: [] }], ['PUT', `/platform/team/${IDS.super}`, { access: 'billing', clientIds: [], active: false }]];
     for (const [method, path, body] of above) for (const who of [billing, projects]) expect((await who(method, path, body)).status, `${method} ${path}`).toBe(403);
     expect((await billing('GET', '/platform/website-requests')).status).toBe(403);
+    // The onboarding form: billing people none, projects people only that of their own clients (none here). Approving is refused by the database (control.test.sql).
+    expect((await billing('GET', '/platform/onboarding')).status).toBe(403);
+    expect((await projects('GET', '/platform/onboarding')).json.data).toEqual([]);
     expect((await projects('GET', '/platform/website-requests')).status).toBe(200);
   });
   it('lose access at once, and one person always keeps full access', async () => {

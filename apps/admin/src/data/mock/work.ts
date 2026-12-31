@@ -34,12 +34,13 @@ const seedUpdates = (): ProjectUpdate[] => ([
   ['b4', 'on_track', '99acres and MagicBricks leads arrive on their own.', 'Farhan Qureshi', 90],
 ] as const).map(([businessId, health, text, by, ago], i) => ({ id: `wu${i + 1}`, businessId, health, text, by, at: hours(ago) }));
 
-export function createMockWork({ businesses, delay, fail, log, canTake }: Tools & { canTake: (memberId: string, businessId: string | null) => boolean }) {
+export function createMockWork({ businesses, delay, fail, log, canTake, people }: Tools & { canTake: (memberId: string, businessId: string | null) => boolean; people: WorkRepository['people'] }) {
   const tasks = seedTasks(), updates = seedUpdates();
   let seq = 100;
   const nameOf = (id: string | null) => businesses.find((b) => b.id === id)?.name ?? 'Amuwa';
   const invalid = (e: { issues: { message: string; path: PropertyKey[] }[] }) => fail(e.issues[0].message, String(e.issues[0].path[0] ?? ''));
   const repository: WorkRepository = {
+    people,
     tasks: () => delay(tasks),
     saveTask: (raw, id) => {
       const parsed = workTaskSchema.safeParse(raw);

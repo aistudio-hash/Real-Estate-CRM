@@ -30,7 +30,7 @@ export function RequestsPage() {
   if (!business || !q.data) return <Skeleton className="h-96" />;
   return (
     <div className="fms-page">
-      <PageHeader title="Requests" description="Ask Amuwa for a new feature, a change or help with a problem." actions={<><span className="self-center"><SimulatedBadge label="Demo data" /></span>{admin && <Button onClick={() => setAsking(true)}><Plus />New request</Button>}</>} />
+      <PageHeader title="Requests" description="Ask Amuwa for a new feature, a change or help with a problem." actions={<><span className="self-center empty:hidden"><SimulatedBadge label="Demo data" /></span>{admin && <Button onClick={() => setAsking(true)}><Plus />New request</Button>}</>} />
       <p className="text-sm text-fg-secondary">Need more messages, calling credit or a project page? Ask under <Link to="/plan" className="font-semibold text-accent-subtle-fg">Plan &amp; usage</Link>.</p>
       {!q.data.length ? <Card><EmptyState icon={<MessageCircle />} title="No requests yet" body="Tell us what would help your team. We answer here." /></Card> : (
         <ul className="flex flex-col gap-4">{q.data.map((r) => (

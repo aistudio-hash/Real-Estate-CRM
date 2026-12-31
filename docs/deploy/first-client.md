@@ -31,3 +31,11 @@ Files 3 and 4 can be put back with the "Rollback" lines at their top.
 3. After the last day nothing stops: the count goes on until the next period starts. A person at Amuwa decides about access.
 4. A client with bills cannot be deleted. Deleting a lead does not give its messages back.
 
+## Tasks, client requests, feature switches and client looks (20261231000600_control.sql)
+
+1. Run it after 20261231000500_billing.sql and **before** the app that uses it: every page of that app asks for the feature rules.
+2. Nothing changes for a client: without a rule everybody has every feature, and without a look the app keeps its own.
+3. A switch closes the page and its link. AI calls, follow-ups and messages that run by themselves go on; do not use it to stop them.
+4. Each client gets its own sign-in link with a random ending. Copy it from the client's page; a link made up from the name shows our own look.
+5. A price for a request needs a started package. Only the client's own admin can say yes to it, never somebody at Amuwa who acts for the client.
+

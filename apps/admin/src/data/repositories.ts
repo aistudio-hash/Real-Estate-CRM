@@ -227,6 +227,8 @@ export interface BillingRepository {
 }
 /** Amuwa's own tasks and project updates (rules in @fms/shared/work). Clients never see these. */
 export interface WorkRepository {
+  /** Whom a task can be given to. Not the team page's list: project people read this one too, without addresses. */
+  people(): Promise<TeamMember[]>;
   tasks(): Promise<WorkTask[]>;
   /** Adds a task, or changes the one with this id. */
   saveTask(input: WorkTaskInput, id?: ID): Promise<void>;
@@ -275,7 +277,7 @@ export interface OnboardingRepository {
   list(): Promise<OnboardingForm[]>;
   /** Links to the files of one form, by file id. */
   files(id: ID): Promise<Record<string, string>>;
-  /** `leadId`: who sets up this client. Demo only for now: they get the client and its set-up tasks. */
+  /** `leadId`: who sets up this client. They get the client and its set-up tasks. */
   approve(id: ID, plan: BusinessInput['plan'], leadId?: ID): Promise<{ businessId: ID }>;
   remove(id: ID): Promise<void>;
 }
@@ -431,7 +433,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const ownLog = (action: string, target: string, severity?: AuditEvent['severity']) => log('Platform Owner', action, target, severity);
   const billing = createMockBilling({ businesses, delay, fail, log: ownLog, usersOf: (b) => (b.id === 'b1' ? members.filter((m) => m.status !== 'disabled').length : b.users) });
   const amuwaTeam = createMockAmuwaTeam({ businesses, delay, fail, log: ownLog });
-  const work = createMockWork({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake });
+  const work = createMockWork({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake, people: amuwaTeam.repository.list });
   const websites = structuredClone(web.websites);
   const visits = web.seedVisits(loadedAt);
   const members = pf.users.filter((u) => u.businessId === 'b1').map((u) => ({ ...u }));

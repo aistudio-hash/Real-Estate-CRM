@@ -26,7 +26,7 @@ export function FeaturesPage() {
   return (
     <div className="fms-page">
       <PageHeader title="Features" description={<>Try a new feature with one client, then open it for everyone. <SimulatedBadge label="Demo data" /></>} />
-      <p className="text-sm text-fg-secondary">In this demo a switch hides the page and its menu link. Calls and messages that run by themselves are not stopped by it yet.</p>
+      <p className="text-sm text-fg-secondary">A switch hides the page and its menu link. Calls and messages that run by themselves go on.</p>
       {error ? <ErrorState body={error.message} onRetry={() => { void q.refetch(); void clients.refetch(); }} /> : !q.data || !clients.data ? <Skeleton className="h-96" /> : (
         <Card>
           <ul className="divide-y divide-subtle" aria-label="Features">

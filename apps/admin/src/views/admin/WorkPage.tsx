@@ -7,8 +7,9 @@ import {
   byUrgency, isLate, PROJECT_HEALTH, projectUpdateSchema, TASK_PRIORITY, TASK_STATUS, workTaskSchema,
   type ProjectHealth, type ProjectUpdateInput, type TaskStatus, type WorkTask, type WorkTaskInput,
 } from '@fms/shared/work';
+import { mayWorkFor } from '@fms/shared/billing';
 import { Link, useSearchParams } from '@/lib/router';
-import { useAmuwaTeam, useBusinesses, useProjectUpdates, useWorkChange, useWorkTasks } from '@/data/queries';
+import { useWorkPeople, useBusinesses, useProjectUpdates, useWorkChange, useWorkTasks } from '@/data/queries';
 import { formatDue, formatWhen, todayIST } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,7 +30,7 @@ const options = (labels: Record<string, string>) => Object.entries(labels).map((
 const orNull = (v: string | null) => v || null;
 
 function useNames() {
-  const team = useAmuwaTeam(), clients = useBusinesses();
+  const team = useWorkPeople(), clients = useBusinesses();
   return {
     team: team.data ?? [], clients: clients.data ?? [], error: team.error ?? clients.error, retry: () => { void team.refetch(); void clients.refetch(); },
     person: (id: string | null) => (id ? team.data?.find((m) => m.id === id)?.name ?? '…' : 'Nobody yet'),
@@ -121,7 +122,7 @@ function TaskDialog({ task: t, businessId, onDone }: { task?: WorkTask; business
     defaultValues: t ? { title: t.title, details: t.details, businessId: t.businessId, assigneeId: t.assigneeId, status: t.status, priority: t.priority, due: t.due }
       : { title: '', details: '', businessId, assigneeId: null, status: 'todo', priority: 'normal', due: null },
   });
-  const people = names.team.filter((m) => m.status !== 'disabled' || m.id === t?.assigneeId);
+  const people = names.team.filter((m) => mayWorkFor(m, null) || m.id === t?.assigneeId);
   // The lists arrive after the form: without them a select would drop its saved choice.
   if (!names.team.length || !names.clients.length) return <DialogContent title={t ? 'Task' : 'Add task'}><Skeleton className="h-60" /></DialogContent>;
   return (

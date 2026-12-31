@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { mayWorkFor } from '@fms/shared/billing';
 import { REQUEST_PAY_DAYS, requestReplySchema, type AmuwaRequest, type RequestReplyInput, type RequestStage } from '@fms/shared/control';
 import { Link } from '@/lib/router';
-import { useAllRequests, useAmuwaTeam, useBusinesses, useRequestChange } from '@/data/queries';
+import { useAllRequests, useWorkPeople, useBusinesses, useRequestChange } from '@/data/queries';
 import { MessageCircle } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -50,7 +50,7 @@ export function ClientRequestsPage() {
 
 const DONE = { accept: 'Accepted. It is on the task board now', price: 'Price sent to the client’s Requests page', decline: 'Declined' };
 function AnswerDialog({ r, client, onDone }: { r: AmuwaRequest; client: string; onDone: () => void }) {
-  const team = useAmuwaTeam();
+  const team = useWorkPeople();
   const [banner, setBanner] = useState<string | null>(null);
   const reply = useRequestChange((repo, v: RequestReplyInput) => repo.reply(r.id, v));
   const { register, handleSubmit, setError, watch, formState: { errors } } = useForm<RequestReplyInput>({ resolver: zodResolver(requestReplySchema), defaultValues: { answer: 'accept', price: null, reply: '', assigneeId: null } });

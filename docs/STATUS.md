@@ -127,21 +127,15 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 - Super Admin inside a business: read-only by default; "Act on behalf" (with a reason) allows changes for one hour, each
   recorded under the Super Admin's own name; starting and stopping are audited.
 
-## Demo only (no database yet)
-
-- Super Admin billing (`/admin/billing` and the Billing tab of a client): plan, user limit, AI credits, bills, recharges, payments, dues and
-  late days. Rules: `packages/shared/src/billing.ts`. The plan figures are examples. Bills are added by hand, and no message is sent.
-- Tasks and project updates of Amuwa's team (`/admin/work` and the Tasks & updates tab of a client): a task has a client, a person, a status, a priority, a due
-  date and notes; an update says how a client's project is going. Rules: `packages/shared/src/work.ts`. No reminders are sent.
-  Project people see their own clients' tasks and Amuwa's own; billing people have no task board; a task only goes to someone who can open it.
-- Amuwa team (`/admin/team`): people, access level and the clients they work on. The access levels are not enforced yet: that needs the
-  database. In real-data mode both pages say "not connected yet".
-- Control panel over all clients (rules: `packages/shared/src/control.ts`):
+- Tasks and project updates of Amuwa's team (`/admin/work` and the Tasks & updates tab of a client; migration 20261231000600). Rules:
+  `packages/shared/src/work.ts`. Project people see their own clients' tasks and Amuwa's own; billing people have no task board; a task only goes to an active
+  person who can open it. No reminders are sent.
+- Control panel over all clients (rules: `packages/shared/src/control.ts`; migration 20261231000600):
   - Approving an onboarding form makes the set-up tasks (due within 7 days) and can give the client to one person. The answers are on the client's page.
-  - Client requests (`/requests` for the client's admin, `/admin/requests` for Amuwa): answer yes, a price or no. A price waits for the client's yes, then goes on
-    the bill and on the task board. No message is sent.
-  - Feature switches (`/admin/features`): Amuwa only, chosen clients or everyone. They hide pages only; the API and timed jobs do not check them yet.
-  - A client's own logo and colour, shown in the menu, on the browser tab and at `/login?client=<name>`. Everything is forgotten on a reload.
+  - Client requests (`/requests` for the client's admin, `/admin/requests` for Amuwa): answer yes, a price or no. A price needs a started package and waits for
+    the yes of the client's own admin, then goes on the bill and on the task board. No message is sent.
+  - Feature switches (`/admin/features`): Amuwa only, chosen clients or everyone. They hide pages only; the API and timed jobs do not check them.
+  - A client's own logo and colour, shown in the menu, on the browser tab and at its own sign-in link (`/login?client=…`, with a random ending).
 
 ## Partly connected
 

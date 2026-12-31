@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { businessFrom, fileEnding, ONBOARDING_FILES, onboardingCode, onboardingFileSchema, onboardingSaveSchema, tally, type OnboardingAnswers, type OnboardingFile } from '@fms/shared/onboarding';
+import { businessFrom, setupTasks, fileEnding, ONBOARDING_FILES, onboardingCode, onboardingFileSchema, onboardingSaveSchema, tally, type OnboardingAnswers, type OnboardingFile } from '@fms/shared/onboarding';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
@@ -82,9 +82,9 @@ export const platformOnboardingController = {
     return ok(c, Object.fromEntries(data.flatMap((d, i) => (d.signedUrl ? [[named[i]!.f, `${d.signedUrl}&download=${encodeURIComponent(named[i]!.n)}`]] : []))));
   },
   approve: async (c: C) => {
-    const { plan } = await parse(c, z.object({ plan: z.enum(['Standard', 'Growth', 'Enterprise'], 'Pick a plan') }));
+    const { plan, leadId } = await parse(c, z.object({ plan: z.enum(['Standard', 'Growth', 'Enterprise'], 'Pick a plan'), leadId: z.guid('Pick a person').optional() }));
     const { id, answers } = await oneForm(c);
-    const { data, error } = await db(c).rpc('approve_client_onboarding', { p_id: id, p: { ...businessFrom(answers), plan } });
+    const { data, error } = await db(c).rpc('approve_client_onboarding', { p_id: id, p: { ...businessFrom(answers), plan, leadId, tasks: setupTasks(answers) } });
     if (error) platformError(error);
     return ok(c, { businessId: data as string }, 201);
   },

@@ -61,7 +61,7 @@ insert into calls values
   (5, 'see the people of client B', $$select * from public.platform_users('00000000-0000-0000-0000-0000000000b1')$$, false, false),
   (6, 'see invites', $$select * from public.platform_invites('00000000-0000-0000-0000-0000000000a1')$$, false, false),
   (7, 'invite a client''s admin', $$select public.platform_invite_admin('00000000-0000-0000-0000-0000000000a1', 'Some One', 'x@y.test')$$, false, false),
-  (8, 'see onboarding forms', $$select * from public.client_onboardings()$$, false, false),
+  (8, 'approve onboarding forms', $$select public.approve_client_onboarding(gen_random_uuid(), '{}')$$, false, false),
   (9, 'see website requests', $$select public.platform_website_requests()$$, false, true),
   (10, 'act for client B', $$select public.start_acting('00000000-0000-0000-0000-0000000000b1', 'Help with setup')$$, false, false),
   (11, 'see the Amuwa team', $$select * from public.amuwa_team()$$, false, false),

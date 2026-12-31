@@ -7,6 +7,14 @@ import { admin, call, IDS, tokenFor } from './support/local';
 const routes = [...readFileSync(new URL('../src/routes.ts', import.meta.url), 'utf8').matchAll(/app\.(get|post|put|delete|patch)\('\/api\/v1(\/(?:platform|acting)[^']*)'/g)]
   .map((m) => [m[1]!.toUpperCase(), m[2]!] as const).filter(([m, p]) => !(m === 'DELETE' && p === '/acting')); // stopping what never started is harmless
 const body: Record<string, unknown> = {
+  '/platform/tasks': { title: 'Nothing', details: '', businessId: null, assigneeId: null, status: 'todo', priority: 'low', due: null },
+  '/platform/tasks/:id': { title: 'Nothing', details: '', businessId: null, assigneeId: null, status: 'todo', priority: 'low', due: null },
+  '/platform/tasks/:id/status': { status: 'todo' },
+  '/platform/tasks/:id/notes': { text: 'Nothing' },
+  '/platform/project-updates': { businessId: '00000000-0000-0000-0000-0000000000a1', health: 'on_track', text: 'Nothing' },
+  '/platform/requests/:id/answer': { answer: 'accept', price: null, reply: '', assigneeId: null },
+  '/platform/features/:feature': { rollout: 'everyone', clientIds: [] },
+  '/platform/businesses/:id/brand': { colour: null, logo: null },
   '/platform/businesses/:id/bills': { kind: 'other', amount: 1, due: '2027-01-01', credits: 0, note: 'Nothing' },
   '/platform/businesses/:id/payments': { amount: 1, on: '2026-12-01', method: 'UPI', reference: '', note: '' },
   '/platform/businesses/:id/renewals': { startsOn: '2027-01-01', endsOn: '2027-01-31', amount: 1, due: '2027-01-01' },
@@ -22,7 +30,7 @@ const body: Record<string, unknown> = {
 describe('Amuwa above, the clients below', () => {
   it('finds the control panel’s addresses', () => expect(routes.length).toBeGreaterThan(12));
   it.each(routes)('%s %s is refused to everyone at a client, the admin included', async (method, path) => {
-    const at = path.replace(':id', IDS.businessB);
+    const at = path.replace(':id', IDS.businessB).replace(':feature', 'inbox');
     expect((await call(null, method, at, method === 'GET' ? undefined : body[path] ?? {})).status).toBe(401);
     for (const who of ['exec1.a', 'manager.a', 'admin.a']) expect((await call(who, method, at, method === 'GET' ? undefined : body[path] ?? {})).status, who).toBe(403);
   });

@@ -17,7 +17,7 @@ export function createApiOnboarding(api: ApiFetch): OnboardingRepository {
     },
     list: () => api('/platform/onboarding'),
     files: (id) => api(`/platform/onboarding/${encodeURIComponent(id)}/files`),
-    approve: (id, plan) => post(`/platform/onboarding/${encodeURIComponent(id)}/approve`, { plan }),
+    approve: (id, plan, leadId) => post(`/platform/onboarding/${encodeURIComponent(id)}/approve`, { plan, leadId }),
     remove: async (id) => { await api(`/platform/onboarding/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
   };
 }

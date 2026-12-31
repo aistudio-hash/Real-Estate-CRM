@@ -48,7 +48,8 @@ export const homeFor = (role: Role, access?: Session['access']) => (role !== 'su
 /** Amuwa's own people: their level (everything unless it says less). null for a client's people. */
 export const amuwaAccess = (s: Pick<SessionState, 'session'>) => (s.session?.role === 'super_admin' ? s.session.access ?? 'full' : null);
 /** False only for an Amuwa person on "projects" and a client that is not theirs. */
-export const seesClient = (s: Pick<SessionState, 'session'>, id: ID) => amuwaAccess(s) !== 'projects' || !!s.session?.clientIds?.includes(id);
+// Real data: the database sends only their own clients, also one they got after signing in, which this list does not know yet.
+export const seesClient = (s: Pick<SessionState, 'session'>, id: ID) => amuwaAccess(s) !== 'projects' || s.session?.simulated === false || !!s.session?.clientIds?.includes(id);
 
 /** Whether the screens offer business-admin changes: the business admin, or a Super Admin acting on behalf (the server checks again). */
 export const actsAsBusinessAdmin = (s: Pick<SessionState, 'session' | 'actingUntil'>, now = Date.now()) =>

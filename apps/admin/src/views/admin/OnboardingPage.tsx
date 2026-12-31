@@ -4,7 +4,7 @@ import { mayWorkFor } from '@fms/shared/billing';
 import { answerError, isFilled, linesOf, ONBOARDING, reminderText, setupTasks, tally, type OnboardingLine } from '@fms/shared/onboarding';
 import { NotebookPen } from '@/components/ui/icons';
 import { isConnected } from '@/data/connected';
-import { useAmuwaTeam, useOnboardingChange, useOnboardingFiles, useOnboardingForms } from '@/data/queries';
+import { useWorkPeople, useOnboardingChange, useOnboardingFiles, useOnboardingForms } from '@/data/queries';
 import type { OnboardingForm } from '@/data/types';
 import { Link } from '@/lib/router';
 import { cn } from '@/lib/cn';
@@ -182,7 +182,7 @@ function Approve({ form: f, onDone }: { form: OnboardingForm; onDone: () => void
 
 /** Billing people have no task board, so they are not offered. A project person gets the new client on their list. */
 function SetupPerson({ value, onChange }: { value: string; onChange: (id: string) => void }) {
-  const team = useAmuwaTeam();
+  const team = useWorkPeople();
   return (
     <FormField label="Who sets up this client?" optional hint="They get all the set-up tasks. You can hand single tasks to others later." error={team.error?.message}>
       {(p) => <Select {...p} value={value} onChange={(e) => onChange(e.target.value)}><option value="">Choose later</option>{(team.data ?? []).filter((m) => mayWorkFor(m, null)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>}

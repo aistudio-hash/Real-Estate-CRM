@@ -149,13 +149,15 @@ export function useAskRecharge(businessId: ID) {
 export const useAmuwaTeam = () => useQuery({ queryKey: ['amuwa-team'], queryFn: repo.amuwaTeam.list });
 export function useAmuwaTeamChange<V>(fn: (t: AmuwaTeamRepository, v: V) => Promise<unknown>) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (v: V) => fn(repo.amuwaTeam, v), onSettled: () => { void qc.invalidateQueries({ queryKey: ['amuwa-team'] }); void qc.invalidateQueries({ queryKey: qk.audit }); } });
+  return useMutation({ mutationFn: (v: V) => fn(repo.amuwaTeam, v), onSettled: () => { void qc.invalidateQueries({ queryKey: ['amuwa-team'] }); void qc.invalidateQueries({ queryKey: ['work', 'people'] }); void qc.invalidateQueries({ queryKey: qk.audit }); } });
 }
 /** Project people get their own clients' tasks and news, and Amuwa's own tasks. */
 function useMine<T extends { businessId: ID | null }>() {
   const session = useSession((s) => s.session);
   return useCallback((list: T[]) => list.filter((x) => !x.businessId || seesClient({ session }, x.businessId)), [session]);
 }
+/** Whom a task can be given to: people with a task board. */
+export const useWorkPeople = () => useQuery({ queryKey: ['work', 'people'], queryFn: repo.work.people });
 export const useWorkTasks = () => useQuery({ queryKey: ['work', 'tasks'], queryFn: repo.work.tasks, select: useMine<WorkTask>() });
 export const useProjectUpdates = () => useQuery({ queryKey: ['work', 'updates'], queryFn: repo.work.updates, select: useMine<ProjectUpdate>() });
 export function useWorkChange<V>(fn: (w: WorkRepository, v: V) => Promise<void>) {
@@ -174,7 +176,7 @@ export function useRequestChange<V>(fn: (r: typeof repo.requests, v: V) => Promi
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: V) => fn(repo.requests, v), onSettled: () => { for (const key of [['requests'], ['work'], ['billing'], qk.audit]) void qc.invalidateQueries({ queryKey: key }); } });
 }
-export const useBrand = (businessId?: ID | null) => useQuery({ queryKey: ['brands', businessId], queryFn: () => repo.brands.get(businessId!), enabled: !!businessId && isConnected('brands') });
+export const useBrand = (businessId?: ID | null) => useQuery({ queryKey: ['brands', businessId], queryFn: () => repo.brands.get(businessId!), enabled: !!businessId && isConnected('brands'), staleTime: 6e5 });
 export const useBrandByLink = (link: string | null) => useQuery({ queryKey: ['brands', 'link', link], queryFn: () => repo.brands.byLink(link!), enabled: !!link && isConnected('brands') });
 export function useSaveBrand(businessId: ID) {
   const qc = useQueryClient();

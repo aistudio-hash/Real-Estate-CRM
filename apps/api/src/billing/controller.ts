@@ -12,7 +12,7 @@ import { parse, platformError } from '../platform/controller';
 
 type C = Context<AppEnv>;
 /** One database function, as the signed-in person: it checks the level (20261231000500_billing.sql). */
-async function run<T = null>(c: C, name: string, args: Record<string, unknown> = {}): Promise<T> {
+export async function run<T = null>(c: C, name: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await userDb(c.env, c.get('caller').token).rpc(name, args);
   if (error) refuse(error);
   return data as T;
@@ -43,7 +43,7 @@ export const billingController = {
     return ok(c, await run(c, 'renew_package', { p_business: idParam(c), p_starts: i.startsOn, p_ends: i.endsOn, p_amount: i.amount, p_due: i.due }), 201);
   },
   addCharge: async (c: C) => {
-    const i = await parse(c, z.intersection(chargeSchema, z.object({ requestId: z.uuid().optional() })));
+    const i = await parse(c, z.intersection(chargeSchema, z.object({ requestId: z.guid().optional() })));
     return ok(c, await run(c, 'add_charge', { p_business: idParam(c), p_kind: i.kind, p_amount: i.amount, p_due: i.due, p_credits: i.credits, p_note: i.note, p_request: i.requestId ?? null }), 201);
   },
   addPayment: async (c: C) => {
@@ -61,7 +61,7 @@ export const billingController = {
   decline: async (c: C) => ok(c, await run(c, 'decline_recharge', { p_request: idParam(c) })),
 
   /** The client's own; Amuwa's people name the client. Null: no package yet. */
-  myPackage: async (c: C) => ok(c, await run<ClientPackage | null>(c, 'client_package', { p_business: z.uuid().safeParse(c.req.query('businessId')).data ?? null })),
+  myPackage: async (c: C) => ok(c, await run<ClientPackage | null>(c, 'client_package', { p_business: z.guid().safeParse(c.req.query('businessId')).data ?? null })),
   ask: async (c: C) => {
     const i = await parse(c, rechargeRequestSchema);
     return ok(c, await run(c, 'ask_recharge', { p_pot: i.pot, p_quantity: i.quantity, p_note: i.note }), 201);
