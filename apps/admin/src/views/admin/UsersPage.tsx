@@ -46,7 +46,7 @@ export function UsersPage() {
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">
           <SearchField aria-label="Search users" placeholder="Search name or email" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />
           <div className="min-w-0 max-w-full">
-            <Segmented label="Filter by role" value={role} onChange={setRole} options={[{ value: 'all', label: 'All' }, { value: 'super_admin', label: 'Super Admin' }, { value: 'business_admin', label: 'Business admins' }, { value: 'sales_manager', label: 'Managers' }, { value: 'sales_executive', label: 'Executives' }]} />
+            <Segmented label="Filter by role" value={role} onChange={setRole} options={[{ value: 'all', label: 'All' }, { value: 'super_admin', label: 'Amuwa' }, { value: 'business_admin', label: 'Business admins' }, { value: 'sales_manager', label: 'Managers' }, { value: 'sales_executive', label: 'Executives' }]} />
           </div>
         </div>
         {q.isError ? <div className="p-4"><ErrorState body={q.error.message} onRetry={() => q.refetch()} /></div> : (

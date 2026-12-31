@@ -29,7 +29,7 @@ export function AmuwaTeamPage() {
   const setStatus = useAmuwaTeamChange((t, v: { id: string; status: 'active' | 'disabled' }) => t.update(v.id, { status: v.status }));
   const names = (m: TeamMember) => m.access !== 'projects' ? 'All clients' : m.clientIds.map((id) => clients.data?.find((c) => c.id === id)?.name).filter(Boolean).join(', ') || 'No clients yet';
   const change = async (m: TeamMember, status: 'active' | 'disabled') => {
-    if (status === 'disabled' && !(await confirmAction({ title: `Remove ${m.name}’s access?`, body: 'They can no longer open the Super Admin. You can give access back later.', confirmLabel: 'Remove access' }))) return;
+    if (status === 'disabled' && !(await confirmAction({ title: `Remove ${m.name}’s access?`, body: 'They can no longer open Amuwa’s control panel. You can give access back later.', confirmLabel: 'Remove access' }))) return;
     setStatus.mutate({ id: m.id, status }, { onSuccess: () => toast({ tone: 'success', title: status === 'disabled' ? `${m.name}’s access removed` : `${m.name} has access again` }), onError: (e) => toast({ tone: 'error', title: 'Couldn’t change access', body: e.message }) });
   };
 

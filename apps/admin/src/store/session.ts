@@ -38,8 +38,10 @@ export const useSession = create<SessionState>()(
 );
 
 export const ROLE_LABEL: Record<Role, string> = {
-  super_admin: 'Super Admin', business_admin: 'Business admin', sales_manager: 'Sales manager', sales_executive: 'Sales executive',
+  super_admin: 'Amuwa', business_admin: 'Business admin', sales_manager: 'Sales manager', sales_executive: 'Sales executive',
 };
+/** Amuwa's people by their level, everybody else by their role. */
+export const roleName = (s: Session) => (s.role === 'super_admin' ? `Amuwa, ${{ full: 'full access', billing: 'billing', projects: 'projects' }[s.access ?? 'full']}` : ROLE_LABEL[s.role]);
 /** Where each role lands after sign-in. */
 export const homeFor = (role: Role, access?: Session['access']) => (role !== 'super_admin' ? '/' : access === 'projects' ? '/admin/businesses' : '/admin');
 

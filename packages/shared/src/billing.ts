@@ -129,11 +129,11 @@ export function balanceOf(entries: BillEntry[], today: string): Balance {
 }
 
 /** A suggestion for the person deciding (docs: late payment policy). Nothing happens by itself. */
-export function lateStep(daysLate: number): string | null {
+export function lateStep(daysLate: number, mayStop = true): string | null {
   if (daysLate <= 0) return null;
   if (daysLate <= 5) return 'Call the client and agree a payment date.';
   if (daysLate <= 20) return 'Send a last reminder. Tell the client that access may be stopped.';
-  return 'Stop access, or agree a new date with the client.';
+  return mayStop ? 'Stop access, or agree a new date with the client.' : 'Agree a new date with the client, or ask somebody with full access to stop access.';
 }
 
 const rupees = z.number({ message: 'Enter an amount' }).int('Enter whole rupees').min(1, 'Enter an amount').max(10_000_000, 'That is more than ₹1 crore. Check the amount');

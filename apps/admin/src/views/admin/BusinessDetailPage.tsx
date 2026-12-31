@@ -68,7 +68,7 @@ export function BusinessDetailPage() {
         <MetricCard icon={<Bot />} tone="ai" label="AI minutes" value={formatCount(b.aiMinutesThisMonth)} />
       </section>
 
-      <Tabs value={TABS.find((t) => t === params.get('tab')) ?? 'overview'} onValueChange={(tab) => setParams({ tab })}>
+      <Tabs value={TABS.find((t) => t === params.get('tab') && (t !== 'billing' || money) && (t !== 'work' || work) && ((t !== 'users' && t !== 'projects') || access !== 'billing')) ?? 'overview'} onValueChange={(tab) => setParams({ tab })}>
         <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger>{access !== 'billing' && <><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger></>}{money && <TabsTrigger value="billing">Billing</TabsTrigger>}{work && <TabsTrigger value="work">Tasks & updates</TabsTrigger>}</TabsList>
         <TabsContent value="overview" className="mt-4">
           <Card><CardHeader title="Details" /><CardBody>

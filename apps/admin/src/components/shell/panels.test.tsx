@@ -88,4 +88,20 @@ describe('two panels: Amuwa above, each client below', () => {
     await repo.amuwaTeam.update('tm3', { status: 'disabled' });
     await expect(repo.auth.signIn({ email: 'farhan@fms.demo', password: 'demo1234' })).rejects.toThrow(/disabled/);
   });
+  it('a page that reloads between the password and the code does not lose the sign-in', async () => {
+    const first = await repo.auth.signIn({ email: 'isha@fms.demo', password: 'demo1234' });
+    const afterReload = createMockRepositories({ latency: 0 });
+    expect(first.kind === 'mfa_required' && await afterReload.auth.verifyMfa(first.challengeId, '246810')).toBeTruthy();
+  });
+  it('a tab somebody may not open falls back to the overview instead of an empty page', async () => {
+    await as('isha@fms.demo'); show(<BusinessDetailPage />, '/admin/businesses/b2?tab=billing', { id: 'b2' });
+    expect(await screen.findByText('Owner email')).toBeTruthy();
+  });
+  it('the bell tells the client what happened, newest first, a new enquiry included', async () => {
+    const r = createMockRepositories({ latency: 0 });
+    await r.publicSite.enquire('p2', { name: 'Bell Person', phone: '9876501299', configuration: '2 BHK', wantsVisit: false, consent: true });
+    const list = await r.leads.notifications!();
+    expect(list[0]).toMatchObject({ customerName: 'Bell Person', kind: 'created' });
+    expect(list.map((n) => n.at)).toEqual(list.map((n) => n.at).sort().reverse());
+  });
 });

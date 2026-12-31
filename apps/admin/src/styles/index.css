@@ -206,6 +206,11 @@
   --fms-chrome-border: rgb(255 255 255 / .1);
   color-scheme: dark;
 }
+/* Shown while the app itself is on its way. It waits a moment, so a fast load never flashes it. */
+.fms-opening { display: grid; place-items: center; gap: 1rem; align-content: center; min-height: 100dvh; font-weight: 600; color: var(--fms-text-secondary); animation: fms-fade .3s .25s both; }
+.fms-opening::before { content: ''; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 3px solid var(--fms-border); border-top-color: var(--fms-accent); animation: spin .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .fms-opening::before { animation-duration: 3s; } }
+
 /* Amuwa's control panel is graphite and amber, so nobody mistakes it for a client's workspace. */
 .fms-side[data-panel="platform"] {
   --fms-navy: #17181d; --fms-bg-selected: rgb(255 194 92 / .14); --fms-accent: #ffc25c; --fms-accent-subtle-text: #ffd48a;
