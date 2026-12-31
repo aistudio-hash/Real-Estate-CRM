@@ -30,13 +30,16 @@ create table if not exists public.bill_entries (
   business_id uuid not null references public.packages (business_id) on delete restrict,
   kind text not null check (kind in ('monthly_fee', 'recharge', 'messages', 'page', 'setup_fee', 'other', 'payment')),
   amount int not null check (amount between 1 and 10000000),
+  -- Monthly fees only: the month it is for, and the period it pays. Not worked out from "due", because an agreed later date moves that.
+  fee_month date, period_id uuid unique references public.package_periods (id) on delete restrict,
   on_day date not null, due date, credits int check (credits between 1 and 1000000),
   method text check (method in ('UPI', 'Bank transfer', 'Cheque', 'Cash', 'TDS deducted by client')),
   reference text not null default '', note text not null default '',
   created_by uuid references public.profiles (id) on delete set null, created_at timestamptz not null default now(),
   cancelled text,
   check ((kind = 'payment') = (method is not null) and (kind = 'payment') = (due is null)),
-  check ((kind in ('recharge', 'messages', 'page')) = (credits is not null)));
+  check ((kind in ('recharge', 'messages', 'page')) = (credits is not null)),
+  check ((kind = 'monthly_fee') = (fee_month is not null)));
 create index if not exists bill_entries_business_idx on public.bill_entries (business_id, on_day, seq);
 create index if not exists bill_entries_created_by_idx on public.bill_entries (created_by);
 create unique index if not exists bill_entries_reference_idx on public.bill_entries (lower(reference)) where kind = 'payment' and cancelled is null and reference <> '';
@@ -166,9 +169,6 @@ create or replace function private.rupees(p_amount int) returns text language sq
   -- Indian grouping: 1,00,000
   select '₹' || case when p_amount < 1000 then p_amount::text else
     regexp_replace(reverse(regexp_replace(reverse((p_amount / 1000)::text), '(\d\d)(?=\d)', '\1,', 'g')), '^,', '') || ',' || lpad((p_amount % 1000)::text, 3, '0') end $$;
-create or replace function private.fee_billed(p_business uuid, p_due date) returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.bill_entries e where e.business_id = p_business and e.kind = 'monthly_fee' and e.cancelled is null
-    and date_trunc('month', e.due) = date_trunc('month', p_due)) $$;
 create or replace function private.bill_json(p_business uuid) returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'businessId', e.business_id, 'kind', e.kind, 'amount', e.amount, 'on', e.on_day, 'due', e.due, 'credits', e.credits,
     'method', e.method, 'reference', e.reference, 'note', e.note, 'by', coalesce(p.full_name, ''), 'cancelled', e.cancelled) order by e.on_day, e.seq), '[]')
@@ -197,10 +197,11 @@ begin
   return private.requests_json(null);
 end $$;
 
-/* The first period starts the package; every later one renews it. The fee is billed unless that month has one already. Stopped access stays stopped. */
+/* The first period starts the package; every later one renews it. Every period gets its own fee: the one
+   somebody already added for that month, or a new one. Stopped access stays stopped. */
 create or replace function public.renew_package(p_business uuid, p_starts date, p_ends date, p_amount int, p_due date) returns void
 language plpgsql volatile security definer set search_path = '' as $$
-declare client text := private.billing_client(p_business); until date; k public.packages;
+declare client text := private.billing_client(p_business); until date; k public.packages; period uuid;
 begin
   if p_starts is null or p_ends is null or p_ends <= p_starts then raise exception 'The end date must be after the start date' using errcode = '22023', hint = 'FIELD:endsOn'; end if;
   if p_due is null then raise exception 'Pick a date' using errcode = '22023', hint = 'FIELD:due'; end if;
@@ -210,10 +211,12 @@ begin
   if p_starts <= until then
     raise exception 'The present package runs until %. Start after that', to_char(until, 'FMDD Mon YYYY') using errcode = '22023', hint = 'FIELD:startsOn';
   end if;
-  insert into public.package_periods (business_id, starts_on, ends_on, messages, calls) values (p_business, p_starts, p_ends, k.messages, k.calls);
-  if not private.fee_billed(p_business, p_due) then
-    insert into public.bill_entries (business_id, kind, amount, on_day, due, note, created_by)
-    values (p_business, 'monthly_fee', p_amount, private.today_ist(), p_due, to_char(p_starts, 'FMDD Mon YYYY') || ' to ' || to_char(p_ends, 'FMDD Mon YYYY'), auth.uid());
+  insert into public.package_periods (business_id, starts_on, ends_on, messages, calls) values (p_business, p_starts, p_ends, k.messages, k.calls) returning id into period;
+  update public.bill_entries e set period_id = period where e.id = (select x.id from public.bill_entries x where x.business_id = p_business and x.kind = 'monthly_fee'
+    and x.cancelled is null and x.period_id is null and x.fee_month = date_trunc('month', p_starts)::date order by x.seq limit 1);
+  if not found then
+    insert into public.bill_entries (business_id, kind, amount, fee_month, period_id, on_day, due, note, created_by)
+    values (p_business, 'monthly_fee', p_amount, date_trunc('month', p_starts)::date, period, private.today_ist(), p_due, to_char(p_starts, 'FMDD Mon YYYY') || ' to ' || to_char(p_ends, 'FMDD Mon YYYY'), auth.uid());
   end if;
   perform private.billing_log(case when until is null then 'Started the package until ' else 'Renewed the package until ' end || to_char(p_ends, 'FMDD Mon YYYY'), client);
 end $$;
@@ -244,8 +247,9 @@ begin
   if p_kind is null or p_kind not in ('monthly_fee', 'recharge', 'messages', 'page', 'setup_fee', 'other') then raise exception 'Pick what it is for' using errcode = '22023', hint = 'FIELD:kind'; end if;
   if p_due is null then raise exception 'Pick a date' using errcode = '22023', hint = 'FIELD:due'; end if;
   if v_pot is not null and coalesce(p_credits, 0) < 1 then raise exception 'Enter how much to add' using errcode = '22023', hint = 'FIELD:credits'; end if;
-  if p_kind = 'monthly_fee' and private.fee_billed(p_business, p_due) then
-    raise exception 'This client already has a monthly fee due in that month' using errcode = '22023', hint = 'FIELD:due';
+  if p_kind = 'monthly_fee' and exists (select 1 from public.bill_entries e where e.business_id = p_business and e.kind = 'monthly_fee' and e.cancelled is null
+                                       and e.fee_month = date_trunc('month', p_due)::date) then
+    raise exception 'This client already has a monthly fee for that month' using errcode = '22023', hint = 'FIELD:due';
   end if;
   -- A second click, or the same request sent again after a lost connection.
   if exists (select 1 from public.bill_entries e where e.business_id = p_business and e.kind = p_kind and e.amount = p_amount and e.cancelled is null
@@ -256,8 +260,8 @@ begin
     update public.recharge_requests r set status = 'added' where r.id = p_request and r.business_id = p_business and r.pot = v_pot and r.status = 'waiting';
     if not found then raise exception 'This request is already answered' using errcode = '22023'; end if;
   end if;
-  insert into public.bill_entries (business_id, kind, amount, on_day, due, credits, note, created_by)
-  values (p_business, p_kind, p_amount, private.today_ist(), p_due, case when v_pot is not null then p_credits end, btrim(coalesce(p_note, '')), auth.uid());
+  insert into public.bill_entries (business_id, kind, amount, fee_month, on_day, due, credits, note, created_by)
+  values (p_business, p_kind, p_amount, case when p_kind = 'monthly_fee' then date_trunc('month', p_due)::date end, private.today_ist(), p_due, case when v_pot is not null then p_credits end, btrim(coalesce(p_note, '')), auth.uid());
   perform private.billing_log('Added ' || case p_kind when 'monthly_fee' then 'monthly fee' when 'recharge' then 'AI calling recharge' when 'messages' then 'WhatsApp message recharge'
     when 'page' then 'extra project page' when 'setup_fee' then 'set-up fee' else 'other charge' end || ' of ' || private.rupees(p_amount), client);
 end $$;
@@ -346,7 +350,7 @@ begin
 end $$;
 
 revoke execute on function private.count_message(), private.count_call(), private.package_facts(uuid), private.billing_client(uuid), private.need_package(uuid), private.billing_log(text, text, text),
-  private.fee_billed(uuid, date), private.bill_json(uuid), private.requests_json(uuid), private.today_ist(), private.rupees(int) from public, anon, authenticated;
+  private.bill_json(uuid), private.requests_json(uuid), private.today_ist(), private.rupees(int) from public, anon, authenticated;
 do $$ declare f text; begin
   foreach f in array array['billing_accounts()', 'billing_entries(uuid)', 'billing_requests()', 'renew_package(uuid, date, date, int, date)', 'save_package(uuid, int, int, int, int, int, int)',
     'add_charge(uuid, text, int, date, int, text, uuid)', 'add_payment(uuid, int, date, text, text, text)', 'change_bill_due(uuid, date)', 'cancel_bill_entry(uuid, text)', 'decline_recharge(uuid)',

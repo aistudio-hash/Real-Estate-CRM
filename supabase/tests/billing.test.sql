@@ -128,7 +128,7 @@ set local role authenticated;
 select throws_ok($$select public.renew_package(pg_temp.a(), pg_temp.day(9), pg_temp.day(40), 30000, pg_temp.day(10))$$, '22023', null, 'periods do not overlap');
 select lives_ok($$select public.renew_package(pg_temp.a(), pg_temp.day(10), pg_temp.day(40), 30000, pg_temp.day(-15))$$, 'renewed before the end');
 reset role;
-select is((select count(*)::int from public.bill_entries where kind = 'monthly_fee'), 1, 'a month that is billed is not billed twice');
+select is((select count(*)::int from public.bill_entries where kind = 'monthly_fee'), 2, 'every period has its own fee, whatever its pay-by date');
 select is((select concat_ws(' ', (facts ->> 'startsOn')::date - pg_temp.day(0), (facts ->> 'endsOn')::date - pg_temp.day(0), (facts ->> 'nextStartsOn')::date - pg_temp.day(0), facts #> '{usage,messages,used}') from private.package_facts(pg_temp.a())),
   '-20 40 10 2', 'the running period keeps its count, and the next start is known');
 
@@ -145,7 +145,7 @@ set local role authenticated;
 select lives_ok($$select public.add_charge(pg_temp.a(), 'messages', 700, pg_temp.day(7), 10, '')$$, '10 more messages');
 select throws_ok($$select public.add_charge(pg_temp.a(), 'messages', 700, pg_temp.day(7), 10, '')$$, '22023', 'This was added a moment ago', 'a second click adds nothing');
 select throws_ok($$select public.add_charge(pg_temp.a(), 'messages', 700, pg_temp.day(7), 0, '')$$, '22023', null, 'a recharge says how much');
-select throws_ok($$select public.add_charge(pg_temp.a(), 'monthly_fee', 25000, pg_temp.day(-15), 0, '')$$, '22023', 'This client already has a monthly fee due in that month', 'one monthly fee a month');
+select throws_ok($$select public.add_charge(pg_temp.a(), 'monthly_fee', 25000, pg_temp.day(-20), 0, '')$$, '22023', 'This client already has a monthly fee for that month', 'one monthly fee a month');
 reset role;
 select is(pg_temp.usage('messages'), '5 2 10 0', 'ready at once, and the package is used first');
 select pg_temp.sent(6, now());
@@ -184,7 +184,7 @@ select throws_ok($$select public.add_payment(pg_temp.a(), 500, pg_temp.day(1), '
 select lives_ok($$select public.add_payment(pg_temp.a(), 500, pg_temp.day(0), 'Cash', '', '')$$, 'without a reference');
 select throws_ok($$select public.add_payment(pg_temp.a(), 500, pg_temp.day(0), 'Cash', '', '')$$, '22023', 'This payment was recorded a moment ago', 'a second click records nothing');
 reset role;
-select set_config('test.fee', pg_temp.entry('monthly_fee')::text, true), set_config('test.more', pg_temp.entry('messages')::text, true), set_config('test.pay', id::text, true) from public.bill_entries where reference = 'UTR-1';
+select set_config('test.fee', (select f.id::text from public.bill_entries f where f.kind = 'monthly_fee' order by f.seq limit 1), true), set_config('test.more', pg_temp.entry('messages')::text, true), set_config('test.pay', id::text, true) from public.bill_entries where reference = 'UTR-1';
 set local role authenticated;
 select throws_ok($$select public.change_bill_due(current_setting('test.fee')::uuid, pg_temp.day(3))$$, '22023', 'This charge is already paid', 'the oldest bill is paid first');
 select throws_ok($$select public.change_bill_due(current_setting('test.more')::uuid, pg_temp.day(-1))$$, '22023', null, 'not to a day that has passed');
@@ -224,6 +224,24 @@ select is((select string_agg(r ->> 'status', ',' order by r ->> 'pot') from json
 reset role;
 select ok((select count(*) from public.audit_events where business_id is null and target = (select name from public.businesses where id = pg_temp.a())) >= 12, 'every change is in Amuwa''s log');
 select throws_ok('delete from public.businesses where id = pg_temp.a()', '23503', null, 'a client with bills cannot be deleted by accident');
+
+-- ── A late fee with an agreed new date never swallows the next month's fee (fixed days, so the months are always the same) ──
+create function pg_temp.fees() returns text language sql security definer as $$
+  select string_agg(to_char(fee_month, 'Mon') || ' ' || amount || case when period_id is null then ' open' else '' end, ', ' order by seq) from public.bill_entries
+  where business_id = '00000000-0000-0000-0000-0000000000b1' and cancelled is null and kind = 'monthly_fee' $$;
+grant execute on function pg_temp.fees() to authenticated;
+set local role authenticated;
+select pg_temp.act_as('e1');
+select public.renew_package('00000000-0000-0000-0000-0000000000b1', '2098-01-05', '2098-02-04', 30000, '2098-01-05');
+select public.change_bill_due((select (e ->> 'id')::uuid from jsonb_array_elements(public.billing_entries('00000000-0000-0000-0000-0000000000b1')) e), '2098-02-10');
+select public.renew_package('00000000-0000-0000-0000-0000000000b1', '2098-02-05', '2098-03-04', 31000, '2098-02-05');
+select is(pg_temp.fees(), 'Jan 30000, Feb 31000', 'January''s fee moved into February, and February is still billed');
+select lives_ok($$select public.add_charge('00000000-0000-0000-0000-0000000000b1', 'monthly_fee', 32000, '2098-03-01', 0, '')$$, 'March''s fee added by hand first');
+select public.renew_package('00000000-0000-0000-0000-0000000000b1', '2098-03-05', '2098-03-30', 33000, '2098-03-05');
+select is(pg_temp.fees(), 'Jan 30000, Feb 31000, Mar 32000', 'then the renewal uses that one');
+select public.renew_package('00000000-0000-0000-0000-0000000000b1', '2098-03-31', '2098-04-30', 34000, '2098-03-31');
+select is(pg_temp.fees(), 'Jan 30000, Feb 31000, Mar 32000, Mar 34000', 'but only once: a second period starting in March has its own fee');
+reset role;
 
 select * from finish();
 rollback;

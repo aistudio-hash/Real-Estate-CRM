@@ -80,6 +80,22 @@ describe('billing rules in the demo', () => {
     await r.billing.renew('b4', { startsOn: inDays(26), endsOn: inDays(56), amount: 30_000, due: inDays(26) });
     expect(await account(r, 'b4')).toMatchObject({ endsOn: inDays(56), nextStartsOn: inDays(26), usage: { messages: { used: b4.usage.messages.used } } });
   });
+  it('a late fee moved into the next month does not swallow that month’s fee', async () => {
+    const r = fresh(), feesOf = async () => (await r.billing.entries('b2')).filter((e) => e.kind === 'monthly_fee');
+    const [late] = await feesOf(), before = (await account(r, 'b2')).balance.due;
+    await r.billing.changeDue(late!.id, inDays(3));
+    await r.billing.renew('b2', { startsOn: today, endsOn: inDays(30), amount: 30_000, due: inDays(3) });
+    expect((await feesOf()).length).toBe(2);
+    expect((await account(r, 'b2')).balance.due).toBe(before + 30_000);
+  });
+  it('a fee added by hand is used by the renewal of that month, once', async () => {
+    const r = fresh(), feesOf = async () => (await r.billing.entries('b4')).filter((e) => e.kind === 'monthly_fee').length;
+    await r.billing.addCharge('b4', { kind: 'monthly_fee', amount: 30_000, due: '2098-03-01', credits: 0, note: '' });
+    await r.billing.renew('b4', { startsOn: '2098-03-05', endsOn: '2098-03-30', amount: 30_000, due: '2098-03-05' });
+    expect(await feesOf()).toBe(2);
+    await r.billing.renew('b4', { startsOn: '2098-03-31', endsOn: '2098-04-30', amount: 30_000, due: '2098-03-31' });
+    expect(await feesOf()).toBe(3);
+  });
   it('a stopped client cannot sign in; its new leads wait and are there after access is restored', async () => {
     const r = fresh();
     await expect(r.auth.signIn({ email: 'hetal@sabarmati.demo', password: 'demo1234' })).rejects.toThrow(/New enquiries are still being saved/);
