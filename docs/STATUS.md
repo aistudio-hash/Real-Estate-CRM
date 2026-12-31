@@ -109,6 +109,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   Nobody is contacted, no visit can be booked, and nobody of the client can sign in until access is restored.
 - Demo only, until the billing database update: Plan & usage (`/plan`) for the client's admin and managers, recharge requests, renewal and the package card.
   The counts are made up there: nothing is measured yet.
+- Demo only: a sample client website (`/website/sahyadri-developers`, pages in `src/data/clientSites.ts`): home page, two project pages and the enquiry form.
+  It opens inside this site for now; "How the links work" on it shows the addresses on the client's own domain. Serving a real domain is not built.
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
   new leads are shared and the per-person limit. Executives can't open it.
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.

@@ -3,11 +3,14 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { POTS, priceOf, rechargeRequestSchema, renewalOf, type Pot, type RechargeRequest, type RechargeRequestInput } from '@fms/shared/billing';
+import { hereLink, siteOf } from '@/data/clientSites';
+import { cn } from '@/lib/cn';
+import { Link } from '@/lib/router';
 import { useAskRecharge, useClientPackage } from '@/data/queries';
 import { formatDue, formatINR, todayIST } from '@/lib/format';
 import { actsAsBusinessAdmin, useSession } from '@/store/session';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
@@ -30,6 +33,7 @@ export function PlanPage() {
   const [asking, setAsking] = useState(false);
   if (q.isError) return <ErrorState body={q.error.message} onRetry={() => q.refetch()} />;
   if (!business || !q.data) return <Skeleton className="h-96" />;
+  const site = siteOf(business.id);
   const p = q.data, renewal = renewalOf(p.endsOn, todayIST());
   return (
     <div className="fms-page">
@@ -37,7 +41,7 @@ export function PlanPage() {
       <Card>
         <CardHeader title="Your package" action={<RenewalPill renewal={renewal} />}
           description={renewal.state === 'ended' ? 'It has ended. Contact Amuwa to renew it, so your CRM stays open.' : renewal.state === 'soon' ? 'It ends soon. Contact Amuwa to renew it.' : undefined} />
-        <CardBody className="flex flex-col gap-6"><PackageFacts p={p} /><UsageBars usage={p.usage} /></CardBody>
+        <CardBody className="flex flex-col gap-6"><PackageFacts p={p} /><UsageBars usage={p.usage} />{site && <Link to={hereLink(site)} className={cn(buttonVariants({ variant: 'secondary' }), 'self-start')}>Open your website</Link>}</CardBody>
       </Card>
       <Card>
         <CardHeader title="Your recharge requests" description="Amuwa adds a recharge after agreeing the payment with you. If messages or calling credit run out, only that part stops. New leads still arrive." />

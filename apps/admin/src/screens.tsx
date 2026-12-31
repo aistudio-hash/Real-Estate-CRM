@@ -11,6 +11,8 @@ export const Recovery = screen(() => import('@/views/auth/VerifyPage').then((m) 
 export const ForgotPassword = screen(() => import('@/views/auth/PasswordPages').then((m) => m.ForgotPasswordPage));
 export const ResetPassword = screen(() => import('@/views/auth/PasswordPages').then((m) => m.ResetPasswordPage));
 export const PublicSite = screen(() => import('@/views/website/PublicSitePage').then((m) => m.PublicSitePage), 'none', undefined, 'websites');
+export const ClientSiteHome = screen(() => import('@/views/clientsite/ClientSite').then((m) => m.ClientSiteHome), 'none', undefined, 'websites');
+export const ClientSiteProject = screen(() => import('@/views/clientsite/ClientSite').then((m) => m.ClientSiteProject), 'none', undefined, 'websites');
 
 // Super Admin
 export const AdminOverview = screen(() => import('@/views/admin/AdminOverview').then((m) => m.AdminOverview), 'platform', undefined, 'platform');

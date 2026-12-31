@@ -2,6 +2,7 @@ import { Link, useParams } from '@/lib/router';
 import { MapPin, Sparkles } from 'lucide-react';
 import { CalendarCheck, Globe, House, KeyRound, UserPlus } from '@/components/ui/icons';
 import { PHOTO_SOURCES } from '@fms/shared/website-details';
+import { hereLink, siteOf } from '@/data/clientSites';
 import { useProject, useWebsiteDetails } from '@/data/queries';
 import { formatCount, formatINR } from '@/lib/format';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -34,6 +35,7 @@ export function ProjectDetailPage() {
   const p = q.data;
   if (!p) return <Card><EmptyState title="Project not found" action={<Link to="/projects" className="text-sm font-semibold text-accent-subtle-fg">Back to projects</Link>} /></Card>;
   if (p.kind === 'resale') return <ResaleDetail p={p} />;
+  const site = siteOf(p.businessId), ownPage = site?.pages.find((x) => x.projectId === p.id);
   const total = p.unitTypes.reduce((a, u) => a + u.total, 0);
   const available = p.unitTypes.reduce((a, u) => a + u.available, 0);
 
@@ -89,7 +91,8 @@ export function ProjectDetailPage() {
             body="Generate, edit and publish the property website, with the 3D building view and the AI assistant."
             action={<div className="flex flex-wrap justify-center gap-2">
               <Link to={`/projects/${p.id}/website`} className={buttonVariants({ variant: 'ai' })}><Sparkles />Open website studio</Link>
-              {p.websiteStatus === 'published' && <Link to={`/site/${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: 'secondary' })}>View public page<span className="sr-only"> (opens in a new tab)</span></Link>}
+              {ownPage && <Link to={hereLink(site!, ownPage)} className={buttonVariants({ variant: 'secondary' })}>Open its page on the website</Link>}
+              {!ownPage && p.websiteStatus === 'published' && <Link to={`/site/${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: 'secondary' })}>View public page<span className="sr-only"> (opens in a new tab)</span></Link>}
             </div>} /></Card>}
         </TabsContent>
       </Tabs>

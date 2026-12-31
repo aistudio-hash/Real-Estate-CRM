@@ -7,13 +7,15 @@ import {
   CHARGE_LABEL, chargeSchema, dayAfter, lateStep, monthEnd, PAYMENT_METHODS, paymentSchema, planSchema, potOf, POTS, priceOf, renewalOf, renewSchema, unpaid,
   type Balance, type BillEntry, type ChargeInput, type ChargeKind, type ClientAccount, type PaymentInput, type PlanInput, type RechargeRequest, type RenewInput,
 } from '@fms/shared/billing';
+import { hereLink, siteOf } from '@/data/clientSites';
+import { Link } from '@/lib/router';
 import { useAccounts, useBillEntries, useBillingChange, useRechargeRequests } from '@/data/queries';
 import { RepositoryError } from '@/data/repositories';
 import type { BusinessDetail } from '@/data/types';
 import { cn } from '@/lib/cn';
 import { formatCount, formatDue, formatINR, todayIST } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
@@ -43,7 +45,7 @@ export function ClientBilling({ business: b, onAccess }: { business: BusinessDet
   if (failed) return <ErrorState body={failed.message} onRetry={() => { void accounts.refetch(); void q.refetch(); }} />;
   const a = accounts.data?.find((x) => x.businessId === b.id);
   if (!a || !q.data) return <Skeleton className="h-96" />;
-  const { balance } = a, left = unpaid(q.data), step = lateStep(balance.daysLate), close = () => setOpen(null), renewal = renewalOf(a.endsOn, todayIST());
+  const { balance } = a, left = unpaid(q.data), step = lateStep(balance.daysLate), close = () => setOpen(null), renewal = renewalOf(a.endsOn, todayIST()), site = siteOf(b.id);
 
   return (
     <div className="flex flex-col gap-4">
@@ -66,7 +68,7 @@ export function ClientBilling({ business: b, onAccess }: { business: BusinessDet
 
       <Card>
         <CardHeader title={<span className="flex flex-wrap items-center gap-2">Package<RenewalPill renewal={renewal} /></span>} className="flex-wrap" action={<span className="flex flex-wrap items-center gap-2"><Button size="sm" variant="secondary" onClick={() => setOpen({ kind: 'plan' })}>Change package</Button><Button size="sm" onClick={() => setOpen({ kind: 'renew' })}>Renew</Button></span>} />
-        <CardBody className="flex flex-col gap-6"><PackageFacts p={{ ...a, users: { used: b.users, included: a.userLimit } }} /><UsageBars usage={a.usage} /></CardBody>
+        <CardBody className="flex flex-col gap-6"><PackageFacts p={{ ...a, users: { used: b.users, included: a.userLimit } }} /><UsageBars usage={a.usage} />{site && <Link to={hereLink(site)} className={cn(buttonVariants({ variant: 'secondary' }), 'self-start')}>Open the client’s website</Link>}</CardBody>
       </Card>
 
       <Card>

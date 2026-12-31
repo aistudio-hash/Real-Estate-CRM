@@ -196,7 +196,7 @@ function Assistant({ p }: { p: ProjectDetail }) {
   );
 }
 
-function Enquiry({ p }: { p: ProjectDetail }) {
+export function Enquiry({ p }: { p: ProjectDetail }) {
   const enquire = useEnquire();
   const [done, setDone] = useState<{ visit: boolean } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
