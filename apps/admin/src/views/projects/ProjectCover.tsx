@@ -13,8 +13,8 @@ import saffron from '../../../public/project-thumbs/saffron.jpg';
 // Next.js imports an image as { src }, Vite (tests) as a plain URL.
 const url = (m: string | { src: string }) => (typeof m === 'string' ? m : m.src);
 
-// The four fictional demo projects keep their own photos in the demo only.
-const demoCovers: Record<string, string> = { p1: url(aaranya), p2: url(crest), p3: url(greens), p4: url(skyline) };
+// The fictional demo projects keep their own photos in the demo only.
+const demoCovers: Record<string, string> = { p1: url(aaranya), p2: url(crest) };
 // Real projects: the representative stock photos their landing pages already use (none are photos of the project).
 const realCovers: Record<string, string> = {
   'edb3a9a7-68d5-4dec-9626-295701124987': url(altair),

@@ -15,7 +15,7 @@ export const threads: Thread[] = [
   { id: 'th5', leadId: 'L4', channel: 'whatsapp', unread: 0, lastAt: ago(300), preview: 'સવારે ૧૧ વાગ્યે ફોન કરજો.', assigneeId: 'e3', status: 'waiting', windowEndsAt: ahead(19 * 60) },
   { id: 'th6', leadId: 'L3', channel: 'email', unread: 0, lastAt: ago(420), preview: 'Can my parents join the visit? We will be four people.', assigneeId: 'e1', status: 'open' },
   { id: 'th7', leadId: 'L2', channel: 'whatsapp', unread: 0, lastAt: ago(26 * 60), preview: 'मला उद्या संध्याकाळी फोन करा, प्लीज.', assigneeId: 'e2', status: 'waiting', windowEndsAt: ago(2 * 60) },
-  { id: 'th8', leadId: 'L9', channel: 'sms', unread: 0, lastAt: ago(30 * 60), preview: 'Ulwe Greens: 1 BHK homes from ₹45 L. Reply YES for a callback.', assigneeId: 'e2', status: 'waiting' },
+  { id: 'th8', leadId: 'L9', channel: 'sms', unread: 0, lastAt: ago(30 * 60), preview: 'Aaranya Residences: 2 BHK homes from ₹84 L. Reply YES for a callback.', assigneeId: 'e2', status: 'waiting' },
 ];
 
 let n = 0;
@@ -32,7 +32,7 @@ export const messages: Message[] = [
   m('th2', 50, 'in', 'Nikhil Joshi', 'Thanks. The base price works for us.'),
   m('th2', 34, 'in', 'Nikhil Joshi', 'Final decision this week — can you do anything on floor rise?'),
 
-  m('th3', 2 * 24 * 60, 'out', 'Automation', 'नमस्कार दीपक जी, पनवेल स्कायलाइनमध्ये आपल्या चौकशीबद्दल धन्यवाद!', { translation: 'Hello Deepak ji, thank you for your enquiry about Panvel Skyline!', automated: true, template: 'Welcome (Marathi)' }),
+  m('th3', 2 * 24 * 60, 'out', 'Automation', 'नमस्कार दीपक जी, सीवूड्स क्रेस्टमध्ये आपल्या चौकशीबद्दल धन्यवाद!', { translation: 'Hello Deepak ji, thank you for your enquiry about Seawoods Crest!', automated: true, template: 'Welcome (Marathi)' }),
   m('th3', 95, 'in', 'Deepak Shetty', 'कृपया 2 BHK ची कॉस्ट शीट पाठवा.', { translation: 'Please send the cost sheet for the 2 BHK.' }),
 
   m('th4', 150, 'in', 'Imran Shaikh', 'Hi, I saw the 2 BHK on your website.'),
@@ -45,10 +45,10 @@ export const messages: Message[] = [
   m('th6', 24 * 60, 'out', 'Kavya Rao', 'Hi Arjun, your site visit at Aaranya Residences is confirmed for Saturday, 11:00. Our sales lounge is at the Sector 35 entrance.'),
   m('th6', 420, 'in', 'Arjun Mehta', 'Can my parents join the visit? We will be four people.'),
 
-  m('th7', 27 * 60, 'out', 'Siddharth Pawar', 'नमस्कार अनन्या, उल्वे ग्रीन्सच्या 2 BHK बद्दल बोलायला कधी वेळ आहे?', { translation: 'Hello Ananya, when do you have time to talk about the Ulwe Greens 2 BHK?' }),
+  m('th7', 27 * 60, 'out', 'Siddharth Pawar', 'नमस्कार अनन्या, आरण्य रेसिडेन्सेसच्या 2 BHK बद्दल बोलायला कधी वेळ आहे?', { translation: 'Hello Ananya, when do you have time to talk about the 2 BHK at Aaranya Residences?' }),
   m('th7', 26 * 60, 'in', 'Ananya Kulkarni', 'मला उद्या संध्याकाळी फोन करा, प्लीज.', { translation: 'Please call me tomorrow evening.' }),
 
-  m('th8', 30 * 60, 'out', 'Automation', 'Ulwe Greens: 1 BHK homes from ₹45 L. Reply YES for a callback.', { automated: true, template: 'Day 3 nudge (SMS)', status: 'delivered' }),
+  m('th8', 30 * 60, 'out', 'Automation', 'Aaranya Residences: 2 BHK homes from ₹84 L. Reply YES for a callback.', { automated: true, template: 'Day 3 nudge (SMS)', status: 'delivered' }),
 ];
 
 export const templates: MessageTemplate[] = [
@@ -125,18 +125,18 @@ export const aiCalls: AICall[] = [
     ],
   },
   { id: 'c4', leadId: 'L2', status: 'completed', startedAt: ago(26 * 60), durationSec: 220, language: 'Marathi', agentName: 'Saanvi', outcome: 'Qualified', sentiment: 'positive',
-    summary: 'Wants a 2 BHK at Ulwe Greens for self-use within 3 months. Budget ₹72–80 L, home loan pre-approved. Asked for a callback from a person tomorrow evening.',
+    summary: 'Wants a 2 BHK at Aaranya Residences for self-use within 3 months. Budget ₹84–90 L, home loan pre-approved. Asked for a callback from a person tomorrow evening.',
     transcript: [
       { at: 0, speaker: 'ai', text: 'नमस्कार अनन्या, मी सान्वी, सह्याद्री डेव्हलपर्सची व्हर्च्युअल असिस्टंट.', translation: 'Hello Ananya, I’m Saanvi, Sahyadri Developers’ virtual assistant.' },
       { at: 5, speaker: 'customer', text: 'हो, बोला.', translation: 'Yes, go ahead.' },
-    ], extracted: [{ label: 'Budget', value: '₹72–80 L', at: 60, confirmedAt: 80 }, { label: 'Financing', value: 'Loan pre-approved', at: 120, confirmedAt: 130 }] },
+    ], extracted: [{ label: 'Budget', value: '₹84–90 L', at: 60, confirmedAt: 80 }, { label: 'Financing', value: 'Loan pre-approved', at: 120, confirmedAt: 130 }] },
   { id: 'c5', leadId: 'L3', status: 'completed', startedAt: ago(2 * 24 * 60), durationSec: 312, language: 'English', agentName: 'Saanvi', outcome: 'Site visit booked', sentiment: 'positive',
     summary: 'Upgrading from a 2 BHK; ready to move. Budget ₹1.2–1.35 Cr, own funds plus 50% loan. Site visit booked for Saturday 11:00.', transcript: [], extracted: [] },
   { id: 'c6', leadId: 'L7', status: 'no_answer', startedAt: ago(5 * 60), durationSec: 0, language: 'Hindi', agentName: 'Saanvi', outcome: 'No answer (2nd attempt)', summary: 'No answer twice. Next attempt scheduled per calling hours; automation paused after 3 attempts.', transcript: [], extracted: [] },
   { id: 'c7', leadId: 'L10', status: 'completed', startedAt: ago(3 * 24 * 60), durationSec: 170, language: 'Hindi', agentName: 'Saanvi', outcome: 'Not a fit', sentiment: 'neutral',
-    summary: 'Budget around ₹38 L — below Panvel Skyline’s starting price. Offered to notify about smaller units; customer agreed.', transcript: [], extracted: [] },
+    summary: 'Budget around ₹38 L — below the starting price of Aaranya Residences. Offered to notify about smaller units; customer agreed.', transcript: [], extracted: [] },
   { id: 'c8', leadId: 'L11', status: 'completed', startedAt: ago(4 * 24 * 60), durationSec: 270, language: 'Hindi', agentName: 'Saanvi', outcome: 'Site visit booked', sentiment: 'positive',
-    summary: 'Family moving from Thane. 2 BHK, budget ₹80–90 L. Site visit booked; asked about school distance.', transcript: [], extracted: [] },
+    summary: 'Family moving from Thane. 2 BHK, budget ₹85–90 L. Site visit booked; asked about school distance.', transcript: [], extracted: [] },
   { id: 'c9', leadId: 'L12', status: 'failed', startedAt: ago(6 * 60), durationSec: 0, language: 'Marathi', agentName: 'Saanvi', outcome: 'Number unreachable', summary: 'Network said the number was unreachable. Moved to WhatsApp follow-up.', transcript: [], extracted: [] },
 ];
 
