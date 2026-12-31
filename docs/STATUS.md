@@ -136,6 +136,12 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   Project people see their own clients' tasks and Amuwa's own; billing people have no task board; a task only goes to someone who can open it.
 - Amuwa team (`/admin/team`): people, access level and the clients they work on. The access levels are not enforced yet: that needs the
   database. In real-data mode both pages say "not connected yet".
+- Control panel over all clients (rules: `packages/shared/src/control.ts`):
+  - Approving an onboarding form makes the set-up tasks (due within 7 days) and can give the client to one person. The answers are on the client's page.
+  - Client requests (`/requests` for the client's admin, `/admin/requests` for Amuwa): answer yes, a price or no. A price waits for the client's yes, then goes on
+    the bill and on the task board. No message is sent.
+  - Feature switches (`/admin/features`): Amuwa only, chosen clients or everyone. They hide pages only; the API and timed jobs do not check them yet.
+  - A client's own logo and colour, shown in the menu, on the browser tab and at `/login?client=<name>`. Everything is forgotten on a reload.
 
 ## Partly connected
 

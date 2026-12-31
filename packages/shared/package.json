@@ -14,7 +14,8 @@
     "./website-details": "./src/website-details.ts",
     "./onboarding": "./src/onboarding.ts",
     "./billing": "./src/billing.ts",
-    "./work": "./src/work.ts"
+    "./work": "./src/work.ts",
+    "./control": "./src/control.ts"
   },
   "scripts": {
     "test": "vitest run",

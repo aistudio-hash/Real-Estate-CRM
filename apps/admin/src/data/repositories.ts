@@ -21,7 +21,7 @@ import { markTitle, STAGES } from './stages';
 import * as db from './mock/dataset';
 import * as pf from './mock/platform';
 import { seedOnboarding } from './mock/onboarding';
-import { businessFrom, fileEnding, type OnboardingAnswers, type OnboardingFile } from '@fms/shared/onboarding';
+import { businessFrom, fileEnding, setupTasks, type OnboardingAnswers, type OnboardingFile } from '@fms/shared/onboarding';
 import * as act from './mock/activity';
 import * as eng from './mock/engagement';
 import { seedFlow } from './mock/flow';
@@ -41,6 +41,8 @@ import { createMockWebsiteDetails } from './mock/websiteDetails';
 import { websiteRequestUpdateSchema, type FileKind, type PlatformWebsiteRequest, type ProjectChange, type ProjectFileNote, type ProjectWebsiteInfo, type WebsiteDetails, type WebsiteRequestUpdate } from '@fms/shared/website-details';
 import { createMockAmuwaTeam, createMockBilling } from './mock/billing';
 import { createMockWork } from './mock/work';
+import { createMockBrands, createMockFeatures, createMockRequests } from './mock/control';
+import type { AmuwaRequest, Brand, BrandInput, ClientRequest, Feature, FeatureRule, FeatureRuleInput, RequestInput, RequestReplyInput } from '@fms/shared/control';
 import type { ProjectUpdate, ProjectUpdateInput, TaskStatus, WorkTask, WorkTaskInput } from '@fms/shared/work';
 import type { BillEntry, ChargeInput, ClientAccount, ClientPackage, PaymentInput, PlanInput, RechargeRequest, RechargeRequestInput, RenewInput, TeamMember, TeamMemberInput } from '@fms/shared/billing';
 import { RepositoryError } from './errors';
@@ -234,6 +236,24 @@ export interface WorkRepository {
   updates(): Promise<ProjectUpdate[]>;
   postUpdate(input: ProjectUpdateInput): Promise<void>;
 }
+/** Which client has which feature (rules in @fms/shared/control). */
+export interface FeatureRepository { list(): Promise<FeatureRule[]>; set(feature: Feature, input: FeatureRuleInput): Promise<void> }
+/** What clients ask for. `all` and `reply` are Amuwa's side; the rest is the client's own and never shows a task. */
+export interface RequestRepository {
+  all(): Promise<AmuwaRequest[]>;
+  /** Accepting makes a task. A price waits for the client's yes first. */
+  reply(id: ID, input: RequestReplyInput): Promise<void>;
+  mine(businessId: ID): Promise<ClientRequest[]>;
+  ask(businessId: ID, input: RequestInput): Promise<void>;
+  /** The client's answer to the price. A yes makes the task and puts the price on the bill. */
+  decide(businessId: ID, id: ID, yes: boolean): Promise<void>;
+}
+export interface BrandRepository {
+  get(businessId: ID): Promise<Brand | null>;
+  /** For the sign-in page, before anyone is known. */
+  byLink(link: string): Promise<Brand | null>;
+  save(businessId: ID, input: BrandInput): Promise<void>;
+}
 /** A client's own package: what is left, until when, and asking for more. */
 export interface ClientPackageRepository {
   /** Null: Amuwa has not started a package for this client. */
@@ -255,7 +275,8 @@ export interface OnboardingRepository {
   list(): Promise<OnboardingForm[]>;
   /** Links to the files of one form, by file id. */
   files(id: ID): Promise<Record<string, string>>;
-  approve(id: ID, plan: BusinessInput['plan']): Promise<{ businessId: ID }>;
+  /** `leadId`: who sets up this client. Demo only for now: they get the client and its set-up tasks. */
+  approve(id: ID, plan: BusinessInput['plan'], leadId?: ID): Promise<{ businessId: ID }>;
   remove(id: ID): Promise<void>;
 }
 
@@ -366,6 +387,7 @@ export interface Repositories {
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
   onboarding: OnboardingRepository;
   billing: BillingRepository; clientPackage: ClientPackageRepository; amuwaTeam: AmuwaTeamRepository; work: WorkRepository;
+  features: FeatureRepository; requests: RequestRepository; brands: BrandRepository;
 }
 
 
@@ -409,6 +431,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const ownLog = (action: string, target: string, severity?: AuditEvent['severity']) => log('Platform Owner', action, target, severity);
   const billing = createMockBilling({ businesses, delay, fail, log: ownLog, usersOf: (b) => (b.id === 'b1' ? members.filter((m) => m.status !== 'disabled').length : b.users) });
   const amuwaTeam = createMockAmuwaTeam({ businesses, delay, fail, log: ownLog });
+  const work = createMockWork({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake });
   const websites = structuredClone(web.websites);
   const visits = web.seedVisits(loadedAt);
   const members = pf.users.filter((u) => u.businessId === 'b1').map((u) => ({ ...u }));
@@ -979,12 +1002,15 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       upload: (_code, file) => delay({ f: `${String(++seq).padStart(36, '0')}.${fileEnding(file.name)}`, n: file.name.slice(-200) }),
       list: () => delay(forms),
       files: () => delay({}),
-      approve: async (id, plan) => {
+      approve: async (id, plan, leadId) => {
         const f = forms.find((x) => x.id === id);
         if (!f?.sentAt) return fail('The client has not sent the form yet');
         const i = businessFrom(f.answers);
         const b = await r.businesses.create({ name: i.name, city: i.city, legalName: i.legalName, plan, ownerName: i.ownerName, ownerEmail: i.ownerEmail, ownerPhone: String(f.answers.v['biz.omob'] ?? ''), languages: i.languages as BusinessInput['languages'] });
         f.approved = true; f.businessId = b.id;
+        if (leadId) amuwaTeam.giveClient(leadId, b.id);
+        const assigneeId = leadId && amuwaTeam.canTake(leadId, b.id) ? leadId : null;
+        for (const t of setupTasks(f.answers)) work.add({ title: t.title, details: t.details, businessId: b.id, assigneeId, status: 'todo', priority: t.urgent ? 'high' : 'normal', due: todayIST(new Date(Date.now() + t.day * 864e5)) });
         return { businessId: b.id };
       },
       remove: (id) => { forms = forms.filter((x) => x.id !== id); return delay(undefined); },
@@ -992,7 +1018,10 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
     billing: billing.repository,
     clientPackage: billing.mine,
     amuwaTeam: amuwaTeam.repository,
-    work: createMockWork({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake }),
+    work: work.repository,
+    features: createMockFeatures({ businesses, delay, fail, log: ownLog }),
+    requests: createMockRequests({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake, addTask: work.add, taskStatus: work.statusOf, addCharge: billing.repository.addCharge }),
+    brands: createMockBrands({ businesses, delay, fail, log: ownLog }),
   };
   return r;
 }

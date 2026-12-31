@@ -194,3 +194,30 @@ export function businessFrom({ v }: OnboardingAnswers) {
     rule: text('sell.share') === 'In turns' ? 'round_robin' : 'manual', maxOpenLeads: Number.isInteger(max) && max >= 10 && max <= 500 ? max : 50,
   };
 }
+
+/* ---------- From an approved form to Amuwa's tasks ---------- */
+export const SETUP_DAYS = 7;
+/** The work behind each part of the form, and the day it should be ready. "Your business" is filled in by approving. */
+const SETUP: Record<string, [title: string, day: number]> = {
+  team: ['Add the team’s logins', 2], proj: ['Add the projects with their photos and prices', 3], web: ['Make the website page', 5], src: ['Connect the lead sources', 5],
+  msg: ['Set up WhatsApp and email', 5], ai: ['Set up AI calling', 6], sell: ['Set up lead sharing and site visits', 6], ok: ['Test everything with the client and go live', SETUP_DAYS],
+};
+export interface SetupTask { title: string; details: string; /** Days after approval. */ day: number; urgent: boolean }
+/** At most one task for each part the client filled in, and one for everything still to come. */
+export function setupTasks(a: OnboardingAnswers): SetupTask[] {
+  const tasks: SetupTask[] = [], open: string[] = [];
+  for (const s of ONBOARDING) {
+    const lines = linesOf(a, s), work = SETUP[s.id];
+    for (const l of lines) if (l.state === 'missing' || l.state === 'later') open.push(`- ${[s.title, l.group, l.label].filter(Boolean).join(': ')}`);
+    const given = lines.some((l) => l.state === 'later' || isFilled(l.value));
+    // No AI calling wanted, or no lead source in use: nothing to set up.
+    const wanted = s.id === 'ai' ? a.v['ai.on'] !== 'No' : s.id === 'src' ? lines.some((l) => (l.field.k === 'u' ? l.value === 'Yes' : l.field.k === 'old' && isFilled(l.value))) : true;
+    if (work && (s.id === 'ok' || (given && wanted))) tasks.push({ title: work[0], details: `The client’s answers are under “Set-up answers” on their page, part “${s.title}”.`, day: work[1], urgent: false });
+  }
+  if (open.length) {
+    const intro = `The form is closed now, so ask the client for these and fill them in yourself (${open.length}):\n`, shown: string[] = [];
+    for (const line of open) { if (intro.length + shown.join('\n').length + line.length > 1_900) { shown.push(`- and ${open.length - shown.length} more, see “Set-up answers”`); break; } shown.push(line); }
+    tasks.unshift({ title: 'Get the missing answers from the client', details: intro + shown.join('\n'), day: 1, urgent: true });
+  }
+  return tasks;
+}

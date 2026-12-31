@@ -1,19 +1,21 @@
 import { useState, type ReactNode } from 'react';
 import { Copy, ExternalLink, MessageSquareText, Trash2 } from 'lucide-react';
-import { answerError, isFilled, linesOf, ONBOARDING, reminderText, tally, type OnboardingLine } from '@fms/shared/onboarding';
+import { mayWorkFor } from '@fms/shared/billing';
+import { answerError, isFilled, linesOf, ONBOARDING, reminderText, setupTasks, tally, type OnboardingLine } from '@fms/shared/onboarding';
 import { NotebookPen } from '@/components/ui/icons';
-import { useOnboardingChange, useOnboardingFiles, useOnboardingForms } from '@/data/queries';
+import { isConnected } from '@/data/connected';
+import { useAmuwaTeam, useOnboardingChange, useOnboardingFiles, useOnboardingForms } from '@/data/queries';
 import type { OnboardingForm } from '@/data/types';
 import { Link } from '@/lib/router';
 import { cn } from '@/lib/cn';
 import { formatWhen } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardBody } from '@/components/ui/card';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/controls';
 import { confirmAction, EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
-import { Textarea } from '@/components/ui/input';
+import { Select, Textarea } from '@/components/ui/input';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/overlay';
 import { PageHeader } from '@/components/ui/page-header';
 
@@ -59,10 +61,8 @@ export function OnboardingPage() {
 function Client({ form: f }: { form: OnboardingForm }) {
   const [show, setShow] = useState<'all' | 'missing'>('all');
   const [dialog, setDialog] = useState<'remind' | 'approve' | null>(null);
-  const files = useOnboardingFiles(f.id);
   const remove = useOnboardingChange((repo, id: string) => repo.remove(id));
   const t = tally(f.answers);
-  const sections = ONBOARDING.map((s, i) => ({ s, i, t: tally(f.answers, s), lines: linesOf(f.answers, s).filter((l) => show === 'all' || l.state === 'missing' || l.state === 'later') })).filter((x) => x.lines.length);
   const drop = async () => {
     if (await confirmAction({ title: `Remove the form of ${nameOf(f)}?`, body: `All answers and files in it are deleted for good.${f.approved ? ' The workspace stays.' : ''}`, confirmLabel: 'Remove form' }))
       remove.mutate(f.id, { onSuccess: () => toast({ tone: 'success', title: 'Form removed' }), onError: (e) => toast({ tone: 'error', title: 'Not removed', body: e.message }) });
@@ -85,28 +85,53 @@ function Client({ form: f }: { form: OnboardingForm }) {
         </div>
         {!f.sentAt && <p id="approve-why" className="-mt-2 text-sm text-fg-muted">You can approve once the client presses “Send my details”.</p>}
         <Segmented label="Show" value={show} onChange={setShow} className="self-start" options={[{ value: 'all', label: 'All answers' }, { value: 'missing', label: 'Only what is missing' }]} />
-        {files.isError && <ErrorState title="The files can’t be opened right now" body={files.error.message} onRetry={() => files.refetch()} />}
-        {!sections.length && <p className="text-fg-secondary">Nothing is missing.</p>}
-        {sections.map(({ s, i, t: part, lines }) => (
-          <section key={s.id} className="border-t border-subtle pt-5">
-            <div className="flex flex-wrap items-center gap-3"><h4 className="font-semibold text-fg">{i + 1}. {s.title}</h4>
-              {part.missing ? <Badge tone="error">{part.missing} missing</Badge> : part.later ? <Badge tone="warning">{part.later} later</Badge> : <Badge tone="success">Complete</Badge>}</div>
-            <p className="text-xs text-fg-muted">Goes to: {s.goesTo}</p>
-            {[...new Set(lines.map((l) => l.group))].map((g) => (
-              <div key={g} className="mt-3">
-                {g && <p className="text-sm font-semibold text-fg">{g}</p>}
-                <dl className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-6 gap-y-3 pt-1">
-                  {lines.filter((l) => l.group === g).map((l) => <div key={l.key} className="min-w-0"><dt className="text-xs text-fg-muted">{l.label}</dt><dd className="whitespace-pre-line break-words text-sm text-fg"><Answer line={l} links={files.data ?? {}} /></dd></div>)}
-                </dl>
-              </div>
-            ))}
-          </section>
-        ))}
+        <Answers form={f} missingOnly={show === 'missing'} />
       </CardBody>
       <Dialog open={dialog !== null} onOpenChange={(o) => { if (!o) setDialog(null); }}>
         {dialog === 'remind' && <Reminder form={f} />}
         {dialog === 'approve' && <Approve form={f} onDone={() => setDialog(null)} />}
       </Dialog>
+    </Card>
+  );
+}
+
+/** Everything the client wrote, section by section. Read-only. */
+function Answers({ form: f, missingOnly }: { form: OnboardingForm; missingOnly?: boolean }) {
+  const files = useOnboardingFiles(f.id);
+  const sections = ONBOARDING.map((s, i) => ({ s, i, t: tally(f.answers, s), lines: linesOf(f.answers, s).filter((l) => !missingOnly || l.state === 'missing' || l.state === 'later') })).filter((x) => x.lines.length);
+  return (
+    <>
+      {files.isError && <ErrorState title="The files can’t be opened right now" body={files.error.message} onRetry={() => files.refetch()} />}
+      {!sections.length && <p className="text-fg-secondary">Nothing is missing.</p>}
+      {sections.map(({ s, i, t: part, lines }) => (
+        <section key={s.id} className="border-t border-subtle pt-5">
+          <div className="flex flex-wrap items-center gap-3"><h4 className="font-semibold text-fg">{i + 1}. {s.title}</h4>
+            {part.missing ? <Badge tone="error">{part.missing} missing</Badge> : part.later ? <Badge tone="warning">{part.later} later</Badge> : <Badge tone="success">Complete</Badge>}</div>
+          <p className="text-xs text-fg-muted">Goes to: {s.goesTo}</p>
+          {[...new Set(lines.map((l) => l.group))].map((g) => (
+            <div key={g} className="mt-3">
+              {g && <p className="text-sm font-semibold text-fg">{g}</p>}
+              <dl className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-6 gap-y-3 pt-1">
+                {lines.filter((l) => l.group === g).map((l) => <div key={l.key} className="min-w-0"><dt className="text-xs text-fg-muted">{l.label}</dt><dd className="whitespace-pre-line break-words text-sm text-fg"><Answer line={l} links={files.data ?? {}} /></dd></div>)}
+              </dl>
+            </div>
+          ))}
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** The client's answers again on its own page, where the people setting it up look for them. */
+export function SetupAnswers({ businessId }: { businessId: string }) {
+  const q = useOnboardingForms(), form = q.data?.find((f) => f.businessId === businessId);
+  return (
+    <Card>
+      <CardHeader title="Set-up answers" description="What the client wrote in the onboarding form" />
+      <CardBody className="flex flex-col gap-5">
+        {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : q.isPending ? <Skeleton className="h-60" />
+          : form ? <Answers form={form} /> : <EmptyState icon={<NotebookPen />} title="No onboarding form" body="This client was not created from the onboarding form." />}
+      </CardBody>
     </Card>
   );
 }
@@ -138,16 +163,29 @@ function Reminder({ form: f }: { form: OnboardingForm }) {
 }
 
 function Approve({ form: f, onDone }: { form: OnboardingForm; onDone: () => void }) {
-  const approve = useOnboardingChange((repo) => repo.approve(f.id, 'Standard'));
+  const board = isConnected('work');
+  const [lead, setLead] = useState('');
+  const approve = useOnboardingChange((repo) => repo.approve(f.id, 'Standard', lead || undefined));
   return (
     <DialogContent title={`Create the workspace of ${nameOf(f)}?`} size="md"
       footer={<><DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-        <Button loading={approve.isPending} onClick={() => approve.mutate(undefined, { onSuccess: () => { toast({ tone: 'success', title: `${nameOf(f)} is created` }); onDone(); } })}>Create workspace</Button></>}>
+        <Button loading={approve.isPending} onClick={() => approve.mutate(undefined, { onSuccess: () => { toast({ tone: 'success', title: `${nameOf(f)} is created`, body: board ? 'The set-up tasks are on the task board.' : undefined }); onDone(); } })}>Create workspace</Button></>}>
       <div className="flex flex-col gap-4 text-sm text-fg-secondary">
         <FormError message={approve.error?.message ?? null} />
         <p>This makes the business with its owner, office hours, languages, GST number and lead sharing filled in. The client can’t change the form after that.</p>
-        <p>Team logins, projects, lead sources and messages are not created by this. Add them from the answers here. Nobody gets a message.</p>
+        <p>Team logins, projects, lead sources and messages are not created by this. {board ? `Your team gets ${setupTasks(f.answers).length} tasks for that work, due within 7 days.` : 'Add them from the answers here.'} Nobody gets a message.</p>
+        {board && <SetupPerson value={lead} onChange={setLead} />}
       </div>
     </DialogContent>
+  );
+}
+
+/** Billing people have no task board, so they are not offered. A project person gets the new client on their list. */
+function SetupPerson({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const team = useAmuwaTeam();
+  return (
+    <FormField label="Who sets up this client?" optional hint="They get all the set-up tasks. You can hand single tasks to others later." error={team.error?.message}>
+      {(p) => <Select {...p} value={value} onChange={(e) => onChange(e.target.value)}><option value="">Choose later</option>{(team.data ?? []).filter((m) => mayWorkFor(m, null)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>}
+    </FormField>
   );
 }

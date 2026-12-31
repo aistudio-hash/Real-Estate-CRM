@@ -21,15 +21,17 @@ import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
 import { LeadFormSheet } from '@/components/domain/LeadFormSheet';
 import { titleFor } from './nav';
+import { useTabTitle } from './ClientMark';
 import { useWorkspace } from './useWorkspace';
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { mode } = useWorkspace();
+  const { mode, business } = useWorkspace();
   const viewport = useViewport();
   const { sidebarCollapsed, navOpen, setNavOpen } = useUI();
   const [searchOpen, setSearchOpen] = useState(false);
   const { pathname } = useLocation();
   const title = titleFor(pathname);
+  useTabTitle(mode === 'business' ? business?.name : undefined, title);
 
   // Drawer never survives a resize into desktop, or a navigation.
   useEffect(() => { if (viewport === 'desktop') setNavOpen(false); }, [viewport, setNavOpen]);

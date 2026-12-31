@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { businessFrom, emptyAnswers, linesOf, ONBOARDING, onboardingSaveSchema, reminderText, tally, withoutRow } from './onboarding';
+import { businessFrom, emptyAnswers, linesOf, ONBOARDING, onboardingSaveSchema, reminderText, setupTasks, tally, withoutRow } from './onboarding';
 
 const section = (id: string) => ONBOARDING.find((s) => s.id === id)!;
 
@@ -38,5 +38,23 @@ describe('onboarding answers', () => {
     expect(ok({ v: { '__proto__x': 'a' }, later: {}, ids: {} })).toBe(false);
     expect(ok({ v: { 'biz.name': 'a'.repeat(5001) }, later: {}, ids: {} })).toBe(false);
     expect(ok({ v: { 'src.old': [{ f: '../../x.csv', n: 'x' }] }, later: {}, ids: {} })).toBe(false);
+  });
+});
+
+describe('set-up tasks from a form', () => {
+  it('makes one task per part that needs work, and one with everything still missing', () => {
+    const a = emptyAnswers();
+    a.ids['proj.p'] = [1, 2]; a.later['proj.p.1.rera'] = true;
+    Object.assign(a.v, { 'proj.p.1.n': 'A', 'proj.p.2.n': 'B', 'src.s.s0.u': 'No', 'ai.on': 'No' });
+    const titles = setupTasks(a).map((t) => t.title);
+    expect(titles).toEqual(['Get the missing answers from the client', 'Add the projects with their photos and prices', 'Test everything with the client and go live']);
+    expect(setupTasks(a)[0]!.details).toContain('- Your projects: A: RERA number');
+    a.v['src.s.s0.u'] = 'Yes';
+    expect(setupTasks(a).map((t) => t.title)).toContain('Connect the lead sources');
+  });
+  it('stays inside what a task can hold, however much is missing', () => {
+    const a = emptyAnswers();
+    a.ids['team.p'] = Array.from({ length: 100 }, (_, i) => i + 1);
+    for (const t of setupTasks(a)) { expect(t.details.length).toBeLessThanOrEqual(2_000); expect(t.title.length).toBeLessThanOrEqual(120); expect(t.day).toBeLessThanOrEqual(7); }
   });
 });
