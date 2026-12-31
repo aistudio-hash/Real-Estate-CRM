@@ -25,7 +25,8 @@ describe('what a client owes', () => {
     expect(Object.fromEntries(unpaid(rows))).toEqual({ nov: 50, dec: 100 });
   });
   it('only suggests a step', () => {
-    expect([0, 1, 6, 21].map(lateStep)).toEqual([null, expect.stringMatching(/Call/), expect.stringMatching(/last reminder/), expect.stringMatching(/Stop access/)]);
+    expect([0, 1, 6, 21].map((d) => lateStep(d))).toEqual([null, expect.stringMatching(/Call/), expect.stringMatching(/last reminder/), expect.stringMatching(/Stop access/)]);
+    expect(lateStep(21, false)).toMatch(/ask somebody with full access/); // a billing person has no such button
   });
   it('checks a charge', () => {
     const ok = { kind: 'monthly_fee', amount: 25_000, due: TODAY, credits: 0, note: '' };
