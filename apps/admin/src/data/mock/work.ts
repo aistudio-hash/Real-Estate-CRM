@@ -34,12 +34,12 @@ const seedUpdates = (): ProjectUpdate[] => ([
   ['b4', 'on_track', '99acres and MagicBricks leads arrive on their own.', 'Farhan Qureshi', 90],
 ] as const).map(([businessId, health, text, by, ago], i) => ({ id: `wu${i + 1}`, businessId, health, text, by, at: hours(ago) }));
 
-export function createMockWork({ businesses, delay, fail, log, canTake }: Tools & { canTake: (memberId: string, businessId: string | null) => boolean }): WorkRepository {
+export function createMockWork({ businesses, delay, fail, log, canTake }: Tools & { canTake: (memberId: string, businessId: string | null) => boolean }) {
   const tasks = seedTasks(), updates = seedUpdates();
   let seq = 100;
   const nameOf = (id: string | null) => businesses.find((b) => b.id === id)?.name ?? 'Amuwa';
   const invalid = (e: { issues: { message: string; path: PropertyKey[] }[] }) => fail(e.issues[0].message, String(e.issues[0].path[0] ?? ''));
-  return {
+  const repository: WorkRepository = {
     tasks: () => delay(tasks),
     saveTask: (raw, id) => {
       const parsed = workTaskSchema.safeParse(raw);
@@ -47,6 +47,7 @@ export function createMockWork({ businesses, delay, fail, log, canTake }: Tools 
       const i = parsed.data, old = id ? tasks.find((t) => t.id === id) : undefined;
       if (id && !old) return fail('Task not found');
       if (i.businessId && !businesses.some((b) => b.id === i.businessId)) return fail('Choose a client', 'businessId');
+      if (old?.requestId && i.businessId !== old.businessId) return fail('This client asked for this task, so it stays with them', 'businessId');
       // Someone who left keeps their old tasks, but gets no new ones.
       if (i.assigneeId && (i.assigneeId !== old?.assigneeId || i.businessId !== old.businessId) && !canTake(i.assigneeId, i.businessId)) return fail('This person has no access to this client’s tasks. Change it on the Amuwa team page', 'assigneeId');
       if (old) Object.assign(old, i); else tasks.push({ id: `wt${++seq}`, notes: [], ...i });
@@ -78,4 +79,6 @@ export function createMockWork({ businesses, delay, fail, log, canTake }: Tools 
       return delay(undefined);
     },
   };
+  return { repository, statusOf: (id: string) => tasks.find((t) => t.id === id)?.status,
+    add: (t: Omit<WorkTask, 'id' | 'notes'>) => { const id = `wt${++seq}`; tasks.push({ ...t, id, notes: [] }); return id; } };
 }

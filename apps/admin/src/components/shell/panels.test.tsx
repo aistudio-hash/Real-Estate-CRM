@@ -27,7 +27,7 @@ const menu = () => screen.getAllByRole('link').map((a) => a.textContent!.replace
 
 describe('two panels: Amuwa above, each client below', () => {
   it.each([
-    ['owner@fms.demo', ['Overview', 'Businesses', 'Client onboarding', 'Website requests', 'Tasks & updates', 'Billing & dues', 'Amuwa team', 'Users & roles', 'Audit log', 'Integrations', 'Settings']],
+    ['owner@fms.demo', ['Overview', 'Businesses', 'Client onboarding', 'Client requests', 'Website requests', 'Tasks & updates', 'Billing & dues', 'Features', 'Amuwa team', 'Users & roles', 'Audit log', 'Integrations', 'Settings']],
     ['leena@fms.demo', ['Overview', 'Businesses', 'Billing & dues']],
     ['isha@fms.demo', ['Businesses', 'Website requests', 'Tasks & updates']],
   ])('the control panel of %s', async (email, pages) => {
@@ -38,7 +38,7 @@ describe('two panels: Amuwa above, each client below', () => {
   it.each([['kavya@sahyadri.demo', true], ['siddharth@sahyadri.demo', false]])('the client side for %s: admin panel %s', async (email, admin) => {
     await as(email); show(<Sidebar />);
     expect(screen.queryByText('Admin panel') !== null).toBe(admin);
-    expect(['Admin overview', 'Team', 'Plan & usage', 'Lead sources', 'Settings'].map((x) => menu().includes(x))).toEqual(Array(5).fill(admin));
+    expect(['Admin overview', 'Team', 'Plan & usage', 'Requests', 'Lead sources', 'Settings'].map((x) => menu().includes(x))).toEqual(Array(6).fill(admin));
     expect(menu()).not.toContain('Businesses');
   });
   it.each([
@@ -46,6 +46,7 @@ describe('two panels: Amuwa above, each client below', () => {
     ['leena@fms.demo', '/admin/billing', true], ['leena@fms.demo', '/admin/team', false], ['leena@fms.demo', '/admin/website-requests', false],
     ['isha@fms.demo', '/admin/website-requests', true], ['isha@fms.demo', '/admin/billing', false], ['isha@fms.demo', '/admin', false],
     ['isha@fms.demo', '/admin/work', true], ['leena@fms.demo', '/admin/work', false],
+    ['isha@fms.demo', '/admin/requests', false], ['isha@fms.demo', '/admin/features', false], ['leena@fms.demo', '/admin/requests', false],
   ])('typing the address as %s: %s opens %s', async (email, path, opens) => {
     const s = await as(email);
     show(<RequireRole roles={['super_admin']}><p>Amuwa page</p></RequireRole>, path);

@@ -18,6 +18,8 @@ export interface WorkTask {
   /** YYYY-MM-DD in India, or null. */
   due: string | null;
   notes: WorkNote[];
+  /** Set when a client asked for this: the task then stays with that client. */
+  requestId?: ID;
 }
 /** What is happening with one client's project, in a sentence or two. */
 export interface ProjectUpdate { id: ID; businessId: ID; health: ProjectHealth; text: string; by: string; at: string }

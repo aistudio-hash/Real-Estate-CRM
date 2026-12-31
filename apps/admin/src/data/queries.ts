@@ -3,6 +3,7 @@
  * so caching, loading/error states and invalidation behave like a real API client.
  */
 import type { ProjectUpdate, WorkTask } from '@fms/shared/work';
+import type { BrandInput, Feature, FeatureRuleInput } from '@fms/shared/control';
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
@@ -96,7 +97,7 @@ export function useOnboardingChange<V, R>(fn: (onboarding: typeof repo.onboardin
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: V) => fn(repo.onboarding, v),
-    onSettled: () => { for (const key of ['onboarding', 'businesses', 'platform']) void qc.invalidateQueries({ queryKey: [key] }); },
+    onSettled: () => { for (const key of ['onboarding', 'businesses', 'platform', 'work', 'amuwa-team']) void qc.invalidateQueries({ queryKey: [key] }); },
   });
 }
 
@@ -159,7 +160,25 @@ export const useWorkTasks = () => useQuery({ queryKey: ['work', 'tasks'], queryF
 export const useProjectUpdates = () => useQuery({ queryKey: ['work', 'updates'], queryFn: repo.work.updates, select: useMine<ProjectUpdate>() });
 export function useWorkChange<V>(fn: (w: WorkRepository, v: V) => Promise<void>) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (v: V) => fn(repo.work, v), onSettled: () => { void qc.invalidateQueries({ queryKey: ['work'] }); void qc.invalidateQueries({ queryKey: qk.audit }); } });
+  return useMutation({ mutationFn: (v: V) => fn(repo.work, v), onSettled: () => { for (const key of [['work'], ['requests'], qk.audit]) void qc.invalidateQueries({ queryKey: key }); } });
+}
+// ── Feature switches, client requests, client branding ──
+export const useFeatures = () => useQuery({ queryKey: ['features'], queryFn: repo.features.list, enabled: isConnected('features') });
+export function useSetFeature() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { feature: Feature; input: FeatureRuleInput }) => repo.features.set(v.feature, v.input), onSettled: () => { for (const key of [['features'], qk.audit]) void qc.invalidateQueries({ queryKey: key }); } });
+}
+export const useAllRequests = () => useQuery({ queryKey: ['requests', 'all'], queryFn: repo.requests.all });
+export const useMyRequests = (businessId?: ID) => useQuery({ queryKey: ['requests', 'mine', businessId], queryFn: () => repo.requests.mine(businessId!), enabled: !!businessId });
+export function useRequestChange<V>(fn: (r: typeof repo.requests, v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: V) => fn(repo.requests, v), onSettled: () => { for (const key of [['requests'], ['work'], ['billing'], qk.audit]) void qc.invalidateQueries({ queryKey: key }); } });
+}
+export const useBrand = (businessId?: ID | null) => useQuery({ queryKey: ['brands', businessId], queryFn: () => repo.brands.get(businessId!), enabled: !!businessId && isConnected('brands') });
+export const useBrandByLink = (link: string | null) => useQuery({ queryKey: ['brands', 'link', link], queryFn: () => repo.brands.byLink(link!), enabled: !!link && isConnected('brands') });
+export function useSaveBrand(businessId: ID) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: BrandInput) => repo.brands.save(businessId, v), onSuccess: () => { for (const key of [['brands'], qk.audit]) void qc.invalidateQueries({ queryKey: key }); } });
 }
 export function useCreateProject() {
   const qc = useQueryClient();

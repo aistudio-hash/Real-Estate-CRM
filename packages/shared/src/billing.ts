@@ -181,6 +181,9 @@ const OPENS: Record<TeamAccess, RegExp> = {
 export const amuwaMayOpen = (access: TeamAccess, path: string) => OPENS[access].test(path);
 export interface TeamMember { id: ID; name: string; email: string; access: TeamAccess; /** Only for "projects" access: the clients they work on. */ clientIds: ID[]; status: 'active' | 'invited' | 'disabled' }
 
+/** Whoever gets a task must be able to open it: billing people have no task board, project people only their own clients. */
+export const mayWorkFor = (m: TeamMember, businessId: ID | null) => m.status !== 'disabled' && (m.access === 'full' || (m.access === 'projects' && (!businessId || m.clientIds.includes(businessId))));
+
 export const teamMemberSchema = z.object({
   name: z.string().trim().min(2, 'Enter their name').max(60),
   email: z.string().trim().toLowerCase().min(1, 'Enter their email').email('Enter a valid email address'),

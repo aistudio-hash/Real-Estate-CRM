@@ -22,6 +22,8 @@ export const WebsiteRequests = screen(() => import('@/views/admin/WebsiteRequest
 export const Onboarding = screen(() => import('@/views/admin/OnboardingPage').then((m) => m.OnboardingPage), 'platform', undefined, 'platform');
 export const Billing = screen(() => import('@/views/admin/BillingPage').then((m) => m.BillingPage), 'platform', undefined, 'billing');
 export const Work = screen(() => import('@/views/admin/WorkPage').then((m) => m.WorkPage), 'platform', undefined, 'work');
+export const ClientRequests = screen(() => import('@/views/admin/ClientRequestsPage').then((m) => m.ClientRequestsPage), 'platform', undefined, 'requests');
+export const Features = screen(() => import('@/views/admin/FeaturesPage').then((m) => m.FeaturesPage), 'platform', undefined, 'features');
 export const AmuwaTeam = screen(() => import('@/views/admin/AmuwaTeamPage').then((m) => m.AmuwaTeamPage), 'platform', undefined, 'amuwaTeam');
 export const Users = screen(() => import('@/views/admin/UsersPage').then((m) => m.UsersPage), 'platform', undefined, 'platform');
 export const Integrations = screen(() => import('@/views/admin/IntegrationsPage').then((m) => m.IntegrationsPage), 'platform', undefined, 'platformSettings');
@@ -40,6 +42,7 @@ export const ProjectDetail = screen(() => import('@/views/projects/ProjectDetail
 export const WebsiteStudio = screen(() => import('@/views/website/WebsiteStudioPage').then((m) => m.WebsiteStudioPage), 'business', undefined, 'websites');
 export const AdminPanel = screen(() => import('@/views/workspace/AdminPanelPage').then((m) => m.AdminPanelPage), 'managers', undefined, 'team');
 export const ClientPlan = screen(() => import('@/views/workspace/PlanPage').then((m) => m.PlanPage), 'managers', undefined, 'billing');
+export const Requests = screen(() => import('@/views/workspace/RequestsPage').then((m) => m.RequestsPage), 'managers', undefined, 'requests');
 export const Pipeline = screen(() => import('@/views/PipelinePage').then((m) => m.PipelinePage), 'business');
 // Real data: the WhatsApp and e-mail lines of every lead, sent and received (replying from here is not built yet).
 export const Inbox = env.data === 'api'

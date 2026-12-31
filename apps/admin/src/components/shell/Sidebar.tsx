@@ -6,9 +6,10 @@ import { NavLink, isActivePath, useLocation } from '@/lib/router';
 import { cn } from '@/lib/cn';
 import { Tooltip } from '@/components/ui/controls';
 import { dashboardSummary, leads as sampleLeads } from '@/data/mock/dataset';
-import { useLeads, useThreads } from '@/data/queries';
+import { useBrand, useLeads, useThreads } from '@/data/queries';
 import { formatCount } from '@/lib/format';
 import type { NavItem } from './nav';
+import { ClientMark } from './ClientMark';
 import { ROLE_LABEL } from '@/store/session';
 import { useWorkspace } from './useWorkspace';
 
@@ -71,6 +72,7 @@ const Groups = ({ items, rail, onNavigate }: { items: NavItem[]; rail: boolean; 
 /** One sidebar, two densities: full (248 px, labels) and rail (72 px, icons + tooltips). */
 export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolean; onNavigate?: () => void; className?: string }) {
   const { mode, isSuper, business, nav, secondary, session } = useWorkspace(), amuwa = mode === 'platform';
+  const brand = useBrand(business?.id).data;
   const title = amuwa ? 'Amuwa' : business?.name ?? 'Workspace';
   const subtitle = amuwa ? 'Control panel' : isSuper ? 'Opened by Amuwa' : session ? ROLE_LABEL[session.role] : 'Workspace';
   // The two sidebars (in-flow and drawer) can exist at once; each keeps its own moving highlight.
@@ -80,7 +82,7 @@ export function Sidebar({ rail = false, onNavigate, className }: { rail?: boolea
     <div className={cn('flex h-full flex-col overflow-y-auto', className)}>
       {/* Brand block: the same height as the top bar, on the sidebar's own navy. */}
       <div className={cn('flex h-[var(--fms-topbar-height)] shrink-0 items-center gap-2.5 border-b border-[var(--fms-chrome-border)] bg-[var(--fms-chrome)] text-[var(--fms-chrome-fg)]', rail ? 'justify-center' : 'px-5')}>
-        <span className={cn('grid size-8 place-items-center rounded-md text-sm font-semibold shadow-[0_6px_16px_-6px_var(--fms-accent)] bg-gradient-to-br', amuwa ? 'from-[#ffd27a] to-[#e39a1f] text-[#17181d]' : 'from-[#21bfaf] to-[#03738c] text-[#001d55]')} aria-hidden><BrandMark /></span>
+        {amuwa ? <span className="grid size-8 place-items-center rounded-md bg-gradient-to-br from-[#ffd27a] to-[#e39a1f] text-sm font-semibold text-[#17181d] shadow-[0_6px_16px_-6px_var(--fms-accent)]" aria-hidden><BrandMark /></span> : <ClientMark brand={brand} />}
         {!rail && (
           <span className="min-w-0 leading-tight motion-safe:animate-[fms-fade_var(--fms-duration-panel)_var(--fms-ease-out)]">
             <span className="block truncate text-sm font-semibold">{title}</span>

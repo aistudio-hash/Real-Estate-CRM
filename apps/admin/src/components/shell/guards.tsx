@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Users } from 'lucide-react';
+import { Lock, Users } from 'lucide-react';
 import { Link, Navigate, useLocation } from '@/lib/router';
+import { featureAt, FEATURES } from '@fms/shared/control';
 import { amuwaMayOpen } from '@fms/shared/billing';
 import { amuwaAccess, homeFor, seesClient, useSession } from '@/store/session';
 import { repositories } from '@/data/repositories';
+import { useFeatures } from '@/data/queries';
 import { env } from '@/lib/env';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -44,10 +46,23 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
 export function RequireBusiness({ children }: { children: ReactNode }) {
   const { session, activeBusinessId } = useSession();
   const noSamples = useNoSamples(), { pathname } = useLocation();
+  const { canOpen } = useWorkspace(), feature = featureAt(pathname), loadingRules = useFeatures().isLoading;
   // Amuwa's billing people never open a client's leads; its project people only those of their own clients.
   if (session?.role === 'super_admin' && (!activeBusinessId || session.access === 'billing' || !seesClient({ session }, activeBusinessId))) return <Navigate to={homeFor(session.role, session.access)} replace />;
-  if (noSamples && !/^\/(plan|projects)(\/|$)/.test(pathname)) return <NoSamples />;
+  if (feature && loadingRules) return <Skeleton className="h-96" />;
+  if (feature && !canOpen(pathname)) return <NotIncluded feature={FEATURES[feature].label} />;
+  if (noSamples && !/^\/(plan|projects|requests)(\/|$)/.test(pathname)) return <NoSamples />;
   return <>{children}</>;
+}
+
+function NotIncluded({ feature }: { feature: string }) {
+  const admin = useSession((s) => s.session?.role === 'business_admin');
+  return (
+    <Card>
+      <EmptyState icon={<Lock />} title={`${feature} is not part of your plan`} body={admin ? 'Ask Amuwa if you would like to have it.' : 'Ask your admin if you need it.'}
+        action={<Link to={admin ? '/requests' : '/'} className={buttonVariants({ variant: 'secondary' })}>{admin ? 'Ask Amuwa' : 'Back to Home'}</Link>} />
+    </Card>
+  );
 }
 
 /** Demo only, see useNoSamples. */
