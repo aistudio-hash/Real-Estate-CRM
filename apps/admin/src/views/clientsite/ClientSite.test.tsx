@@ -36,7 +36,7 @@ describe('the sample client website', () => {
     await userEvent.type(await screen.findByLabelText('Your name'), 'Asha Website');
     await userEvent.type(screen.getByLabelText('Mobile number'), '9876501234');
     await userEvent.click(screen.getByLabelText('I’d like to visit the site'));
-    await userEvent.click(screen.getByLabelText(/^I agree/));
+    await userEvent.click(screen.getByLabelText(/^I agree that Sahyadri Developers’s? sales team/));
     await userEvent.click(screen.getByRole('button', { name: 'Send enquiry' }));
     await waitFor(() => expect(screen.getByText('Thank you')).toBeTruthy());
     const [lead] = await repositories.leads.list({ search: 'Asha Website' });

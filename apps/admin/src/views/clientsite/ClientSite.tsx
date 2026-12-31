@@ -124,7 +124,7 @@ export function ClientSiteHome() {
           <p>Pick the project, leave your number and choose a day. The sales team calls to confirm the time.</p>
           <fieldset className="cs-pick"><legend>Project</legend>{site.pages.map((p) => <Pick key={p.slug} page={p} on={p === page} onPick={() => setChosen(p.slug)} />)}</fieldset>
         </div>
-        <EnquiryFor key={page.slug} page={page} />
+        <EnquiryFor key={page.slug} site={site} page={page} />
       </section>
     </Shell>
   );
@@ -133,7 +133,7 @@ const Pick = ({ page, on, onPick }: { page: SitePage; on: boolean; onPick: () =>
   const p = useProject(page.projectId).data;
   return <label><input type="radio" name="cs-project" checked={on} onChange={onPick} />{p ? <span><b>{p.name}</b>{p.locality}</span> : '…'}</label>;
 };
-const EnquiryFor = ({ page }: { page: SitePage }) => { const q = useProject(page.projectId); return q.data ? <Enquiry p={q.data} /> : <Skeleton className="h-96" />; };
+const EnquiryFor = ({ site, page }: { site: ClientSite; page: SitePage }) => { const q = useProject(page.projectId); return q.data ? <Enquiry p={q.data} team={site.name} /> : <Skeleton className="h-96" />; };
 
 function ProjectRow({ site, page }: { site: ClientSite; page: SitePage }) {
   const p = useProject(page.projectId).data;
@@ -188,7 +188,7 @@ export function ClientSiteProject() {
           <p>Leave your number and choose a day. The sales team calls to confirm the time.</p>
           {other && <p className="cs-other">Looking for something else? <OtherLink site={site} page={other} /></p>}
         </div>
-        <Enquiry p={p} />
+        <Enquiry p={p} team={site.name} />
       </section>
     </Shell>
   );

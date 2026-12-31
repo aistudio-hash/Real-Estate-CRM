@@ -4,7 +4,7 @@
  * Names, prices and homes left are not written here: the pages read them from the client's projects in the CRM.
  */
 import type { ID } from './types';
-import companyHero from '../../public/saffron-photos/tower.jpg';
+import companyHero from '../../public/saffron-photos/modern.jpg';
 import aaranyaHero from '../../public/saffron-photos/balconies.jpg';
 import aaranyaLiving from '../../public/horizon-photos/family-room.jpg';
 import aaranyaKitchen from '../../public/saffron-photos/kitchen.jpg';
@@ -23,7 +23,7 @@ export const CLIENT_SITES: ClientSite[] = [{
   domain: 'www.sahyadri-developers.example', // ".example" belongs to nobody, so the sample can never point at a real company
   headline: 'Homes between the hills and the creek',
   intro: 'We build in Kharghar and Seawoods, two parts of Navi Mumbai where you can still see green from the balcony.',
-  hero: { ...companyHero, alt: 'A white apartment building against a blue sky, sample photo' },
+  hero: { ...companyHero, alt: 'A new apartment building with large corner windows, sample photo' },
   pages: [
     { slug: 'aaranya-residences', projectId: 'p1', line: 'Family homes near the Kharghar hills',
       about: 'Two towers in Sector 35, with the clubhouse, the pool and the children’s play area between them. The jogging track runs round the edge, away from the cars.',

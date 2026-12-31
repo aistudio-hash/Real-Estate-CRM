@@ -5,8 +5,19 @@ import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { NavLink, isActivePath, useLocation } from '@/lib/router';
 import { cn } from '@/lib/cn';
 import { Tooltip } from '@/components/ui/controls';
+import { dashboardSummary, leads as sampleLeads } from '@/data/mock/dataset';
+import { useLeads, useThreads } from '@/data/queries';
+import { formatCount } from '@/lib/format';
 import type { NavItem } from './nav';
 import { useWorkspace } from './useWorkspace';
+
+/** Demo numbers that move with what you do: new leads are added, read chats leave. The 2,480 is more than the sample leads that exist. */
+function Count({ item }: { item: NavItem }) {
+  const leads = useLeads().data, threads = useThreads().data;
+  if (item.to === '/inbox' && threads) return threads.reduce((n, t) => n + t.unread, 0) || null;
+  if (item.to === '/leads' && leads) return formatCount(dashboardSummary.newLeads + leads.length - sampleLeads.length);
+  return item.badge;
+}
 
 function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavigate?: () => void }) {
   const Icon = item.icon;
@@ -14,7 +25,7 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
   const still = useReducedMotion();
   return (
     <li>
-      <Tooltip content={item.badge && env.data !== 'api' ? `${item.label} · ${item.badge}` : item.label} disabled={!rail}>
+      <Tooltip content={item.label} disabled={!rail}>
         <NavLink to={item.to} end={item.end} onClick={onNavigate} aria-label={rail ? item.label : undefined}
           // A plain string, styled through NavLink's own "active" class: the tooltip's Slot turns a class function into text.
           className={cn(
@@ -33,7 +44,7 @@ function Item({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavi
           <Icon className="size-5 shrink-0 text-white transition-[transform,color] transition-fms motion-safe:group-hover:scale-110" aria-hidden />
           {!rail && <span className="flex-1 truncate transition-transform transition-fms motion-safe:group-hover:translate-x-0.5">{item.label}</span>}
           {!rail && item.badge && env.data !== 'api' && (
-            <span className={cn('tabular text-xs', item.badgeTone === 'ai' ? 'text-ai' : 'text-fg-muted')}>{item.badge}</span>
+            <span className={cn('tabular text-xs', item.badgeTone === 'ai' ? 'text-ai' : 'text-fg-muted')}><Count item={item} /></span>
           )}
           {rail && item.badgeTone === 'ai' && env.data !== 'api' && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-ai ring-2 ring-surface" aria-hidden />}
         </NavLink>

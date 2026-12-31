@@ -158,6 +158,8 @@ function Building({ p }: { p: ProjectDetail }) {
   );
 }
 
+const visitWhen = (iso: string) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+
 type Msg = { from: 'ai' | 'you'; text: string };
 const STARTERS = ['Price of 2 BHK?', 'When is possession?', 'What amenities are there?', 'Can I visit this weekend?'];
 
@@ -196,9 +198,10 @@ function Assistant({ p }: { p: ProjectDetail }) {
   );
 }
 
-export function Enquiry({ p }: { p: ProjectDetail }) {
+/** `team`: whose sales team calls, when it is not named after the project. */
+export function Enquiry({ p, team = p.name }: { p: ProjectDetail; team?: string }) {
   const enquire = useEnquire();
-  const [done, setDone] = useState<{ visit: boolean } | null>(null);
+  const [done, setDone] = useState<{ visit?: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const { register, control, handleSubmit, watch, setError, formState: { errors } } = useForm<EnquiryInput>({
     resolver: zodResolver(enquirySchema),
@@ -207,7 +210,7 @@ export function Enquiry({ p }: { p: ProjectDetail }) {
   const wantsVisit = watch('wantsVisit');
   const onSubmit = handleSubmit(async (input) => {
     setFormError(null);
-    try { const r = await enquire.mutateAsync({ projectId: p.id, input }); setDone({ visit: !!r.visit }); }
+    try { const r = await enquire.mutateAsync({ projectId: p.id, input }); setDone({ visit: r.visit?.at }); }
     catch (e) {
       if (e instanceof RepositoryError && e.field && e.field in input) setError(e.field as keyof EnquiryInput, { message: e.message });
       else setFormError((e as Error).message);
@@ -218,7 +221,7 @@ export function Enquiry({ p }: { p: ProjectDetail }) {
     <Card className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center" role="status">
       <span className="grid size-12 place-items-center rounded-full bg-success-subtle text-success"><Check className="size-6" aria-hidden /></span>
       <h2 className="text-xl font-bold">Thank you</h2>
-      <p className="text-fg-secondary">{done.visit ? 'Your visit request is in. The team will call to confirm the time.' : 'The team will call you shortly.'}</p>
+      <p className="text-fg-secondary">{done.visit ? `Your visit request for ${visitWhen(done.visit)} is in. The team will call to confirm it.` : 'The team will call you shortly.'}</p>
       <p className="text-xs text-fg-muted">Demo: this created a lead in the team’s workspace. No call or message is sent.</p>
     </Card>
   );
@@ -244,7 +247,7 @@ export function Enquiry({ p }: { p: ProjectDetail }) {
         )}
         <Controller control={control} name="consent" render={({ field }) => (
           <div className="flex flex-col gap-1">
-            <label className="flex items-start gap-2 text-sm text-fg-secondary"><Checkbox className="mt-0.5" checked={field.value === true} onCheckedChange={(v) => field.onChange(v === true)} aria-invalid={errors.consent ? true : undefined} />I agree that {p.name}’s sales team may call or WhatsApp me about this enquiry.</label>
+            <label className="flex items-start gap-2 text-sm text-fg-secondary"><Checkbox className="mt-0.5" checked={field.value === true} onCheckedChange={(v) => field.onChange(v === true)} aria-invalid={errors.consent ? true : undefined} />I agree that {team}’s sales team may call or WhatsApp me about this enquiry.</label>
             {errors.consent && <p className="text-xs font-medium text-error">{errors.consent.message}</p>}
           </div>
         )} />
