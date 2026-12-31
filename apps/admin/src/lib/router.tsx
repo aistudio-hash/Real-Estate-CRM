@@ -64,13 +64,12 @@ export function useLocation() {
 }
 
 export function useSearchParams(): [URLSearchParams, (next: URLSearchParams | Record<string, string>, opts?: { replace?: boolean }) => void] {
-  const router = useRouter();
-  const pathname = usePathname() ?? '/';
   const params = new URLSearchParams(useNextSearchParams()?.toString() ?? '');
   const set = (next: URLSearchParams | Record<string, string>, opts: { replace?: boolean } = {}) => {
     const q = new URLSearchParams(next as Record<string, string>).toString();
-    const href = q ? `${pathname}?${q}` : pathname;
-    if (opts.replace === false) router.push(href, { scroll: false }); else router.replace(href, { scroll: false });
+    // Only the address changes, so the browser does it (Next.js follows it). Through the router a page like /admin/businesses/[id]
+    // was fetched again and then loaded in full: slow, and the demo forgot everything.
+    window.history[opts.replace === false ? 'pushState' : 'replaceState'](null, '', q ? `?${q}` : window.location.pathname);
   };
   return [params, set];
 }
