@@ -78,7 +78,7 @@ describe('billing rules in the demo', () => {
     // Renewed before the end: this month's counts go on.
     const b4 = await account(r, 'b4');
     await r.billing.renew('b4', { startsOn: inDays(26), endsOn: inDays(56), amount: 30_000, due: inDays(26) });
-    expect(await account(r, 'b4')).toMatchObject({ endsOn: inDays(56), usage: { messages: { used: b4.usage.messages.used } } });
+    expect(await account(r, 'b4')).toMatchObject({ endsOn: inDays(56), nextStartsOn: inDays(26), usage: { messages: { used: b4.usage.messages.used } } });
   });
   it('a stopped client cannot sign in; its new leads wait and are there after access is restored', async () => {
     const r = fresh();

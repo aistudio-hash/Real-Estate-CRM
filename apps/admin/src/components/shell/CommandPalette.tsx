@@ -6,7 +6,7 @@ import { User, type IconComponent } from '@/components/ui/icons';
 import { SearchField } from '@/components/ui/input';
 import { useLeads } from '@/data/queries';
 import { cn } from '@/lib/cn';
-import { useWorkspace } from './useWorkspace';
+import { useNoSamples, useWorkspace } from './useWorkspace';
 
 type Result = { id: string; label: string; hint: string; to: string; icon: IconComponent };
 
@@ -15,7 +15,8 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   const [active, setActive] = useState(0);
   const nav = useNavigate();
   const { nav: items, secondary, mode } = useWorkspace();
-  const { data: leads = [] } = useLeads();
+  const { data } = useLeads(), noSamples = useNoSamples();
+  const leads = useMemo(() => (noSamples ? [] : data ?? []), [noSamples, data]);
   const results = useMemo<Result[]>(() => {
     const s = q.trim().toLowerCase();
     const pages = [...items, ...secondary].map((n) => ({ id: n.to, label: n.label, hint: 'Page', to: n.to, icon: n.icon }));

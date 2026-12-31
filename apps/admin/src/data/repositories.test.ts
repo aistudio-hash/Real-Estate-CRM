@@ -40,7 +40,7 @@ describe('businesses', () => {
     await r.businesses.setStatus('b1', 'suspended', 'Test reason');
     await expect(r.auth.signIn({ email: 'siddharth@sahyadri.demo', password: DEMO_PASSWORD })).rejects.toThrow(/locked/);
     const [latest] = await r.platform.audit();
-    expect(latest).toMatchObject({ action: 'Suspended business', target: 'Sahyadri Developers', severity: 'critical' });
+    expect(latest).toMatchObject({ action: 'Stopped access', target: 'Sahyadri Developers', severity: 'critical' });
   });
   it('rejects duplicate business names with a field error', async () => {
     const r = fresh();

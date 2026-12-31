@@ -54,7 +54,10 @@ export type RechargeRequestInput = z.infer<typeof rechargeRequestSchema>;
 
 /** What a client sees of its own package: never another client, and no bills. */
 export interface ClientPackage {
-  startsOn: string; endsOn: string; usage: Record<Pot, Usage>; users: { used: number; included: number }; crocodialUsers: { used: number; included: number };
+  startsOn: string; endsOn: string;
+  /** Renewed before the end: the day the counts start again. */
+  nextStartsOn: string | null;
+  usage: Record<Pot, Usage>; users: { used: number; included: number }; crocodialUsers: { used: number; included: number };
   requests: RechargeRequest[];
 }
 
@@ -93,7 +96,7 @@ export interface Balance {
   advance: number;
 }
 export interface ClientAccount {
-  businessId: ID; monthlyFee: number; userLimit: number; crocodialUsers: ClientPackage['crocodialUsers']; startsOn: string; endsOn: string;
+  businessId: ID; monthlyFee: number; userLimit: number; crocodialUsers: ClientPackage['crocodialUsers']; startsOn: string; endsOn: string; nextStartsOn: string | null;
   usage: Record<Pot, Usage>; balance: Balance; receivedThisMonth: number;
 }
 

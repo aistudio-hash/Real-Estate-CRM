@@ -5,7 +5,7 @@ import { projects } from './dataset';
 export const businessDetails: BusinessDetail[] = [
   { id: 'b1', name: 'Sahyadri Developers', city: 'Navi Mumbai', status: 'active', legalName: 'Sahyadri Developers Pvt. Ltd.', ownerName: 'Kavya Rao', ownerEmail: 'kavya@sahyadri.demo', plan: 'Enterprise', createdAt: '2026-03-14', users: 3, projects: 4, leadsThisMonth: 2480, aiMinutesThisMonth: 6420, health: 'healthy', languages: ['Hindi', 'English', 'Marathi'] },
   { id: 'b2', name: 'Konkan Realty Partners', city: 'Thane', status: 'active', legalName: 'Konkan Realty Partners LLP', ownerName: 'Aditya Sawant', ownerEmail: 'aditya@konkan.demo', plan: 'Growth', createdAt: '2026-05-02', users: 5, projects: 3, leadsThisMonth: 1310, aiMinutesThisMonth: 3110, health: 'attention', healthNote: 'WhatsApp template rejected (simulated)', languages: ['Marathi', 'English'] },
-  { id: 'b3', name: 'Sabarmati Homes', city: 'Ahmedabad', status: 'suspended', legalName: 'Sabarmati Homes Pvt. Ltd.', ownerName: 'Hetal Shah', ownerEmail: 'hetal@sabarmati.demo', plan: 'Standard', createdAt: '2026-06-21', users: 5, projects: 2, leadsThisMonth: 0, aiMinutesThisMonth: 0, health: 'blocked', healthNote: 'Suspended by Super Admin on 2 Dec', leadsWaiting: 12, languages: ['Gujarati', 'Hindi'] },
+  { id: 'b3', name: 'Sabarmati Homes', city: 'Ahmedabad', status: 'suspended', legalName: 'Sabarmati Homes Pvt. Ltd.', ownerName: 'Hetal Shah', ownerEmail: 'hetal@sabarmati.demo', plan: 'Standard', createdAt: '2026-06-21', users: 5, projects: 2, leadsThisMonth: 0, aiMinutesThisMonth: 0, health: 'blocked', healthNote: 'Stopped by Amuwa on 2 Dec', leadsWaiting: 12, languages: ['Gujarati', 'Hindi'] },
   { id: 'b4', name: 'Deccan Heights Realty', city: 'Pune', status: 'active', legalName: 'Deccan Heights Realty Pvt. Ltd.', ownerName: 'Rahul Kulkarni', ownerEmail: 'rahul@deccan.demo', plan: 'Growth', createdAt: '2026-08-09', users: 6, projects: 5, leadsThisMonth: 1890, aiMinutesThisMonth: 4380, health: 'healthy', languages: ['Marathi', 'Hindi', 'English'] },
   { id: 'b5', name: 'Narmada Estates', city: 'Vadodara', status: 'active', legalName: 'Narmada Estates LLP', ownerName: 'Pooja Trivedi', ownerEmail: 'pooja@narmada.demo', plan: 'Standard', createdAt: '2026-10-30', users: 4, projects: 1, leadsThisMonth: 420, aiMinutesThisMonth: 760, health: 'attention', healthNote: 'No AI agent configured yet', languages: ['Gujarati', 'English'] },
 ];
@@ -37,7 +37,7 @@ export const auditEvents: AuditEvent[] = [
   { id: 'ev2', at: '11 Dec, 08:15', actor: 'System', action: 'WhatsApp template rejected (simulated)', target: 'Konkan Realty Partners', severity: 'warning' },
   { id: 'ev3', at: '10 Dec, 18:03', actor: 'Kavya Rao', action: 'Invited user', target: 'Neha Gupta', severity: 'info' },
   { id: 'ev4', at: '10 Dec, 12:30', actor: 'Platform Owner', action: 'Changed plan to Growth', target: 'Deccan Heights Realty', severity: 'info' },
-  { id: 'ev5', at: '2 Dec, 16:20', actor: 'Platform Owner', action: 'Suspended business', target: 'Sabarmati Homes', severity: 'critical' },
+  { id: 'ev5', at: '2 Dec, 16:20', actor: 'Platform Owner', action: 'Stopped access', target: 'Sabarmati Homes', severity: 'critical' },
   { id: 'ev6', at: '1 Dec, 10:05', actor: 'System', action: '5 failed sign-in attempts', target: 'hetal@sabarmati.demo', severity: 'warning' },
 ];
 

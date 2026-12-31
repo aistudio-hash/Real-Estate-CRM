@@ -9,7 +9,7 @@ import { useBusinesses, useCreateBusiness } from '@/data/queries';
 import { businessSchema, type BusinessInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
 import type { BusinessDetail, Language } from '@/data/types';
-import { formatCount } from '@/lib/format';
+import { formatCount, formatDay } from '@/lib/format';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, SearchField } from '@/components/ui/input';
@@ -23,7 +23,7 @@ import { BusinessStatusPill, HealthPill } from '@/components/domain/PlatformPill
 
 const columns: ColumnDef<BusinessDetail, unknown>[] = [
   { id: 'name', header: 'Business', accessorKey: 'name', cell: ({ row: { original: b } }) => (
-    <span className="flex items-center gap-3"><Avatar name={b.name} size="sm" tone="accent" /><span><span className="block font-semibold text-fg">{b.name}</span><span className="block text-xs text-fg-muted">{b.city} · since {b.createdAt}</span></span></span>) },
+    <span className="flex items-center gap-3"><Avatar name={b.name} size="sm" tone="accent" /><span><span className="block font-semibold text-fg">{b.name}</span><span className="block text-xs text-fg-muted">{b.city} · since {formatDay(b.createdAt)}</span></span></span>) },
   { id: 'users', header: 'Users', accessorKey: 'users', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{getValue() as number}</span> },
   { id: 'projects', header: 'Projects', accessorKey: 'projects', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{getValue() as number}</span> },
   { id: 'leads', header: 'Leads (month)', accessorKey: 'leadsThisMonth', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{formatCount(getValue() as number)}</span> },
@@ -50,7 +50,7 @@ export function BusinessesPage() {
             <Segmented label="Filter by status" value={status} onChange={setStatus} options={[
               { value: 'all', label: <>All<span className="tabular text-xs text-fg-secondary">{q.data?.length ?? 0}</span></> },
               { value: 'active', label: <>Active<span className="tabular text-xs text-fg-secondary">{count('active')}</span></> },
-              { value: 'suspended', label: <>Suspended<span className="tabular text-xs text-fg-secondary">{count('suspended')}</span></> },
+              { value: 'suspended', label: <>Access stopped<span className="tabular text-xs text-fg-secondary">{count('suspended')}</span></> },
             ]} />
           </div>
         </div>

@@ -19,7 +19,7 @@ export function UsageBars({ usage }: { usage: Record<Pot, Usage> }) {
     <ul className="flex flex-col gap-5">
       {POT_KEYS.map((pot) => {
         // For pages, needing one more is an add-on, not running out.
-        const u = usage[pot], total = u.included + u.extra, low = pot !== 'pages' && runningLow(u);
+        const u = usage[pot], low = pot !== 'pages' && runningLow(u);
         return (
           <li key={pot}>
             <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
@@ -27,9 +27,9 @@ export function UsageBars({ usage }: { usage: Record<Pot, Usage> }) {
               <span className="tabular text-fg-secondary">{inUnit(pot, leftOf(u))} left</span>
             </p>
             <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-sunken" aria-hidden>
-              <span className={cn('block h-full rounded-full', low ? 'bg-warning' : 'bg-[var(--fms-chart-1)]')} style={{ width: `${total ? Math.min(100, (u.used / total) * 100) : 0}%` }} />
+              <span className={cn('block h-full rounded-full', low ? 'bg-warning' : 'bg-[var(--fms-chart-1)]')} style={{ width: `${u.included ? Math.min(100, (u.used / u.included) * 100) : 0}%` }} />
             </span>
-            <p className="mt-1 text-xs text-fg-muted">{inUnit(pot, Math.min(u.used, u.included))} of {inUnit(pot, u.included)} in the package used{u.extra > 0 && ` · ${inUnit(pot, u.extra)} from recharges`}</p>
+            <p className="mt-1 text-xs text-fg-muted">{inUnit(pot, Math.min(u.used, u.included))} of {inUnit(pot, u.included)} in the package used{u.extra > 0 && ` · plus ${inUnit(pot, u.extra)} from recharges`}</p>
           </li>
         );
       })}
@@ -37,9 +37,10 @@ export function UsageBars({ usage }: { usage: Record<Pot, Usage> }) {
   );
 }
 
-export const PackageFacts = ({ p }: { p: Pick<ClientPackage, 'startsOn' | 'endsOn' | 'users' | 'crocodialUsers'> }) => (
-  <dl className="grid grid-cols-4 gap-x-6 gap-y-4 text-sm max-md:grid-cols-2">
-    {([['Started', formatDue(p.startsOn)], ['Ends', formatDue(p.endsOn)], ['Users', `${p.users.used} of ${p.users.included}`], ['Crocodial users', `${p.crocodialUsers.used} of ${p.crocodialUsers.included}`]] as const)
+export const PackageFacts = ({ p }: { p: Pick<ClientPackage, 'startsOn' | 'endsOn' | 'users' | 'crocodialUsers' | 'nextStartsOn'> }) => (
+  <div className="flex flex-col gap-4"><dl className="grid grid-cols-4 gap-x-6 gap-y-4 text-sm max-md:grid-cols-2">
+    {([['Started', formatDue(p.startsOn)], ['Ends', formatDue(p.endsOn)], ['Users', `${p.users.used} of ${p.users.included}`], ['Crocodial calling users', `${p.crocodialUsers.used} of ${p.crocodialUsers.included}`]] as const)
       .map(([k, v]) => <div key={k}><dt className="text-xs text-fg-muted">{k}</dt><dd className="tabular mt-0.5 font-semibold text-fg">{v}</dd></div>)}
   </dl>
+  {p.nextStartsOn && <p className="text-sm text-fg-secondary">Already renewed. The next month starts on {formatDue(p.nextStartsOn)}, and the messages and calling credit start again that day.</p>}</div>
 );

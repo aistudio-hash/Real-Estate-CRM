@@ -49,18 +49,18 @@ const START: Record<ID, { from: number; to: number; used: Record<Pot, number>; e
 /** `usersOf`: people who take a place now. */
 export function createMockBilling({ businesses, delay, fail, log, usersOf }: Tools & { usersOf: (b: BusinessDetail) => number }) {
   const entries = seed();
-  const limits: Record<ID, PackageLimits> = {}, state: Record<ID, { startsOn: string; endsOn: string; used: Record<Pot, number>; extra: Record<Pot, number>; crocodial: number }> = {};
+  const limits: Record<ID, PackageLimits> = {}, state: Record<ID, { startsOn: string; endsOn: string; nextStartsOn: string | null; used: Record<Pot, number>; extra: Record<Pot, number>; crocodial: number }> = {};
   const requests: RechargeRequest[] = [{ id: 'req1', businessId: 'b4', pot: 'calls', quantity: 1_000, note: 'For the weekend launch', on: ago(1), status: 'waiting' }];
   let seq = entries.length;
   const planOf = (id: ID) => (limits[id] ??= { ...PACKAGE });
   // A client added in the demo starts today.
   const stateOf = (id: ID) => (state[id] ??= (() => {
     const s = START[id];
-    return { startsOn: ago(s?.from ?? 0), endsOn: s ? ago(-s.to) : monthEnd(todayIST()), used: { ...(s?.used ?? { messages: 0, calls: 0, pages: 0 }) }, extra: { messages: 0, calls: 0, pages: 0, ...s?.extra }, crocodial: s?.crocodial ?? 0 };
+    return { startsOn: ago(s?.from ?? 0), endsOn: s ? ago(-s.to) : monthEnd(todayIST()), nextStartsOn: null, used: { ...(s?.used ?? { messages: 0, calls: 0, pages: 0 }) }, extra: { messages: 0, calls: 0, pages: 0, ...s?.extra }, crocodial: s?.crocodial ?? 0 };
   })());
   const usageOf = (id: ID) => Object.fromEntries((Object.keys(POTS) as Pot[]).map((p) => [p, { included: planOf(id)[p], used: stateOf(id).used[p], extra: stateOf(id).extra[p] }])) as Record<Pot, Usage>;
   const packageOf = (b: BusinessDetail) => ({
-    startsOn: stateOf(b.id).startsOn, endsOn: stateOf(b.id).endsOn, usage: usageOf(b.id), crocodialUsers: { used: stateOf(b.id).crocodial, included: planOf(b.id).crocodialUsers },
+    startsOn: stateOf(b.id).startsOn, endsOn: stateOf(b.id).endsOn, nextStartsOn: stateOf(b.id).nextStartsOn, usage: usageOf(b.id), crocodialUsers: { used: stateOf(b.id).crocodial, included: planOf(b.id).crocodialUsers },
   });
   const of = (id: ID) => entries.filter((e) => e.businessId === id);
   const client = (id: ID) => businesses.find((b) => b.id === id);
@@ -147,6 +147,7 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
       if (r.startsOn <= s.endsOn) return fail(`The present package runs until ${formatDue(s.endsOn)}. Start after that`, 'startsOn');
       // Renewed early: the running period goes on until its last day, so its counts stay. (The demo has no nightly job that starts the next one.)
       if (r.startsOn <= todayIST()) Object.assign(s, { startsOn: r.startsOn, used: { ...s.used, messages: 0, calls: 0 } });
+      else s.nextStartsOn = r.startsOn;
       s.endsOn = r.endsOn;
       if (!of(id).some((e) => e.kind === 'monthly_fee' && !e.cancelled && e.due?.slice(0, 7) === r.due.slice(0, 7)))
         push({ businessId: id, kind: 'monthly_fee', amount: r.amount, on: todayIST(), due: r.due, note: `${formatDue(r.startsOn)} to ${formatDue(r.endsOn)}` });

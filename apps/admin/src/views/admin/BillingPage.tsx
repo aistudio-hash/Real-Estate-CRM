@@ -87,7 +87,7 @@ export function BillingPage() {
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">
           <SearchField aria-label="Search clients" placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />
           <div className="min-w-0 max-w-full">
-            <Segmented label="Filter by payment" value={filter} onChange={setFilter} options={([['all', 'All'], ['late', 'Late'], ['due', 'Due'], ['paid', 'Paid'], ['ending', 'Ending or ended'], ['stopped', 'Access stopped']] as const)
+            <Segmented label="Filter by payment" value={filter} onChange={setFilter} className="max-sm:flex-wrap" options={([['all', 'All'], ['late', 'Late'], ['due', 'Due'], ['paid', 'Paid'], ['ending', 'Ending'], ['stopped', 'Stopped']] as const)
               .map(([value, label]) => ({ value, label: <>{label}<span className="tabular text-xs text-fg-secondary">{count(value)}</span></> }))} />
           </div>
         </div>

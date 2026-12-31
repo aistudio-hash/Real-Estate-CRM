@@ -38,7 +38,7 @@ export function AdminOverview() {
 
       <section aria-label="Platform numbers" className="metric-strip">
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
-          <MetricCard icon={<Building2 />} label="Active businesses" value={s.activeBusinesses} hint={`${s.suspendedBusinesses} suspended`} />
+          <MetricCard icon={<Building2 />} label="Active businesses" value={s.activeBusinesses} hint={`${s.suspendedBusinesses} with access stopped`} />
           <MetricCard icon={<Users />} tone="info" label="Users" value={formatCount(s.users)} hint="across all businesses" />
           <MetricCard icon={<UserPlus />} tone="success" spark={s.leadsTrend.length > 1 ? { data: s.leadsTrend.map((t) => t.leads), label: "Leads per month" } : undefined} label="Leads this month" value={formatCount(s.leadsThisMonth)} delta={real ? undefined : { text: `${s.leadsDeltaPct}%` }} hint={real ? 'all businesses' : 'vs November'} />
           {real ? <MetricCard icon={<Bot />} tone="ai" label="AI call minutes" value="—" hint="Not connected yet" /> : <MetricCard icon={<Bot />} tone="ai" label="AI call minutes" value={formatCount(s.aiMinutes)} hint={

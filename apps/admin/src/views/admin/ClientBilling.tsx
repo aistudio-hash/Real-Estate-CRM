@@ -49,7 +49,7 @@ export function ClientBilling({ business: b, onAccess }: { business: BusinessDet
     <div className="flex flex-col gap-4">
       {step && b.status === 'active' && (
         <Notice tone="error" title={`${rupees(balance.overdue)} is ${daysText(balance.daysLate)} late`} body={`${step} Nothing is stopped automatically.`}
-          action={balance.daysLate > 20 && <Button size="sm" variant="destructive" onClick={onAccess}>Stop access</Button>} />
+          action={balance.daysLate > 20 && renewal.state !== 'ended' && <Button size="sm" variant="destructive" onClick={onAccess}>Stop access</Button>} />
       )}
       {b.status === 'suspended' && (balance.overdue
         ? <Notice tone="error" title="Access is stopped" body={`${rupees(balance.overdue)} is still late. ${waiting(b)} You can restore access at any time.`} />
@@ -207,12 +207,12 @@ function PlanDialog({ business: b, account: a, onDone }: { business: BusinessDet
     <DialogContent title="Change package" description="Only for this client. It counts at once, also for the month that is running." footer={<Footer form="plan" label="Save package" loading={save.isPending} />}>
       <form id="plan" noValidate className="grid grid-cols-2 gap-4 max-sm:grid-cols-1" onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: () => { toast({ tone: 'success', title: 'Package saved', body: 'Bills already added stay as they are.' }); onDone(); }, onError: onField(setError, setBanner) }))}>
         <div className="col-span-full empty:hidden"><FormError message={banner} /></div>
-        {number('monthlyFee', 'Monthly fee (₹)')}
+        {number('monthlyFee', 'Monthly fee with GST (₹)')}
         {number('userLimit', 'User limit', `${b.users} in use, the admin included`)}
         {number('messages', 'WhatsApp messages a month')}
         {number('calls', 'AI calling credit a month (₹)')}
         {number('pages', 'Project pages on the website')}
-        {number('crocodialUsers', 'Crocodial users')}
+        {number('crocodialUsers', 'Crocodial calling users')}
       </form>
     </DialogContent>
   );
@@ -232,7 +232,7 @@ function RenewDialog({ business: b, account: a, onDone }: { business: BusinessDe
         <div className="col-span-full empty:hidden"><FormError message={banner} /></div>
         <FormField label="Starts on" error={errors.startsOn?.message}>{(p) => <Input type="date" {...p} {...field} onChange={(e) => { void field.onChange(e); if (e.target.value) setValue('endsOn', monthEnd(e.target.value)); }} />}</FormField>
         <FormField label="Ends on" error={errors.endsOn?.message}>{(p) => <Input type="date" {...p} {...register('endsOn')} />}</FormField>
-        <FormField label="Fee (₹)" error={errors.amount?.message}>{(p) => <Input type="number" inputMode="numeric" {...p} {...register('amount', { valueAsNumber: true })} />}</FormField>
+        <FormField label="Fee with GST (₹)" error={errors.amount?.message}>{(p) => <Input type="number" inputMode="numeric" {...p} {...register('amount', { valueAsNumber: true })} />}</FormField>
         <FormField label="Pay by" error={errors.due?.message}>{(p) => <Input type="date" {...p} {...register('due')} />}</FormField>
       </form>
     </DialogContent>

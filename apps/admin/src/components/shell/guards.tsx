@@ -7,7 +7,9 @@ import { env } from '@/lib/env';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState, Skeleton } from '@/components/ui/feedback';
+import { formatCount } from '@/lib/format';
 import type { Role } from '@/data/types';
+import { useNoSamples, useWorkspace } from './useWorkspace';
 
 /**
  * Redirects to /login (remembering where the person was going) when there is no session.
@@ -39,8 +41,22 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
 /** Business screens need a business context; a Super Admin must enter one first. */
 export function RequireBusiness({ children }: { children: ReactNode }) {
   const { session, activeBusinessId } = useSession();
+  const noSamples = useNoSamples(), { pathname } = useLocation();
   if (session?.role === 'super_admin' && !activeBusinessId) return <Navigate to="/admin" replace />;
+  if (noSamples && !/^\/(plan|projects)(\/|$)/.test(pathname)) return <NoSamples />;
   return <>{children}</>;
+}
+
+/** Demo only, see useNoSamples. */
+function NoSamples() {
+  const { business: b } = useWorkspace();
+  return (
+    <Card>
+      <EmptyState icon={<Users />} title={b ? `${b.name}: ${formatCount(b.leadsThisMonth)} leads this month` : 'No sample data'}
+        body="Each client sees only its own data. The demo has sample leads, calls and visits for Sahyadri Developers only, so there is nothing to open here."
+        action={<Link to="/plan" className={buttonVariants({ variant: 'secondary' })}>See plan & usage</Link>} />
+    </Card>
+  );
 }
 
 /** Pages about the whole team: a salesperson who types the address reads why there is nothing to see. */

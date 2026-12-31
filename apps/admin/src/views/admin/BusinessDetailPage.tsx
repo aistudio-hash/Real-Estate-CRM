@@ -6,7 +6,7 @@ import { Bot, House, UserPlus, Users } from '@/components/ui/icons';
 import { useAccounts, useAddUser, useBusiness, useInviteAdmin, useOpenInvites, useProjects, useSetBusinessStatus, useUsers } from '@/data/queries';
 import { RepositoryError } from '@/data/repositories';
 import { isConnected } from '@/data/connected';
-import { formatCount, formatINR } from '@/lib/format';
+import { formatCount, formatDay, formatINR } from '@/lib/format';
 import { useSession } from '@/store/session';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -56,7 +56,7 @@ export function BusinessDetailPage() {
           <Button variant={suspending ? 'destructive' : 'primary'} onClick={askAccess}>{suspending ? <><Lock />Stop access</> : <><LockOpen />Restore access</>}</Button>
         </>} />
 
-      {b.health !== 'healthy' && <div className="flex flex-wrap items-center gap-3 rounded-md border border-default bg-surface p-3 text-sm"><HealthPill health={b.health} /><span className="text-fg-secondary">{b.healthNote}</span></div>}
+      {b.health !== 'healthy' && b.status === 'active' && <div className="flex flex-wrap items-center gap-3 rounded-md border border-default bg-surface p-3 text-sm"><HealthPill health={b.health} /><span className="text-fg-secondary">{b.healthNote}</span></div>}
 
       <section className="metric-strip" aria-label="Business numbers">
         <MetricCard icon={<Users />} tone="info" label="Users" value={b.users} />
@@ -70,7 +70,7 @@ export function BusinessDetailPage() {
         <TabsContent value="overview" className="mt-4">
           <Card><CardHeader title="Details" /><CardBody>
             <dl className="grid grid-cols-3 gap-x-6 gap-y-4 text-sm max-md:grid-cols-2 max-sm:grid-cols-1">
-              {([['Owner', b.ownerName], ['Owner email', b.ownerEmail], ['Created', b.createdAt], ['City', b.city], ['Languages', b.languages.join(', ')]] as const).map(([k, v]) => (
+              {([['Owner', b.ownerName], ['Owner email', b.ownerEmail], ['Created', formatDay(b.createdAt)], ['City', b.city], ['Languages', b.languages.join(', ')]] as const).map(([k, v]) => (
                 <div key={k}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 break-words font-medium text-fg">{v}</dd></div>
               ))}
             </dl>
@@ -115,7 +115,7 @@ export function BusinessDetailPage() {
       <Dialog open={adding} onOpenChange={setAdding}>{adding && <InviteDialog invite={addUser} onDone={() => setAdding(false)} />}</Dialog>
       <Dialog open={confirm} onOpenChange={(o) => { setConfirm(o); if (!o) setReason(''); }}>
         <DialogContent size="sm" title={suspending ? `Stop access for ${b.name}?` : `Restore access for ${b.name}?`}
-          description={suspending ? 'All its users are signed out and can’t sign in. AI calls and messages stop. Data is kept, and new leads are still saved.' : 'Users can sign in again. Automations stay paused until the business resumes them.'}
+          description={suspending ? 'All its users are signed out and can’t sign in. AI calls and messages stop. Data is kept, and new leads are still saved.' : `${late?.overdue ? `${rupees(late.overdue)} is still late. ` : ''}Its people can sign in again${b.leadsWaiting ? ` and find ${formatCount(b.leadsWaiting)} new leads` : ''}. Messages and AI calls start again.`}
           footer={<>
             <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
             <Button variant={suspending ? 'destructive' : 'primary'} loading={setStatus.isPending} disabled={suspending && reason.trim().length < 5}

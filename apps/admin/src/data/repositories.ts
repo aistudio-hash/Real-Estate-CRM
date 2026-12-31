@@ -895,8 +895,8 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         b.status = status;
         if (status === 'active') { b.leadsThisMonth += b.leadsWaiting ?? 0; b.leadsWaiting = 0; }
         b.health = status === 'suspended' ? 'blocked' : 'healthy';
-        b.healthNote = status === 'suspended' ? `Suspended by Super Admin${reason ? ': ' + reason : ''}` : undefined;
-        log('Platform Owner', status === 'suspended' ? 'Suspended business' : 'Reactivated business', b.name, status === 'suspended' ? 'critical' : 'info');
+        b.healthNote = status === 'suspended' ? `Stopped by Amuwa${reason ? ': ' + reason : ''}` : undefined;
+        log('Platform Owner', status === 'suspended' ? 'Stopped access' : 'Restored access', b.name, status === 'suspended' ? 'critical' : 'info');
         return delay(b);
       },
     },
