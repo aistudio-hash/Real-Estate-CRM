@@ -50,7 +50,7 @@ export function WorkPage() {
         <TabsList aria-label="Team work"><TabsTrigger value="tasks">Tasks</TabsTrigger><TabsTrigger value="updates">Project updates</TabsTrigger></TabsList>
         <TabsContent value="tasks" className="mt-4">
           <div className="mb-4 flex flex-wrap gap-3">
-            <div className="w-52 max-sm:w-full"><Select aria-label="Show tasks of" value={person} onChange={(e) => setPerson(e.target.value)}><option value="">Everyone</option><option value="none">Nobody yet</option>{names.team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></div>
+            <div className="w-52 max-sm:w-full"><Select aria-label="Show tasks of" value={person} onChange={(e) => setPerson(e.target.value)}><option value="">Everyone</option><option value="none">Nobody yet</option>{names.team.filter((m) => m.access !== 'billing').map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></div>
             <div className="w-52 max-sm:w-full"><Select aria-label="Show tasks for" value={client} onChange={(e) => setClient(e.target.value)}><option value="">All clients</option><option value="none">Amuwa’s own</option>{names.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></div>
           </div>
           <TaskBoard show={(t) => (!person || (t.assigneeId ?? 'none') === person) && (!client || (t.businessId ?? 'none') === client)} businessId={client && client !== 'none' ? client : null} />

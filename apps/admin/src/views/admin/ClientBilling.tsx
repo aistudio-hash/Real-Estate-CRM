@@ -126,11 +126,11 @@ function Notice({ tone, title, body, action }: { tone: keyof typeof NOTICE; titl
   );
 }
 
-const nameOf = (e: BillEntry) => (e.kind === 'payment' ? `Payment · ${e.method}` : CHARGE_LABEL[e.kind]);
+const nameOf = (e: BillEntry) => (e.kind === 'payment' ? `Payment · ${e.method}` : e.kind === 'other' && e.note ? e.note : CHARGE_LABEL[e.kind]);
 
 function EntryRow({ e, left, onOpen }: { e: BillEntry; left: number; onOpen: (o: Open) => void }) {
   const paid = e.kind === 'payment', name = nameOf(e);
-  const details = [formatDue(e.on), !paid && e.due && `pay by ${formatDue(e.due)}`, added(e), e.reference, e.note].filter(Boolean).join(' · ');
+  const details = [formatDue(e.on), !paid && e.due && `pay by ${formatDue(e.due)}`, added(e), e.reference, e.kind !== 'other' && e.note].filter(Boolean).join(' · ');
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 max-sm:px-4">
       <span className="min-w-0 flex-1 basis-52">

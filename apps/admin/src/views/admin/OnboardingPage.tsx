@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Copy, ExternalLink, MessageSquareText, Trash2 } from 'lucide-react';
 import { mayWorkFor } from '@fms/shared/billing';
-import { answerError, isFilled, linesOf, ONBOARDING, reminderText, setupTasks, tally, type OnboardingLine } from '@fms/shared/onboarding';
+import { answerError, businessFrom, isFilled, linesOf, ONBOARDING, reminderText, setupTasks, tally, type OnboardingLine } from '@fms/shared/onboarding';
 import { NotebookPen } from '@/components/ui/icons';
 import { isConnected } from '@/data/connected';
 import { useWorkPeople, useOnboardingChange, useOnboardingFiles, useOnboardingForms } from '@/data/queries';
@@ -163,7 +163,7 @@ function Reminder({ form: f }: { form: OnboardingForm }) {
 }
 
 function Approve({ form: f, onDone }: { form: OnboardingForm; onDone: () => void }) {
-  const board = isConnected('work');
+  const board = isConnected('work'), owner = businessFrom(f.answers).ownerEmail, t = tally(f.answers);
   const [lead, setLead] = useState('');
   const approve = useOnboardingChange((repo) => repo.approve(f.id, 'Standard', lead || undefined));
   return (
@@ -172,8 +172,10 @@ function Approve({ form: f, onDone }: { form: OnboardingForm; onDone: () => void
         <Button loading={approve.isPending} onClick={() => approve.mutate(undefined, { onSuccess: () => { toast({ tone: 'success', title: `${nameOf(f)} is created`, body: board ? 'The set-up tasks are on the task board.' : undefined }); onDone(); } })}>Create workspace</Button></>}>
       <div className="flex flex-col gap-4 text-sm text-fg-secondary">
         <FormError message={approve.error?.message ?? null} />
-        <p>This makes the business with its owner, office hours, languages, GST number and lead sharing filled in. The client can’t change the form after that.</p>
-        <p>Team logins, projects, lead sources and messages are not created by this. {board ? `Your team gets ${setupTasks(f.answers).length} tasks for that work, due within 7 days.` : 'Add them from the answers here.'} Nobody gets a message.</p>
+        <p>This makes the business and fills in what the client wrote: owner, office hours, languages, GST number and lead sharing. The client can’t change the form after that.</p>
+        {t.missing + t.later > 0 && <p className="font-semibold text-warning">{t.missing} missing, {t.later} promised for later. {board ? 'Getting these answers is the first task.' : 'Ask the client for these answers.'}</p>}
+        <p>Team logins, projects, lead sources and messages are not created by this. {board ? `Your team gets ${setupTasks(f.answers).length} tasks for that work, due within 7 days.` : 'Add them from the answers here.'}</p>
+        <p>{owner ? <>The owner gets an email invite to sign in, at <strong className="break-words text-fg">{owner}</strong>. Nobody else gets a message.</> : 'No owner email was given, so nobody gets an invite yet.'}</p>
         {board && <SetupPerson value={lead} onChange={setLead} />}
       </div>
     </DialogContent>

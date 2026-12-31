@@ -30,6 +30,8 @@ describe('approving a new client', () => {
     await waitFor(() => expect(box.getByRole('option', { name: 'Isha Deshmukh' })).toBeTruthy());
     expect(box.queryByRole('option', { name: 'Leena Joseph' })).toBeNull(); // billing: no task board
     await user.selectOptions(box.getByLabelText(/Who sets up/), 'tm2');
+    expect(box.getByText('anita@example.com')).toBeTruthy(); // approving invites the owner: the box has to say so
+    expect(box.getByText(/missing, .* promised for later/)).toBeTruthy();
     await user.click(box.getByRole('button', { name: 'Create workspace' }));
     await screen.findByRole('link', { name: 'Open the business' });
     const id = (await repositories.onboarding.list()).find((f) => f.id === 'of3')!.businessId!;

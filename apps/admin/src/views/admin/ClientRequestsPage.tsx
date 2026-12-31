@@ -32,7 +32,7 @@ export function ClientRequestsPage() {
     <div className="fms-page">
       <PageHeader title="Client requests" description={<>Features, changes, problems and add-ons clients ask for. <SimulatedBadge label="Demo data" /></>} />
       <p className="text-sm text-fg-secondary">Extra messages, calling credit and project pages are under <Link to="/admin/billing" className="font-semibold text-accent-subtle-fg">Billing &amp; dues</Link>. Website changes are under <Link to="/admin/website-requests" className="font-semibold text-accent-subtle-fg">Website requests</Link>.</p>
-      <Segmented label="Show" value={tab} onChange={setTab} className="self-start" options={(Object.keys(TABS) as Tab[]).map((value) => ({ value, label: `${LABEL[value]} (${of(value).length})` }))} />
+      <Segmented label="Show" value={tab} onChange={setTab} className="self-start max-sm:flex-wrap" options={(Object.keys(TABS) as Tab[]).map((value) => ({ value, label: `${LABEL[value]} (${of(value).length})` }))} />
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : !q.data ? <Skeleton className="h-60" />
         : !of(tab).length ? <Card><EmptyState icon={<MessageCircle />} title={tab === 'new' ? 'Nothing new' : 'Nothing here'} /></Card> : (
           <ul className="flex flex-col gap-4">{of(tab).map((r) => (
