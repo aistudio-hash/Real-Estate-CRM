@@ -37,5 +37,5 @@ Files 3 and 4 can be put back with the "Rollback" lines at their top.
 2. Nothing changes for a client: without a rule everybody has every feature, and without a look the app keeps its own.
 3. A switch closes the page and its link. AI calls, follow-ups and messages that run by themselves go on; do not use it to stop them.
 4. Each client gets its own sign-in link with a random ending. Copy it from the client's page; a link made up from the name shows our own look.
-5. A price for a request needs a started package. Only the client's own admin can say yes to it, never somebody at Amuwa who acts for the client.
+5. A price for a request needs a started package and a person for the work; the task is due 7 days after the client says yes. Only the client's own admin can say yes to it, never somebody at Amuwa who acts for the client.
 

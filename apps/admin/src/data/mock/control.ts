@@ -1,6 +1,6 @@
 /** Demo feature switches, client requests and client branding, kept in memory. The clients and their wishes are fictional. */
 import {
-  brandSchema, FEATURE_KEYS, featureRuleSchema, FEATURES, linkName, REQUEST_PAY_DAYS, requestReplySchema, requestSchema, ROLLOUT, stageOf,
+  brandSchema, FEATURE_KEYS, featureRuleSchema, FEATURES, linkName, REQUEST_PAY_DAYS, REQUEST_WORK_DAYS, requestReplySchema, requestSchema, ROLLOUT, stageOf,
   type AmuwaRequest, type BrandInput, type FeatureRule, type RequestStage,
 } from '@fms/shared/control';
 import type { TaskStatus, WorkTask } from '@fms/shared/work';
@@ -42,14 +42,14 @@ export function createMockRequests({ businesses, delay, fail, log, canTake, addT
     ['b1', 'feature', 'Show the parking slot on the booking form', 'Buyers ask for it when they book. One field is enough.', 1, 'new', null, ''],
     ['b1', 'addon', 'A second website in Marathi', 'The same two project pages, in Marathi.', 4, 'price', 12_000, 'We can have it ready within a week of your yes.'],
     ['b2', 'problem', 'Two leads show the wrong project', 'Both came from 99acres this morning.', 0, 'new', null, ''],
-  ] as const).map(([businessId, kind, title, details, on, decided, price, reply], i) => ({ id: `cr${i + 1}`, businessId, kind, title, details, on: ago(on), decided, price, reply, taskId: null, assigneeId: null }));
+  ] as const).map(([businessId, kind, title, details, on, decided, price, reply], i) => ({ id: `cr${i + 1}`, businessId, kind, title, details, on: ago(on), decided, price, reply, taskId: null, assigneeId: price ? 'tm2' : null }));
   let seq = kept.length;
   const nameOf = (id: ID) => businesses.find((b) => b.id === id)?.name ?? '';
   const show = ({ decided, ...r }: Kept): AmuwaRequest => ({ ...r, stage: stageOf(decided, r.taskId ? taskStatus(r.taskId) : undefined) });
   const newest = (list: Kept[]) => list.map(show).reverse().sort((a, b) => b.on.localeCompare(a.on));
   const start = (r: Kept) => {
     const assigneeId = r.assigneeId && canTake(r.assigneeId, r.businessId) ? r.assigneeId : null;
-    r.taskId = addTask({ title: r.title, details: r.details, businessId: r.businessId, assigneeId, status: 'todo', priority: r.kind === 'problem' ? 'high' : 'normal', due: null, requestId: r.id });
+    r.taskId = addTask({ title: r.title, details: r.details, businessId: r.businessId, assigneeId, status: 'todo', priority: r.kind === 'problem' ? 'high' : 'normal', due: r.price ? todayIST(new Date(Date.now() + REQUEST_WORK_DAYS * 864e5)) : null, requestId: r.id });
   };
   return {
     all: () => delay(newest(kept)),

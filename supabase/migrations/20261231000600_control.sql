@@ -180,10 +180,11 @@ begin
 end $$;
 
 -- ── What clients ask for ──
-/* A task for a request. Its own step, so that Amuwa's yes and the client's yes make the same task. */
+/* A task for a request. Its own step, so that Amuwa's yes and the client's yes make the same task. Paid work is due a week after the client's yes. */
 create or replace function private.start_request(r public.client_requests) returns void language sql volatile security definer set search_path = '' as $$
-  insert into public.work_tasks (business_id, title, details, assignee_id, priority, request_id, created_by)
-  values (r.business_id, r.title, r.details, case when private.may_work_for(r.assignee_id, r.business_id) then r.assignee_id end, case when r.kind = 'problem' then 'high' else 'normal' end, r.id, auth.uid()) $$;
+  insert into public.work_tasks (business_id, title, details, assignee_id, priority, due, request_id, created_by)
+  values (r.business_id, r.title, r.details, case when private.may_work_for(r.assignee_id, r.business_id) then r.assignee_id end, case when r.kind = 'problem' then 'high' else 'normal' end,
+    case when r.price is not null then private.today_ist() + 7 end, r.id, auth.uid()) $$;
 /* What a client may read of its request: never a task, a person at Amuwa or a note. Once there is a task, the task says how far it is. */
 create or replace function private.request_json(r public.client_requests, p_task_status text) returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('id', r.id, 'businessId', r.business_id, 'kind', r.kind, 'title', r.title, 'details', r.details, 'on', (r.created_at at time zone 'Asia/Kolkata')::date,
@@ -243,6 +244,9 @@ begin
   -- The price goes on the bill with the client's yes, and there is no bill without a package. Said here, not to the client.
   if p_answer = 'price' and not exists (select 1 from public.packages k where k.business_id = r.business_id) then
     raise exception 'Start the package of this client first, so the price can go on a bill' using errcode = '22023', hint = 'FIELD:price';
+  end if;
+  if p_answer = 'price' and p_assignee is null then  -- the work starts by itself with the client's yes, maybe days later
+    raise exception 'Choose who does it. The work starts as soon as the client says yes' using errcode = '22023', hint = 'FIELD:assigneeId';
   end if;
   if p_answer <> 'decline' then perform private.need_worker(p_assignee, r.business_id); end if;
   update public.client_requests set decided = case p_answer when 'accept' then 'accepted' when 'price' then 'price' else 'declined' end, reply = btrim(coalesce(p_reply, '')),

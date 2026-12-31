@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { mayWorkFor } from '@fms/shared/billing';
-import { REQUEST_PAY_DAYS, requestReplySchema, type AmuwaRequest, type RequestReplyInput, type RequestStage } from '@fms/shared/control';
+import { REQUEST_PAY_DAYS, REQUEST_WORK_DAYS, requestReplySchema, type AmuwaRequest, type RequestReplyInput, type RequestStage } from '@fms/shared/control';
 import { Link } from '@/lib/router';
 import { useAllRequests, useWorkPeople, useBusinesses, useRequestChange } from '@/data/queries';
 import { MessageCircle } from '@/components/ui/icons';
@@ -65,8 +65,8 @@ function AnswerDialog({ r, client, onDone }: { r: AmuwaRequest; client: string; 
         {answer === 'price' && <FormField label="Price with GST (₹)" error={errors.price?.message} hint={`Work starts when the client says yes. It then goes on their bill, to pay within ${REQUEST_PAY_DAYS} days.`}>
           {(p) => <Input type="number" inputMode="numeric" {...p} {...register('price', { setValueAs: (v) => (v === '' || v === null ? null : Number(v)) })} />}</FormField>}
         <FormField label={answer === 'decline' ? 'Why not' : 'Message to the client'} optional={answer !== 'decline'} error={errors.reply?.message}>{(p) => <Textarea {...p} {...register('reply')} />}</FormField>
-        {answer !== 'decline' && <FormField label="Who does it" error={errors.assigneeId?.message}>{(p) => (
-          <Select {...p} {...register('assigneeId', { setValueAs: (v) => v || null })}><option value="">Choose later</option>{(team.data ?? []).filter((m) => mayWorkFor(m, r.businessId)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>)}</FormField>}
+        {answer !== 'decline' && <FormField label="Who does it" hint={answer === 'price' ? `They get the task when the client says yes, due ${REQUEST_WORK_DAYS} days later.` : undefined} error={errors.assigneeId?.message}>{(p) => (
+          <Select {...p} {...register('assigneeId', { setValueAs: (v) => v || null })}><option value="">{answer === 'price' ? 'Choose a person' : 'Choose later'}</option>{(team.data ?? []).filter((m) => mayWorkFor(m, r.businessId)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>)}</FormField>}
       </form>
     </DialogContent>
   );

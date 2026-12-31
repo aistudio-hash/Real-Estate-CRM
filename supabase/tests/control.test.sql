@@ -100,10 +100,11 @@ select public.renew_package(pg_temp.id('a1'), current_date, current_date + 30, 3
 select throws_ok($$select public.answer_request(pg_temp.req('A website in Marathi'), 'price', null, '', null)$$, '22023', null, 'a price has an amount');
 select throws_ok($$select public.answer_request(pg_temp.req('A website in Marathi'), 'decline', null, 'no', null)$$, '22023', null, 'a no has a reason');
 select throws_ok($$select public.answer_request(pg_temp.req('A website in Marathi'), 'price', 12000, '', pg_temp.id('e3'))$$, '22023', null, 'work goes to somebody who has this client');
+select throws_ok($$select public.answer_request(pg_temp.req('A website in Marathi'), 'price', 12000, '', null)$$, '22023', 'Choose who does it. The work starts as soon as the client says yes', 'a price needs a person');
 select lives_ok($$select public.answer_request(pg_temp.req('A website in Marathi'), 'price', 12000, 'Within a week', pg_temp.id('e2'))$$, 'a price');
 select lives_ok($$select public.answer_request(pg_temp.req('Two wrong leads'), 'accept', null, '', null)$$, 'a yes');
 select lives_ok($$select public.answer_request(pg_temp.req('Show the parking slot'), 'decline', null, 'It is there already', null)$$, 'a no');
-select lives_ok($$select public.answer_request(pg_temp.req('Too dear for us'), 'price', 900000, '', null)$$, 'another price');
+select lives_ok($$select public.answer_request(pg_temp.req('Too dear for us'), 'price', 900000, '', pg_temp.id('01'))$$, 'another price');
 select throws_ok($$select public.answer_request(pg_temp.req('Two wrong leads'), 'accept', null, '', null)$$, '22023', 'This request is already answered', 'one answer');
 select ok(pg_temp.task('Two wrong leads') is not null and pg_temp.task('A website in Marathi') is null, 'a yes is a task; a price is not one yet');
 select lives_ok($$select * from public.start_acting(pg_temp.id('a1'), 'Helping the client')$$, 'somebody at Amuwa acts for the client');
@@ -121,7 +122,8 @@ select is(pg_temp.stage('A website in Marathi') || ' ' || pg_temp.stage('Too dea
 reset role;
 select is((select string_agg(concat_ws(' ', e.kind, e.amount, e.due - e.on_day, e.note, p.full_name), ', ') from public.bill_entries e join public.profiles p on p.id = e.created_by where e.kind = 'other'),
   'other 12000 7 A website in Marathi ' || (select full_name from public.profiles where id = pg_temp.id('a3')), 'one bill, a week to pay, in the name of who said yes');
-select is((select count(*)::int || ' ' || min(assignee_id::text) from public.work_tasks where title = 'A website in Marathi'), '1 ' || pg_temp.id('e2'), 'and one task, for the person chosen before');
+select is((select count(*)::int || ' ' || min(assignee_id::text) || ' ' || min(due - private.today_ist()) from public.work_tasks where title = 'A website in Marathi'), '1 ' || pg_temp.id('e2') || ' 7', 'and one task, for the person chosen before, due in a week');
+select is((select due from public.work_tasks where title = 'Two wrong leads'), null, 'work without a price gets no date by itself');
 set local role authenticated;
 select pg_temp.act_as('e2');
 select throws_ok($$select public.save_task(pg_temp.task('A website in Marathi'), null, 'Hidden', '', null, 'todo', 'low', null)$$, '22023', null, 'the task stays with the client who asked');

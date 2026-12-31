@@ -5,6 +5,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { createQueryClient } from '@/data/queries';
+import { todayIST } from '@/lib/format';
 import { createMockRepositories, repositories } from '@/data/repositories';
 import { useSession } from '@/store/session';
 import { memoryRouter } from '@/test/router';
@@ -58,7 +59,7 @@ describe('client requests', () => {
     expect([a.status, b.status]).toEqual(['fulfilled', 'rejected']);
     expect(await bill()).toBe(before + 1);
     const task = (await r.work.tasks()).find((t) => t.requestId === id)!;
-    expect(task.assigneeId).toBe('tm2');
+    expect([task.assigneeId, task.due]).toEqual(['tm2', todayIST(new Date(Date.now() + 7 * 864e5))]);
     await expect(r.work.saveTask({ ...task, businessId: 'b2' }, task.id)).rejects.toMatchObject({ field: 'businessId' });
     await r.work.setStatus(task.id, 'done');
     const mine = (await r.requests.mine('b1')).find((x) => x.id === id)!;
@@ -79,6 +80,9 @@ describe('client requests', () => {
     await user.click(screen.getByRole('button', { name: 'Send answer' }));
     expect(await screen.findByText('Enter the price')).toBeTruthy();
     await user.type(screen.getByLabelText('Price with GST (₹)'), '9000');
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+    expect(await screen.findByText(/Choose who does it/)).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText('Who does it'), 'Isha Deshmukh');
     await user.click(screen.getByRole('button', { name: 'Send answer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     cleanup(); as('business_admin'); show(<RequestsPage />);

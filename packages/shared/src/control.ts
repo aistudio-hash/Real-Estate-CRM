@@ -59,10 +59,14 @@ export const requestReplySchema = z.object({
   reply: z.string().trim().max(500, 'Keep it under 500 characters'),
   assigneeId: z.string().min(1).nullable(),
 }).refine((r) => r.answer !== 'price' || r.price !== null, { path: ['price'], message: 'Enter the price' })
+  // The client may say yes days later, and then the work starts by itself: somebody has to be expecting it.
+  .refine((r) => r.answer !== 'price' || !!r.assigneeId, { path: ['assigneeId'], message: 'Choose who does it. The work starts as soon as the client says yes' })
   .refine((r) => r.answer !== 'decline' || r.reply.length >= 5, { path: ['reply'], message: 'Tell the client why, in a sentence' });
 export type RequestReplyInput = z.infer<typeof requestReplySchema>;
 /** Days to pay for work the client said yes to. */
 export const REQUEST_PAY_DAYS = 7;
+/** Days to do that work. The date of the task can be changed. */
+export const REQUEST_WORK_DAYS = 7;
 
 // ── A client's own look ──
 /** Shown to anyone who has the client's sign-in link, so nothing else belongs in here. */
