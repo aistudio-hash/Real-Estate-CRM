@@ -1,5 +1,5 @@
--- Sign-in is password-only (the owner's decision): the database lets any signed-in person through, and recovery codes,
--- now unused, still need the second step to be created.
+-- Sign-in is password-only for everybody at a client (the owner's decision); Amuwa's own people need the second step (amuwa_levels.test.sql).
+-- Recovery codes need the second step to be created.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(14);
@@ -23,7 +23,7 @@ select is((select count(*)::int from public.leads where business_id <> '00000000
 select results_eq('select aal, mfa_satisfied from public.api_session()', $$values ('aal1', true)$$, 'api_session tells the API the password is enough');
 select throws_ok('select public.generate_recovery_codes()', '42501', null, 'recovery codes still cannot be created with a password alone');
 select pg_temp.act_as('00000000-0000-0000-0000-000000000001', 'aal1');
-select ok((select count(*)::int from public.businesses) >= 2, 'the Super Admin with only a password reads businesses');
+select is((select count(*)::int from public.businesses), 0, 'Amuwa''s people are the exception since 31 Dec: a password alone shows a Super Admin nothing');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a6', 'aal1');
 select ok((select count(*)::int from public.leads) >= 1, 'an executive who set up an authenticator is not asked for it');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5', 'aal1');

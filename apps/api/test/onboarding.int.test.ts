@@ -1,10 +1,8 @@
-import { createClient } from '@supabase/supabase-js';
 import { emptyAnswers, linesOf, ONBOARDING, type OnboardingAnswers } from '@fms/shared/onboarding';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
-import { admin, call, env } from './support/local';
+import { amuwaTokens, admin, call, env } from './support/local';
 
-const sb = inject('supabase');
 const app = createApp();
 const NAME = 'Test Onboarding Builders';
 let token = '';
@@ -18,9 +16,7 @@ const clean = async () => {
 };
 
 beforeAll(async () => {
-  const { data, error } = await createClient(sb.url, sb.anon, { auth: { persistSession: false } }).auth.signInWithPassword({ email: 'super@demo.local', password: 'demo-pass-2026' });
-  if (error) throw error;
-  token = data.session!.access_token;
+  ({ token } = await amuwaTokens());
   await clean();
 });
 afterAll(clean);
