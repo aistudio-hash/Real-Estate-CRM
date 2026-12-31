@@ -105,6 +105,10 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   project and on the project's page; everyone in the business sees them. They are private files in Supabase Storage (bucket `project-media`), opened through
   links that work for an hour. The main photo is the cover of the project's own page. They are not used yet on a website or in WhatsApp messages.
   A Google Drive link can be added next to them, for more photos and videos; Google Drive decides who sees those files.
+- A stopped client keeps its leads (migration 20261231000300): portals, the website form and first WhatsApp messages are saved while access is stopped.
+  Nobody is contacted, no visit can be booked, and nobody of the client can sign in until access is restored.
+- Demo only, until the billing database update: Plan & usage (`/plan`) for the client's admin and managers, recharge requests, renewal and the package card.
+  The counts are made up there: nothing is measured yet.
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
   new leads are shared and the per-person limit. Executives can't open it.
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.

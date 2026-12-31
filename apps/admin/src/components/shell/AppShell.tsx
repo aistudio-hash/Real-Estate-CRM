@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ActingBanner } from './ActingBanner';
+import { PackageBanner } from './PackageBanner';
 import { NavLink, useLocation } from '@/lib/router';
 import type { ReactNode } from 'react';
 import * as D from '@radix-ui/react-dialog';
@@ -77,6 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar viewport={viewport} title={title} onOpenSearch={() => setSearchOpen(true)} />
           <ActingBanner />
+          <PackageBanner />
           <main id="main" tabIndex={-1} className={cn('mx-auto w-full max-w-[var(--fms-content-max)] flex-1 p-6 focus:outline-none max-lg:p-5 max-sm:px-4 max-sm:py-4', viewport === 'mobile' && 'pb-24 max-sm:pb-24')}>
             {/* Each page eases in when you arrive; nothing moves while you work on it. */}
             <div key={pathname} className="fms-page">{children}</div>

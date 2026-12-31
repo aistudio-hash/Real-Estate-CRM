@@ -88,6 +88,8 @@ export interface BusinessDetail extends Business {
   legalName: string; ownerName: string; ownerEmail: string; plan: 'Standard' | 'Growth' | 'Enterprise';
   createdAt: string; users: number; projects: number; leadsThisMonth: number; aiMinutesThisMonth: number;
   health: 'healthy' | 'attention' | 'blocked'; healthNote?: string; languages: Language[];
+  /** New leads saved since access was stopped. */
+  leadsWaiting?: number;
 }
 
 export interface PlatformStats {

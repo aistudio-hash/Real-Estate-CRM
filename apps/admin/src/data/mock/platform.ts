@@ -3,10 +3,10 @@ import type { AuditEvent, BusinessDetail, Integration, PlatformSettings, Platfor
 import { projects } from './dataset';
 
 export const businessDetails: BusinessDetail[] = [
-  { id: 'b1', name: 'Sahyadri Developers', city: 'Navi Mumbai', status: 'active', legalName: 'Sahyadri Developers Pvt. Ltd.', ownerName: 'Kavya Rao', ownerEmail: 'kavya@sahyadri.demo', plan: 'Enterprise', createdAt: '2026-03-14', users: 14, projects: 4, leadsThisMonth: 2480, aiMinutesThisMonth: 6420, health: 'healthy', languages: ['Hindi', 'English', 'Marathi'] },
-  { id: 'b2', name: 'Konkan Realty Partners', city: 'Thane', status: 'active', legalName: 'Konkan Realty Partners LLP', ownerName: 'Aditya Sawant', ownerEmail: 'aditya@konkan.demo', plan: 'Growth', createdAt: '2026-05-02', users: 8, projects: 3, leadsThisMonth: 1310, aiMinutesThisMonth: 3110, health: 'attention', healthNote: 'WhatsApp template rejected (simulated)', languages: ['Marathi', 'English'] },
-  { id: 'b3', name: 'Sabarmati Homes', city: 'Ahmedabad', status: 'suspended', legalName: 'Sabarmati Homes Pvt. Ltd.', ownerName: 'Hetal Shah', ownerEmail: 'hetal@sabarmati.demo', plan: 'Standard', createdAt: '2026-06-21', users: 5, projects: 2, leadsThisMonth: 0, aiMinutesThisMonth: 0, health: 'blocked', healthNote: 'Suspended by Super Admin on 2 Dec', languages: ['Gujarati', 'Hindi'] },
-  { id: 'b4', name: 'Deccan Heights Realty', city: 'Pune', status: 'active', legalName: 'Deccan Heights Realty Pvt. Ltd.', ownerName: 'Rahul Kulkarni', ownerEmail: 'rahul@deccan.demo', plan: 'Growth', createdAt: '2026-08-09', users: 11, projects: 5, leadsThisMonth: 1890, aiMinutesThisMonth: 4380, health: 'healthy', languages: ['Marathi', 'Hindi', 'English'] },
+  { id: 'b1', name: 'Sahyadri Developers', city: 'Navi Mumbai', status: 'active', legalName: 'Sahyadri Developers Pvt. Ltd.', ownerName: 'Kavya Rao', ownerEmail: 'kavya@sahyadri.demo', plan: 'Enterprise', createdAt: '2026-03-14', users: 3, projects: 4, leadsThisMonth: 2480, aiMinutesThisMonth: 6420, health: 'healthy', languages: ['Hindi', 'English', 'Marathi'] },
+  { id: 'b2', name: 'Konkan Realty Partners', city: 'Thane', status: 'active', legalName: 'Konkan Realty Partners LLP', ownerName: 'Aditya Sawant', ownerEmail: 'aditya@konkan.demo', plan: 'Growth', createdAt: '2026-05-02', users: 5, projects: 3, leadsThisMonth: 1310, aiMinutesThisMonth: 3110, health: 'attention', healthNote: 'WhatsApp template rejected (simulated)', languages: ['Marathi', 'English'] },
+  { id: 'b3', name: 'Sabarmati Homes', city: 'Ahmedabad', status: 'suspended', legalName: 'Sabarmati Homes Pvt. Ltd.', ownerName: 'Hetal Shah', ownerEmail: 'hetal@sabarmati.demo', plan: 'Standard', createdAt: '2026-06-21', users: 5, projects: 2, leadsThisMonth: 0, aiMinutesThisMonth: 0, health: 'blocked', healthNote: 'Suspended by Super Admin on 2 Dec', leadsWaiting: 12, languages: ['Gujarati', 'Hindi'] },
+  { id: 'b4', name: 'Deccan Heights Realty', city: 'Pune', status: 'active', legalName: 'Deccan Heights Realty Pvt. Ltd.', ownerName: 'Rahul Kulkarni', ownerEmail: 'rahul@deccan.demo', plan: 'Growth', createdAt: '2026-08-09', users: 6, projects: 5, leadsThisMonth: 1890, aiMinutesThisMonth: 4380, health: 'healthy', languages: ['Marathi', 'Hindi', 'English'] },
   { id: 'b5', name: 'Narmada Estates', city: 'Vadodara', status: 'active', legalName: 'Narmada Estates LLP', ownerName: 'Pooja Trivedi', ownerEmail: 'pooja@narmada.demo', plan: 'Standard', createdAt: '2026-10-30', users: 4, projects: 1, leadsThisMonth: 420, aiMinutesThisMonth: 760, health: 'attention', healthNote: 'No AI agent configured yet', languages: ['Gujarati', 'English'] },
 ];
 
@@ -17,13 +17,13 @@ export const users: User[] = [
   { id: 'u3', name: 'Neha Gupta', email: 'neha@sahyadri.demo', role: 'sales_executive', businessId: 'b1', status: 'active', mfaEnabled: true, lastActive: 'Yesterday' },
   { id: 'u4', name: 'Aditya Sawant', email: 'aditya@konkan.demo', role: 'business_admin', businessId: 'b2', status: 'active', mfaEnabled: true, lastActive: '2 h ago' },
   { id: 'u5', name: 'Manasi Patil', email: 'manasi@konkan.demo', role: 'sales_manager', businessId: 'b2', status: 'invited', mfaEnabled: false, lastActive: '—' },
-  { id: 'u6', name: 'Hetal Shah', email: 'hetal@sabarmati.demo', role: 'business_admin', businessId: 'b3', status: 'disabled', mfaEnabled: true, lastActive: '9 days ago' },
+  { id: 'u6', name: 'Hetal Shah', email: 'hetal@sabarmati.demo', role: 'business_admin', businessId: 'b3', status: 'active', mfaEnabled: true, lastActive: '9 days ago' },
   { id: 'u7', name: 'Rahul Kulkarni', email: 'rahul@deccan.demo', role: 'business_admin', businessId: 'b4', status: 'active', mfaEnabled: true, lastActive: '30 min ago' },
   { id: 'u8', name: 'Pooja Trivedi', email: 'pooja@narmada.demo', role: 'business_admin', businessId: 'b5', status: 'active', mfaEnabled: false, lastActive: '3 h ago' },
 ];
 
 export const platformStats: PlatformStats = {
-  activeBusinesses: 4, suspendedBusinesses: 1, users: 42, leadsThisMonth: 6100, leadsDeltaPct: 9,
+  activeBusinesses: 4, suspendedBusinesses: 1, users: 23, leadsThisMonth: 6100, leadsDeltaPct: 9,
   aiMinutes: 14670, aiMinutesQuota: 25000, uptimePct: 99.94,
   leadsTrend: [
     { month: 'Jul', leads: 2900, qualified: 1020 }, { month: 'Aug', leads: 3650, qualified: 1310 },

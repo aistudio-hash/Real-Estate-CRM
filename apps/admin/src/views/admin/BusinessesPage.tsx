@@ -12,7 +12,7 @@ import type { BusinessDetail, Language } from '@/data/types';
 import { formatCount } from '@/lib/format';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input, SearchField, Select } from '@/components/ui/input';
+import { Input, SearchField } from '@/components/ui/input';
 import { Checkbox, Segmented } from '@/components/ui/controls';
 import { DataTable } from '@/components/ui/data-table';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/overlay';
@@ -24,7 +24,6 @@ import { BusinessStatusPill, HealthPill } from '@/components/domain/PlatformPill
 const columns: ColumnDef<BusinessDetail, unknown>[] = [
   { id: 'name', header: 'Business', accessorKey: 'name', cell: ({ row: { original: b } }) => (
     <span className="flex items-center gap-3"><Avatar name={b.name} size="sm" tone="accent" /><span><span className="block font-semibold text-fg">{b.name}</span><span className="block text-xs text-fg-muted">{b.city} · since {b.createdAt}</span></span></span>) },
-  { id: 'plan', header: 'Plan', accessorKey: 'plan', cell: ({ getValue }) => <span className="text-fg-secondary">{getValue() as string}</span> },
   { id: 'users', header: 'Users', accessorKey: 'users', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{getValue() as number}</span> },
   { id: 'projects', header: 'Projects', accessorKey: 'projects', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{getValue() as number}</span> },
   { id: 'leads', header: 'Leads (month)', accessorKey: 'leadsThisMonth', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{formatCount(getValue() as number)}</span> },
@@ -63,7 +62,7 @@ export function BusinessesPage() {
                 <Avatar name={b.name} size="sm" tone="accent" className="mt-0.5" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2"><span className="truncate font-semibold text-fg">{b.name}</span><BusinessStatusPill status={b.status} /></span>
-                  <span className="mt-0.5 block text-xs text-fg-muted">{b.city} · {b.plan} · {b.users} users · {b.projects} projects · {formatCount(b.leadsThisMonth)} leads</span>
+                  <span className="mt-0.5 block text-xs text-fg-muted">{b.city} · {b.users} users · {b.projects} projects · {formatCount(b.leadsThisMonth)} leads</span>
                   <span className="mt-1.5 block"><HealthPill health={b.health} /></span>
                 </span>
               </span>
@@ -83,7 +82,7 @@ function NewBusinessDialog({ onDone }: { onDone: (b: BusinessDetail) => void }) 
   const create = useCreateBusiness();
   const { register, handleSubmit, control, setError, formState: { errors } } = useForm<BusinessInput>({
     resolver: zodResolver(businessSchema),
-    defaultValues: { name: '', legalName: '', city: '', plan: 'Growth', ownerName: '', ownerEmail: '', ownerPhone: '', languages: ['English', 'Hindi'] },
+    defaultValues: { name: '', legalName: '', city: '', plan: 'Standard', ownerName: '', ownerEmail: '', ownerPhone: '', languages: ['English', 'Hindi'] },
   });
   const submit = handleSubmit((v) => create.mutate(v, {
     onSuccess: onDone,
@@ -101,7 +100,6 @@ function NewBusinessDialog({ onDone }: { onDone: (b: BusinessDetail) => void }) 
           <FormField label="Display name" error={errors.name?.message}>{(p) => <Input placeholder="e.g. Deccan Heights Realty" {...p} {...register('name')} />}</FormField>
           <FormField label="Registered legal name" error={errors.legalName?.message}>{(p) => <Input placeholder="… Pvt. Ltd." {...p} {...register('legalName')} />}</FormField>
           <FormField label="City" error={errors.city?.message}>{(p) => <Input placeholder="e.g. Pune" {...p} {...register('city')} />}</FormField>
-          <FormField label="Plan" error={errors.plan?.message}>{(p) => <Select {...p} {...register('plan')}><option>Standard</option><option>Growth</option><option>Enterprise</option></Select>}</FormField>
         </fieldset>
         <fieldset className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
           <legend className="mb-3 text-sm font-medium text-fg-secondary">Owner (Business admin)</legend>

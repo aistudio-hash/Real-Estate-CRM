@@ -40,8 +40,9 @@ import { createMockFlats } from './mock/flats';
 import { createMockWebsiteDetails } from './mock/websiteDetails';
 import { websiteRequestUpdateSchema, type FileKind, type PlatformWebsiteRequest, type ProjectChange, type ProjectFileNote, type ProjectWebsiteInfo, type WebsiteDetails, type WebsiteRequestUpdate } from '@fms/shared/website-details';
 import { createMockAmuwaTeam, createMockBilling } from './mock/billing';
-import type { BillEntry, ChargeInput, ClientAccount, PaymentInput, PlanInput, TeamMember, TeamMemberInput } from '@fms/shared/billing';
+import type { BillEntry, ChargeInput, ClientAccount, ClientPackage, PaymentInput, PlanInput, RechargeRequest, RechargeRequestInput, RenewInput, TeamMember, TeamMemberInput } from '@fms/shared/billing';
 import { RepositoryError } from './errors';
+import { LOCKED_TEXT } from './locked';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
 import { mediaLinkSchema, resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
@@ -208,12 +209,22 @@ export interface BillingRepository {
   /** A client's charges and payments, newest first. */
   entries(businessId: ID): Promise<BillEntry[]>;
   savePlan(businessId: ID, input: PlanInput): Promise<void>;
-  /** A recharge adds its credits at once. */
-  addCharge(businessId: ID, input: ChargeInput): Promise<void>;
+  /** A recharge is ready to use at once. `requestId`: it answers what the client asked for. */
+  addCharge(businessId: ID, input: ChargeInput, requestId?: ID): Promise<void>;
+  /** What clients asked for, newest first. */
+  requests(): Promise<RechargeRequest[]>;
+  decline(requestId: ID): Promise<void>;
+  /** Starts the next period: the counts begin again and the fee is billed. It does not restore stopped access. */
+  renew(businessId: ID, input: RenewInput): Promise<void>;
   addPayment(businessId: ID, input: PaymentInput): Promise<void>;
   changeDue(entryId: ID, due: string): Promise<void>;
   /** Takes back a mistake; the entry stays visible with the reason. */
   cancel(entryId: ID, reason: string): Promise<void>;
+}
+/** A client's own package: what is left, until when, and asking for more. */
+export interface ClientPackageRepository {
+  get(businessId: ID): Promise<ClientPackage>;
+  ask(businessId: ID, input: RechargeRequestInput): Promise<void>;
 }
 export interface AmuwaTeamRepository {
   list(): Promise<TeamMember[]>;
@@ -340,7 +351,7 @@ export interface Repositories {
   inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
   onboarding: OnboardingRepository;
-  billing: BillingRepository; amuwaTeam: AmuwaTeamRepository;
+  billing: BillingRepository; clientPackage: ClientPackageRepository; amuwaTeam: AmuwaTeamRepository;
 }
 
 
@@ -381,7 +392,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
     audit.unshift({ id: 'ev' + ++seq, at: 'Just now', actor, action, target, severity });
   const people = structuredClone(pf.users);
   const ownLog = (action: string, target: string, severity?: AuditEvent['severity']) => log('Platform Owner', action, target, severity);
-  const billing = createMockBilling({ businesses, delay, fail, log: ownLog });
+  const billing = createMockBilling({ businesses, delay, fail, log: ownLog, usersOf: (b) => (b.id === 'b1' ? members.filter((m) => m.status !== 'disabled').length : b.users) });
   const websites = structuredClone(web.websites);
   const visits = web.seedVisits(loadedAt);
   const members = pf.users.filter((u) => u.businessId === 'b1').map((u) => ({ ...u }));
@@ -406,7 +417,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       team: () => {
         const openLeads: Record<ID, number> = {};
         for (const l of leads) if (l.ownerId && l.stage !== 'booking' && !l.flow?.closedAt) openLeads[l.ownerId] = (openLeads[l.ownerId] ?? 0) + 1;
-        return delay({ members, settings: teamSettings, openLeads, places: 6 });
+        return delay({ members, settings: teamSettings, openLeads, places: billing.limitOf('b1') });
       },
       saveTeamSettings: (raw) => {
         const parsed = teamSettingsSchema.safeParse(raw);
@@ -420,7 +431,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const i = parsed.data;
         if (members.some((m) => m.email.toLowerCase() === i.email.toLowerCase())) return fail('This person is already on the team', 'email');
         const u: User = { id: 'u' + ++seq, name: i.name, email: i.email, role: i.role, businessId: 'b1', status: 'invited', mfaEnabled: false, lastActive: '—' };
-        if (members.filter((m) => m.status !== 'disabled').length >= 6) return fail('All 6 places are in use. Turn someone off first, or ask Amuwa for more', 'email');
+        if (members.filter((m) => m.status !== 'disabled').length >= billing.limitOf('b1')) return fail(`All ${billing.limitOf('b1')} places are in use. Turn someone off first, or ask Amuwa for more`, 'email');
         members.push(u); log('Kavya Rao', 'Invited team member', i.email);
         return delay(u);
       },
@@ -433,7 +444,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       setMemberActive: (id, active, leadsTo) => {
         const m = members.find((x) => x.id === id), to = members.find((x) => x.id === leadsTo);
         if (!m) return fail('Person not found');
-        if (active && members.filter((x) => x.status !== 'disabled').length >= 6) return fail('All 6 places are in use. Turn someone off first, or ask Amuwa for more');
+        if (active && members.filter((x) => x.status !== 'disabled').length >= billing.limitOf('b1')) return fail(`All ${billing.limitOf('b1')} places are in use. Turn someone off first, or ask Amuwa for more`);
         // The demo's lead owners are a separate list, matched by name.
         const owner = (u?: User) => db.executives.find((e) => e.name === u?.name)?.id, mine = active ? [] : leads.filter((l) => l.ownerId && l.ownerId === owner(m));
         for (const l of mine) l.ownerId = owner(to) ?? null;
@@ -829,7 +840,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (!u || parsed.data.password !== pf.DEMO_PASSWORD) return fail('That email and password don’t match. Check both and try again.');
         if (u.status === 'disabled') return fail('This account has been disabled. Contact your administrator.');
         const biz = businesses.find((b) => b.id === u.businessId);
-        if (biz?.status === 'suspended') return fail(`${biz.name} is suspended. Contact the platform owner.`);
+        if (biz?.status === 'suspended') return fail(LOCKED_TEXT);
         if (u.mfaEnabled) {
           const challengeId = 'ch' + ++seq; challenges.set(challengeId, u);
           const [name, domain] = u.email.split('@');
@@ -882,6 +893,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const b = businesses.find((x) => x.id === id);
         if (!b) return fail('Business not found');
         b.status = status;
+        if (status === 'active') { b.leadsThisMonth += b.leadsWaiting ?? 0; b.leadsWaiting = 0; }
         b.health = status === 'suspended' ? 'blocked' : 'healthy';
         b.healthNote = status === 'suspended' ? `Suspended by Super Admin${reason ? ': ' + reason : ''}` : undefined;
         log('Platform Owner', status === 'suspended' ? 'Suspended business' : 'Reactivated business', b.name, status === 'suspended' ? 'critical' : 'info');
@@ -957,6 +969,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       remove: (id) => { forms = forms.filter((x) => x.id !== id); return delay(undefined); },
     },
     billing: billing.repository,
+    clientPackage: billing.mine,
     amuwaTeam: createMockAmuwaTeam({ businesses, delay, fail, log: ownLog }),
   };
   return r;

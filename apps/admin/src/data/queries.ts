@@ -6,6 +6,7 @@ import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } 
 import { useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
 import { isConnected } from './connected';
+import type { RechargeRequestInput } from '@fms/shared/billing';
 import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, QualificationInput, SettingsInput } from './schemas';
 import type { ResaleInput, ResaleStatus } from './schemas';
 import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
@@ -130,6 +131,13 @@ export function useBillingChange<V>(fn: (b: BillingRepository, v: V) => Promise<
     mutationFn: (v: V) => fn(repo.billing, v),
     onSettled: () => { for (const key of ['billing', 'businesses', 'platform']) void qc.invalidateQueries({ queryKey: [key] }); },
   });
+}
+export const useRechargeRequests = () => useQuery({ queryKey: ['billing', 'requests'], queryFn: repo.billing.requests, enabled: isConnected('billing') });
+/** The client's own package; nothing is asked for while no business is open. */
+export const useClientPackage = (businessId?: ID) => useQuery({ queryKey: ['billing', 'mine', businessId], queryFn: () => repo.clientPackage.get(businessId!), enabled: !!businessId && isConnected('billing') });
+export function useAskRecharge(businessId: ID) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: RechargeRequestInput) => repo.clientPackage.ask(businessId, v), onSuccess: () => qc.invalidateQueries({ queryKey: ['billing'] }) });
 }
 export const useAmuwaTeam = () => useQuery({ queryKey: ['amuwa-team'], queryFn: repo.amuwaTeam.list });
 export function useAmuwaTeamChange<V>(fn: (t: AmuwaTeamRepository, v: V) => Promise<unknown>) {

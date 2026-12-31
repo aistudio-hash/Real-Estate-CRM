@@ -50,7 +50,7 @@ export function BusinessDetailPage() {
     <div className="fms-page">
       <PageHeader crumbs={[{ label: 'Businesses', to: '/admin/businesses' }]}
         title={<span className="flex flex-wrap items-center gap-3">{b.name}<BusinessStatusPill status={b.status} /></span>}
-        description={`${b.legalName} · ${b.city} · ${b.plan} plan`}
+        description={`${b.legalName} · ${b.city}`}
         actions={<>
           <Button variant="secondary" disabled={!suspending} onClick={async () => { if (!(await stopActingIfAny())) return; enterBusiness(b.id); navigate('/'); }}><ArrowRightLeft />Open workspace</Button>
           <Button variant={suspending ? 'destructive' : 'primary'} onClick={askAccess}>{suspending ? <><Lock />Stop access</> : <><LockOpen />Restore access</>}</Button>
@@ -70,7 +70,7 @@ export function BusinessDetailPage() {
         <TabsContent value="overview" className="mt-4">
           <Card><CardHeader title="Details" /><CardBody>
             <dl className="grid grid-cols-3 gap-x-6 gap-y-4 text-sm max-md:grid-cols-2 max-sm:grid-cols-1">
-              {([['Owner', b.ownerName], ['Owner email', b.ownerEmail], ['Created', b.createdAt], ['Plan', b.plan], ['City', b.city], ['Languages', b.languages.join(', ')]] as const).map(([k, v]) => (
+              {([['Owner', b.ownerName], ['Owner email', b.ownerEmail], ['Created', b.createdAt], ['City', b.city], ['Languages', b.languages.join(', ')]] as const).map(([k, v]) => (
                 <div key={k}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 break-words font-medium text-fg">{v}</dd></div>
               ))}
             </dl>
@@ -115,7 +115,7 @@ export function BusinessDetailPage() {
       <Dialog open={adding} onOpenChange={setAdding}>{adding && <InviteDialog invite={addUser} onDone={() => setAdding(false)} />}</Dialog>
       <Dialog open={confirm} onOpenChange={(o) => { setConfirm(o); if (!o) setReason(''); }}>
         <DialogContent size="sm" title={suspending ? `Stop access for ${b.name}?` : `Restore access for ${b.name}?`}
-          description={suspending ? 'All its users are signed out and can’t sign in. AI calls and automations stop. Data is kept.' : 'Users can sign in again. Automations stay paused until the business resumes them.'}
+          description={suspending ? 'All its users are signed out and can’t sign in. AI calls and messages stop. Data is kept, and new leads are still saved.' : 'Users can sign in again. Automations stay paused until the business resumes them.'}
           footer={<>
             <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
             <Button variant={suspending ? 'destructive' : 'primary'} loading={setStatus.isPending} disabled={suspending && reason.trim().length < 5}

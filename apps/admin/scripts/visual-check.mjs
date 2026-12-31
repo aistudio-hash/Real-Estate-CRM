@@ -38,6 +38,7 @@ const ROUTES = [
   ['/admin/businesses/b2', 'super', 'admin-business-detail', 'minor'],
   ['/admin/businesses/b2?tab=billing', 'super', 'admin-business-billing', 'minor'],
   ['/admin/billing', 'super', 'admin-billing', 'key'],
+  ['/plan', 'admin', 'plan', 'key'],
   ['/admin/team', 'super', 'admin-team', 'minor'],
   ['/admin/users', 'super', 'admin-users', 'minor'],
   ['/admin/integrations', 'super', 'admin-integrations', 'minor'],

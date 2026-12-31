@@ -1,3 +1,4 @@
+import { LOCKED_TEXT } from '@/data/locked';
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from '@/lib/router';
 import { useForm, useWatch } from 'react-hook-form';
@@ -26,7 +27,7 @@ const DEMO_ACCOUNTS = [
 const NOTICES: Record<string, { tone: 'info' | 'error'; text: string }> = {
   expired: { tone: 'info', text: 'Your session ended. Please sign in again.' },
   suspended: { tone: 'error', text: 'This account is suspended. Ask your admin.' },
-  business_suspended: { tone: 'error', text: 'This business is suspended. Contact support.' },
+  business_suspended: { tone: 'error', text: LOCKED_TEXT },
   confirmed: { tone: 'info', text: 'Email confirmed. Please sign in.' },
   reset: { tone: 'info', text: 'Password updated. Sign in with your new password.' },
   link_invalid: { tone: 'error', text: 'That link is invalid or has expired. Request a new one.' },

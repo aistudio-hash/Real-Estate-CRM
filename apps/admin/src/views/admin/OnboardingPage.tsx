@@ -3,7 +3,6 @@ import { Copy, ExternalLink, MessageSquareText, Trash2 } from 'lucide-react';
 import { answerError, isFilled, linesOf, ONBOARDING, reminderText, tally, type OnboardingLine } from '@fms/shared/onboarding';
 import { NotebookPen } from '@/components/ui/icons';
 import { useOnboardingChange, useOnboardingFiles, useOnboardingForms } from '@/data/queries';
-import type { BusinessInput } from '@/data/schemas';
 import type { OnboardingForm } from '@/data/types';
 import { Link } from '@/lib/router';
 import { cn } from '@/lib/cn';
@@ -14,7 +13,7 @@ import { Card, CardBody } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/controls';
 import { confirmAction, EmptyState, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
-import { Select, Textarea } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/input';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/overlay';
 import { PageHeader } from '@/components/ui/page-header';
 
@@ -139,17 +138,15 @@ function Reminder({ form: f }: { form: OnboardingForm }) {
 }
 
 function Approve({ form: f, onDone }: { form: OnboardingForm; onDone: () => void }) {
-  const [plan, setPlan] = useState<BusinessInput['plan']>('Growth');
-  const approve = useOnboardingChange((repo, p: BusinessInput['plan']) => repo.approve(f.id, p));
+  const approve = useOnboardingChange((repo) => repo.approve(f.id, 'Standard'));
   return (
     <DialogContent title={`Create the workspace of ${nameOf(f)}?`} size="md"
       footer={<><DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-        <Button loading={approve.isPending} onClick={() => approve.mutate(plan, { onSuccess: () => { toast({ tone: 'success', title: `${nameOf(f)} is created` }); onDone(); } })}>Create workspace</Button></>}>
+        <Button loading={approve.isPending} onClick={() => approve.mutate(undefined, { onSuccess: () => { toast({ tone: 'success', title: `${nameOf(f)} is created` }); onDone(); } })}>Create workspace</Button></>}>
       <div className="flex flex-col gap-4 text-sm text-fg-secondary">
         <FormError message={approve.error?.message ?? null} />
         <p>This makes the business with its owner, office hours, languages, GST number and lead sharing filled in. The client can’t change the form after that.</p>
         <p>Team logins, projects, lead sources and messages are not created by this. Add them from the answers here. Nobody gets a message.</p>
-        <FormField label="Plan">{(p) => <Select {...p} value={plan} onChange={(e) => setPlan(e.target.value as BusinessInput['plan'])}><option>Standard</option><option>Growth</option><option>Enterprise</option></Select>}</FormField>
       </div>
     </DialogContent>
   );

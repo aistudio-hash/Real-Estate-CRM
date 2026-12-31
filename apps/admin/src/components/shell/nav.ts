@@ -40,6 +40,7 @@ export const BUSINESS_SECONDARY_NAV: NavItem[] = [
   { to: '/automations', label: 'Automations', icon: Workflow },
   { to: '/sources', label: 'Lead sources', icon: Waypoints },
   { to: '/team', label: 'Team', icon: Users, managersOnly: true },
+  { to: '/plan', label: 'Plan & usage', icon: IndianRupee, managersOnly: true },
   { to: '/system-health', label: 'System health', icon: Activity, managersOnly: true },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];

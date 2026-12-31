@@ -38,7 +38,7 @@ describe('businesses', () => {
   it('suspending a business blocks its users from signing in and is audited', async () => {
     const r = fresh();
     await r.businesses.setStatus('b1', 'suspended', 'Test reason');
-    await expect(r.auth.signIn({ email: 'siddharth@sahyadri.demo', password: DEMO_PASSWORD })).rejects.toThrow(/suspended/);
+    await expect(r.auth.signIn({ email: 'siddharth@sahyadri.demo', password: DEMO_PASSWORD })).rejects.toThrow(/locked/);
     const [latest] = await r.platform.audit();
     expect(latest).toMatchObject({ action: 'Suspended business', target: 'Sahyadri Developers', severity: 'critical' });
   });

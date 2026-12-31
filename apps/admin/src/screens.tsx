@@ -35,6 +35,7 @@ export const ProjectWizard = screen(() => import('@/views/projects/ProjectWizard
 export const WebsiteDetails = screen(() => import('@/views/projects/WebsiteDetailsPage').then((m) => m.WebsiteDetailsPage), 'business', undefined, 'projects');
 export const ProjectDetail = screen(() => import('@/views/projects/ProjectDetailPage').then((m) => m.ProjectDetailPage), 'business', undefined, 'projects');
 export const WebsiteStudio = screen(() => import('@/views/website/WebsiteStudioPage').then((m) => m.WebsiteStudioPage), 'business', undefined, 'websites');
+export const ClientPlan = screen(() => import('@/views/workspace/PlanPage').then((m) => m.PlanPage), 'managers', undefined, 'billing');
 export const Pipeline = screen(() => import('@/views/PipelinePage').then((m) => m.PipelinePage), 'business');
 // Real data: the WhatsApp and e-mail lines of every lead, sent and received (replying from here is not built yet).
 export const Inbox = env.data === 'api'
