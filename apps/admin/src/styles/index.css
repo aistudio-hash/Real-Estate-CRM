@@ -206,6 +206,12 @@
   --fms-chrome-border: rgb(255 255 255 / .1);
   color-scheme: dark;
 }
+/* Amuwa's control panel is graphite and amber, so nobody mistakes it for a client's workspace. */
+.fms-side[data-panel="platform"] {
+  --fms-navy: #17181d; --fms-bg-selected: rgb(255 194 92 / .14); --fms-accent: #ffc25c; --fms-accent-subtle-text: #ffd48a;
+  --fms-text-secondary: #dcdde3; --fms-text-muted: #a9abb8; --fms-chrome-muted: #a9abb8;
+}
+.fms-side[data-panel="platform"].fms-side-bg, .fms-side[data-panel="platform"] .fms-side-bg { background: var(--fms-navy); }
 .fms-side-bg { background: radial-gradient(120% 40% at 0% 100%, rgb(3 115 140 / .55) 0%, transparent 70%), var(--fms-navy); }
 
 /* Page backdrop: still washes of blue and teal, a faint drafting pattern at the edge, and one light that slowly breathes. */

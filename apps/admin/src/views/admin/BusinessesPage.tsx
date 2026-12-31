@@ -19,6 +19,7 @@ import { Dialog, DialogClose, DialogContent } from '@/components/ui/overlay';
 import { Avatar, EmptyState, ErrorState, toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
+import { amuwaAccess, useSession } from '@/store/session';
 import { BusinessStatusPill, HealthPill } from '@/components/domain/PlatformPills';
 
 const columns: ColumnDef<BusinessDetail, unknown>[] = [
@@ -32,7 +33,7 @@ const columns: ColumnDef<BusinessDetail, unknown>[] = [
 ];
 
 export function BusinessesPage() {
-  const q = useBusinesses();
+  const q = useBusinesses(), access = useSession(amuwaAccess);
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'suspended'>('all');
@@ -42,7 +43,7 @@ export function BusinessesPage() {
 
   return (
     <div className="fms-page">
-      <PageHeader title="Businesses" description="Every developer or agency running on your platform." actions={<Button onClick={() => setOpen(true)}><Plus />New business</Button>} />
+      <PageHeader title="Businesses" description={access === 'projects' ? 'The clients you work on.' : 'Every client Amuwa looks after.'} actions={access === 'full' && <Button onClick={() => setOpen(true)}><Plus />New business</Button>} />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">
           <SearchField aria-label="Search businesses" placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />

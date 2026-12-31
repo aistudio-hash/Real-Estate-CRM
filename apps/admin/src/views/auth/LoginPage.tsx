@@ -18,9 +18,11 @@ import { env } from '@/lib/env';
 import { AuthLayout } from './AuthLayout';
 
 const DEMO_ACCOUNTS = [
-  { email: 'owner@fms.demo', icon: ShieldCheck, label: 'Super Admin', note: 'Platform owner · MFA' },
-  { email: 'kavya@sahyadri.demo', icon: Building2, label: 'Business admin', note: 'Sahyadri Developers · MFA' },
-  { email: 'siddharth@sahyadri.demo', icon: UserRound, label: 'Sales executive', note: 'No MFA' },
+  { email: 'owner@fms.demo', icon: ShieldCheck, label: 'Amuwa: full access', note: 'Every client · MFA' },
+  { email: 'leena@fms.demo', icon: ShieldCheck, label: 'Amuwa: billing', note: 'Bills and payments only · MFA' },
+  { email: 'isha@fms.demo', icon: ShieldCheck, label: 'Amuwa: projects', note: 'Two clients only · MFA' },
+  { email: 'kavya@sahyadri.demo', icon: Building2, label: 'Client: admin', note: 'Sahyadri Developers · MFA' },
+  { email: 'siddharth@sahyadri.demo', icon: UserRound, label: 'Client: salesperson', note: 'No MFA' },
 ];
 
 /** Why the person is back at sign-in, from the address (?expired=1 …), in plain words. */
@@ -47,10 +49,10 @@ export function LoginPage() {
     onSuccess: (r) => {
       if (r.kind === 'mfa_required') { setChallenge({ id: r.challengeId, maskedEmail: r.maskedEmail }); navigate('/login/verify', { state: { from } }); }
       else if (r.kind === 'enroll_mfa') { setChallenge({ id: 'enroll', maskedEmail: r.maskedEmail }); navigate('/login/enroll', { state: { from } }); }
-      else { signIn(r.session); navigate(from ?? homeFor(r.session.role), { replace: true }); }
+      else { signIn(r.session); navigate(from ?? homeFor(r.session.role, r.session.access), { replace: true }); }
     },
   });
-  if (session) return <Navigate to={from ?? homeFor(session.role)} replace />;
+  if (session) return <Navigate to={from ?? homeFor(session.role, session.access)} replace />;
 
   return (
     <AuthLayout title="Sign in" subtitle="Welcome back to your workspace.">

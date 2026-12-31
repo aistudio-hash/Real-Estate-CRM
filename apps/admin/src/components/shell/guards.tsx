@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Users } from 'lucide-react';
 import { Link, Navigate, useLocation } from '@/lib/router';
-import { homeFor, useSession } from '@/store/session';
+import { amuwaMayOpen } from '@fms/shared/billing';
+import { amuwaAccess, homeFor, seesClient, useSession } from '@/store/session';
 import { repositories } from '@/data/repositories';
 import { env } from '@/lib/env';
 import { buttonVariants } from '@/components/ui/button';
@@ -32,9 +33,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
 /** Role gate. UI-level only: the API and the database enforce the same rule on every request. */
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
-  const session = useSession((s) => s.session);
+  const session = useSession((s) => s.session), { pathname } = useLocation();
   if (!session) return <Navigate to="/login" replace />;
-  if (!roles.includes(session.role)) return <Navigate to={homeFor(session.role)} replace />;
+  const access = amuwaAccess({ session });
+  if (!roles.includes(session.role) || (access && pathname.startsWith('/admin') && !amuwaMayOpen(access, pathname))) return <Navigate to={homeFor(session.role, session.access)} replace />;
   return <>{children}</>;
 }
 
@@ -42,7 +44,8 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
 export function RequireBusiness({ children }: { children: ReactNode }) {
   const { session, activeBusinessId } = useSession();
   const noSamples = useNoSamples(), { pathname } = useLocation();
-  if (session?.role === 'super_admin' && !activeBusinessId) return <Navigate to="/admin" replace />;
+  // Amuwa's billing people never open a client's leads; its project people only those of their own clients.
+  if (session?.role === 'super_admin' && (!activeBusinessId || session.access === 'billing' || !seesClient({ session }, activeBusinessId))) return <Navigate to={homeFor(session.role, session.access)} replace />;
   if (noSamples && !/^\/(plan|projects)(\/|$)/.test(pathname)) return <NoSamples />;
   return <>{children}</>;
 }

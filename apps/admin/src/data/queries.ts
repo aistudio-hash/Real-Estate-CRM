@@ -3,9 +3,10 @@
  * so caching, loading/error states and invalidation behave like a real API client.
  */
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
 import { isConnected } from './connected';
+import { seesClient, useSession } from '@/store/session';
 import type { RechargeRequestInput } from '@fms/shared/billing';
 import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, QualificationInput, SettingsInput } from './schemas';
 import type { ResaleInput, ResaleStatus } from './schemas';
@@ -47,7 +48,11 @@ export const reloadLeadLists = (qc: QueryClient) =>
 /** A record that does not exist is an answer, not a failed load; the query library treats `undefined` as an error. */
 const orNull = <T>(record: Promise<T | undefined>) => record.then((r) => r ?? null);
 
-export const useBusinesses = () => useQuery({ queryKey: qk.businesses, queryFn: repo.businesses.list });
+/** The clients this person may see: everyone's for Amuwa, except for its project people, who get their own. */
+export const useBusinesses = () => {
+  const session = useSession((s) => s.session);
+  return useQuery({ queryKey: qk.businesses, queryFn: repo.businesses.list, select: useCallback((list: Awaited<ReturnType<typeof repo.businesses.list>>) => list.filter((b) => seesClient({ session }, b.id)), [session]) });
+};
 export const useBusiness = (id: ID) => useQuery({ queryKey: qk.business(id), queryFn: () => orNull(repo.businesses.get(id)) });
 export const usePlatformStats = () => useQuery({ queryKey: qk.stats, queryFn: repo.platform.stats });
 export const useUsers = (businessId?: ID) => useQuery({ queryKey: qk.users(businessId), queryFn: () => repo.platform.users(businessId) });

@@ -35,7 +35,7 @@ export function BalancePill({ balance: b }: { balance: Balance }) {
 
 type Open = { kind: 'payment' } | { kind: 'charge'; charge: ChargeKind; asked?: RechargeRequest } | { kind: 'plan' } | { kind: 'renew' } | { kind: 'due' | 'cancel'; entry: BillEntry } | null;
 
-export function ClientBilling({ business: b, onAccess }: { business: BusinessDetail; onAccess: () => void }) {
+export function ClientBilling({ business: b, onAccess }: { business: BusinessDetail; onAccess?: () => void }) {
   const accounts = useAccounts();
   const q = useBillEntries(b.id);
   const asked = useRechargeRequests().data?.filter((r) => r.businessId === b.id && r.status === 'waiting') ?? [];
@@ -51,15 +51,15 @@ export function ClientBilling({ business: b, onAccess }: { business: BusinessDet
     <div className="flex flex-col gap-4">
       {step && b.status === 'active' && (
         <Notice tone="error" title={`${rupees(balance.overdue)} is ${daysText(balance.daysLate)} late`} body={`${step} Nothing is stopped automatically.`}
-          action={balance.daysLate > 20 && renewal.state !== 'ended' && <Button size="sm" variant="destructive" onClick={onAccess}>Stop access</Button>} />
+          action={balance.daysLate > 20 && renewal.state !== 'ended' && onAccess && <Button size="sm" variant="destructive" onClick={onAccess}>Stop access</Button>} />
       )}
       {b.status === 'suspended' && (balance.overdue
         ? <Notice tone="error" title="Access is stopped" body={`${rupees(balance.overdue)} is still late. ${waiting(b)} You can restore access at any time.`} />
-        : <Notice tone="success" title="Nothing is late any more" body={`${waiting(b)} Access is still stopped until you restore it.`} action={<Button size="sm" onClick={onAccess}>Restore access</Button>} />)}
+        : <Notice tone="success" title="Nothing is late any more" body={`${waiting(b)} Access is still stopped until you restore it.`} action={onAccess && <Button size="sm" onClick={onAccess}>Restore access</Button>} />)}
       {renewal.state !== 'active' && b.status === 'active' && (
         <Notice tone={renewal.state === 'ended' ? 'error' : 'warning'} title={renewal.state === 'ended' ? `The package ended on ${formatDue(a.endsOn)}` : `The package ends on ${formatDue(a.endsOn)}`}
           body={renewal.state === 'ended' ? 'The client can still work. Renew it, or stop access. New leads are saved either way.' : 'The client sees a reminder in the CRM. No message is sent.'}
-          action={renewal.state === 'ended' && <Button size="sm" variant="destructive" onClick={onAccess}>Stop access</Button>} />
+          action={renewal.state === 'ended' && onAccess && <Button size="sm" variant="destructive" onClick={onAccess}>Stop access</Button>} />
       )}
       {asked.map((r) => (
         <Notice key={r.id} tone="warning" title={`The client asks for a recharge: ${requestText(r)}`} body={[`Asked on ${formatDue(r.on)}.`, r.note].filter(Boolean).join(' ')}

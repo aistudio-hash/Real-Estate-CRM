@@ -41,7 +41,12 @@ export const ROLE_LABEL: Record<Role, string> = {
   super_admin: 'Super Admin', business_admin: 'Business admin', sales_manager: 'Sales manager', sales_executive: 'Sales executive',
 };
 /** Where each role lands after sign-in. */
-export const homeFor = (role: Role) => (role === 'super_admin' ? '/admin' : '/');
+export const homeFor = (role: Role, access?: Session['access']) => (role !== 'super_admin' ? '/' : access === 'projects' ? '/admin/businesses' : '/admin');
+
+/** Amuwa's own people: their level (everything unless it says less). null for a client's people. */
+export const amuwaAccess = (s: Pick<SessionState, 'session'>) => (s.session?.role === 'super_admin' ? s.session.access ?? 'full' : null);
+/** False only for an Amuwa person on "projects" and a client that is not theirs. */
+export const seesClient = (s: Pick<SessionState, 'session'>, id: ID) => amuwaAccess(s) !== 'projects' || !!s.session?.clientIds?.includes(id);
 
 /** Whether the screens offer business-admin changes: the business admin, or a Super Admin acting on behalf (the server checks again). */
 export const actsAsBusinessAdmin = (s: Pick<SessionState, 'session' | 'actingUntil'>, now = Date.now()) =>

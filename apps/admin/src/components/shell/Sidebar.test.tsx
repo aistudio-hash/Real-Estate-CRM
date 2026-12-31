@@ -33,7 +33,7 @@ describe('Sidebar rail', () => {
   });
 });
 
-describe('the pages for managers (Team and System health)', () => {
+describe('the pages for managers (Team, System health, Settings)', () => {
   function show(role: Role, page: ReactNode) {
     useSession.setState({ session: { userId: 'u1', name: 'Asha', email: 'asha@x.invalid', role, businessId: 'b1', issuedAt: '', simulated: true }, activeBusinessId: null });
     memoryRouter.reset('/');
@@ -43,7 +43,7 @@ describe('the pages for managers (Team and System health)', () => {
 
   it.each([['sales_executive', false], ['sales_manager', true], ['business_admin', true]] as const)('are in the menu of a %s: %s', (role, yes) => {
     show(role, <Sidebar />);
-    expect([offered('Team'), offered('System health'), offered('Settings')]).toEqual([yes, yes, true]);
+    expect([offered('Team'), offered('System health'), offered('Settings')]).toEqual([yes, yes, yes]);
   });
   it.each([['sales_executive', false], ['sales_manager', true]] as const)('are found by the search of a %s: %s', async (role, yes) => {
     show(role, <CommandPalette open onOpenChange={() => {}} />);

@@ -12,6 +12,9 @@ export const businessDetails: BusinessDetail[] = [
 
 export const users: User[] = [
   { id: 'u0', name: 'Platform Owner', email: 'owner@fms.demo', role: 'super_admin', businessId: null, status: 'active', mfaEnabled: true, lastActive: 'Now' },
+  { id: 'u9', name: 'Isha Deshmukh', email: 'isha@fms.demo', role: 'super_admin', businessId: null, status: 'active', mfaEnabled: true, lastActive: '20 min ago' },
+  { id: 'u10', name: 'Farhan Qureshi', email: 'farhan@fms.demo', role: 'super_admin', businessId: null, status: 'active', mfaEnabled: true, lastActive: '1 h ago' },
+  { id: 'u11', name: 'Leena Joseph', email: 'leena@fms.demo', role: 'super_admin', businessId: null, status: 'active', mfaEnabled: true, lastActive: '3 h ago' },
   { id: 'u1', name: 'Kavya Rao', email: 'kavya@sahyadri.demo', role: 'business_admin', businessId: 'b1', status: 'active', mfaEnabled: true, lastActive: '5 min ago' },
   { id: 'u2', name: 'Siddharth Pawar', email: 'siddharth@sahyadri.demo', role: 'sales_executive', businessId: 'b1', status: 'active', mfaEnabled: false, lastActive: '1 h ago' },
   { id: 'u3', name: 'Neha Gupta', email: 'neha@sahyadri.demo', role: 'sales_executive', businessId: 'b1', status: 'active', mfaEnabled: true, lastActive: 'Yesterday' },

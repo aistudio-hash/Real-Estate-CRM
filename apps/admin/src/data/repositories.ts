@@ -393,6 +393,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const people = structuredClone(pf.users);
   const ownLog = (action: string, target: string, severity?: AuditEvent['severity']) => log('Platform Owner', action, target, severity);
   const billing = createMockBilling({ businesses, delay, fail, log: ownLog, usersOf: (b) => (b.id === 'b1' ? members.filter((m) => m.status !== 'disabled').length : b.users) });
+  const amuwaTeam = createMockAmuwaTeam({ businesses, delay, fail, log: ownLog });
   const websites = structuredClone(web.websites);
   const visits = web.seedVisits(loadedAt);
   const members = pf.users.filter((u) => u.businessId === 'b1').map((u) => ({ ...u }));
@@ -403,7 +404,8 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   let realMessages = false; // demo: only the switch moves, nothing is ever sent
   const invites = new Map<ID, OpenInvite[]>();
   const websiteDetails = createMockWebsiteDetails(delay, fail, projectsDetailed);
-  const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true });
+  const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true,
+    ...(u.role === 'super_admin' && (({ access = 'full', clientIds = [] }: Partial<TeamMember> = {}) => ({ access, clientIds: [...clientIds] }))(amuwaTeam.member(u.email))) });
 
   const r: Repositories = {
     reports: {
@@ -838,7 +840,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (!parsed.success) return fail(parsed.error.issues[0].message);
         const u = people.find((x) => x.email.toLowerCase() === parsed.data.email.toLowerCase());
         if (!u || parsed.data.password !== pf.DEMO_PASSWORD) return fail('That email and password don’t match. Check both and try again.');
-        if (u.status === 'disabled') return fail('This account has been disabled. Contact your administrator.');
+        if (u.status === 'disabled' || (u.role === 'super_admin' && amuwaTeam.member(u.email)?.status === 'disabled')) return fail('This account has been disabled. Contact your administrator.');
         const biz = businesses.find((b) => b.id === u.businessId);
         if (biz?.status === 'suspended') return fail(LOCKED_TEXT);
         if (u.mfaEnabled) {
@@ -970,7 +972,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
     },
     billing: billing.repository,
     clientPackage: billing.mine,
-    amuwaTeam: createMockAmuwaTeam({ businesses, delay, fail, log: ownLog }),
+    amuwaTeam: amuwaTeam.repository,
   };
   return r;
 }

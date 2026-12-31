@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs';
+import { createClient } from '@supabase/supabase-js';
+import { describe, expect, inject, it } from 'vitest';
+import { admin, call, IDS, tokenFor } from './support/local';
+
+/** Every address of Amuwa's control panel, read from the routes, so a new one is covered the day it is added. */
+const routes = [...readFileSync(new URL('../src/routes.ts', import.meta.url), 'utf8').matchAll(/app\.(get|post|put|delete|patch)\('\/api\/v1(\/(?:platform|acting)[^']*)'/g)]
+  .map((m) => [m[1]!.toUpperCase(), m[2]!] as const).filter(([m, p]) => !(m === 'DELETE' && p === '/acting')); // stopping what never started is harmless
+const body: Record<string, unknown> = {
+  '/platform/businesses': { name: 'Sneaky Co', city: 'Pune', languages: ['English'], ownerName: 'Sneaky One', ownerEmail: 's@demo.local' },
+  '/platform/businesses/:id/status': { status: 'suspended', reason: 'not allowed' }, '/platform/businesses/:id/invites': { name: 'Sneaky One', email: 's@demo.local' },
+  '/platform/onboarding/:id/approve': { plan: 'Standard' }, '/platform/website-requests/:id': { status: 'working' }, '/acting': { businessId: IDS.businessB, reason: 'not allowed' },
+};
+
+describe('Amuwa above, the clients below', () => {
+  it('finds the control panel’s addresses', () => expect(routes.length).toBeGreaterThan(12));
+  it.each(routes)('%s %s is refused to everyone at a client, the admin included', async (method, path) => {
+    const at = path.replace(':id', IDS.businessB);
+    expect((await call(null, method, at, method === 'GET' ? undefined : body[path] ?? {})).status).toBe(401);
+    for (const who of ['exec1.a', 'manager.a', 'admin.a']) expect((await call(who, method, at, method === 'GET' ? undefined : body[path] ?? {})).status, who).toBe(403);
+  });
+  it('a client’s admin cannot raise its own limits, role or package in the database, nor read another client', async () => {
+    const sb = inject('supabase');
+    const db = createClient(sb.url, sb.anon, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${await tokenFor('admin.a')}` } } });
+    for (const change of [{ user_limit: 99 }, { status: 'active' }, { plan: 'Enterprise' }, { sending_mode: 'live' }]) expect((await db.from('businesses').update(change).eq('id', IDS.businessA)).error?.code, JSON.stringify(change)).toBe('42501');
+    expect((await db.from('profiles').update({ role: 'super_admin' }).eq('id', IDS.adminA)).error?.code).toBe('42501');
+    expect((await db.rpc('set_sending_mode', { p_mode: 'live', p_numbers: [] })).error?.message).toMatch(/Only Amuwa/);
+    for (const [table, key] of [['businesses', 'id'], ['profiles', 'business_id'], ['projects', 'business_id']] as const) {
+      const { data } = await db.from(table).select(key);
+      expect(new Set((data as unknown as Record<string, string>[]).map((r) => r[key])), table).toEqual(new Set([IDS.businessA]));
+    }
+    const { data } = await admin.from('businesses').select('status').eq('id', IDS.businessB).single();
+    expect(data!.status).toBe('active');
+  });
+});

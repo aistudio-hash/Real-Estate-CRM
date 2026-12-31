@@ -171,7 +171,7 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
   return { repository, mine, limitOf: (id: ID) => (client(id) ? planOf(id).userLimit : 0) };
 }
 
-export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): AmuwaTeamRepository {
+export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): { repository: AmuwaTeamRepository; member: (email: string) => TeamMember | undefined } {
   const team: TeamMember[] = [
     { id: 'tm1', name: 'Platform Owner', email: 'owner@fms.demo', access: 'full', clientIds: [], status: 'active' },
     { id: 'tm2', name: 'Isha Deshmukh', email: 'isha@fms.demo', access: 'projects', clientIds: ['b1', 'b2'], status: 'active' },
@@ -180,7 +180,7 @@ export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): Am
   ];
   let seq = team.length;
   const known = (ids: ID[]) => ids.filter((id) => businesses.some((b) => b.id === id));
-  return {
+  const repository: AmuwaTeamRepository = {
     list: () => delay(team),
     add: (raw) => {
       const parsed = teamMemberSchema.safeParse(raw);
@@ -202,4 +202,5 @@ export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): Am
       return delay(m);
     },
   };
+  return { repository, member: (email) => team.find((m) => m.email === email.toLowerCase()) };
 }

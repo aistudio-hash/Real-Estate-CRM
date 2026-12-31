@@ -174,6 +174,11 @@ export const TEAM_ACCESS = {
   projects: { label: 'Projects', can: 'Assigned clients and their projects, no billing' },
 } as const;
 export type TeamAccess = keyof typeof TEAM_ACCESS;
+const OPENS: Record<TeamAccess, RegExp> = {
+  full: /^\/admin(\/|$)/, billing: /^\/admin($|\/(billing|businesses)(\/|$))/, projects: /^\/admin\/(businesses|website-requests)(\/|$)/,
+};
+/** Which pages of Amuwa's control panel a level opens. shortcut: the screens only (demo); the database must check it too before real people get a level. */
+export const amuwaMayOpen = (access: TeamAccess, path: string) => OPENS[access].test(path);
 export interface TeamMember { id: ID; name: string; email: string; access: TeamAccess; /** Only for "projects" access: the clients they work on. */ clientIds: ID[]; status: 'active' | 'invited' | 'disabled' }
 
 export const teamMemberSchema = z.object({

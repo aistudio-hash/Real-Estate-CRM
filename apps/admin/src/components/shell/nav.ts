@@ -1,10 +1,12 @@
-import { Activity, Bot, Building2, CalendarCheck, ChartColumn, Globe, House, Inbox, IndianRupee, LayoutDashboard, MessageCircle, Network, NotebookPen, ScrollText, Settings, SquareKanban, TrendingUp, UserCog, UserPlus, Users, UsersRound, Waypoints, Workflow, type IconComponent } from '@/components/ui/icons';
+import { Activity, Bot, Building2, CalendarCheck, ChartColumn, Globe, House, Inbox, IndianRupee, LayoutDashboard, MessageCircle, Network, NotebookPen, ScrollText, Settings, ShieldCheck, SquareKanban, TrendingUp, UserCog, UserPlus, Users, UsersRound, Waypoints, Workflow, type IconComponent } from '@/components/ui/icons';
 
 export interface NavItem { to: string; label: string; icon: IconComponent; badge?: string; badgeTone?: 'neutral' | 'ai'; mobileTab?: boolean; end?: boolean;
   /** Sidebar section heading; consecutive items with the same group are shown together. */
   group?: string;
   /** Not offered to a salesperson: the server answers only managers and admins. */
-  managersOnly?: boolean }
+  managersOnly?: boolean;
+  /** The client's admin (and Amuwa, inside the workspace). */
+  adminsOnly?: boolean }
 
 /** Business workspace — nine destinations (direction D: simplified), grouped into sections, in order of daily use within each. */
 export const BUSINESS_NAV: NavItem[] = [
@@ -19,30 +21,31 @@ export const BUSINESS_NAV: NavItem[] = [
   { to: '/performance', label: 'Performance', icon: TrendingUp, group: 'Insights' },
 ];
 
-/** Platform (Super Admin: Amuwa, which owns the platform). */
+/** Amuwa's control panel: every client from above. What each person sees of it depends on their level (useWorkspace). */
 export const PLATFORM_NAV: NavItem[] = [
-  { to: '/admin', label: 'Overview', icon: LayoutDashboard, mobileTab: true, end: true },
-  { to: '/admin/businesses', label: 'Businesses', icon: Building2, mobileTab: true },
-  { to: '/admin/website-requests', label: 'Website requests', icon: Globe },
-  { to: '/admin/onboarding', label: 'Client onboarding', icon: NotebookPen },
-  { to: '/admin/billing', label: 'Billing & dues', icon: IndianRupee },
-  { to: '/admin/team', label: 'Amuwa team', icon: UsersRound },
-  { to: '/admin/users', label: 'Users & roles', icon: UserCog, mobileTab: true },
-  { to: '/admin/integrations', label: 'Integrations', icon: Network },
-  { to: '/admin/audit', label: 'Audit log', icon: ScrollText, mobileTab: true },
-  { to: '/admin/settings', label: 'Settings', icon: Settings },
+  { to: '/admin', label: 'Overview', icon: LayoutDashboard, mobileTab: true, end: true, group: 'Clients' },
+  { to: '/admin/businesses', label: 'Businesses', icon: Building2, mobileTab: true, group: 'Clients' },
+  { to: '/admin/onboarding', label: 'Client onboarding', icon: NotebookPen, group: 'Clients' },
+  { to: '/admin/website-requests', label: 'Website requests', icon: Globe, group: 'Clients' },
+  { to: '/admin/billing', label: 'Billing & dues', icon: IndianRupee, mobileTab: true, group: 'Money' },
+  { to: '/admin/team', label: 'Amuwa team', icon: UsersRound, group: 'Amuwa' },
+  { to: '/admin/users', label: 'Users & roles', icon: UserCog, mobileTab: true, group: 'Amuwa' },
+  { to: '/admin/audit', label: 'Audit log', icon: ScrollText, group: 'Amuwa' },
+  { to: '/admin/integrations', label: 'Integrations', icon: Network, group: 'Amuwa' },
+  { to: '/admin/settings', label: 'Settings', icon: Settings, group: 'Amuwa' },
 ];
 
 export const SECONDARY_NAV: NavItem[] = [];
-/** Set-up pages a business visits occasionally — kept out of the nine daily destinations. */
+/** Kept out of the daily destinations: the client's own admin panel, then the automations for everyone. */
 export const BUSINESS_SECONDARY_NAV: NavItem[] = [
-  { to: '/follow-ups', label: 'Follow-up cycle', icon: MessageCircle },
-  { to: '/automations', label: 'Automations', icon: Workflow },
-  { to: '/sources', label: 'Lead sources', icon: Waypoints },
-  { to: '/team', label: 'Team', icon: Users, managersOnly: true },
-  { to: '/plan', label: 'Plan & usage', icon: IndianRupee, managersOnly: true },
-  { to: '/system-health', label: 'System health', icon: Activity, managersOnly: true },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/manage', label: 'Admin overview', icon: ShieldCheck, adminsOnly: true, group: 'Admin panel' },
+  { to: '/team', label: 'Team', icon: Users, managersOnly: true, group: 'Admin panel' },
+  { to: '/plan', label: 'Plan & usage', icon: IndianRupee, managersOnly: true, group: 'Admin panel' },
+  { to: '/sources', label: 'Lead sources', icon: Waypoints, managersOnly: true, group: 'Admin panel' },
+  { to: '/system-health', label: 'System health', icon: Activity, managersOnly: true, group: 'Admin panel' },
+  { to: '/settings', label: 'Settings', icon: Settings, managersOnly: true, group: 'Admin panel' },
+  { to: '/follow-ups', label: 'Follow-up cycle', icon: MessageCircle, group: 'Automation' },
+  { to: '/automations', label: 'Automations', icon: Workflow, group: 'Automation' },
 ];
 
 export const ALL_NAV = [...PLATFORM_NAV, ...BUSINESS_NAV, ...BUSINESS_SECONDARY_NAV];

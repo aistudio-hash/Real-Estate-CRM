@@ -24,6 +24,7 @@ import { titleFor } from './nav';
 import { useWorkspace } from './useWorkspace';
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { mode } = useWorkspace();
   const viewport = useViewport();
   const { sidebarCollapsed, navOpen, setNavOpen } = useUI();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -65,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <aside id="app-sidebar" data-testid="sidebar" data-mode={rail ? 'rail' : 'full'}
             style={{ width: rail ? 'var(--fms-rail-width)' : 'var(--fms-sidebar-width)' }}
             onMouseEnter={() => rail && hover(true)} onMouseLeave={() => hover(false)}
-            className="fms-side fms-side-bg relative z-40 shrink-0 transition-[width] duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)] motion-reduce:transition-none">
+            data-panel={mode} className="fms-side fms-side-bg relative z-40 shrink-0 transition-[width] duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)] motion-reduce:transition-none">
             <div style={{ width: open ? 'var(--fms-sidebar-width)' : '100%' }}
               className={cn('fms-side-bg sticky top-0 h-dvh overflow-hidden transition-[width,box-shadow] motion-reduce:transition-none',
                 open ? 'shadow-xl duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)]' : 'duration-[var(--fms-duration-state)] ease-[var(--fms-ease-in-out)]',
@@ -89,7 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Tablet + mobile drawer */}
       <D.Root open={navOpen && viewport !== 'desktop'} onOpenChange={setNavOpen}>
         <SheetContent side="left" title="Navigation" hideTitle width="var(--fms-sidebar-width)">
-          <div id="app-nav-drawer" data-testid="nav-drawer" className="fms-side fms-side-bg h-full"><Sidebar onNavigate={() => setNavOpen(false)} /></div>
+          <div id="app-nav-drawer" data-testid="nav-drawer" data-panel={mode} className="fms-side fms-side-bg h-full"><Sidebar onNavigate={() => setNavOpen(false)} /></div>
         </SheetContent>
       </D.Root>
 

@@ -74,7 +74,9 @@ export interface User {
   status: 'active' | 'invite_waiting' | 'invited' | 'invite_failed' | 'disabled'; mfaEnabled: boolean; lastActive: string;
 }
 
-export interface Session { userId: ID; name: string; email: string; role: Role; businessId: ID | null; issuedAt: string; simulated: boolean }
+export interface Session { userId: ID; name: string; email: string; role: Role; businessId: ID | null; issuedAt: string; simulated: boolean;
+  /** Amuwa's own people: what they may do, and for "projects" which clients. Left out: everything. */
+  access?: 'full' | 'billing' | 'projects'; clientIds?: ID[] }
 
 export type SignInResult =
   | { kind: 'mfa_required'; challengeId: string; maskedEmail: string }

@@ -34,7 +34,7 @@ export function AdminOverview() {
 
   return (
     <div className="fms-page">
-      <PageHeader title="Platform overview" description="Super Admin · All businesses" actions={<SimulatedBadge label="Demo data" />} />
+      <PageHeader title="Amuwa overview" description="All clients at a glance" actions={<SimulatedBadge label="Demo data" />} />
 
       <section aria-label="Platform numbers" className="metric-strip">
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
