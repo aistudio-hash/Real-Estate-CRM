@@ -124,6 +124,8 @@ describe('a client’s own look', () => {
     show(<AuthLayout title="Sign in">x</AuthLayout>, '/login?client=konkan-realty-partners');
     expect((await screen.findAllByText('Konkan Realty Partners')).length).toBeGreaterThan(0);
     await waitFor(() => expect(document.title).toBe('Konkan Realty Partners'));
+    document.title = 'FMS'; // as Next does when a page arrives later than its address
+    await waitFor(() => expect(document.title).toBe('Konkan Realty Partners'));
     cleanup(); show(<AuthLayout title="Code">x</AuthLayout>, '/login/verify');
     expect((await screen.findAllByText('Konkan Realty Partners')).length).toBeGreaterThan(0);
     cleanup(); show(<AuthLayout title="Sign in">x</AuthLayout>, '/login?client=nobody');

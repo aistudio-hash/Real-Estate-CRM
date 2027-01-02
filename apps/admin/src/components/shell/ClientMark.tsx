@@ -18,5 +18,13 @@ export function ClientMark({ brand, className }: { brand?: Pick<Brand, 'name' | 
 
 /** Empty name: our own title. */
 export function useTabTitle(name?: string, page?: string) {
-  useEffect(() => { document.title = name ? [page, name].filter(Boolean).join(' · ') : DEFAULT_TITLE; }, [name, page]);
+  useEffect(() => {
+    const title = name ? [page, name].filter(Boolean).join(' · ') : DEFAULT_TITLE;
+    const set = () => { if (document.title !== title) document.title = title; };
+    set();
+    // Next puts the app's own title back when a page arrives later than its address, as from the bell.
+    const later = new MutationObserver(set);
+    later.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => later.disconnect();
+  }, [name, page]);
 }

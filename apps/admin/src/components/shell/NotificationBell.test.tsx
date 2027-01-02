@@ -9,10 +9,9 @@ let items: { id: string; leadId: string | null; customerName: string; kind: stri
   { id: '1', leadId: 'a', customerName: 'Asha Rao', kind: 'created', title: 'Received from 3D website', at: '2026-12-17T10:01:00Z' },
 ];
 const navigate = vi.fn();
-let path = '/';
 const reloadLeadLists = vi.fn();
 vi.mock('@/data/queries', () => ({ useNotifications: () => ({ data: items, isPending: false, isError: false }), reloadLeadLists: (...a: unknown[]) => reloadLeadLists(...a) }));
-vi.mock('@/lib/router', () => ({ useNavigate: () => navigate, useLocation: () => ({ pathname: path }) }));
+vi.mock('@/lib/router', () => ({ useNavigate: () => navigate }));
 
 const wrap = (ui: React.ReactElement) => <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>;
 
@@ -54,16 +53,18 @@ describe('NotificationBell', () => {
     expect(screen.getByRole('button', { name: `Notifications, ${items.length} unread` })).toBeTruthy();
   });
 
-  it('opens the page of a request, outside the client’s workspace for Amuwa', async () => {
+  it('opens the page of a request, and shows none inside a client’s workspace', async () => {
     const { NotificationBell } = await import('./NotificationBell');
-    items = [{ id: '5:asked', leadId: null, customerName: 'Sahyadri Developers', kind: 'asked', title: 'New request: Parking', at: '2026-12-17T10:05:00Z', link: '/admin/requests' }];
+    items = [{ id: '5:asked', leadId: null, customerName: 'Konkan Realty Partners', kind: 'asked', title: 'New request: Parking', at: '2026-12-17T10:05:00Z', link: '/admin/requests' },
+      { id: '6', leadId: 'a', customerName: 'Asha Rao', kind: 'created', title: 'Received from 3D website', at: '2026-12-17T10:06:00Z' }];
     as('owner', 'super_admin'); useSession.getState().enterBusiness('b1');
-    const { rerender } = render(wrap(<NotificationBell className="" />));
+    render(wrap(<NotificationBell className="" />));
     await userEvent.click(screen.getByRole('button', { name: 'Notifications, 1 unread' }));
+    expect(screen.getByText('Asha Rao')).toBeTruthy(); expect(screen.queryByText('Konkan Realty Partners')).toBeNull();
+    cleanup(); useSession.getState().enterBusiness(null);
+    render(wrap(<NotificationBell className="" />)); // looking there has not marked it as read here
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications, 2 unread' }));
     await userEvent.click(await screen.findByText('New request: Parking'));
     expect(navigate).toHaveBeenLastCalledWith('/admin/requests');
-    expect(useSession.getState().activeBusinessId).toBe('b1'); // not before the page is open: the workspace page would send them to the overview
-    path = '/admin/requests'; rerender(wrap(<NotificationBell className="" />));
-    expect(useSession.getState().activeBusinessId).toBeNull();
   });
 });

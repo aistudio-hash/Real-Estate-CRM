@@ -2,8 +2,8 @@
  * The bell. Amuwa hears about client requests and recharges; a client's people about new leads, AI call results, visits and WhatsApp replies, and their
  * admin also what Amuwa answered. Unread = newer than the last time this person opened it on this computer.
  */
-import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from '@/lib/router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from '@/lib/router';
 import { Bell } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/feedback';
@@ -11,7 +11,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useQueryClient } from '@tanstack/react-query';
 import { reloadLeadLists, useNotifications } from '@/data/queries';
 import { formatWhen } from '@/lib/format';
-import type { Notice } from '@/data/repositories';
 import { useSession } from '@/store/session';
 
 const SEEN = 'fms-notifications-seen';
@@ -25,9 +24,10 @@ export function NotificationBell({ className }: { className: string }) {
 function BellMenu({ className, scope }: { className: string; scope: string }) {
   const q = useNotifications(scope);
   const navigate = useNavigate();
-  const { session, activeBusinessId, enterBusiness } = useSession();
-  const amuwa = session?.role === 'super_admin', mine = `${SEEN}:${session?.userId}`;
-  const items = q.data ?? [];
+  const { session, activeBusinessId } = useSession();
+  const amuwa = session?.role === 'super_admin', visiting = amuwa && !!activeBusinessId, mine = `${SEEN}:${session?.userId}${visiting ? ':client' : ''}`;
+  // Inside a client's workspace no other client's name may show, also not to a client who looks along.
+  const items = useMemo(() => (q.data ?? []).filter((n) => !visiting || !n.link), [q.data, visiting]);
   // The name without a person is from before 2 Jan 2027: what was read then stays read.
   const [seen, setSeen] = useState(() => localStorage.getItem(mine) ?? localStorage.getItem(SEEN) ?? '');
   const unread = items.filter((n) => n.at > seen).length;
@@ -37,19 +37,12 @@ function BellMenu({ className, scope }: { className: string; scope: string }) {
   const known = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!q.data) return;
-    const fresh = known.current ? q.data.filter((n) => !known.current!.has(n.id)) : [];
+    const fresh = known.current ? items.filter((n) => !known.current!.has(n.id)) : [];
     for (const n of fresh) toast({ tone: 'info', title: n.customerName, body: n.title });
     if (fresh.some((n) => n.leadId)) void reloadLeadLists(qc);
     if (fresh.some((n) => n.link)) for (const key of ['requests', 'billing', 'work']) void qc.invalidateQueries({ queryKey: [key] });
-    known.current = new Set(q.data.map((n) => n.id));
-  }, [q.data, qc]);
-  // Amuwa's own pages are outside a client's workspace. Leave it once the page is open: a workspace page without a client sends Amuwa to the overview.
-  const { pathname } = useLocation(), leaving = useRef(false);
-  useEffect(() => { if (leaving.current && pathname.startsWith('/admin')) enterBusiness(null); }, [pathname, enterBusiness]);
-  const open = (n: Notice) => {
-    leaving.current = amuwa && !!activeBusinessId && !!n.link;
-    navigate(n.link ?? `/leads/${n.leadId}?event=${n.id}`);
-  };
+    known.current = new Set(items.map((n) => n.id));
+  }, [q.data, items, qc]);
   const markSeen = (open: boolean) => {
     if (!open || !items[0]) return;
     localStorage.setItem(mine, items[0].at); setSeen(items[0].at);
@@ -67,9 +60,9 @@ function BellMenu({ className, scope }: { className: string; scope: string }) {
         <DropdownMenuLabel>Notifications</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {q.isError ? <p className="px-2.5 py-3 text-sm text-fg-secondary">Couldn’t load notifications.</p>
-          : items.length === 0 ? <p className="px-2.5 py-3 text-sm text-fg-secondary">{q.isPending ? 'Loading…' : `Nothing yet. ${amuwa ? 'What clients ask for and answer shows' : 'New leads, AI call results, visits and replies show'} up here.`}</p>
+          : items.length === 0 ? <p className="px-2.5 py-3 text-sm text-fg-secondary">{q.isPending ? 'Loading…' : visiting ? 'Nothing here. Requests and recharges show in the control panel.' : `Nothing yet. ${amuwa ? 'What clients ask for and answer shows' : 'New leads, AI call results, visits and replies show'} up here.`}</p>
           : <div className="max-h-96 overflow-y-auto">{items.map((n) => (
-              <DropdownMenuItem key={n.id} onSelect={() => open(n)} className="flex h-auto flex-col items-start gap-0.5 py-2">
+              <DropdownMenuItem key={n.id} onSelect={() => navigate(n.link ?? `/leads/${n.leadId}?event=${n.id}`)} className="flex h-auto flex-col items-start gap-0.5 py-2">
                 <span className="flex w-full items-center gap-2">
                   {n.at > seen && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
                   <span className="truncate font-semibold text-fg">{n.customerName}</span>
