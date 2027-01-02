@@ -3,7 +3,7 @@
 -- The address is .invalid and everything is rolled back, so nothing is sent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(84);
+select plan(85);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
@@ -11,7 +11,9 @@ create temp table hook (id uuid, secret text);
 grant all on hook to authenticated, anon;
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+reset role;
 insert into hook select * from public.connect_whatsapp('tok_0123456789', 'https://wa.invalid/v1', '123456');
+set local role authenticated;
 reset role;
 -- Every number is answered, as on the live business.
 update public.businesses set sending_mode = 'test', live_for_typed_leads = true where id = '00000000-0000-0000-0000-0000000000a1';
@@ -214,8 +216,9 @@ select public.receive_whatsapp_event((select id from hook), (select secret from 
 update public.businesses set status = 'suspended' where id = '00000000-0000-0000-0000-0000000000a1';
 select is(pg_temp.says(29, 'Book a visit'), null, 'a suspended business answers nobody');
 update public.businesses set status = 'active' where id = '00000000-0000-0000-0000-0000000000a1';
-select is((select count(*)::int from public.leads where phone_e164 in ('+919999999999', '+911234567890', pg_temp.phone(27), pg_temp.phone(28), pg_temp.phone(29))), 0,
-  'our own number, a wrong number, a reaction, a delivery report and a suspended business make no lead');
+select is((select count(*)::int from public.leads where phone_e164 in ('+919999999999', '+911234567890', pg_temp.phone(27), pg_temp.phone(28))), 0,
+  'our own number, a wrong number, a reaction and a delivery report make no lead');
+select is((select count(*)::int from public.leads where phone_e164 = pg_temp.phone(29)), 1, 'but the enquiry to a suspended business is saved for later');
 
 -- The guess ends when the customer picks.
 select is((select private.message_content('details', l, '{}') ->> 'text' from public.leads l where l.phone_e164 = pg_temp.phone(21)),

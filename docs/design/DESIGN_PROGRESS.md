@@ -224,3 +224,18 @@ Regression tests cover the assignment bar and drawer navigation after sorting. B
 * New: the "Photos & videos" tab on a builder project and the same card on a resale property: add several files at once, open, play, remove.
 * The first step of both New project forms has an optional Photos & videos field; the files are sent once the project is created.
 * Looked at with real sign-ins (admin and salesperson) on the local database at 360, 1366 and 1440 px, in light. Not looked at: dark.
+
+## Client onboarding · 30 December 2026
+
+* New public page `/client-onboarding`: nine steps with what is left in each, "I don't have this yet", repeatable people, projects and flat types, file uploads, and answers that save by themselves.
+* New Super Admin page "Client onboarding": every client's form with its progress, all answers or only the missing ones, a reminder text, and "Approve and create workspace".
+* Looked at with a real sign-in on the local database: the form at 1280 px in light and 360 px in dark, the Super Admin page at 1280 and 360 px in light. No sideways scrolling on any step.
+
+## Google Drive link next to uploads · 30 December 2026
+
+* Both New project forms and the Photos & videos section also take a Google Drive link. Uploading stays.
+
+## Leads: search by date and one scrolling list · open PR, 31 December 2026
+
+* Changed: Leads has a date dropdown (sort, or show only the leads added on certain dates), an Added column, and a Scroll down button instead of page arrows (D85). Other tables keep their pages.
+* Looked at in the demo with 45 made-up leads at 390, 800 and 1440 px in dark, and the scrolling list at 1440 px in light.

@@ -69,7 +69,7 @@ describe('demo flats follow the same rules as the database', () => {
       const same = all.filter((f) => f.configuration === u.configuration);
       expect([same.length, same.filter((f) => f.status !== 'sold').length, Math.min(...same.map((f) => f.price))]).toEqual([u.total, u.available, u.price]);
     }
-    expect(await r.flats.list('p3')).toEqual([]);
+    expect(await r.flats.list('p2')).toEqual([]);
   });
 
   it('a hold keeps the flat for one customer; booking sells it once and moves the lead', async () => {

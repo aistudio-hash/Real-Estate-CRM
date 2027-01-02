@@ -1,5 +1,5 @@
 /** Radix-based toggles: Switch, Checkbox, Tabs, Tooltip. */
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import * as SwitchP from '@radix-ui/react-switch';
 import * as CheckboxP from '@radix-ui/react-checkbox';
@@ -30,9 +30,18 @@ export const Checkbox = ({ className, ...p }: ComponentProps<typeof CheckboxP.Ro
 export const Tabs = TabsP.Root;
 export const TabsContent = TabsP.Content;
 /** Segmented style: compact, used for filters; scrolls horizontally on narrow screens. */
-export const TabsList = ({ className, ...p }: ComponentProps<typeof TabsP.List>) => (
-  <TabsP.List className={cn('inline-flex max-w-full gap-1 overflow-x-auto rounded-md bg-sunken p-1', className)} {...p} />
-);
+export function TabsList({ className, ...p }: ComponentProps<typeof TabsP.List>) {
+  const list = useRef<HTMLDivElement>(null), shown = useRef<Element | null>(null);
+  // The open tab may be past the edge of a phone, as when a link opens it. Only when another one opens: a person may swipe the row.
+  useEffect(() => {
+    const row = list.current, open = row?.querySelector('[data-state=active]') ?? null;
+    if (!row || !open || open === shown.current) return;
+    shown.current = open;
+    const r = row.getBoundingClientRect(), o = open.getBoundingClientRect();
+    if (o.left < r.left || o.right > r.right) row.scrollLeft += o.left - r.left - (r.width - o.width) / 2;
+  });
+  return <TabsP.List ref={list} className={cn('inline-flex max-w-full gap-1 overflow-x-auto rounded-md bg-sunken p-1', className)} {...p} />;
+}
 export const TabsTrigger = ({ className, ...p }: ComponentProps<typeof TabsP.Trigger>) => (
   <TabsP.Trigger
     className={cn('inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-fg-secondary transition-colors transition-fms hover:text-fg data-[state=active]:bg-surface data-[state=active]:text-fg data-[state=active]:shadow-xs', className)}

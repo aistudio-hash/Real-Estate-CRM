@@ -12,10 +12,14 @@ grant all on hook to authenticated, anon;
 
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5');
+reset role;
 select throws_ok($$select public.connect_whatsapp_webhook('https://hooks.invalid/webhook/abc')$$, '42501', null, 'an executive cannot connect it');
+set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+reset role;
 select throws_ok($$select public.connect_whatsapp_webhook('http://hooks.invalid/webhook/abc')$$, '22023', null, 'an address without https is refused');
 insert into hook select * from public.connect_whatsapp_webhook('https://hooks.invalid/webhook/abc123');
+set local role authenticated;
 select is((select row(whatsapp, wa_api_url)::text from public.messaging_connection()), '(t,)', 'WhatsApp shows as connected, address hidden');
 select public.set_sending_mode('test', array['+919830000001']);
 reset role;

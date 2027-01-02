@@ -25,8 +25,10 @@ create function pg_temp.next_step(n int) returns text language sql as $$ select 
 
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+reset role;
 select public.connect_whatsapp_webhook('https://hooks.invalid/webhook/abc123');
 select public.connect_email('re_0123456789', 'Aaranya Homes <hello@example.invalid>', 'sales@example.invalid');
+set local role authenticated;
 reset role;
 
 -- C12. Nobody wrote down how the visit went.

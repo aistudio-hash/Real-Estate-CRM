@@ -5,8 +5,7 @@ import { useFieldArray, useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, Trash2 } from 'lucide-react';
 import { Building2, KeyRound } from '@/components/ui/icons';
-import { env } from '@/lib/env';
-import { useCreateProject } from '@/data/queries';
+import { useCreateProject, useSetMediaLink } from '@/data/queries';
 import { PROJECT_STEPS, projectSchema, type ProjectInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
 import { formatINR } from '@/lib/format';
@@ -19,10 +18,12 @@ import { FormError, FormField } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { PROJECT_STATUS_LABEL } from '@/components/domain/PlatformPills';
 import { useWorkspace } from '@/components/shell/useWorkspace';
-import { MediaField, useUploadMedia, type PickedFile } from './MediaUpload';
+import { DriveLinkField } from './DriveLinkField';
 import { ResaleWizard } from './ResaleWizard';
-import { WizardSteps } from './WizardSteps';
+import { NEW_PROJECT_STEPS, WizardSteps } from './WizardSteps';
 
+/** Empty on purpose: a ready-made price could be saved without anyone noticing. */
+const NEW_HOME: ProjectInput['unitTypes'][number] = { configuration: '2 BHK', carpetSqft: NaN, priceLakh: NaN, total: NaN };
 const CONFIGS = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plot'] as const;
 
 const KINDS = [
@@ -69,11 +70,10 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate();
   const { business } = useWorkspace();
   const create = useCreateProject();
-  const [picked, setPicked] = useState<PickedFile[]>([]);
-  const { busy, upload } = useUploadMedia();
+  const saveLink = useSetMediaLink();
   const form = useForm<ProjectInput>({
     resolver: zodResolver(projectSchema), mode: 'onTouched',
-    defaultValues: { name: '', status: 'pre_launch', reraId: '', possession: '', locality: '', city: 'Navi Mumbai', pincode: '', unitTypes: [{ configuration: '2 BHK', carpetSqft: 700, priceLakh: 75, total: 50 }] },
+    defaultValues: { name: '', status: 'pre_launch', reraId: '', possession: '', locality: '', city: 'Navi Mumbai', pincode: '', unitTypes: [NEW_HOME] },
   });
   const { register, control, trigger, handleSubmit, getValues, setError, formState: { errors } } = form;
   const units = useFieldArray({ control, name: 'unitTypes' });
@@ -85,8 +85,9 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
   };
   const submit = handleSubmit((v) => create.mutate({ input: v, businessId: business?.id ?? 'b1' }, {
     onSuccess: async (p) => {
-      toast({ tone: 'success', title: `${p.name} created`, body: env.data === 'api' ? 'Saved with its unit types.' : 'Saved as a draft website. Add towers and amenities next.' });
-      if (await upload(p.id, p.name, picked.map((x) => x.file))) navigate(`/projects/${p.id}`);
+      // The project exists by now, so a link that can't be saved must not look like a failed project.
+      if (v.mediaLink) await saveLink.mutateAsync({ id: p.id, url: v.mediaLink }).catch((e: Error) => toast({ tone: 'error', title: 'The Google Drive link wasn’t saved', body: `Add it on the project’s page. ${e.message}` }));
+      navigate(`/projects/${p.id}/website-details?step=photos`, { replace: true }); // that page says it is saved
     },
     onError: (e) => { if (e instanceof RepositoryError && e.field === 'name') { setError('name', { message: e.message }); setStep(0); } },
   }));
@@ -96,7 +97,7 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
     <div className="mx-auto w-full max-w-3xl fms-page">
       <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} title="New project" description={`Adds a project to ${business?.name ?? 'this business'}.`} />
 
-      <WizardSteps steps={PROJECT_STEPS} step={step} />
+      <WizardSteps steps={NEW_PROJECT_STEPS} step={step} />
 
       <Card>
         <form noValidate onSubmit={(e) => { e.preventDefault(); if (step === last) submit(); else next(); }}>
@@ -107,15 +108,15 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
             {step === 0 && <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
               <FormField label="Project name" error={errors.name?.message} className="col-span-2 max-sm:col-span-1">{(p) => <Input autoFocus placeholder="e.g. Kharghar Hills" {...p} {...register('name')} />}</FormField>
               <FormField label="Sales status" error={errors.status?.message}>{(p) => <Select {...p} {...register('status')}>{Object.entries(PROJECT_STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>}</FormField>
-              <FormField label="Possession" error={errors.possession?.message} hint="e.g. Dec 2028">{(p) => <Input placeholder="Dec 2028" {...p} {...register('possession')} />}</FormField>
-              <FormField label="RERA registration" error={errors.reraId?.message} hint="Or “Applied” if pending" className="col-span-2 max-sm:col-span-1">{(p) => <Input placeholder="P52000012345" {...p} {...register('reraId')} />}</FormField>
+              <FormField label="Possession" error={errors.possession?.message} hint="The month and year of the keys">{(p) => <Input placeholder="e.g. Dec 2028" {...p} {...register('possession')} />}</FormField>
+              <FormField label="RERA registration" error={errors.reraId?.message} hint="Or “Applied” if pending" className="col-span-2 max-sm:col-span-1">{(p) => <Input placeholder="e.g. P52000012345" {...p} {...register('reraId')} />}</FormField>
             </div>}
-            {step === 0 && <MediaField picked={picked} onChange={setPicked} />}
+            {step === 0 && <DriveLinkField optional error={errors.mediaLink?.message} {...register('mediaLink')} />}
 
             {step === 1 && <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-              <FormField label="Locality" error={errors.locality?.message} className="col-span-2 max-sm:col-span-1">{(p) => <Input autoFocus placeholder="Sector 35, Kharghar" {...p} {...register('locality')} />}</FormField>
+              <FormField label="Locality" error={errors.locality?.message} className="col-span-2 max-sm:col-span-1">{(p) => <Input autoFocus placeholder="e.g. Sector 35, Kharghar" {...p} {...register('locality')} />}</FormField>
               <FormField label="City" error={errors.city?.message}>{(p) => <Input {...p} {...register('city')} />}</FormField>
-              <FormField label="PIN code" error={errors.pincode?.message}>{(p) => <Input inputMode="numeric" maxLength={6} placeholder="410210" {...p} {...register('pincode')} />}</FormField>
+              <FormField label="PIN code" error={errors.pincode?.message}>{(p) => <Input inputMode="numeric" maxLength={6} placeholder="e.g. 410210" {...p} {...register('pincode')} />}</FormField>
             </div>}
 
             {step === 2 && <div className="flex flex-col gap-3">
@@ -133,19 +134,20 @@ function BuilderWizard({ onBack }: { onBack: () => void }) {
                 );
               })}
               {errors.unitTypes?.root && <p className="text-xs font-medium text-error">{errors.unitTypes.root.message}</p>}
-              <Button variant="secondary" className="self-start" onClick={() => units.append({ configuration: '3 BHK', carpetSqft: 1000, priceLakh: 110, total: 40 })}><Plus />Add unit type</Button>
+              <Button variant="secondary" className="self-start" onClick={() => units.append(NEW_HOME)}><Plus />Add unit type</Button>
             </div>}
 
             {step === 3 && <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm max-sm:grid-cols-1">
-              {([['Name', v.name], ['Status', PROJECT_STATUS_LABEL[v.status]], ['RERA', v.reraId], ['Possession', v.possession], ['Location', `${v.locality}, ${v.city} ${v.pincode}`], ['Photos & videos', picked.length || 'None'],
+              {([['Name', v.name], ['Status', PROJECT_STATUS_LABEL[v.status]], ['RERA', v.reraId], ['Possession', v.possession], ['Location', `${v.locality}, ${v.city} ${v.pincode}`], ['Google Drive link', v.mediaLink || 'None'],
                 ['Unit types', v.unitTypes.map((u) => `${u.configuration} · ${u.carpetSqft} sq ft · ${formatINR(u.priceLakh * 1e5)} × ${u.total}`).join('\n')]] as const).map(([k, val]) => (
-                <div key={k} className={k === 'Unit types' ? 'col-span-2 max-sm:col-span-1' : ''}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 whitespace-pre-line font-medium text-fg">{val}</dd></div>
+                <div key={k} className={k === 'Unit types' ? 'col-span-2 max-sm:col-span-1' : ''}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 whitespace-pre-line break-words font-medium text-fg">{val}</dd></div>
               ))}
             </dl>}
           </CardBody>
           <div className="flex items-center justify-between gap-2 border-t border-subtle p-4">
-            <Button variant="ghost" disabled={!!busy} onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
-            <Button type="submit" loading={create.isPending || !!busy}>{busy || (step === last ? 'Create project' : 'Continue')}</Button>
+            <Button variant="ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
+            {/* Leaving a field clears its error and moves this button up, so the first press missed it. Keep the focus until the press is done. */}
+            <Button type="submit" onMouseDown={(e) => e.preventDefault()} loading={create.isPending || saveLink.isPending}>{step === last ? 'Save and add photos' : 'Continue'}</Button>
           </div>
         </form>
       </Card>

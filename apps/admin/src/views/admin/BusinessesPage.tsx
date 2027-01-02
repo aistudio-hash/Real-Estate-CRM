@@ -9,30 +9,31 @@ import { useBusinesses, useCreateBusiness } from '@/data/queries';
 import { businessSchema, type BusinessInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
 import type { BusinessDetail, Language } from '@/data/types';
-import { formatCount } from '@/lib/format';
+import { formatCount, formatDay } from '@/lib/format';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input, SearchField, Select } from '@/components/ui/input';
+import { Input, SearchField } from '@/components/ui/input';
 import { Checkbox, Segmented } from '@/components/ui/controls';
 import { DataTable } from '@/components/ui/data-table';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/overlay';
 import { Avatar, EmptyState, ErrorState, toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
+import { amuwaAccess, useSession } from '@/store/session';
 import { BusinessStatusPill, HealthPill } from '@/components/domain/PlatformPills';
 
 const columns: ColumnDef<BusinessDetail, unknown>[] = [
   { id: 'name', header: 'Business', accessorKey: 'name', cell: ({ row: { original: b } }) => (
-    <span className="flex items-center gap-3"><Avatar name={b.name} size="sm" tone="accent" /><span><span className="block font-semibold text-fg">{b.name}</span><span className="block text-xs text-fg-muted">{b.city} · since {b.createdAt}</span></span></span>) },
-  { id: 'plan', header: 'Plan', accessorKey: 'plan', cell: ({ getValue }) => <span className="text-fg-secondary">{getValue() as string}</span> },
+    <span className="flex items-center gap-3"><Avatar name={b.name} size="sm" tone="accent" /><span><span className="block font-semibold text-fg">{b.name}</span><span className="block text-xs text-fg-muted">{b.city} · since {formatDay(b.createdAt)}</span></span></span>) },
   { id: 'users', header: 'Users', accessorKey: 'users', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{getValue() as number}</span> },
+  { id: 'projects', header: 'Projects', accessorKey: 'projects', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{getValue() as number}</span> },
   { id: 'leads', header: 'Leads (month)', accessorKey: 'leadsThisMonth', cell: ({ getValue }) => <span className="tabular text-fg-secondary">{formatCount(getValue() as number)}</span> },
   { id: 'health', header: 'Health', accessorKey: 'health', cell: ({ row: { original: b } }) => <HealthPill health={b.health} /> },
   { id: 'status', header: 'Status', accessorKey: 'status', cell: ({ row: { original: b } }) => <BusinessStatusPill status={b.status} /> },
 ];
 
 export function BusinessesPage() {
-  const q = useBusinesses();
+  const q = useBusinesses(), access = useSession(amuwaAccess);
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'suspended'>('all');
@@ -42,7 +43,7 @@ export function BusinessesPage() {
 
   return (
     <div className="fms-page">
-      <PageHeader title="Businesses" description="Every developer or agency running on your platform." actions={<Button onClick={() => setOpen(true)}><Plus />New business</Button>} />
+      <PageHeader title="Businesses" description={access === 'projects' ? 'The clients you work on.' : 'Every client Amuwa looks after.'} actions={access === 'full' && <Button onClick={() => setOpen(true)}><Plus />New business</Button>} />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-subtle p-4">
           <SearchField aria-label="Search businesses" placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-xs max-md:max-w-none" />
@@ -50,7 +51,7 @@ export function BusinessesPage() {
             <Segmented label="Filter by status" value={status} onChange={setStatus} options={[
               { value: 'all', label: <>All<span className="tabular text-xs text-fg-secondary">{q.data?.length ?? 0}</span></> },
               { value: 'active', label: <>Active<span className="tabular text-xs text-fg-secondary">{count('active')}</span></> },
-              { value: 'suspended', label: <>Suspended<span className="tabular text-xs text-fg-secondary">{count('suspended')}</span></> },
+              { value: 'suspended', label: <>Access stopped<span className="tabular text-xs text-fg-secondary">{count('suspended')}</span></> },
             ]} />
           </div>
         </div>
@@ -62,7 +63,7 @@ export function BusinessesPage() {
                 <Avatar name={b.name} size="sm" tone="accent" className="mt-0.5" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2"><span className="truncate font-semibold text-fg">{b.name}</span><BusinessStatusPill status={b.status} /></span>
-                  <span className="mt-0.5 block text-xs text-fg-muted">{b.city} · {b.plan} · {b.users} users · {formatCount(b.leadsThisMonth)} leads</span>
+                  <span className="mt-0.5 block text-xs text-fg-muted">{b.city} · {b.users} users · {b.projects} projects · {formatCount(b.leadsThisMonth)} leads</span>
                   <span className="mt-1.5 block"><HealthPill health={b.health} /></span>
                 </span>
               </span>
@@ -82,7 +83,7 @@ function NewBusinessDialog({ onDone }: { onDone: (b: BusinessDetail) => void }) 
   const create = useCreateBusiness();
   const { register, handleSubmit, control, setError, formState: { errors } } = useForm<BusinessInput>({
     resolver: zodResolver(businessSchema),
-    defaultValues: { name: '', legalName: '', city: '', plan: 'Growth', ownerName: '', ownerEmail: '', ownerPhone: '', languages: ['English', 'Hindi'] },
+    defaultValues: { name: '', legalName: '', city: '', plan: 'Standard', ownerName: '', ownerEmail: '', ownerPhone: '', languages: ['English', 'Hindi'] },
   });
   const submit = handleSubmit((v) => create.mutate(v, {
     onSuccess: onDone,
@@ -100,7 +101,6 @@ function NewBusinessDialog({ onDone }: { onDone: (b: BusinessDetail) => void }) 
           <FormField label="Display name" error={errors.name?.message}>{(p) => <Input placeholder="e.g. Deccan Heights Realty" {...p} {...register('name')} />}</FormField>
           <FormField label="Registered legal name" error={errors.legalName?.message}>{(p) => <Input placeholder="… Pvt. Ltd." {...p} {...register('legalName')} />}</FormField>
           <FormField label="City" error={errors.city?.message}>{(p) => <Input placeholder="e.g. Pune" {...p} {...register('city')} />}</FormField>
-          <FormField label="Plan" error={errors.plan?.message}>{(p) => <Select {...p} {...register('plan')}><option>Standard</option><option>Growth</option><option>Enterprise</option></Select>}</FormField>
         </fieldset>
         <fieldset className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
           <legend className="mb-3 text-sm font-medium text-fg-secondary">Owner (Business admin)</legend>

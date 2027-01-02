@@ -4,6 +4,7 @@
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
+import { isDemo } from '@/server/demo-api';
 import { serverSupabase } from '@/server/supabase';
 import { safeNext } from '@/lib/safeNext';
 
@@ -14,6 +15,7 @@ export async function GET(request: NextRequest) {
   // Back to the exact host the link was opened on (nextUrl may rewrite 127.0.0.1 to localhost, which loses the cookies).
   const origin = `${request.headers.get('x-forwarded-proto') ?? url.protocol.replace(':', '')}://${request.headers.get('host') ?? url.host}`;
   const to = (path: string) => NextResponse.redirect(new URL(path, origin));
+  if (isDemo()) return to('/login');
   const code = url.searchParams.get('code');
   const tokenHash = url.searchParams.get('token_hash');
   const type = url.searchParams.get('type') as EmailOtpType | null;

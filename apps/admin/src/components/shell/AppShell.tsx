@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ActingBanner } from './ActingBanner';
+import { PackageBanner } from './PackageBanner';
 import { NavLink, useLocation } from '@/lib/router';
 import type { ReactNode } from 'react';
 import * as D from '@radix-ui/react-dialog';
@@ -20,14 +21,17 @@ import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
 import { LeadFormSheet } from '@/components/domain/LeadFormSheet';
 import { titleFor } from './nav';
+import { useTabTitle } from './ClientMark';
 import { useWorkspace } from './useWorkspace';
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { mode, business } = useWorkspace();
   const viewport = useViewport();
   const { sidebarCollapsed, navOpen, setNavOpen } = useUI();
   const [searchOpen, setSearchOpen] = useState(false);
   const { pathname } = useLocation();
   const title = titleFor(pathname);
+  useTabTitle(mode === 'business' ? business?.name : undefined, title);
 
   // Drawer never survives a resize into desktop, or a navigation.
   useEffect(() => { if (viewport === 'desktop') setNavOpen(false); }, [viewport, setNavOpen]);
@@ -64,7 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <aside id="app-sidebar" data-testid="sidebar" data-mode={rail ? 'rail' : 'full'}
             style={{ width: rail ? 'var(--fms-rail-width)' : 'var(--fms-sidebar-width)' }}
             onMouseEnter={() => rail && hover(true)} onMouseLeave={() => hover(false)}
-            className="fms-side fms-side-bg relative z-40 shrink-0 transition-[width] duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)] motion-reduce:transition-none">
+            data-panel={mode} className="fms-side fms-side-bg relative z-40 shrink-0 transition-[width] duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)] motion-reduce:transition-none">
             <div style={{ width: open ? 'var(--fms-sidebar-width)' : '100%' }}
               className={cn('fms-side-bg sticky top-0 h-dvh overflow-hidden transition-[width,box-shadow] motion-reduce:transition-none',
                 open ? 'shadow-xl duration-[var(--fms-duration-panel)] ease-[var(--fms-ease-out)]' : 'duration-[var(--fms-duration-state)] ease-[var(--fms-ease-in-out)]',
@@ -77,7 +81,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar viewport={viewport} title={title} onOpenSearch={() => setSearchOpen(true)} />
           <ActingBanner />
-          <main id="main" tabIndex={-1} className={cn('mx-auto w-full max-w-[var(--fms-content-max)] flex-1 p-6 focus:outline-none max-lg:p-5 max-sm:px-4 max-sm:py-4', viewport === 'mobile' && 'pb-24')}>
+          <PackageBanner />
+          <main id="main" tabIndex={-1} className={cn('mx-auto w-full max-w-[var(--fms-content-max)] flex-1 p-6 focus:outline-none max-lg:p-5 max-sm:px-4 max-sm:py-4', viewport === 'mobile' && 'pb-24 max-sm:pb-24')}>
             {/* Each page eases in when you arrive; nothing moves while you work on it. */}
             <div key={pathname} className="fms-page">{children}</div>
           </main>
@@ -87,7 +92,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Tablet + mobile drawer */}
       <D.Root open={navOpen && viewport !== 'desktop'} onOpenChange={setNavOpen}>
         <SheetContent side="left" title="Navigation" hideTitle width="var(--fms-sidebar-width)">
-          <div id="app-nav-drawer" data-testid="nav-drawer" className="fms-side fms-side-bg h-full"><Sidebar onNavigate={() => setNavOpen(false)} /></div>
+          <div id="app-nav-drawer" data-testid="nav-drawer" data-panel={mode} className="fms-side fms-side-bg h-full"><Sidebar onNavigate={() => setNavOpen(false)} /></div>
         </SheetContent>
       </D.Root>
 
@@ -105,7 +110,7 @@ function MobileTabBar({ onMore }: { onMore: () => void }) {
     <nav aria-label="Quick" className="fms-glass fixed inset-x-0 bottom-0 z-30 flex border-t border-default px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-18px_rgb(15_27_45/.35)]" data-testid="tabbar">
       {tabs.map((t) => (
         <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cn(cls, isActive ? 'text-fg [&>svg]:-translate-y-px [&>svg]:text-accent before:absolute before:inset-x-5 before:top-0 before:h-0.5 before:rounded-b-full before:bg-accent motion-safe:before:animate-[fms-fade_var(--fms-duration-state)_var(--fms-ease-out)]' : 'text-fg-muted')}>
-          <t.icon className="size-5" aria-hidden />{t.label}
+          <t.icon className="size-5" aria-hidden />{t.short ?? t.label}
         </NavLink>
       ))}
       <button onClick={onMore} className={cn(cls, 'text-fg-muted')}><Ellipsis className="size-5" aria-hidden />More</button>

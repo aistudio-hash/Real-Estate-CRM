@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Lock, MapPin, Pencil } from 'lucide-react';
+import { PHOTO_SOURCES } from '@fms/shared/website-details';
 import { Link } from '@/lib/router';
 import { env } from '@/lib/env';
 import { formatCount, formatINR } from '@/lib/format';
-import { useSaveResale, useSetResaleStatus, useSiteVisits } from '@/data/queries';
+import { useSaveResale, useSetResaleStatus, useSiteVisits, useWebsiteDetails } from '@/data/queries';
 import { RepositoryError } from '@/data/repositories';
 import { resaleSchema, type ResaleInput, type ResaleStatus } from '@/data/schemas';
 import type { ProjectDetail } from '@/data/types';
@@ -22,6 +23,7 @@ import { Dialog, DialogClose, DialogContent } from '@/components/ui/overlay';
 import { PageHeader } from '@/components/ui/page-header';
 import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { ProjectCover } from './ProjectCover';
+import { ProjectFiles } from './WebsiteFiles';
 import { ProjectMedia } from './ProjectMedia';
 import { CONDITION_LABEL, LocationFields, OwnerFields, PropertyFields, resaleInputOf } from './ResaleFields';
 
@@ -31,6 +33,7 @@ const SAVED: Record<ResaleStatus, string> = { selling: 'It is for sale again', p
 export function ResaleDetail({ p }: { p: ProjectDetail }) {
   const admin = useSession((st) => env.data !== 'api' || actsAsBusinessAdmin(st));
   const executive = useSession((st) => st.session?.role === 'sales_executive');
+  const main = useWebsiteDetails(p.id).data?.files.find((f) => f.kind === 'main_photo');
   const [editing, setEditing] = useState(false);
   const status = useSetResaleStatus(p.id);
   const visits = useSiteVisits();
@@ -68,7 +71,7 @@ export function ResaleDetail({ p }: { p: ProjectDetail }) {
             : <><Button loading={status.isPending} onClick={() => change('selling')}>Put up for sale</Button>{p.status === 'paused' && <Button variant="secondary" loading={status.isPending} onClick={() => change('sold_out')}>Mark as sold</Button>}</>)}
         </>} />
       <div className="fms-enter relative overflow-hidden rounded-lg border border-default">
-        <ProjectCover hue={p.hue} name={p.configurations.join(' · ')} className="h-52 max-sm:h-32" />
+        <ProjectCover photo={main && { url: main.url, note: main.source ? PHOTO_SOURCES[main.source] : 'Main photo' }} hue={p.hue} name={p.configurations.join(' · ')} className="h-52 max-sm:h-32" />
         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-xs text-white"><MapPin className="size-3.5" aria-hidden />{p.locality}, {p.city}</span>
       </div>
       <section className="metric-strip" aria-label="Property numbers">
@@ -95,7 +98,8 @@ export function ResaleDetail({ p }: { p: ProjectDetail }) {
           </CardBody>
         </Card>
       </div>
-      <ProjectMedia projectId={p.id} projectName={p.name} />
+      <ProjectFiles projectId={p.id} homes={p.configurations} resale />
+      <ProjectMedia projectId={p.id} />
       <Dialog open={editing} onOpenChange={setEditing}>{editing && <EditDialog p={p} onDone={() => setEditing(false)} />}</Dialog>
     </div>
   );

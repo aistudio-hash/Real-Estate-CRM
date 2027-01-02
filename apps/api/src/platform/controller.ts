@@ -5,7 +5,11 @@ import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
 import { ApiError } from '../http/errors';
+import { idParam } from '../leads/controller';
 import { dayInIndia } from '../leads/mappers';
+import { teamMemberSchema } from '@fms/shared/billing';
+import { adminInviteSchema } from '@fms/shared/schemas';
+import { websiteRequestUpdateSchema } from '@fms/shared/website-details';
 
 type C = Context<AppEnv>;
 const db = (c: C) => userDb(c.env, c.get('caller').token);
@@ -24,8 +28,9 @@ const toBusiness = (b: BusinessRow) => ({
 });
 
 /** Database refusals in plain words: not allowed, bad input, not found. */
-function fail(e: PostgrestError): never {
+export function platformError(e: PostgrestError): never {
   if (e.code === '42501') throw new ApiError(403, 'FORBIDDEN', 'Only the Super Admin can do this');
+  if (e.hint?.startsWith('FIELD:')) throw new ApiError(422, 'INVALID', e.message, e.hint.slice(6));
   if (e.code === '22023') throw new ApiError(422, 'INVALID', e.message);
   if (e.hint === 'NOT_FOUND') throw new ApiError(404, 'NOT_FOUND', e.message);
   throw new Error(`platform call failed: ${e.code} ${e.message}`);
@@ -41,7 +46,7 @@ const statusBody = z.object({ status: z.enum(['active', 'suspended']), reason: z
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const actingBody = z.object({ businessId: z.string().regex(UUID, 'Pick a business'), reason: z.string().trim().max(200) });
 
-async function parse<T extends z.ZodTypeAny>(c: C, schema: T): Promise<z.infer<T>> {
+export async function parse<T extends z.ZodTypeAny>(c: C, schema: T): Promise<z.infer<T>> {
   const r = schema.safeParse(await c.req.json().catch(() => ({})));
   if (r.success) return r.data;
   const issue = r.error.issues[0]!;
@@ -50,7 +55,7 @@ async function parse<T extends z.ZodTypeAny>(c: C, schema: T): Promise<z.infer<T
 
 async function listBusinesses(c: C) {
   const { data, error } = await db(c).rpc('platform_businesses');
-  if (error) fail(error);
+  if (error) platformError(error);
   return (data as BusinessRow[]).map(toBusiness);
 }
 
@@ -66,39 +71,82 @@ export const platformController = {
     const i = await parse(c, businessBody);
     const { data, error } = await db(c).rpc('create_business', { p_name: i.name, p_city: i.city, p_legal_name: i.legalName, p_plan: i.plan,
       p_owner_name: i.ownerName, p_owner_email: i.ownerEmail, p_languages: i.languages }).single<BusinessRow>();
-    if (error) fail(error);
+    // The owner is invited in the same step: what is wrong with the invite is shown on the owner's own field.
+    if (error) platformError({ ...error, hint: error.hint?.replace('FIELD:email', 'FIELD:ownerEmail').replace('FIELD:name', 'FIELD:ownerName') } as PostgrestError);
     return ok(c, toBusiness(data), 201);
   },
   setStatus: async (c: C) => {
     const i = await parse(c, statusBody);
     const { data, error } = await db(c).rpc('set_business_status', { p_business: c.req.param('id'), p_status: i.status, p_reason: i.reason ?? null }).single<BusinessRow>();
-    if (error) fail(error);
+    if (error) platformError(error);
     return ok(c, toBusiness(data));
   },
   users: async (c: C) => {
     const businessId = c.req.query('businessId');
     const { data, error } = await db(c).rpc('platform_users', { p_business: businessId && UUID.test(businessId) ? businessId : null });
-    if (error) fail(error);
+    if (error) platformError(error);
     return ok(c, (data as { id: string; name: string; email: string | null; role: string; business_id: string | null; status: string; mfa_enabled: boolean; last_sign_in_at: string | null }[])
       .map((u) => ({ id: u.id, name: u.name, email: u.email ?? '', role: u.role, businessId: u.business_id, status: u.status === 'active' ? 'active' : 'disabled',
         mfaEnabled: u.mfa_enabled, lastActive: u.last_sign_in_at })));
   },
   audit: async (c: C) => {
-    if (c.get('caller').realRole !== 'super_admin') throw new ApiError(403, 'FORBIDDEN', 'Only the Super Admin can do this');
+    if (c.get('caller').access !== 'full') throw new ApiError(403, 'FORBIDDEN', 'Only the Super Admin can do this');
     const { data, error } = await db(c).from('audit_events').select('id, at, action, target, severity, actor:profiles(full_name)').order('at', { ascending: false }).limit(200);
-    if (error) fail(error);
+    if (error) platformError(error);
     return ok(c, (data as unknown as { id: string; at: string; action: string; target: string; severity: string; actor: { full_name: string } | null }[])
       .map((e) => ({ id: e.id, at: e.at, actor: e.actor?.full_name ?? 'System', action: e.action, target: e.target, severity: e.severity })));
+  },
+  /** Amuwa's own people. Only full access gets here; the database refuses the rest, and keeps one person with full access. */
+  team: async (c: C) => {
+    const { data, error } = await db(c).rpc('amuwa_team');
+    if (error) platformError(error);
+    return ok(c, (data as { id: string; name: string; email: string | null; access: string; client_ids: string[]; status: string }[])
+      .map((m) => ({ id: m.id, name: m.name, email: m.email ?? '', access: m.access, clientIds: m.client_ids, status: m.status })));
+  },
+  addTeamMember: async (c: C) => {
+    const i = await parse(c, teamMemberSchema);
+    const { data, error } = await db(c).rpc('invite_amuwa_member', { p_name: i.name, p_email: i.email, p_access: i.access, p_clients: i.clientIds });
+    if (error) platformError(error);
+    return ok(c, { ...i, id: data as string, status: 'invited' }, 201);
+  },
+  setTeamMember: async (c: C) => {
+    const i = await parse(c, teamMemberSchema.pick({ access: true, clientIds: true }).extend({ active: z.boolean() }));
+    const { error } = await db(c).rpc('set_amuwa_member', { p_id: idParam(c), p_access: i.access, p_clients: i.clientIds, p_active: i.active });
+    if (error) platformError(error);
+    return ok(c, null);
+  },
+  invites: async (c: C) => {
+    const { data, error } = await db(c).rpc('platform_invites', { p_business: idParam(c) });
+    if (error) platformError(error);
+    return ok(c, (data as { id: string; name: string; email: string; status: string; error: string | null }[])
+      .map((i) => ({ id: i.id, name: i.name, email: i.email, status: i.status === 'failed' ? 'failed' : 'waiting', error: i.error ?? '' })));
+  },
+  inviteAdmin: async (c: C) => {
+    const i = await parse(c, adminInviteSchema);
+    const { error } = await db(c).rpc('platform_invite_admin', { p_business: idParam(c), p_name: i.name, p_email: i.email });
+    if (error) platformError(error);
+    return ok(c, null, 201);
+  },
+  websiteRequests: async (c: C) => {
+    const { data, error } = await db(c).rpc('platform_website_requests');
+    if (error) platformError(error);
+    return ok(c, data);
+  },
+  setWebsiteRequest: async (c: C) => {
+    const i = await parse(c, websiteRequestUpdateSchema);
+    const { error } = await db(c).rpc('set_website_request', { p_request: idParam(c), p_status: i.status, p_url: i.url });
+    if (error) platformError(error);
+    return ok(c, null);
   },
   startActing: async (c: C) => {
     const i = await parse(c, actingBody);
     const { data, error } = await db(c).rpc('start_acting', { p_business: i.businessId, p_reason: i.reason }).single<{ business_id: string; expires_at: string }>();
-    if (error) fail(error);
+    if (error) platformError(error);
     return ok(c, { businessId: data.business_id, until: data.expires_at });
   },
   stopActing: async (c: C) => {
     const { error } = await db(c).rpc('stop_acting');
-    if (error) fail(error);
+    if (error) platformError(error);
     return ok(c, { stopped: true });
   },
 };

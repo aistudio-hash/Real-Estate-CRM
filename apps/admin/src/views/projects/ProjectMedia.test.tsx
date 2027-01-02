@@ -4,36 +4,31 @@ import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '@/data/queries';
 import { repositories } from '@/data/repositories';
-import { Confirmer, Toaster } from '@/components/ui/feedback';
+import { Toaster } from '@/components/ui/feedback';
 import { memoryRouter } from '@/test/router';
 import { ProjectMedia } from './ProjectMedia';
 import { ProjectWizardPage } from './ProjectWizardPage';
 
-let n = 0;
-URL.createObjectURL = () => `blob:test-${++n}`;
-URL.revokeObjectURL = () => {};
+const DRIVE = 'https://drive.google.com/drive/folders/abc?usp=sharing';
 beforeEach(() => { vi.restoreAllMocks(); });
 
 describe('ProjectMedia', () => {
-  it('adds several files, names the one it refuses, and removes one after asking', async () => {
-    const add = vi.spyOn(repositories.projects, 'addMedia');
-    render(<QueryClientProvider client={createQueryClient()}><ProjectMedia projectId="p1" projectName="Skyline" /><Confirmer /><Toaster /></QueryClientProvider>);
-    expect(await screen.findByText('No photos or videos yet')).toBeTruthy();
-    await userEvent.upload(screen.getByLabelText('Photos or videos to add'),
-      [new File(['a'], 'gate.jpg', { type: 'image/jpeg' }), new File([], 'empty.png', { type: 'image/png' }), new File(['b'], 'walk.mp4', { type: 'video/mp4' })]);
-    expect(await screen.findByText('Added 2 files')).toBeTruthy();
-    expect(screen.getByText('Couldn’t add empty.png')).toBeTruthy();
-    expect(add).toHaveBeenCalledTimes(2);
-    expect(await screen.findByLabelText('Video 1 of Skyline')).toBeTruthy();
-    expect(screen.getByAltText(/^Photo 2 of Skyline/)).toBeTruthy();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Remove photo 2' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove' }));
-    await waitFor(() => expect(screen.queryByAltText(/^Photo/)).toBeNull());
+  it('saves a Google Drive link only, and shows it to open', async () => {
+    const set = vi.spyOn(repositories.projects, 'setMediaLink');
+    render(<QueryClientProvider client={createQueryClient()}><ProjectMedia projectId="p1" /></QueryClientProvider>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Google Drive link' }));
+    const box = screen.getByLabelText(/^Google Drive link/);
+    await userEvent.type(box, 'https://drive.google.com.example.com/x');
+    await userEvent.click(screen.getByRole('button', { name: 'Save link' }));
+    expect(screen.getByText('Paste a link that starts with https://drive.google.com/')).toBeTruthy();
+    expect(set).not.toHaveBeenCalled();
+    await userEvent.clear(box); await userEvent.type(box, DRIVE);
+    await userEvent.click(screen.getByRole('button', { name: 'Save link' }));
+    expect(await screen.findByRole('link', { name: /Open Google Drive/ })).toHaveAttribute('href', DRIVE);
   });
 
-  it('keeps the files chosen in the New project form and sends them once the project exists', async () => {
-    const add = vi.spyOn(repositories.projects, 'addMedia');
+  it('takes the link in the New project form and saves it once the project exists', async () => {
+    const set = vi.spyOn(repositories.projects, 'setMediaLink');
     memoryRouter.reset('/projects/new');
     render(<QueryClientProvider client={createQueryClient()}><ProjectWizardPage /><Toaster /></QueryClientProvider>);
     const next = () => userEvent.click(screen.getByRole('button', { name: 'Continue' }));
@@ -41,17 +36,22 @@ describe('ProjectMedia', () => {
     await userEvent.type(screen.getByLabelText('Project name'), 'Media Heights');
     await userEvent.type(screen.getByLabelText('Possession'), 'Dec 2028');
     await userEvent.type(screen.getByLabelText('RERA registration'), 'Applied');
-    await userEvent.upload(screen.getByLabelText('Photos or videos to add'), [new File(['a'], 'gate.jpg', { type: 'image/jpeg' }), new File(['b'], 'wrong.jpg', { type: 'image/jpeg' })]);
-    await userEvent.click(screen.getByRole('button', { name: 'Take out wrong.jpg' }));
+    const box = screen.getByLabelText(/^Google Drive link/);
+    await userEvent.type(box, 'my folder');
+    await next();
+    expect(await screen.findByText('Paste a link that starts with https://drive.google.com/')).toBeTruthy();
+    await userEvent.clear(box); await userEvent.type(box, DRIVE);
     await next();
     await userEvent.type(await screen.findByLabelText('Locality'), 'Kharghar');
     await userEvent.type(screen.getByLabelText('PIN code'), '410210');
-    await next(); await screen.findByLabelText('Carpet (sq ft)'); await next();
-    expect(add).not.toHaveBeenCalled();
-    await userEvent.click(await screen.findByRole('button', { name: 'Create project' }));
-    expect(await screen.findByText('Added 1 file')).toBeTruthy();
-    const made = (await repositories.projects.listDetailed()).find((p) => p.name === 'Media Heights')!;
-    expect(add.mock.calls.map(([id, file]) => [id, file.name])).toEqual([[made.id, 'gate.jpg']]);
-    await waitFor(() => expect(memoryRouter.path).toBe(`/projects/${made.id}`));
+    await next();
+    await userEvent.type(await screen.findByLabelText('Carpet (sq ft)'), '700');
+    await userEvent.type(screen.getByLabelText(/^Price/), '75');
+    await userEvent.type(screen.getByLabelText(/^Units/), '50');
+    await next();
+    expect(await screen.findByText(DRIVE)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Save and add photos' }));
+    await waitFor(() => expect(memoryRouter.path).toMatch(/^\/projects\/p\d+\/website-details/));
+    expect(set).toHaveBeenCalledExactlyOnceWith(memoryRouter.path.split('/')[2], DRIVE);
   }, 15_000);
 });

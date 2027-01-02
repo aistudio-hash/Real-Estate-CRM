@@ -2,7 +2,8 @@ import { Link } from '@/lib/router';
 import { ArrowUpRight } from 'lucide-react';
 import { Activity, Bot, Building2, Plug, PlugZap, UserPlus, Users } from '@/components/ui/icons';
 import { env } from '@/lib/env';
-import { useAudit, useBusinesses, useIntegrations, usePlatformStats } from '@/data/queries';
+import { amuwaAccess, useSession } from '@/store/session';
+import { useAccounts, useAudit, useBusinesses, useIntegrations, usePlatformStats } from '@/data/queries';
 import { formatCount } from '@/lib/format';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
@@ -12,12 +13,16 @@ import { PageHeader } from '@/components/ui/page-header';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
 import { HealthPill, SeverityPill } from '@/components/domain/PlatformPills';
 import { TrendChart } from '@/components/domain/TrendChart';
+import { isConnected } from '@/data/connected';
+import { BalancePill, rupees } from './ClientBilling';
 
 
 export function AdminOverview() {
   const stats = usePlatformStats();
   const businesses = useBusinesses();
-  const audit = useAudit();
+  const full = useSession(amuwaAccess) === 'full'; // the log and the integrations are not for the other levels
+  const audit = useAudit(full);
+  const accounts = useAccounts();
   const integrations = useIntegrations();
 
   if (stats.isError) return <ErrorState body={stats.error.message} onRetry={() => stats.refetch()} />;
@@ -26,15 +31,16 @@ export function AdminOverview() {
   const real = env.data === 'api';
   const later = (what: string) => <EmptyState icon={<PlugZap />} title={`${what}: not connected yet`} className="py-8" />;
   const attention = (businesses.data ?? []).filter((b) => b.health !== 'healthy');
+  const late = (accounts.data ?? []).filter((a) => a.balance.overdue).sort((a, b) => b.balance.daysLate - a.balance.daysLate);
   const quotaPct = s ? Math.round((s.aiMinutes / s.aiMinutesQuota) * 100) : 0;
 
   return (
     <div className="fms-page">
-      <PageHeader title="Platform overview" description="Super Admin · All businesses" actions={<SimulatedBadge label="Demo data" />} />
+      <PageHeader title="Amuwa overview" description="All clients at a glance" actions={<SimulatedBadge label="Demo data" />} />
 
       <section aria-label="Platform numbers" className="metric-strip">
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />) : <>
-          <MetricCard icon={<Building2 />} label="Active businesses" value={s.activeBusinesses} hint={`${s.suspendedBusinesses} suspended`} />
+          <MetricCard icon={<Building2 />} label="Active businesses" value={s.activeBusinesses} hint={`${s.suspendedBusinesses} with access stopped`} />
           <MetricCard icon={<Users />} tone="info" label="Users" value={formatCount(s.users)} hint="across all businesses" />
           <MetricCard icon={<UserPlus />} tone="success" spark={s.leadsTrend.length > 1 ? { data: s.leadsTrend.map((t) => t.leads), label: "Leads per month" } : undefined} label="Leads this month" value={formatCount(s.leadsThisMonth)} delta={real ? undefined : { text: `${s.leadsDeltaPct}%` }} hint={real ? 'all businesses' : 'vs November'} />
           {real ? <MetricCard icon={<Bot />} tone="ai" label="AI call minutes" value="—" hint="Not connected yet" /> : <MetricCard icon={<Bot />} tone="ai" label="AI call minutes" value={formatCount(s.aiMinutes)} hint={
@@ -71,7 +77,26 @@ export function AdminOverview() {
           <CardBody>{s ? <TrendChart label="Leads per month across all businesses" data={s.leadsTrend} xKey="month" series={[{ key: 'leads', label: 'Leads', color: 'var(--fms-chart-1)' }, { key: 'qualified', label: 'Qualified', color: 'var(--fms-chart-2)' }]} /> : <Skeleton className="h-72" />}</CardBody>
           </Card>}
         </div>
-        <Card className="max-lg:order-first">
+        <div className="min-w-0 space-y-5 max-lg:order-first">
+        {isConnected('billing') && <Card>
+          <CardHeader title="Late payments" description={accounts.data ? `${rupees(late.reduce((n, a) => n + a.balance.overdue, 0))} from ${late.length} client${late.length === 1 ? '' : 's'}` : 'Loading…'}
+            action={<Link to="/admin/billing" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>All<ArrowUpRight /></Link>} />
+          <CardBody className="pt-3">
+            {accounts.isError ? <ErrorState body={accounts.error.message} onRetry={() => accounts.refetch()} /> : !accounts.data ? <Skeleton className="h-28" /> : !late.length ? <EmptyState title="Nobody is late" className="py-6" /> : (
+              <ul className="flex flex-col gap-2">
+                {late.slice(0, 5).map((a) => (
+                  <li key={a.businessId}>
+                    <Link to={`/admin/businesses/${a.businessId}?tab=billing`} className="flex items-start gap-3 rounded-md border border-subtle p-3 hover:bg-hover">
+                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-fg">{businesses.data?.find((b) => b.id === a.businessId)?.name ?? '…'}</span><span className="tabular block text-xs text-fg-muted">{rupees(a.balance.overdue)}</span></span>
+                      <BalancePill balance={a.balance} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardBody>
+        </Card>}
+        <Card>
           <CardHeader title="Businesses needing attention" description={businesses.data ? `${attention.length} of ${businesses.data.length}` : 'Loading…'}
             action={<Link to="/admin/businesses" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>All<ArrowUpRight /></Link>} />
           <CardBody className="pt-3">
@@ -89,9 +114,10 @@ export function AdminOverview() {
             )}
           </CardBody>
         </Card>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1 max-sm:gap-4">
+      {full && <div className="grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1 max-sm:gap-4">
         <Card>
           <CardHeader title="Recent activity" action={<Link to="/admin/audit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Audit log<ArrowUpRight /></Link>} />
           <CardBody className="pt-3">
@@ -125,7 +151,7 @@ export function AdminOverview() {
             )}
           </CardBody>
         </Card>
-      </div>
+      </div>}
     </div>
   );
 }

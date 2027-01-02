@@ -13,8 +13,8 @@ import saffron from '../../../public/project-thumbs/saffron.jpg';
 // Next.js imports an image as { src }, Vite (tests) as a plain URL.
 const url = (m: string | { src: string }) => (typeof m === 'string' ? m : m.src);
 
-// The four fictional demo projects keep their own photos in the demo only.
-const demoCovers: Record<string, string> = { p1: url(aaranya), p2: url(crest), p3: url(greens), p4: url(skyline) };
+// The fictional demo projects keep their own photos in the demo only.
+const demoCovers: Record<string, string> = { p1: url(aaranya), p2: url(crest) };
 // Real projects: the representative stock photos their landing pages already use (none are photos of the project).
 const realCovers: Record<string, string> = {
   'edb3a9a7-68d5-4dec-9626-295701124987': url(altair),
@@ -23,7 +23,7 @@ const realCovers: Record<string, string> = {
   '05b93133-03b2-4ef2-8ace-22bb27911dc2': url(saffron),
 };
 const pool = [url(saffron), url(horizon), url(karnala), url(altair), url(aaranya), url(crest), url(greens), url(skyline)];
-/** The project's photo, or (for a project without one) a stable pick from the representative set. */
+/** The project's landing page photo, or (for a project without one) a stable pick from the representative set. */
 export function coverOf(projectId: string) {
   const own = realCovers[projectId] ?? (env.data !== 'api' ? demoCovers[projectId] : undefined);
   if (own) return own;
@@ -35,14 +35,14 @@ export function coverOf(projectId: string) {
  * A project's cover: a representative property photo when a project is named, otherwise (website previews)
  * an elevation drawing of the towers, like the front sheet of an architect's set, in one muted tone of the hue.
  */
-export function ProjectCover({ projectId, hue, name, className = 'h-32' }: { projectId?: string; hue: number; name: string; className?: string }) {
+export function ProjectCover({ projectId, hue, name, photo, className = 'h-32' }: { projectId?: string; photo?: { url: string; note: string }; hue: number; name: string; className?: string }) {
   const id = useId();
-  const cover = projectId ? coverOf(projectId) : undefined;
+  const cover = photo?.url ?? (projectId ? coverOf(projectId) : undefined);
   if (cover) return (
     <div className={`flex items-end justify-between gap-2 bg-cover bg-center p-3 ${className}`}
       style={{ backgroundImage: `url("${cover}")` }}>
       <span className="rounded-sm bg-black/80 px-2 py-1 text-xs text-white">{name}</span>
-      <span className="rounded-sm bg-black/80 px-2 py-1 text-xs text-white">Representative photo</span>
+      <span className="rounded-sm bg-black/80 px-2 py-1 text-xs text-white">{photo?.note ?? 'Representative photo'}</span>
     </div>
   );
   // [x, width, height] in a 260 × 80 drawing, drawn on the right so the label has calm space; ground line at y = 72.

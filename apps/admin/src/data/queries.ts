@@ -2,16 +2,23 @@
  * TanStack Query hooks over the repository layer. Pages use these, never repositories directly,
  * so caching, loading/error states and invalidation behave like a real API client.
  */
+import type { ProjectUpdate, WorkTask } from '@fms/shared/work';
+import type { BrandInput, Feature, FeatureRuleInput } from '@fms/shared/control';
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { repositories as repo } from './repositories';
+import { isConnected } from './connected';
+import { seesClient, useSession } from '@/store/session';
+import type { RechargeRequestInput } from '@fms/shared/billing';
 import type { AgentInput, AutomationInput, ReplyInput, BusinessInput, LeadEditInput, LeadInput, ProjectInput, QualificationInput, SettingsInput } from './schemas';
 import type { ResaleInput, ResaleStatus } from './schemas';
 import type { EnquiryInput, VisitInput, VisitOutcomeInput, WebsiteInput } from './schemas';
 import type { FunnelStage, ID, Lead, Thread } from './types';
 import type { ReportRange, WebsiteTone } from './types';
-import type { BusinessSettingsInput, InviteInput, TeamSettingsInput } from './schemas';
+import type { AdminInviteInput, BusinessSettingsInput, InviteInput, TeamSettingsInput } from './schemas';
+import type { WebsiteRequestUpdate } from '@fms/shared/website-details';
 import type { CallingConnectionInput, CallingProvider, LeadQuery, ThreadQuery } from './repositories';
+import type { AmuwaTeamRepository, BillingRepository, WorkRepository } from './repositories';
 import type { ImportRow } from './importFile';
 
 export const createQueryClient = () => new QueryClient({
@@ -43,18 +50,36 @@ export const reloadLeadLists = (qc: QueryClient) =>
 /** A record that does not exist is an answer, not a failed load; the query library treats `undefined` as an error. */
 const orNull = <T>(record: Promise<T | undefined>) => record.then((r) => r ?? null);
 
-export const useBusinesses = () => useQuery({ queryKey: qk.businesses, queryFn: repo.businesses.list });
+/** The clients this person may see: everyone's for Amuwa, except for its project people, who get their own. */
+export const useBusinesses = () => {
+  const session = useSession((s) => s.session);
+  return useQuery({ queryKey: qk.businesses, queryFn: repo.businesses.list, select: useCallback((list: Awaited<ReturnType<typeof repo.businesses.list>>) => list.filter((b) => seesClient({ session }, b.id)), [session]) });
+};
 export const useBusiness = (id: ID) => useQuery({ queryKey: qk.business(id), queryFn: () => orNull(repo.businesses.get(id)) });
 export const usePlatformStats = () => useQuery({ queryKey: qk.stats, queryFn: repo.platform.stats });
-export const useUsers = (businessId?: ID) => useQuery({ queryKey: qk.users(businessId), queryFn: () => repo.platform.users(businessId) });
-export const useAudit = () => useQuery({ queryKey: qk.audit, queryFn: repo.platform.audit });
+export const useUsers = (businessId?: ID, enabled = true) => useQuery({ queryKey: qk.users(businessId), queryFn: () => repo.platform.users(businessId), enabled });
+export const useAudit = (enabled = true) => useQuery({ queryKey: qk.audit, queryFn: repo.platform.audit, enabled });
+export const useOpenInvites = (businessId: ID) => useQuery({ queryKey: ['platform', 'invites', businessId], queryFn: () => repo.platform.invites(businessId) });
+export const useWebsiteRequests = () => useQuery({ queryKey: ['platform', 'website-requests'], queryFn: repo.platform.websiteRequests });
+function usePlatformChange<V>(mutationFn: (v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => { for (const k of ['platform', 'projects']) qc.invalidateQueries({ queryKey: [k] }); } });
+}
+export const useInviteAdmin = () => usePlatformChange((v: { businessId: ID; input: AdminInviteInput }) => repo.platform.inviteAdmin(v.businessId, v.input));
+export const useSetWebsiteRequest = () => usePlatformChange((v: { id: ID; input: WebsiteRequestUpdate }) => repo.platform.setWebsiteRequest(v.id, v.input));
 export const useIntegrations = () => useQuery({ queryKey: qk.integrations, queryFn: repo.platform.integrations });
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: repo.platform.settings });
-export const useProjects = (businessId?: ID) => useQuery({ queryKey: qk.projects(businessId), queryFn: () => repo.projects.listDetailed(businessId) });
+export const useProjects = (businessId?: ID, enabled = true) => useQuery({ queryKey: qk.projects(businessId), queryFn: () => repo.projects.listDetailed(businessId), enabled });
 export const useProject = (id: ID) => useQuery({ queryKey: qk.project(id), queryFn: () => orNull(repo.projects.getDetailed(id)) });
 
 /** Flats of one project; loaded again every minute, so a colleague's hold or booking shows up. */
 export const useFlats = (projectId: ID) => useQuery({ queryKey: ['projects', 'flats', projectId], queryFn: () => repo.flats.list(projectId), refetchInterval: 60_000 });
+export const useWebsiteDetails = (projectId: ID, enabled = true) => useQuery({ enabled, queryKey: ['projects', 'website-details', projectId], queryFn: () => repo.websiteDetails.get(projectId), staleTime: 30 * 60_000 });
+/** Also the project itself: its facts may be what changed. */
+export function useWebsiteDetailsChange<V>(fn: (r: typeof repo.websiteDetails, v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: V) => fn(repo.websiteDetails, v), onSettled: () => qc.invalidateQueries({ queryKey: ['projects'] }) });
+}
 /** Any change to flats. Also refreshed when refused: then somebody else was usually faster. */
 export function useFlatChange<V, R>(fn: (flats: typeof repo.flats, v: V) => Promise<R>) {
   const qc = useQueryClient();
@@ -64,11 +89,23 @@ export function useFlatChange<V, R>(fn: (flats: typeof repo.flats, v: V) => Prom
   });
 }
 
+export const useOnboardingForms = () => useQuery({ queryKey: ['onboarding'], queryFn: repo.onboarding.list, refetchInterval: 60_000 });
+/** The links work for an hour, so an open page fetches new ones before that. */
+export const useOnboardingFiles = (id: ID) => useQuery({ queryKey: ['onboarding', 'files', id], queryFn: () => repo.onboarding.files(id), staleTime: 0, refetchInterval: 45 * 60_000 });
+/** Approve or remove a form. Also refreshed when refused: then the client or a colleague changed it first. */
+export function useOnboardingChange<V, R>(fn: (onboarding: typeof repo.onboarding, v: V) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => fn(repo.onboarding, v),
+    onSettled: () => { for (const key of ['onboarding', 'businesses', 'platform', 'work', 'amuwa-team']) void qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
 export function useCreateBusiness() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: BusinessInput) => repo.businesses.create(input),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: qk.businesses }); qc.invalidateQueries({ queryKey: ['platform'] }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['billing'] }); qc.invalidateQueries({ queryKey: qk.businesses }); qc.invalidateQueries({ queryKey: ['platform'] }); },
   });
 }
 export function useSetBusinessStatus() {
@@ -84,6 +121,76 @@ export function useSaveSettings() {
     mutationFn: (input: SettingsInput) => repo.platform.saveSettings(input),
     onSuccess: (s) => { qc.setQueryData(qk.settings, s); qc.invalidateQueries({ queryKey: qk.audit }); },
   });
+}
+export function useAddUser(businessId: ID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: InviteInput) => repo.platform.addUser(businessId, input),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['platform'] }); void qc.invalidateQueries({ queryKey: qk.businesses }); },
+  });
+}
+// ── Billing and Amuwa's own team ──
+export const useAccounts = () => useQuery({ queryKey: ['billing', 'accounts'], queryFn: repo.billing.accounts, enabled: isConnected('billing') });
+export const useBillEntries = (businessId: ID) => useQuery({ queryKey: ['billing', 'entries', businessId], queryFn: () => repo.billing.entries(businessId) });
+export function useBillingChange<V>(fn: (b: BillingRepository, v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => fn(repo.billing, v),
+    onSettled: () => { for (const key of ['billing', 'businesses', 'platform']) void qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+export const useRechargeRequests = () => useQuery({ queryKey: ['billing', 'requests'], queryFn: repo.billing.requests, enabled: isConnected('billing') });
+/** The client's own package; nothing is asked for while no business is open. */
+export const useClientPackage = (businessId?: ID) => useQuery({ queryKey: ['billing', 'mine', businessId], queryFn: () => repo.clientPackage.get(businessId!), enabled: !!businessId && isConnected('billing') });
+export function useAskRecharge(businessId: ID) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: RechargeRequestInput) => repo.clientPackage.ask(businessId, v), onSuccess: () => qc.invalidateQueries({ queryKey: ['billing'] }) });
+}
+export const useAmuwaTeam = () => useQuery({ queryKey: ['amuwa-team'], queryFn: repo.amuwaTeam.list });
+export function useAmuwaTeamChange<V>(fn: (t: AmuwaTeamRepository, v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: V) => fn(repo.amuwaTeam, v), onSettled: () => { void qc.invalidateQueries({ queryKey: ['amuwa-team'] }); void qc.invalidateQueries({ queryKey: ['work', 'people'] }); void qc.invalidateQueries({ queryKey: qk.audit }); } });
+}
+/** Project people get their own clients' tasks and news, and Amuwa's own tasks. */
+function useMine<T extends { businessId: ID | null }>() {
+  const session = useSession((s) => s.session);
+  return useCallback((list: T[]) => list.filter((x) => !x.businessId || seesClient({ session }, x.businessId)), [session]);
+}
+/** Whom a task can be given to: people with a task board. */
+export const useWorkPeople = () => useQuery({ queryKey: ['work', 'people'], queryFn: repo.work.people });
+export const useWorkTasks = () => useQuery({ queryKey: ['work', 'tasks'], queryFn: repo.work.tasks, select: useMine<WorkTask>() });
+export const useProjectUpdates = () => useQuery({ queryKey: ['work', 'updates'], queryFn: repo.work.updates, select: useMine<ProjectUpdate>() });
+export function useWorkChange<V>(fn: (w: WorkRepository, v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: V) => fn(repo.work, v), onSettled: () => { for (const key of [['work'], ['requests'], qk.audit]) void qc.invalidateQueries({ queryKey: key }); } });
+}
+// ── Feature switches, client requests, client branding ──
+export const useFeatures = () => useQuery({ queryKey: ['features'], queryFn: repo.features.list, enabled: isConnected('features') });
+export function useSetFeature() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { feature: Feature; input: FeatureRuleInput }) => repo.features.set(v.feature, v.input), onSettled: () => { for (const key of [['features'], qk.audit]) void qc.invalidateQueries({ queryKey: key }); } });
+}
+export const useAllRequests = () => useQuery({ queryKey: ['requests', 'all'], queryFn: repo.requests.all });
+export const useMyRequests = (businessId?: ID) => useQuery({ queryKey: ['requests', 'mine', businessId], queryFn: () => repo.requests.mine(businessId!), enabled: !!businessId });
+/** Asked again while a test is on its way, and for two minutes more: WhatsApp reports later that it arrived. */
+export const useMessaging = (businessId: ID) => useQuery({ queryKey: ['messaging', businessId], queryFn: () => repo.messaging.get(businessId), refetchInterval: (q) => {
+  const t = q.state.data?.tests, late = (at: string) => Date.now() - Date.parse(at) > 120_000;
+  return t && (t.email?.status === 'sending' || t.whatsapp?.status === 'sending' || (t.whatsapp?.status === 'accepted' && !late(t.whatsapp.at))) ? 3000 : false;
+} });
+export function useMessagingChange<V, T>(businessId: ID, fn: (r: typeof repo.messaging, v: V) => Promise<T>) {
+  const qc = useQueryClient();
+  // gcTime 0: what was typed here is a key, so it does not stay in memory. The box closes once the new state is on the screen.
+  return useMutation({ gcTime: 0, mutationFn: (v: V) => fn(repo.messaging, v), onSettled: () => { void qc.invalidateQueries({ queryKey: qk.audit }); return qc.invalidateQueries({ queryKey: ['messaging', businessId] }); } });
+}
+export function useRequestChange<V>(fn: (r: typeof repo.requests, v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: V) => fn(repo.requests, v), onSettled: () => { for (const key of [['requests'], ['work'], ['billing'], qk.audit]) void qc.invalidateQueries({ queryKey: key }); } });
+}
+export const useBrand = (businessId?: ID | null) => useQuery({ queryKey: ['brands', businessId], queryFn: () => repo.brands.get(businessId!), enabled: !!businessId && isConnected('brands'), staleTime: 6e5 });
+export const useBrandByLink = (link: string | null) => useQuery({ queryKey: ['brands', 'link', link], queryFn: () => repo.brands.byLink(link!), enabled: !!link && isConnected('brands') });
+export function useSaveBrand(businessId: ID) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: BrandInput) => repo.brands.save(businessId, v), onSuccess: () => { for (const key of [['brands'], qk.audit]) void qc.invalidateQueries({ queryKey: key }); } });
 }
 export function useCreateProject() {
   const qc = useQueryClient();
@@ -117,15 +224,11 @@ export function useSetProjectWebsite(id: ID) {
   });
 }
 
-/** Site photos and videos of a project. Their links work for an hour, so an open page asks for new ones before that. */
-export const useProjectMedia = (id: ID) => useQuery({ queryKey: ['projects', 'media', id], queryFn: () => repo.projects.media(id), refetchInterval: 50 * 60_000 });
-export function useAddProjectMedia() {
+/** The Google Drive link of a project. */
+export const useProjectMedia = (id: ID) => useQuery({ queryKey: ['projects', 'media', id], queryFn: () => repo.projects.media(id) });
+export function useSetMediaLink() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (v: { id: ID; file: File }) => repo.projects.addMedia(v.id, v.file), onSettled: (_d, _e, v) => qc.invalidateQueries({ queryKey: ['projects', 'media', v.id] }) });
-}
-export function useRemoveProjectMedia(id: ID) {
-  const qc = useQueryClient();
-  return useMutation({ mutationFn: (mediaId: ID) => repo.projects.removeMedia(id, mediaId), onSettled: () => qc.invalidateQueries({ queryKey: ['projects', 'media', id] }) });
+  return useMutation({ mutationFn: (v: { id: ID; url: string }) => repo.projects.setMediaLink(v.id, v.url), onSuccess: (_d, v) => qc.invalidateQueries({ queryKey: ['projects', 'media', v.id] }) });
 }
 
 /* ---------- Sprint 4: leads workspace ---------- */
@@ -134,7 +237,8 @@ export const useLead = (id: ID, refetchInterval: number | false = false) => useQ
  *  when the call ends, everything about the lead is reloaded (its outcome, stage and history line). */
 /** Real data: the business's newest AI calls, checked every 5 s so a call shows up and finishes on screen. */
 export const useRecentAiCalls = () => useQuery({ queryKey: ['leads', 'ai-calls'], queryFn: () => repo.leads.recentAiCalls!(), enabled: !!repo.leads.recentAiCalls, refetchInterval: 5000 });
-export const useNotifications = () => useQuery({ queryKey: ['leads', 'notifications'], queryFn: () => repo.leads.notifications!(), enabled: !!repo.leads.notifications, refetchInterval: 15000, refetchOnWindowFocus: true });
+/** `scope`: who looks, and at which client. Another person on the same computer never gets the last one's list. */
+export const useNotifications = (scope: string) => useQuery({ queryKey: ['leads', 'notifications', scope], queryFn: () => { const s = useSession.getState(); return repo.leads.notifications!({ session: s.session, businessId: s.session?.role === 'super_admin' ? s.activeBusinessId : s.session?.businessId ?? null }); }, enabled: !!repo.leads.notifications, refetchInterval: 15000, refetchOnWindowFocus: true });
 export const useInbox = () => useQuery({ queryKey: ['leads', 'inbox'], queryFn: () => repo.leads.inbox!(), enabled: !!repo.leads.inbox, refetchInterval: 10000 });
 export function useCallLive(id: ID) {
   const qc = useQueryClient();
@@ -354,6 +458,14 @@ export function useInvite() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (input: InviteInput) => repo.workspace.invite(input), onSuccess: () => qc.invalidateQueries({ queryKey: ['workspace', 'team'] }) });
 }
+function useTeamChange<V, T>(mutationFn: (v: V) => Promise<T>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => { for (const k of ['workspace', 'leads', 'tasks']) qc.invalidateQueries({ queryKey: [k] }); } });
+}
+export const useCancelInvite = () => useTeamChange((id: ID) => repo.workspace.cancelInvite(id));
+export const useSetMemberActive = () => useTeamChange((v: { id: ID; active: boolean; leadsTo: ID }) => repo.workspace.setMemberActive(v.id, v.active, v.leadsTo));
+export const useCustomerMessages = (enabled: boolean) => useQuery({ enabled, queryKey: ['workspace', 'customer-messages'], queryFn: repo.workspace.customerMessages });
+export const useSetRealMessages = () => useTeamChange((on: boolean) => repo.workspace.setRealMessages(on));
 export const useCallingProvider = () => useQuery({ queryKey: ['workspace', 'calling-provider'], queryFn: repo.workspace.callingProvider });
 export function useSaveCallingProvider() {
   const qc = useQueryClient();

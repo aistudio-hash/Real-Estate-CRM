@@ -39,5 +39,6 @@ describe('notifications: the caller’s own newest events', () => {
     const r = await call('exec1.a', 'GET', '/notifications');
     expect(r.status).toBe(200);
     expect(JSON.stringify(r.json.data)).toContain('Test Bell');
+    expect(r.json.data.every((n: { link?: string }) => !n.link)).toBe(true); // a salesperson hears nothing about requests
   });
 });

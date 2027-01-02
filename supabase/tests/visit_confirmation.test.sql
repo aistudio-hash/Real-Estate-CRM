@@ -8,7 +8,9 @@ create temp table hook (id uuid, secret text);
 grant all on hook to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000a3", "role": "authenticated", "aal": "aal2"}', true);
+reset role;
 insert into hook select * from public.connect_whatsapp('tok_0123456789', 'https://wa.invalid/v1', '123456');
+set local role authenticated;
 select public.set_sending_mode('test', array['+919830000001', '+919830000002', '+919830000003']);
 reset role;
 insert into public.projects (id, business_id, name, locality, city, photo_url, photo_note) values

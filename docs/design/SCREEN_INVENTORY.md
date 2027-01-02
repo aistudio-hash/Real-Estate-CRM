@@ -18,6 +18,8 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Super Admin dashboard | A | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Business management (list, create, detail, suspend) | A | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Platform administration (users & roles, integrations, audit log, settings) | A | 3 | Responsive verified · Accessibility reviewed (automated) |
+| Tasks & updates (board, project updates, client tab) | A | 9 | Interactive prototype ready (demo only, no database yet) |
+| Billing & dues, client Billing tab, Amuwa team | A | 9 | Interactive prototype ready (demo only, no database yet) |
 | Projects gallery/table, project workspace, create wizard | B | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Resale property: add (4 steps), page, edit, on hold and sold | B | 3 | Responsive verified · Accessibility reviewed (automated) |
 | Customer 360° (profile, timeline, notes, tasks, requirements, owner) | B | 4 | Responsive verified · Accessibility reviewed (automated) |
@@ -31,6 +33,7 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | AI website generation studio | B | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
 | Public property website + 3D + AI assistant | C | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
 | Site visits & conversion | B | 7 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated reminders |
+| Client onboarding: public nine-step form (`/client-onboarding`) and the Super Admin's list, answers, reminder and approval | A | 9 | Real in real-data mode · looked at 1280 and 360 |
 | Analytics, team, system health, settings | B | 8 | Interactive prototype ready · spot-checked at 1440, 768, 390 (axe clean) · simulated |
 
 ### Workspace refresh
@@ -48,7 +51,7 @@ Statuses: Not started · Wireframe ready · High-fidelity design ready · Intera
 | Leads and customer profile | Filter by owner, stage, project, source or overdue status. Clear selection on scope changes. Traverse sorted matches in the drawer. Show tasks and next steps before secondary detail on phones. |
 | Projects and project detail | Gallery and table modes, available stock, bookings as a percentage of leads and a link to the project’s leads. |
 | Project: Flats & bookings | A map of flats by floor. Status is a colour and an icon, and is named for screen readers. Late payments first. Choosing a flat opens it beside the map, or in a side sheet on a phone. |
-| Project: Photos & videos | A grid of site photos and videos; a photo opens full size in a new tab. Only the business admin sees Add files and the remove buttons. On a resale property it is a card at the bottom of the page. |
+| Project: Photos & videos | The Google Drive link of the site photos and videos, with an Open Google Drive button. Only the business admin adds or changes it. Files uploaded earlier are listed below it. On a resale property it is a card at the bottom of the page. |
 | Reports and site visits | Comparable metric groups and links from sources to leads across all dates. |
 | Performance | One row per person in name order, no score, ranking or colour scale. Followed-up count against that person's open leads. Neglected leads link to the lead. An executive sees only their own row. |
 | Follow-up cycle | Select Awareness, Conversation or Conversion to inspect the five scheduled steps and the exit conditions. This selection only changes the displayed schedule. |

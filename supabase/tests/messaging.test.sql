@@ -12,15 +12,19 @@ grant all on hook to authenticated, anon;
 
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a5', 'aal1');
+reset role;
 select throws_ok($$select public.connect_whatsapp('tok_0123456789', 'https://wa.invalid/v1', '123456')$$, '42501', null, 'an executive cannot connect WhatsApp');
 select throws_ok($$select public.connect_email('re_0123456789', 'Demo <demo@example.com>', '')$$, '42501', null, 'nor e-mail');
+set local role authenticated;
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+reset role;
 select throws_ok($$select public.connect_email('sk_0123456789', 'Demo <demo@example.com>', '')$$, '22023', null, 'a key that is not a Resend key is refused');
 select throws_ok($$select public.connect_email('re_0123456789', 'not an address', '')$$, '22023', null, 'a sender without an address is refused');
 select throws_ok($$select public.connect_whatsapp('tok_0123456789', 'http://wa.invalid/v1', '123456')$$, '22023', null, 'a WhatsApp address without https is refused');
 insert into hook select * from public.connect_whatsapp('tok_0123456789', 'https://wa.invalid/v1/', '123456');
-select lives_ok($$select public.connect_email('re_0123456789', 'Aaranya Homes <hello@example.com>', 'sales@example.com')$$, 'the admin connects e-mail');
+select lives_ok($$select public.connect_email('re_0123456789', 'Aaranya Homes <hello@example.com>', 'sales@example.com')$$, 'a script in the SQL editor still connects e-mail for a client');
+set local role authenticated;
 select is((select row(whatsapp, wa_api_url, email, email_from)::text from public.messaging_connection()),
   '(t,https://wa.invalid/v1,t,"Aaranya Homes <hello@example.com>")', 'both show as connected, without their keys');
 select throws_ok($$select * from public.messaging_connections$$, '42501', null, 'nobody signed in reads the connection table');

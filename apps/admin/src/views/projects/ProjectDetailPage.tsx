@@ -1,7 +1,9 @@
 import { Link, useParams } from '@/lib/router';
 import { MapPin, Sparkles } from 'lucide-react';
 import { CalendarCheck, Globe, House, KeyRound, UserPlus } from '@/components/ui/icons';
-import { useProject } from '@/data/queries';
+import { PHOTO_SOURCES } from '@fms/shared/website-details';
+import { hereLink, siteOf } from '@/data/clientSites';
+import { useProject, useWebsiteDetails } from '@/data/queries';
 import { formatCount, formatINR } from '@/lib/format';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -14,8 +16,11 @@ import { ProjectStatusPill } from '@/components/domain/PlatformPills';
 import { ProjectCover } from './ProjectCover';
 import { env } from '@/lib/env';
 import { ProjectWebsiteLink } from './ProjectWebsiteLink';
-import { Flats } from './Flats';
+import { WebsiteDetailsCard } from './WebsiteDetailsPage';
+import { ProjectFiles } from './WebsiteFiles';
 import { ProjectMedia } from './ProjectMedia';
+import { ProjectChangeButton } from './ProjectChange';
+import { Flats } from './Flats';
 import { ResaleDetail } from './ResaleDetail';
 
 // Real data: site visits and project websites arrive with later plans, so they say so instead of showing zero.
@@ -24,20 +29,22 @@ const real = env.data === 'api';
 export function ProjectDetailPage() {
   const { id = '' } = useParams();
   const q = useProject(id);
+  const main = useWebsiteDetails(id, !!q.data && q.data.kind !== 'resale').data?.files.find((f) => f.kind === 'main_photo');
   if (q.isPending) return <Skeleton className="h-96" />;
   if (q.isError) return <ErrorState body={q.error.message} onRetry={() => q.refetch()} />;
   const p = q.data;
   if (!p) return <Card><EmptyState title="Project not found" action={<Link to="/projects" className="text-sm font-semibold text-accent-subtle-fg">Back to projects</Link>} /></Card>;
   if (p.kind === 'resale') return <ResaleDetail p={p} />;
+  const site = siteOf(p.businessId), ownPage = site?.pages.find((x) => x.projectId === p.id);
   const total = p.unitTypes.reduce((a, u) => a + u.total, 0);
   const available = p.unitTypes.reduce((a, u) => a + u.available, 0);
 
   return (
     <div className="fms-page">
-      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} actions={<Link className={buttonVariants({variant: 'secondary'})} to={`/leads?project=${encodeURIComponent(p.id)}`}>View project leads</Link>} title={<span className="flex flex-wrap items-center gap-3"><span>{p.name}</span><ProjectStatusPill status={p.status} /></span>}
+      <PageHeader crumbs={[{ label: 'Projects', to: '/projects' }]} actions={<><ProjectChangeButton p={p} /><Link className={buttonVariants({variant: 'secondary'})} to={`/leads?project=${encodeURIComponent(p.id)}`}>View project leads</Link></>} title={<span className="flex flex-wrap items-center gap-3"><span>{p.name}</span><ProjectStatusPill status={p.status} /></span>}
         description={`${p.locality}, ${p.city} · RERA ${p.reraId} · possession ${p.possession}`} />
       <div className="fms-enter relative overflow-hidden rounded-lg border border-default">
-        <ProjectCover projectId={p.id} hue={p.hue} name={p.configurations.join(' · ')} className="h-52 max-sm:h-32" />
+        <ProjectCover projectId={p.id} photo={main && { url: main.url, note: main.source ? PHOTO_SOURCES[main.source] : 'Main photo' }} hue={p.hue} name={p.configurations.join(' · ')} className="h-52 max-sm:h-32" />
         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-xs text-white"><MapPin className="size-3.5" aria-hidden />{p.locality}, {p.city}</span>
       </div>
       <section className="metric-strip" aria-label="Project numbers">
@@ -47,7 +54,7 @@ export function ProjectDetailPage() {
         <MetricCard icon={<House />} ring={total ? { value: ((total - available) / total) * 100, label: "Units sold" } : undefined} label="Units available" value={`${formatCount(available)} / ${formatCount(total)}`} />
       </section>
       <Tabs defaultValue="flats">
-        <TabsList aria-label="Project sections"><TabsTrigger value="flats">Flats & bookings</TabsTrigger><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="media">Photos & videos</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
+        <TabsList aria-label="Project sections" className="max-sm:grid max-sm:w-full max-sm:grid-cols-2"><TabsTrigger value="flats">Flats & bookings</TabsTrigger><TabsTrigger value="inventory">Units & pricing</TabsTrigger><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="media">Photos & papers</TabsTrigger><TabsTrigger value="website">Website</TabsTrigger></TabsList>
         <TabsContent value="flats" className="mt-4"><Flats projectId={p.id} projectName={p.name} /></TabsContent>
         <TabsContent value="inventory" className="mt-4 flex flex-col gap-4">
           <Card>
@@ -77,13 +84,15 @@ export function ProjectDetailPage() {
             {p.unitTypes.length > 0 && <p className="text-sm text-fg-secondary">Carpet {formatCount(p.carpetSqft[0])}–{formatCount(p.carpetSqft[1])} sq ft · from {formatINR(p.startingPrice)}</p>}
           </CardBody></Card>
         </TabsContent>
-        <TabsContent value="media" className="mt-4"><ProjectMedia projectId={p.id} projectName={p.name} /></TabsContent>
-        <TabsContent value="website" className="mt-4">
+        <TabsContent value="media" className="mt-4 flex flex-col gap-4"><ProjectFiles projectId={p.id} homes={p.configurations} /><ProjectMedia projectId={p.id} /></TabsContent>
+        <TabsContent value="website" className="mt-4 flex flex-col gap-4">
+          <WebsiteDetailsCard projectId={p.id} />
           {real ? <ProjectWebsiteLink projectId={p.id} url={p.websiteUrl ?? null} /> : <Card><EmptyState icon={<Globe />} title={`Website: ${p.websiteStatus === 'published' ? 'published' : p.websiteStatus === 'generating' ? 'generating' : 'draft'}`}
             body="Generate, edit and publish the property website, with the 3D building view and the AI assistant."
             action={<div className="flex flex-wrap justify-center gap-2">
               <Link to={`/projects/${p.id}/website`} className={buttonVariants({ variant: 'ai' })}><Sparkles />Open website studio</Link>
-              {p.websiteStatus === 'published' && <Link to={`/site/${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: 'secondary' })}>View public page<span className="sr-only"> (opens in a new tab)</span></Link>}
+              {ownPage && <Link to={hereLink(site!, ownPage)} className={buttonVariants({ variant: 'secondary' })}>Open its page on the website</Link>}
+              {!ownPage && p.websiteStatus === 'published' && <Link to={`/site/${p.id}`} target="_blank" rel="noopener" className={buttonVariants({ variant: 'secondary' })}>View public page<span className="sr-only"> (opens in a new tab)</span></Link>}
             </div>} /></Card>}
         </TabsContent>
       </Tabs>

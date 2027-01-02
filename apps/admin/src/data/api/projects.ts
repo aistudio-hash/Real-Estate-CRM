@@ -1,5 +1,5 @@
 import { RepositoryError, type CallingConnection, type CallingProvider, type ProjectRepository, type WorkspaceRepository } from '../repositories';
-import type { BusinessSettings, ID, ProjectDetail, ProjectMedia, ServiceHealth, SystemHealth, TeamOverview, TeamSettings, User } from '../types';
+import type { BusinessSettings, CustomerMessages, ID, ProjectDetail, ProjectMedia, ServiceHealth, SystemHealth, TeamOverview, TeamSettings, User } from '../types';
 import { formatWhen } from '@/lib/format';
 import type { ApiFetch } from './client';
 
@@ -16,17 +16,13 @@ export function createApiProjects(api: ApiFetch): ProjectRepository {
     createResale: (input) => api<ProjectDetail>('/projects/resale', { method: 'POST', body: input }),
     updateResale: (id, input) => api<ProjectDetail>(`/projects/${encodeURIComponent(id)}/resale`, { method: 'PUT', body: input }),
     setResaleStatus: (id, status) => api<ProjectDetail>(`/projects/${encodeURIComponent(id)}/resale/status`, { method: 'PUT', body: { status } }),
-    media: (id) => api<ProjectMedia[]>(`/projects/${encodeURIComponent(id)}/media`),
-    addMedia: async (id, file) => {
-      // The file goes straight to storage: the API accepts only small requests, and only hands out the one-time address.
-      const { uploadUrl } = await api<{ uploadUrl: string }>(`/projects/${encodeURIComponent(id)}/media`, { method: 'POST', body: { type: file.type, size: file.size } });
-      const res = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file }).catch(() => null);
-      if (!res?.ok) throw new RepositoryError('The upload did not finish. Check your connection and try again.');
-    },
-    removeMedia: async (id, mediaId) => { await api(`/projects/${encodeURIComponent(id)}/media/${encodeURIComponent(mediaId)}`, { method: 'DELETE' }); },
+    media: (id) => api<ProjectMedia>(`/projects/${encodeURIComponent(id)}/media`),
+    setMediaLink: async (id, url) => { await api(`/projects/${encodeURIComponent(id)}/media-link`, { method: 'PUT', body: { url } }); },
     setWebsite: async (id, url) => { await api(`/projects/${encodeURIComponent(id)}/website`, { method: 'PUT', body: { url } }); },
   };
 }
+
+type Sending = Pick<CustomerMessages, 'mode' | 'testNumbers'>;
 
 /** The team page (plan 4), invites (queued; a background job sends them), business settings (plan 5), AI calling setup and system health. */
 export function createApiWorkspace(api: ApiFetch): WorkspaceRepository {
@@ -36,6 +32,17 @@ export function createApiWorkspace(api: ApiFetch): WorkspaceRepository {
       return { ...t, members: t.members.map((m) => ({ ...m, lastActive: m.lastActive ? formatWhen(m.lastActive) : 'never' })) };
     },
     invite: async (input) => ({ ...(await api<Omit<User, 'lastActive'>>('/workspace/invites', { method: 'POST', body: input })), lastActive: 'never' }),
+    cancelInvite: async (id) => { await api(`/workspace/invites/${id}`, { method: 'DELETE' }); },
+    setMemberActive: (id, active, leadsTo) => api(`/workspace/team/${id}/active`, { method: 'PUT', body: { active, leadsTo } }),
+    customerMessages: async () => {
+      type From = { whatsapp: { phoneNumberId: string | null } | null; email: { from: string } | null };
+      const [s, m] = await Promise.all([api<Sending>('/workspace/sending'), api<From>('/workspace/messaging')]);
+      return { ...s, whatsapp: m.whatsapp && (m.whatsapp.phoneNumberId ?? 'through your automation'), email: m.email?.from ?? null };
+    },
+    setRealMessages: async (on) => {
+      const { testNumbers } = await api<Sending>('/workspace/sending');  // kept for the next test
+      await api('/workspace/sending', { method: 'PUT', body: { mode: on ? 'live' : 'simulated', testNumbers } });
+    },
     saveTeamSettings: (input) => api<TeamSettings>('/workspace/team/settings', { method: 'PUT', body: input }),
     settings: () => api<BusinessSettings>('/workspace/settings'),
     saveSettings: (input) => api<BusinessSettings>('/workspace/settings', { method: 'PUT', body: input }),

@@ -6,6 +6,7 @@
 import { createApp } from '@fms/api/app';
 import type { Env } from '@fms/api/env';
 import { isSameOrigin } from '@/server/csrf';
+import { demoApi, isDemo } from '@/server/demo-api';
 import { serverEnv, serverSupabase } from '@/server/supabase';
 
 export const runtime = 'nodejs';
@@ -24,6 +25,7 @@ const refuse = () => Response.json({ success: false, error: { code: 'FORBIDDEN_O
 const OUTSIDE = /^\/api\/v1\/(hooks\/(whatsapp|bolify)|capture)\/[^/]/;
 
 async function handle(request: Request) {
+  if (isDemo()) return demoApi(request); // before anything that knows the database
   // Outside tools (WhatsApp panel, Bolify, lead portals) send no Origin and no session: the secret in each call is the check.
   // The session cookie is never read here, so another site gains nothing by calling these.
   if (request.headers.has('Authorization') || OUTSIDE.test(new URL(request.url).pathname)) return app.fetch(request, env());

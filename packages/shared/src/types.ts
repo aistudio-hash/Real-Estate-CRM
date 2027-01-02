@@ -70,10 +70,13 @@ export type Role = 'super_admin' | 'business_admin' | 'sales_manager' | 'sales_e
 
 export interface User {
   id: ID; name: string; email: string; role: Role; businessId: ID | null;
-  status: 'active' | 'invited' | 'disabled'; mfaEnabled: boolean; lastActive: string;
+  /** invite_waiting: not sent yet; invited: sent, not signed in yet; invite_failed: given up on. */
+  status: 'active' | 'invite_waiting' | 'invited' | 'invite_failed' | 'disabled'; mfaEnabled: boolean; lastActive: string;
 }
 
-export interface Session { userId: ID; name: string; email: string; role: Role; businessId: ID | null; issuedAt: string; simulated: boolean }
+export interface Session { userId: ID; name: string; email: string; role: Role; businessId: ID | null; issuedAt: string; simulated: boolean;
+  /** Amuwa's own people: what they may do, and for "projects" which clients. Left out: everything. */
+  access?: 'full' | 'billing' | 'projects'; clientIds?: ID[] }
 
 export type SignInResult =
   | { kind: 'mfa_required'; challengeId: string; maskedEmail: string }
@@ -87,6 +90,8 @@ export interface BusinessDetail extends Business {
   legalName: string; ownerName: string; ownerEmail: string; plan: 'Standard' | 'Growth' | 'Enterprise';
   createdAt: string; users: number; projects: number; leadsThisMonth: number; aiMinutesThisMonth: number;
   health: 'healthy' | 'attention' | 'blocked'; healthNote?: string; languages: Language[];
+  /** New leads saved since access was stopped. */
+  leadsWaiting?: number;
 }
 
 export interface PlatformStats {
@@ -122,8 +127,8 @@ export interface ProjectDetail extends Project {
   towers: Tower[]; unitTypes: UnitType[]; leads: number; siteVisits: number; bookings: number; hue: number;
 }
 
-/* ---------- Project photos and videos ---------- */
-export interface ProjectMedia { id: ID; kind: 'photo' | 'video'; url: string }
+/** A Google Drive folder with more photos and videos of a project, next to the uploaded files. */
+export interface ProjectMedia { link: string | null }
 
 /* ---------- Flats: availability, holds and bookings ---------- */
 export type FlatStatus = 'free' | 'hold' | 'sold';
@@ -250,7 +255,12 @@ export interface ReportData {
 }
 export type AssignmentRule = 'round_robin' | 'by_project' | 'manual';
 export interface TeamSettings { rule: AssignmentRule; maxOpenLeads: number }
-export interface TeamOverview { members: User[]; settings: TeamSettings; openLeads: Record<ID, number> }
+/** places: how many people the business may have, open invites included. */
+export interface TeamOverview { members: User[]; settings: TeamSettings; openLeads: Record<ID, number>; places: number }
+/** An invite that has not gone out yet, as the Super Admin sees it. */
+export interface OpenInvite { id: ID; name: string; email: string; status: 'waiting' | 'failed'; error: string }
+/** live: real messages to new leads; test: only to the business's test numbers; simulated: nothing goes out. whatsapp and email: who it is sent from, null = not connected. */
+export interface CustomerMessages { mode: 'simulated' | 'test' | 'live'; testNumbers: string[]; whatsapp: string | null; email: string | null }
 export interface ServiceHealth {
   id: ID; name: string; kind: 'Messaging' | 'Telephony' | 'Lead source' | 'AI' | 'Website' | 'Staff calling' | 'Voice agent' | 'E-mail';
   /** off = not set up or not built yet (nothing to check). */

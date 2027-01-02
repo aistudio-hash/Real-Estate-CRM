@@ -35,7 +35,7 @@ export const teamSettings: TeamSettings = { rule: 'round_robin', maxOpenLeads: 1
 
 export const systemHealth: SystemHealth = {
   services: [
-    { id: 'h1', name: 'WhatsApp Business', kind: 'Messaging', status: 'operational', detail: 'Templates approved: 6 of 7', lastCheck: '2 min ago' },
+    { id: 'h1', name: 'WhatsApp Business', kind: 'Messaging', status: 'operational', detail: 'Messages are going out', lastCheck: '2 min ago' },
     { id: 'h2', name: 'SMS gateway', kind: 'Messaging', status: 'operational', detail: 'DLT headers registered', lastCheck: '2 min ago' },
     { id: 'h3', name: 'Email', kind: 'Messaging', status: 'degraded', detail: 'Bounce rate 4.1% this week (limit 3%)', lastCheck: '5 min ago' },
     { id: 'h4', name: 'AI calling (voice)', kind: 'Telephony', status: 'operational', detail: 'Average answer delay 0.8 s', lastCheck: '1 min ago' },
@@ -49,7 +49,7 @@ export const systemHealth: SystemHealth = {
   incidents: [
     { id: 'i1', at: 'Today, 07:10', title: '99acres stopped sending leads', severity: 'critical', resolved: false },
     { id: 'i2', at: 'Today, 09:40', title: 'Email bounce rate above 3%', severity: 'warning', resolved: false },
-    { id: 'i3', at: 'Yesterday, 18:05', title: 'WhatsApp template “Price list” rejected', severity: 'warning', resolved: true },
+    { id: 'i3', at: 'Yesterday, 18:05', title: 'WhatsApp messages were slow for 10 minutes', severity: 'warning', resolved: true },
     { id: 'i4', at: '9 Dec, 11:20', title: 'AI calling paused for 6 minutes during a provider update', severity: 'info', resolved: true },
   ],
 };

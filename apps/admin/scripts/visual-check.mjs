@@ -36,6 +36,18 @@ const ROUTES = [
   ['/admin', 'super', 'admin-overview', 'key'],
   ['/admin/businesses', 'super', 'admin-businesses', 'minor'],
   ['/admin/businesses/b2', 'super', 'admin-business-detail', 'minor'],
+  ['/admin/businesses/b2?tab=billing', 'super', 'admin-business-billing', 'minor'],
+  ['/admin/billing', 'super', 'admin-billing', 'key'],
+  ['/admin/work', 'super', 'admin-work', 'key'],
+  ['/admin/work?tab=updates', 'super', 'admin-work-updates', 'minor'],
+  ['/admin/onboarding', 'super', 'admin-onboarding', 'minor'],
+  ['/admin/requests', 'super', 'admin-requests', 'key'],
+  ['/admin/features', 'super', 'admin-features', 'key'],
+  ['/requests', 'admin', 'client-requests', 'key'],
+  ['/login?client=konkan-realty-partners', 'none', 'login-client', 'minor'],
+  ['/plan', 'admin', 'plan', 'key'],
+  ['/website/sahyadri-developers', 'none', 'client-site', 'key'],
+  ['/admin/team', 'super', 'admin-team', 'minor'],
   ['/admin/users', 'super', 'admin-users', 'minor'],
   ['/admin/integrations', 'super', 'admin-integrations', 'minor'],
   ['/admin/audit', 'super', 'admin-audit', 'minor'],
@@ -178,11 +190,11 @@ await flow('Project wizard validates each step and creates the project', async (
 });
 await flow('Suspending a business needs a reason and updates its status', async () => {
   const { ctx, page } = await open(1440, 'light', '/admin/businesses/b4', 'super');
-  await page.getByRole('button', { name: 'Suspend' }).click();
-  const confirm = page.getByRole('button', { name: 'Suspend business' });
+  await page.getByRole('button', { name: 'Stop access' }).click();
+  const confirm = page.getByRole('dialog').getByRole('button', { name: 'Stop access' });
   must(await confirm.isDisabled(), 'confirm should be disabled without a reason');
   await page.getByLabel('Reason').fill('QA test suspension'); await confirm.click();
-  await page.getByRole('button', { name: 'Reactivate' }).waitFor(); await ctx.close();
+  await page.getByRole('button', { name: 'Restore access' }).first().waitFor(); await ctx.close();
 });
 
 async function drag(page, from, to) {

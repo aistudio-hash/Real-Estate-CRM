@@ -6,10 +6,15 @@ import { createApiSources } from './sources';
 import { createApiFlow, createApiLeadRepository } from './leads';
 import { createApiTeam } from './lookups';
 import { notConnected } from './notConnected';
-import { createApiPlatform } from './platform';
+import { createApiBilling, createApiClientPackage } from './billing';
+import { createApiBrands, createApiFeatures, createApiRequests, createApiWork } from './control';
+import { createApiMessaging } from './messaging';
+import { createApiAmuwaTeam, createApiPlatform } from './platform';
 import { createApiProjects, createApiWorkspace } from './projects';
 import { createApiSiteVisits } from './visits';
 import { createApiFlats } from './flats';
+import { createApiWebsiteDetails } from './websiteDetails';
+import { createApiOnboarding } from './onboarding';
 import { createApiReports } from './reports';
 
 /**
@@ -25,6 +30,7 @@ export function createApiRepositories(apiUrl: string): Repositories {
     leads: createApiLeadRepository(api),
     projects: createApiProjects(api),
     flats: createApiFlats(api),
+    websiteDetails: createApiWebsiteDetails(api),
     team: createApiTeam(api),
     businesses: platform.businesses,
     dashboard: createApiDashboard(api),
@@ -35,6 +41,15 @@ export function createApiRepositories(apiUrl: string): Repositories {
     automations: notConnected('automations'),
     flow: createApiFlow(api),
     platform: platform.platform,
+    onboarding: createApiOnboarding(api),
+    billing: createApiBilling(api),
+    clientPackage: createApiClientPackage(api),
+    amuwaTeam: createApiAmuwaTeam(api),
+    work: createApiWork(api),
+    features: createApiFeatures(api),
+    requests: createApiRequests(api),
+    brands: createApiBrands(api),
+    messaging: createApiMessaging(api),
     reports: createApiReports(api),
     workspace: createApiWorkspace(api),
     websites: notConnected('websites'),

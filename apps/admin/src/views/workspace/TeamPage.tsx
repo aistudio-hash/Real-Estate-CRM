@@ -1,12 +1,12 @@
-/** Team management for one business: who is on the team, how busy they are, how new leads are shared, and invites (simulated). */
+/** Team management for one business: who is on the team, how busy they are, how new leads are shared, invites, and someone leaving. */
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { UserPlus } from '@/components/ui/icons';
-import { useInvite, useSaveTeamSettings, useTeamOverview } from '@/data/queries';
+import { useCancelInvite, useInvite, useSaveTeamSettings, useSetMemberActive, useTeamOverview } from '@/data/queries';
 import { inviteSchema, teamSettingsSchema, type InviteInput, type TeamSettingsInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
-import type { AssignmentRule, TeamOverview } from '@/data/types';
+import type { AssignmentRule, TeamOverview, User } from '@/data/types';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -14,7 +14,7 @@ import { Segmented } from '@/components/ui/controls';
 import { Avatar, ErrorState, Skeleton, toast } from '@/components/ui/feedback';
 import { FormError, FormField } from '@/components/ui/form';
 import { Input, Select } from '@/components/ui/input';
-import { Dialog, DialogContent } from '@/components/ui/overlay';
+import { Dialog, DialogClose, DialogContent } from '@/components/ui/overlay';
 import { PageHeader } from '@/components/ui/page-header';
 import { MfaPill, RoleBadge, UserStatusPill } from '@/components/domain/PlatformPills';
 import { SimulatedBadge } from '@/components/domain/StatusPill';
@@ -37,26 +37,37 @@ const EXEC_BY_NAME: Record<string, string> = { 'Kavya Rao': 'e1', 'Siddharth Paw
 export function TeamPage() {
   const q = useTeamOverview();
   const [inviting, setInviting] = useState(false);
+  const invite = useInvite();
   const canInvite = useSession((st) => !real || actsAsBusinessAdmin(st));
+  const full = !!q.data && placesUsed(q.data) >= q.data.places;
   return (
     <div className="fms-page">
       <PageHeader title="Team" description={<>Who works on leads and how new leads are shared. <SimulatedBadge label="Invites not sent" /></>}
-        actions={canInvite && <Button onClick={() => setInviting(true)}><UserPlus />Invite person</Button>} />
+        actions={canInvite && <Button disabled={full} onClick={() => setInviting(true)}><UserPlus />Invite person</Button>} />
       {q.isError ? <ErrorState body={q.error.message} onRetry={() => q.refetch()} /> : !q.data ? <Skeleton className="h-96" /> : (
         <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-lg:grid-cols-1">
-          <Members t={q.data} />
+          <Members t={q.data} canChange={canInvite} />
           <Assignment key={JSON.stringify(q.data.settings)} t={q.data} />
         </div>
       )}
-      <Dialog open={inviting} onOpenChange={setInviting}>{inviting && <InviteDialog onDone={() => setInviting(false)} />}</Dialog>
+      <Dialog open={inviting} onOpenChange={setInviting}>{inviting && <InviteDialog invite={invite} onDone={() => setInviting(false)} />}</Dialog>
     </div>
   );
 }
 
-function Members({ t }: { t: TeamOverview }) {
+const isInvite = (m: User) => m.status === 'invite_waiting' || m.status === 'invite_failed';
+/** Places in use, as the database counts them: people who are on, and invites still in the queue. */
+export const placesUsed = (t: TeamOverview) => t.members.filter((m) => m.status !== 'disabled' && m.status !== 'invite_failed').length;
+
+function Members({ t, canChange }: { t: TeamOverview; canChange: boolean }) {
+  const me = useSession((st) => st.session?.userId);
+  const cancel = useCancelInvite(), setActive = useSetMemberActive();
+  const [leaving, setLeaving] = useState<User | null>(null);
+  const failed = (e: Error) => toast({ tone: 'error', title: 'Couldn’t do that', body: e.message });
+  const left = t.places - placesUsed(t);
   return (
     <Card>
-      <CardHeader title={`${t.members.length} people`} description={`Open leads against the limit of ${t.settings.maxOpenLeads} per person${real ? '' : ' (sample data)'}`} />
+      <CardHeader title={`${placesUsed(t)} of ${t.places} places used`} description={`${left > 0 ? `${left} left.` : 'Turn someone off to free a place, or ask Amuwa for more.'} Open leads against the limit of ${t.settings.maxOpenLeads} per person${real ? '' : ' (sample data)'}`} />
       <ul className="flex flex-col divide-y divide-subtle px-5 pb-2 max-sm:px-4">
         {t.members.map((m) => {
           const open = t.openLeads[m.id] ?? t.openLeads[EXEC_BY_NAME[m.name] ?? ''] ?? 0;
@@ -74,11 +85,37 @@ function Members({ t }: { t: TeamOverview }) {
                   <span className="tabular text-sm text-fg-secondary">{open} open</span>
                 </div>
               )}
+              {canChange && m.id !== me && (isInvite(m)
+                ? <Button size="sm" variant="ghost" aria-label={`Cancel the invite for ${m.name}`} disabled={cancel.isPending} onClick={() => cancel.mutate(m.id, { onError: failed })}>Cancel invite</Button>
+                : m.status === 'disabled'
+                  ? <Button size="sm" variant="ghost" aria-label={`Turn on ${m.name}`} disabled={setActive.isPending || left < 1} onClick={() => setActive.mutate({ id: m.id, active: true, leadsTo: '' }, { onSuccess: () => toast({ tone: 'success', title: `${m.name} can sign in again` }), onError: failed })}>Turn on</Button>
+                  : <Button size="sm" variant="ghost" aria-label={`Turn off ${m.name}`} onClick={() => setLeaving(m)}>Turn off</Button>)}
             </li>
           );
         })}
       </ul>
+      <Dialog open={!!leaving} onOpenChange={(o) => { if (!o) setLeaving(null); }}>{leaving && <LeavingDialog person={leaving} team={t.members} onDone={() => setLeaving(null)} />}</Dialog>
     </Card>
+  );
+}
+
+function LeavingDialog({ person, team, onDone }: { person: User; team: User[]; onDone: () => void }) {
+  const setActive = useSetMemberActive();
+  const [to, setTo] = useState('');
+  return (
+    <DialogContent size="sm" title={`Turn off ${person.name}?`} description="They can no longer sign in or see any lead. Nothing is deleted, and you can turn them on again."
+      footer={<><DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+        <Button variant="destructive" loading={setActive.isPending} onClick={() => setActive.mutate({ id: person.id, active: false, leadsTo: to }, {
+          onSuccess: ({ moved }) => { onDone(); toast({ tone: 'success', title: `${person.name} is turned off`, body: moved ? `${moved} lead${moved === 1 ? '' : 's'} moved to ${team.find((m) => m.id === to)?.name ?? 'Unassigned'}` : undefined }); },
+        })}>Turn off</Button></>}>
+      <div className="flex flex-col gap-4">
+        <FormError message={setActive.error?.message} />
+        <FormField label="Give their leads, visits and tasks to">{(a) => (
+          <Select {...a} value={to} onChange={(e) => setTo(e.target.value)}><option value="">Nobody yet (Unassigned)</option>
+            {team.filter((m) => m.id !== person.id && (m.status === 'active' || m.status === 'invited')).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>
+        )}</FormField>
+      </div>
+    </DialogContent>
   );
 }
 
@@ -114,13 +151,13 @@ function Assignment({ t }: { t: TeamOverview }) {
   );
 }
 
-function InviteDialog({ onDone }: { onDone: () => void }) {
-  const invite = useInvite();
+/** Also used by the Super Admin to add someone to a client's team. */
+export function InviteDialog({ invite, onDone }: { invite: Pick<ReturnType<typeof useInvite>, 'mutateAsync' | 'isPending'>; onDone: () => void }) {
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState: { errors } } = useForm<InviteInput>({ resolver: zodResolver(inviteSchema), defaultValues: { name: '', email: '', role: 'sales_executive' } });
   const onSubmit = handleSubmit(async (v) => {
     setFormError(null);
-    try { await invite.mutateAsync(v); toast({ tone: 'success', title: real ? 'Invite queued' : 'Invite ready', body: real ? `${v.email} · the e-mail goes out with the next invite run` : `${v.email} · simulated, no e-mail sent` }); onDone(); }
+    try { await invite.mutateAsync(v); toast({ tone: 'success', title: real ? 'Invite queued' : 'Invite ready', body: real ? `${v.email} · the e-mail goes out in a minute or two` : `${v.email} · simulated, no e-mail sent` }); onDone(); }
     catch (e) { if (e instanceof RepositoryError && e.field) setError(e.field as keyof InviteInput, { message: e.message }); else setFormError((e as Error).message); }
   });
   return (

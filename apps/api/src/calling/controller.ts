@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { alertText, type Alert } from '@fms/shared/alerts';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
@@ -15,7 +16,7 @@ const agentBody = z.object({
   dialerId: z.string().trim().regex(BOLIFY_ID, 'Paste the dialer id from Bolify'),
 });
 const sendingBody = z.object({
-  mode: z.enum(['simulated', 'test'], { message: 'Pick Simulated or Test' }),
+  mode: z.enum(['simulated', 'test', 'live'], { message: 'Pick Off, Test or Real' }),
   testNumbers: z.array(z.string().regex(/^\+91[6-9]\d{9}$/, 'Enter each test number like +919876543210')).max(10, 'At most 10 test numbers').default([]),
 });
 const outcomeBody = z.object({
@@ -30,17 +31,6 @@ const reportBody = z.object({
   // The customer's answers (receive_ai_call_report trims them again and fills the lead's requirements).
   property_type: text(80), budget_min_lakh: text(40), budget_max_lakh: text(40), preferred_location: text(80), purchase_purpose: text(80),
   buying_timeline: text(80), home_loan: text(80), site_visit_time: text(80), callback_time: text(80),
-});
-const whatsappBody = z.object({
-  token: z.string().trim().min(8, 'Paste the access token from the WhatsApp platform').max(2048).regex(/^\S+$/, 'The token has no spaces'),
-  apiUrl: z.string().trim().max(300).regex(/^https:\/\/[^\s<>"]{4,}$/, 'The API address must start with https://'),
-  phoneNumberId: z.string().trim().regex(BOLIFY_ID, 'Paste the phone number id'),
-  language: z.string().trim().regex(/^[a-z]{2}(_[A-Z]{2})?$/, 'Use a language code like en or en_US').default('en'),
-});
-const emailBody = z.object({
-  key: z.string().trim().regex(/^re_[A-Za-z0-9_]{8,200}$/, 'Paste the Resend API key (it starts with re_)'),
-  from: z.string().trim().min(3).max(200),
-  replyTo: z.string().trim().max(200).default(''),
 });
 const testEmailsBody = z.object({ emails: z.array(z.string().trim().email('Enter each test e-mail address in full')).max(10, 'At most 10 test e-mail addresses') });
 type MessagingRow = { whatsapp: boolean; wa_api_url: string | null; wa_phone_number_id: string | null; wa_language: string; email: boolean;
@@ -88,29 +78,6 @@ export const callingController = {
     if (error) throw dbError(error, 'messaging connection');
     return ok(c, { whatsapp: data.whatsapp ? { apiUrl: data.wa_api_url, phoneNumberId: data.wa_phone_number_id, language: data.wa_language } : null,
       email: data.email ? { from: data.email_from, replyTo: data.email_reply_to } : null, testEmails: data.test_emails });
-  },
-  connectWhatsapp: async (c: C) => {
-    const r = whatsappBody.safeParse(await c.req.json().catch(() => ({})));
-    if (!r.success) throw new ApiError(422, 'INVALID', r.error.issues[0]!.message, String(r.error.issues[0]!.path[0] ?? ''));
-    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('connect_whatsapp', { p_token: r.data.token, p_api_url: r.data.apiUrl,
-      p_phone_number_id: r.data.phoneNumberId, p_language: r.data.language }).single<{ hook_id: string; secret: string }>();
-    if (error) throw dbError(error, 'connect whatsapp', 'token');
-    // Shown once: this whole address goes in the platform's Channels → Webhook setting.
-    return ok(c, { address: `/api/v1/hooks/whatsapp/${data.hook_id}/${data.secret}` });
-  },
-  connectEmail: async (c: C) => {
-    const r = emailBody.safeParse(await c.req.json().catch(() => ({})));
-    if (!r.success) throw new ApiError(422, 'INVALID', r.error.issues[0]!.message, String(r.error.issues[0]!.path[0] ?? ''));
-    const { error } = await userDb(c.env, c.get('caller').token).rpc('connect_email', { p_key: r.data.key, p_from: r.data.from, p_reply_to: r.data.replyTo });
-    if (error) throw dbError(error, 'connect email', 'key');
-    return ok(c, { connected: true });
-  },
-  disconnectMessaging: async (c: C) => {
-    const channel = c.req.param('channel');
-    if (channel !== 'whatsapp' && channel !== 'email') throw new ApiError(404, 'NOT_FOUND', 'Not found');
-    const { error } = await userDb(c.env, c.get('caller').token).rpc('disconnect_messaging', { p_channel: channel });
-    if (error) throw dbError(error, 'disconnect messaging');
-    return ok(c, { connected: false });
   },
   saveTestEmails: async (c: C) => {
     const r = testEmailsBody.safeParse(await c.req.json().catch(() => ({})));
@@ -182,14 +149,20 @@ export const callingController = {
     return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', status: r.status,
       createdAt: r.created_at, outcome: r.outcome, summary: r.summary, durationSec: r.duration_sec })));
   },
-  /** The bell on real data: new leads, AI call results, site visits and WhatsApp replies, newest first. */
+  /** The bell on real data, newest first: requests and recharges, and for a client's people also new leads, AI call results, visits and WhatsApp replies. */
   notifications: async (c: C) => {
-    const { data, error } = await userDb(c.env, c.get('caller').token).from('timeline_events')
+    const db = userDb(c.env, c.get('caller').token);
+    const [{ data, error }, own] = await Promise.all([db.from('timeline_events')
       .select('id, lead_id, kind, title, at, leads(customer_name)')
-      .or('kind.in.(created,ai_call,site_visit),title.like.Replied*').order('at', { ascending: false }).limit(20);
+      .or('kind.in.(created,ai_call,site_visit),title.like.Replied*').order('at', { ascending: false }).limit(20), db.rpc('my_alerts')]);
     if (error) throw new Error(`notifications read failed: ${error.code}`);
+    if (own.error && own.error.code !== 'PGRST202') throw new Error(`alerts read failed: ${own.error.code}`);  // PGRST202: 20270102000100 has not been run yet
+    const { amuwa, alerts } = (own.data ?? { amuwa: false, alerts: [] }) as { amuwa: boolean; alerts: Alert[] };
     type Row = { id: string; lead_id: string; kind: string; title: string; at: string; leads: { customer_name: string } | null };
-    return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', kind: r.kind, title: r.title, at: r.at })));
+    // Each has its own limit: a busy day of leads must not push out an answer from Amuwa.
+    return ok(c, [...alerts.map((a) => { const t = alertText(a); return { id: a.id, leadId: null, customerName: t.from, kind: a.what, title: t.text, at: a.at, link: t.link }; }),
+      ...(amuwa ? [] : (data as unknown as Row[])).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', kind: r.kind, title: r.title, at: r.at }))]
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at)));
   },
   /** The Inbox on real data: the WhatsApp and e-mail lines of every lead the caller may see (sent, and WhatsApp replies). */
   inbox: async (c: C) => {

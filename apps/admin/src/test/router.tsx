@@ -16,6 +16,9 @@ export const memoryRouter = {
   get path() { return url.pathname; },
 };
 
+// useSearchParams changes the address through the browser's history, which Next.js follows; so does this stand-in.
+for (const how of ['pushState', 'replaceState'] as const) window.history[how] = (_state, _title, to) => memoryRouter.go(String(to).startsWith('?') ? String(to) : url.pathname);
+
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
 const useUrl = () => useSyncExternalStore(subscribe, () => url.href);
 

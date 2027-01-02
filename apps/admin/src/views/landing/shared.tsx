@@ -473,6 +473,7 @@ export function LandingChat({ project }: { project: LandingProject }) {
   return (
     <>
       <style>{CHAT_CSS}</style>
+      {env.data !== 'api' && <p className="lc-demo">Demo: nothing you enter is saved or sent</p>}
       {!open && (
         <button type="button" className="lc-open" onClick={() => { setStarted(true); setOpen(true); }}>
           <MessageCircle aria-hidden className="size-5" />Chat with us
@@ -543,6 +544,7 @@ export function LandingChat({ project }: { project: LandingProject }) {
 }
 
 const CHAT_CSS = `
+.lc-demo { position: fixed; left: 1rem; bottom: 1rem; z-index: 60; max-width: calc(100vw - 12.5rem); padding: .4rem .75rem; border-radius: 999px; background: #17171c; color: #fff; font: 600 .75rem/1.3 system-ui, sans-serif; }
 .lc-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: inline-flex; align-items: center; gap: .5rem; min-height: 3rem; padding: 0 1.25rem;
   border-radius: 999px; background: var(--lf-accent, #16161a); color: var(--lf-on-accent, #fff); font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.28); transition: transform .15s, filter .2s; }
 .lc-open:hover { filter: brightness(1.08); } .lc-open:active { transform: scale(.97); }

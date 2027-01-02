@@ -1,5 +1,8 @@
-/** The bell on real data: new leads, AI call results, site visits and WhatsApp replies. Unread = newer than the last time it was opened here. */
-import { useEffect, useRef, useState } from 'react';
+/**
+ * The bell. Amuwa hears about client requests and recharges; a client's people about new leads, AI call results, visits and WhatsApp replies, and their
+ * admin also what Amuwa answered. Unread = newer than the last time this person opened it on this computer.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@/lib/router';
 import { Bell } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
@@ -8,14 +11,25 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useQueryClient } from '@tanstack/react-query';
 import { reloadLeadLists, useNotifications } from '@/data/queries';
 import { formatWhen } from '@/lib/format';
+import { useSession } from '@/store/session';
 
 const SEEN = 'fms-notifications-seen';
 
+/** Starts again for another person or client: their list is not "new", and nothing of the last one stays. */
 export function NotificationBell({ className }: { className: string }) {
-  const q = useNotifications();
+  const scope = useSession((s) => `${s.session?.userId} ${s.activeBusinessId} ${s.actingUntil ? 'acting' : ''}`);
+  return <BellMenu key={scope} scope={scope} className={className} />;
+}
+
+function BellMenu({ className, scope }: { className: string; scope: string }) {
+  const q = useNotifications(scope);
   const navigate = useNavigate();
-  const items = q.data ?? [];
-  const [seen, setSeen] = useState(() => localStorage.getItem(SEEN) ?? '');
+  const { session, activeBusinessId } = useSession();
+  const amuwa = session?.role === 'super_admin', visiting = amuwa && !!activeBusinessId, mine = `${SEEN}:${session?.userId}${visiting ? ':client' : ''}`;
+  // Inside a client's workspace no other client's name may show, also not to a client who looks along.
+  const items = useMemo(() => (q.data ?? []).filter((n) => !visiting || !n.link), [q.data, visiting]);
+  // The name without a person is from before 2 Jan 2027: what was read then stays read.
+  const [seen, setSeen] = useState(() => localStorage.getItem(mine) ?? localStorage.getItem(SEEN) ?? '');
   const unread = items.filter((n) => n.at > seen).length;
   // A toast for what arrives while the page is open (not for what was already there when it loaded).
   // Something new also means the lead lists on screen are out of date (a new lead, a stage set by an AI call): reload them.
@@ -23,14 +37,15 @@ export function NotificationBell({ className }: { className: string }) {
   const known = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!q.data) return;
-    const fresh = known.current ? q.data.filter((n) => !known.current!.has(n.id)) : [];
+    const fresh = known.current ? items.filter((n) => !known.current!.has(n.id)) : [];
     for (const n of fresh) toast({ tone: 'info', title: n.customerName, body: n.title });
-    if (fresh.length) void reloadLeadLists(qc);
-    known.current = new Set(q.data.map((n) => n.id));
-  }, [q.data, qc]);
+    if (fresh.some((n) => n.leadId)) void reloadLeadLists(qc);
+    if (fresh.some((n) => n.link)) for (const key of ['requests', 'billing', 'work']) void qc.invalidateQueries({ queryKey: [key] });
+    known.current = new Set(items.map((n) => n.id));
+  }, [q.data, items, qc]);
   const markSeen = (open: boolean) => {
     if (!open || !items[0]) return;
-    localStorage.setItem(SEEN, items[0].at); setSeen(items[0].at);
+    localStorage.setItem(mine, items[0].at); setSeen(items[0].at);
   };
 
   return (
@@ -45,9 +60,9 @@ export function NotificationBell({ className }: { className: string }) {
         <DropdownMenuLabel>Notifications</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {q.isError ? <p className="px-2.5 py-3 text-sm text-fg-secondary">Couldn’t load notifications.</p>
-          : items.length === 0 ? <p className="px-2.5 py-3 text-sm text-fg-secondary">{q.isPending ? 'Loading…' : 'Nothing yet. New leads, AI call results, visits and replies show up here.'}</p>
+          : items.length === 0 ? <p className="px-2.5 py-3 text-sm text-fg-secondary">{q.isPending ? 'Loading…' : visiting ? 'Nothing here. Requests and recharges show in the control panel.' : `Nothing yet. ${amuwa ? 'What clients ask for and answer shows' : 'New leads, AI call results, visits and replies show'} up here.`}</p>
           : <div className="max-h-96 overflow-y-auto">{items.map((n) => (
-              <DropdownMenuItem key={n.id} onSelect={() => navigate(`/leads/${n.leadId}?event=${n.id}`)} className="flex h-auto flex-col items-start gap-0.5 py-2">
+              <DropdownMenuItem key={n.id} onSelect={() => navigate(n.link ?? `/leads/${n.leadId}?event=${n.id}`)} className="flex h-auto flex-col items-start gap-0.5 py-2">
                 <span className="flex w-full items-center gap-2">
                   {n.at > seen && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
                   <span className="truncate font-semibold text-fg">{n.customerName}</span>

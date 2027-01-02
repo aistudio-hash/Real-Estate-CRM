@@ -12,6 +12,8 @@ import { registerRoutes } from './routes';
 import { captureController } from './capture/controller';
 import { callingController } from './calling/controller';
 import { bookingController } from './booking/controller';
+import { clientOnboardingController } from './onboarding/controller';
+import { controlController } from './control/controller';
 
 export type AppEnv = { Bindings: Env; Variables: { requestId: string; caller: Caller } };
 
@@ -51,6 +53,13 @@ export function createApp() {
   app.post('/api/v1/visit/open', ipRateLimit(60), bookingController.openVisitLink);
   app.post('/api/v1/visit/book', ipRateLimit(5), bookingController.bookVisitLink);
   app.post('/api/v1/visit/move', ipRateLimit(5), bookingController.moveVisitLink);
+  // The client onboarding form: one open link, each form behind its own code. It saves while the client types.
+  app.post('/api/v1/onboarding/open', ipRateLimit(30), clientOnboardingController.open);
+  app.post('/api/v1/onboarding/save', ipRateLimit(60), clientOnboardingController.save);
+  app.post('/api/v1/onboarding/file', ipRateLimit(60), clientOnboardingController.addFile);
+
+  // A client's sign-in page shows its own name and logo before anybody has signed in.
+  app.get('/api/v1/brand/:link', ipRateLimit(30), controlController.brandByLink);
 
   app.use('/api/v1/*', authenticate);
   registerRoutes(app);

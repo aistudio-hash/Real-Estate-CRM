@@ -1,12 +1,14 @@
 # Status
 
-Last updated: 29 December 2026, with project photos and videos (migration 20261229000400), flats and bookings (20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
+Last updated: 30 December 2026, with the client onboarding form (migration 20261231000200), a Google Drive link per project (20261230000200), project photos and videos (migration 20261229000400), flats and bookings (20261229000300), resale properties and the visit clash rule (20261229000100 and 20261229000200), none of them confirmed on the live database. Update this file in every pull request that changes
 what is real.
 
 The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
 
 - **Demo** (unset or `mock`): every screen works with made-up data; anything that would contact the outside world is
   simulated and labelled so. This is what the design demo and the screenshot tests use.
+  The demo reaches no database, whatever settings its host has: its project pages answer by themselves and save nothing
+  (`apps/admin/src/server/demo-api.ts`). The demo site deploys from the branch `demo`, the live site from `main`.
 - **Real data** (`api`): only what is listed as complete below. Every other area shows "not connected yet" and never shows
   demo records, demo counts or demo history.
 
@@ -34,6 +36,11 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   sell the same flat. A customer's name and money show only to people who may open that lead. Only an admin or a manager cancels a booking, removes
   a payment, or sets a building-stage date for every customer at once. The project card's units and the booking value in Reports and Home follow
   these bookings. A lead that has or had a flat booking cannot be deleted.
+- Client onboarding: a new client opens `/client-onboarding` (one open link, no sign-in) and answers nine steps about their business, team, projects,
+  website, lead sources, WhatsApp and e-mail, AI calling, way of selling and approval, with files up to 50 MB each. Answers are kept on their device
+  and saved to us once the business has a name. The Super Admin sees every form, what is missing, a reminder text to copy, and turns a sent form
+  into a business with its settings. Team logins, projects, sources and messages are not created from it, and nothing is sent to anyone. Anybody with
+  the link can start a form: at most 30 new ones an hour, and the Super Admin removes junk. The list shows the newest 200 forms.
 - One salesperson, one place: customers are only offered hours when their salesperson is not at another project, and cannot book one that was
   just taken. The team gets a warning and can "Book anyway". Two visits an hour at the same project stay allowed.
 - Home: new leads this month (against last month), qualified, bookings and conversion, the pipeline by stage with the leads in
@@ -94,9 +101,24 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   business admin saves them (GSTIN and support number may stay empty); everyone else can read them.
 - Projects: list (gallery and table), open a project with its unit types, prices and lead/booking counts; the business admin
   adds a project with the four-step form (checked again on the server).
-- Project photos and videos (builder projects and resale properties): the business admin adds and removes site photos (JPG, PNG, WebP) and
-  videos (MP4, MOV, WebM), up to 50 MB each, on the project's page or already in the New project form; everyone in the business sees them. They are private files in Supabase Storage, opened through
-  links that work for an hour. They are not used yet as the project's cover, on its website or in WhatsApp messages.
+- Photos, videos and papers (builder projects and resale properties): the business admin adds and removes them, up to 50 MB each, as a step of New
+  project and on the project's page; everyone in the business sees them. They are private files in Supabase Storage (bucket `project-media`), opened through
+  links that work for an hour. The main photo is the cover of the project's own page. They are not used yet on a website or in WhatsApp messages.
+  A Google Drive link can be added next to them, for more photos and videos; Google Drive decides who sees those files.
+- A stopped client keeps its leads (migration 20261231000300): portals, the website form and first WhatsApp messages are saved while access is stopped.
+  Nobody is contacted, no visit can be booked, and nobody of the client can sign in until access is restored.
+- Demo only, until the billing database update: Plan & usage (`/plan`) for the client's admin and managers, recharge requests, renewal and the package card.
+  The counts are made up there: nothing is measured yet.
+- Demo only: a sample client website (`/website/sahyadri-developers`, pages in `src/data/clientSites.ts`): home page, two project pages and the enquiry form.
+  It opens inside this site for now; "How the links work" on it shows the addresses on the client's own domain. Serving a real domain is not built.
+- Amuwa's own people (migration 20261231000400): three levels, checked by the database. Full: everything. Billing: the list of clients (their bills once
+  those are in the database), never leads, people or projects. Projects: their own clients only, also when acting on behalf. The Amuwa team page invites
+  people and changes levels; one person always keeps full access. Every Amuwa person needs a second code from an authenticator app; people at a client
+  still sign in with a password only.
+- Packages and bills (migration 20261231000500): packages with periods, bills, payments, recharges, renewals and recharge requests, for Amuwa's full and
+  billing people; the client's admin and managers see their own package, never a bill. It counts and never blocks. A client without a package is not
+  counted and gets no bill; nobody gets one from the migration. WhatsApp templates count once WhatsApp took them, not the answers in a chat. AI calls
+  count their time only: the price of a minute is not agreed, so nothing comes out of the calling credit yet.
 - Team page: everyone in the business with role, two-step status, last sign-in and open leads; the business admin chooses how
   new leads are shared and the per-person limit. Executives can't open it.
 - Full phone number: the lead's owner sees it; a manager or admin can ask for it, and each look is recorded.
@@ -104,6 +126,20 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   reactivate; every person on the platform; the audit log; platform numbers (businesses, people, leads this month).
 - Super Admin inside a business: read-only by default; "Act on behalf" (with a reason) allows changes for one hour, each
   recorded under the Super Admin's own name; starting and stopping are audited.
+
+- Tasks and project updates of Amuwa's team (`/admin/work` and the Tasks & updates tab of a client; migration 20261231000600). Rules:
+  `packages/shared/src/work.ts`. Project people see their own clients' tasks and Amuwa's own; billing people have no task board; a task only goes to an active
+  person who can open it. No reminders are sent.
+- Control panel over all clients (rules: `packages/shared/src/control.ts`; migration 20261231000600):
+  - Approving an onboarding form makes the set-up tasks (due within 7 days) and can give the client to one person. The answers are on the client's page.
+  - Client requests (`/requests` for the client's admin, `/admin/requests` for Amuwa): answer yes, a price or no. A price needs a started package and waits for
+    the yes of the client's own admin, then goes on the bill and on the task board. No message is sent.
+  - The bell (migration 20270102000100, words: `packages/shared/src/alerts.ts`): full access hears of every request, recharge and yes or no to a price; billing
+    of recharges; a projects person when a client's yes gives them the work; the client's admin of every answer. In the app only, no e-mail or phone alert.
+  - Feature switches (`/admin/features`): Amuwa only, chosen clients or everyone. They hide pages only; the API and timed jobs do not check them.
+  - WhatsApp and e-mail accounts of a client (the "WhatsApp & e-mail" tab, migration 20270102000300, rules: `packages/shared/src/messaging.ts`): Amuwa connects
+    them and sends a test to its own contacts. Keys go to Vault and never come back; a changed key keeps the address for replies.
+  - A client's own logo and colour, shown in the menu, on the browser tab and at its own sign-in link (`/login?client=…`, with a random ending).
 
 ## Partly connected
 
@@ -145,8 +181,7 @@ notifications.
 - Password reset links work only in the browser that asked for them until the e-mail template is changed
   (`docs/deploy/plan2-switch-over.md`, step 1.4).
 - Supabase's built-in e-mail sender is limited to a few messages an hour; real users need an SMTP provider.
-- Invites wait in the queue until the invite job runs: it is not scheduled yet (where background jobs run is the owner's choice),
-  so run it by hand after inviting, and real addresses need an SMTP provider in Supabase.
+- Invites are sent by a job in the database, once `private.connect_invites()` has run (`docs/deploy/first-client.md`); real addresses need an SMTP provider in Supabase.
 
 ## Pending from the owner
 
@@ -205,6 +240,7 @@ Backend phase 1 (core), in plans:
 | First contact | A small booking page behind a personal "Book a visit" link (`/visit/<code>`): it greets the customer, shows the week's free times and books in two taps. Customer e-mails have one design with the project's photo and a button. Needs live-update file 33, after the merge | In review |
 | First contact, next | The first WhatsApp with the project's photo, "More details" and "Book a visit"; the panel's bot shows the project cards, which open the project pages; the visit confirmation with the photo, "Change time" and "Add to calendar"; one lead per customer however many projects they look at (`docs/designs/whatsapp_bot_flow.md`). Off until live-update files 34 and 35 and the two switch-on files are run; the tap on "More details" still needs a test on a phone | In review |
 | Visit booking, not built | Direct Google Calendar connection, rescheduling by the buyer, a booking link, visit hours per project | Not built |
+| Project websites | Website details of a builder project, as the last two steps of New project and on its Website tab (`/projects/<id>/website-details`): text, contacts, photos, floor plans and papers, saved half done, with a list of what is still missing. Needs database updates `20261229000400_project_media.sql` and then `20261230000100_project_website_details.sql`; without them the card says so. A complete project is sent to the website team from the Website tab; after that "Request a change" and every change to details or files is noted with the old and new value. The requests are only saved here: the delivery to the website team is not built | In review |
 
 **Merged is not deployed.** As far as the repository records, the live database has only the first three migrations
 (`20261212000100` to `000300`, pasted in the SQL editor), and the live Vercel project has not been switched to the Next.js build.

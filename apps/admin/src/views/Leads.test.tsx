@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { env } from '@/lib/env';
@@ -37,6 +37,46 @@ describe('Lead work queues', () => {
     await userEvent.click(rows[1]);
     await userEvent.click(await screen.findByRole('button', { name: 'Next lead' }));
     expect(screen.getByRole('dialog')).toHaveAccessibleName(next);
+  });
+
+  it('sorts by the date a lead was added, and has one scrolling list instead of pages', async () => {
+    const [lead] = await repositories.leads.list();
+    const spy = vi.spyOn(repositories.leads, 'list').mockResolvedValue(
+      Array.from({ length: 12 }, (_, i) => ({ ...lead, id: `d${i}`, customerName: `Lead ${i}`, createdAt: `2026-12-${String(((i * 5) % 12) + 10)}` })));
+    try {
+      renderList();
+      const dates = async () => within(await screen.findByRole('table')).getAllByRole('row').slice(1).map((r) => Number(within(r).getByText(/^Added \d+ Dec$/).textContent!.split(' ')[1]));
+      expect(await dates()).toHaveLength(12);
+      expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Scroll down' })).toBeInTheDocument();
+      await userEvent.selectOptions(screen.getByLabelText('Sort or search by date'), 'newest');
+      expect(await dates()).toEqual([21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10]);
+      await userEvent.selectOptions(screen.getByLabelText('Sort or search by date'), 'oldest');
+      expect(await dates()).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
+    } finally { spy.mockRestore(); }
+  });
+
+  it('shows only the leads added on a chosen date, or between two dates', async () => {
+    const [lead] = await repositories.leads.list();
+    const spy = vi.spyOn(repositories.leads, 'list').mockResolvedValue(
+      Array.from({ length: 12 }, (_, i) => ({ ...lead, id: `d${i}`, customerName: `Lead ${i}`, createdAt: `2025-12-${i + 10}` })));
+    try {
+      renderList();
+      await screen.findByRole('table');
+      const pick = screen.getByLabelText('Sort or search by date');
+      await userEvent.selectOptions(pick, 'dates');
+      expect(screen.getByRole('status')).toHaveTextContent('12 matching');
+      fireEvent.change(screen.getByLabelText('Added from'), { target: { value: '2025-12-12' } });
+      expect(screen.getByLabelText('to')).toHaveValue('2025-12-12');
+      expect(screen.getByRole('status')).toHaveTextContent('1 matching');
+      fireEvent.change(screen.getByLabelText('to'), { target: { value: '2025-12-14' } });
+      expect(screen.getByRole('status')).toHaveTextContent('3 matching');
+      await userEvent.selectOptions(pick, 'today');
+      expect(screen.getByRole('status')).toHaveTextContent('0 matching');
+      expect(screen.queryByLabelText('Added from')).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+      expect(screen.getByRole('status')).toHaveTextContent('12 matching');
+    } finally { spy.mockRestore(); }
   });
 
   it('filters by status and stage from the overview charts, and clears on a second press', async () => {

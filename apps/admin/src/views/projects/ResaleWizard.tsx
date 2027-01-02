@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from '@/lib/router';
-import { useSaveResale } from '@/data/queries';
+import { useSaveResale, useSetMediaLink } from '@/data/queries';
 import { RESALE_STEPS, resaleSchema, type ResaleInput } from '@/data/schemas';
 import { RepositoryError } from '@/data/repositories';
 import { formatCount, formatINR } from '@/lib/format';
@@ -14,7 +14,7 @@ import { FormError } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { useWorkspace } from '@/components/shell/useWorkspace';
 import { CONDITION_LABEL, EMPTY_RESALE, LocationFields, OwnerFields, PropertyFields, useSuggestedTitle } from './ResaleFields';
-import { MediaField, useUploadMedia, type PickedFile } from './MediaUpload';
+import { DriveLinkField } from './DriveLinkField';
 import { WizardSteps } from './WizardSteps';
 
 const last = RESALE_STEPS.length - 1;
@@ -24,8 +24,7 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate();
   const { business } = useWorkspace();
   const save = useSaveResale(business?.id ?? 'b1');
-  const [picked, setPicked] = useState<PickedFile[]>([]);
-  const { busy, upload } = useUploadMedia();
+  const saveLink = useSetMediaLink();
   const form = useForm<ResaleInput>({ resolver: zodResolver(resaleSchema), mode: 'onTouched', defaultValues: EMPTY_RESALE });
   useSuggestedTitle(form);
 
@@ -34,8 +33,10 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
   };
   const submit = form.handleSubmit((input) => save.mutate(input, {
     onSuccess: async (p) => {
-      toast({ tone: 'success', title: `${p.name} added`, body: 'It is for sale now.' });
-      if (await upload(p.id, p.name, picked.map((x) => x.file))) navigate(`/projects/${p.id}`);
+      toast({ tone: 'success', title: `${p.name} added`, body: 'It is for sale now. Add its photos and videos below.' });
+      // The project exists by now, so a link that can't be saved must not look like a failed project.
+      if (input.mediaLink) await saveLink.mutateAsync({ id: p.id, url: input.mediaLink }).catch((e: Error) => toast({ tone: 'error', title: 'The Google Drive link wasn’t saved', body: `Add it on the project’s page. ${e.message}` }));
+      navigate(`/projects/${p.id}`);
     },
     onError: (e) => {
       const field = e instanceof RepositoryError ? (e.field as keyof ResaleInput | undefined) : undefined;
@@ -46,7 +47,7 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
   const v = form.getValues();
   const facts = [
     ['Title', v.name], ['Type', v.configuration], ['Building', v.building || '—'], ['Area', `${formatCount(v.areaSqft)} sq ft`], ['Floor', v.floor || '—'], ['Condition', CONDITION_LABEL[v.condition]],
-    ['Location', `${v.locality}, ${v.city} ${v.pincode}`], ['Asking price', formatINR(v.priceLakh * 1e5)], ['Owner', `${v.ownerName} · ${v.ownerPhone}`], ['Private note', v.ownerNote || '—'], ['Photos & videos', picked.length || 'None'],
+    ['Location', `${v.locality}, ${v.city} ${v.pincode}`], ['Asking price', formatINR(v.priceLakh * 1e5)], ['Owner', `${v.ownerName} · ${v.ownerPhone}`], ['Private note', v.ownerNote || '—'], ['Google Drive link', v.mediaLink || 'None'],
   ];
 
   return (
@@ -58,7 +59,7 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
           <CardBody className="flex flex-col gap-4">
             <h3 className="text-md font-semibold text-fg">{RESALE_STEPS[step].label}</h3>
             <FormError message={save.error && !(save.error instanceof RepositoryError && save.error.field) ? save.error.message : null} />
-            {step === 0 && <><PropertyFields form={form} focus /><MediaField picked={picked} onChange={setPicked} /></>}
+            {step === 0 && <><PropertyFields form={form} focus /><DriveLinkField optional error={form.formState.errors.mediaLink?.message} {...form.register('mediaLink')} /></>}
             {step === 1 && <LocationFields form={form} focus />}
             {step === 2 && <OwnerFields form={form} focus />}
             {step === last && <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm max-sm:grid-cols-1">
@@ -66,8 +67,9 @@ export function ResaleWizard({ onBack }: { onBack: () => void }) {
             </dl>}
           </CardBody>
           <div className="flex items-center justify-between gap-2 border-t border-subtle p-4">
-            <Button variant="ghost" disabled={!!busy} onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
-            <Button type="submit" loading={save.isPending || !!busy}>{busy || (step === last ? 'Add resale property' : 'Continue')}</Button>
+            <Button variant="ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</Button>
+            {/* Leaving a field clears its error and moves this button up, so the first press missed it. Keep the focus until the press is done. */}
+            <Button type="submit" onMouseDown={(e) => e.preventDefault()} loading={save.isPending || saveLink.isPending}>{step === last ? 'Add resale property' : 'Continue'}</Button>
           </div>
         </form>
       </Card>

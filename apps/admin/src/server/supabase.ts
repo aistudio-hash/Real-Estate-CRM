@@ -2,8 +2,10 @@ import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import { cookies, headers } from 'next/headers';
 import { cookieOptions, isLocalHttp } from './cookies';
+import { isDemo } from './demo-api';
 
-export const serverEnv = () => ({
+/** The demo gets no database address, even when its host has one set by mistake. */
+export const serverEnv = () => isDemo() ? { url: '', anonKey: '', allowedOrigins: [] } : ({
   url: process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
   anonKey: process.env.SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
   allowedOrigins: (process.env.API_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),

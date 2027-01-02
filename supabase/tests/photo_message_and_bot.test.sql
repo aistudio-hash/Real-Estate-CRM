@@ -12,7 +12,9 @@ create temp table ans (k text, a jsonb);
 grant all on hook, ans to anon, authenticated;
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+reset role;
 insert into hook select * from public.connect_whatsapp('tok_0123456789', 'https://wa.invalid/v1', '123456');
+set local role authenticated;
 select public.set_sending_mode('test', array['+919830000001', '+919830000002', '+919830000003', '+919830000004', '+919830000005', '+919830000006', '+919830000007']);
 reset role;
 insert into public.projects (id, business_id, name, locality, city, website_url, photo_url, photo_note) values

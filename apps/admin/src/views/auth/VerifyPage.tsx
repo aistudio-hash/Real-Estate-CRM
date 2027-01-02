@@ -31,7 +31,7 @@ export function VerifyPage({ mode = 'code' }: { mode?: 'code' | 'recovery' }) {
     onSuccess: (r) => {
       // A real recovery code only removes the lost authenticator: set up a new one before going on.
       if (r.kind === 'enroll_mfa') { navigate('/login/enroll', { replace: true, state: { from } }); return; }
-      if (r.kind === 'signed_in') { const session: Session = r.session; signIn(session); navigate(from ?? homeFor(session.role), { replace: true }); }
+      if (r.kind === 'signed_in') { const session: Session = r.session; signIn(session); navigate(from ?? homeFor(session.role, session.access), { replace: true }); }
     },
     onError: (e) => { if (e instanceof RepositoryError && e.field === 'code') setError('code', { message: e.message }); },
   });

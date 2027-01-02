@@ -5,11 +5,12 @@
  */
 import type {
   AttentionItem, AuditEvent, BusinessDetail, DashboardSummary, Executive, FunnelStage, ID, Integration, Lead,
-  LeadSourceStat, LeadTask, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult, MfaEnrollment,
+  LeadSourceStat, LeadTask, OnboardingForm, PlatformSettings, PlatformStats, Project, ProjectDetail, QualificationStatus, Session, SignInResult, MfaEnrollment,
   TimelineEvent, User, Thread, Message, MessageTemplate, AICall, AICallStats, AgentConfig, Automation, Channel, FlowRunResult,
-  ProjectMedia, ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
+  ProjectWebsite, SiteVisit, VisitStatus, WebsiteTone,
   BusinessSettings, ReportData, ReportRange, SystemHealth, TeamOverview, TeamSettings,
   Flat, FlatDocument,
+  CustomerMessages, OpenInvite, ProjectMedia,
 } from './types';
 import {
   agentSchema, automationSchema, replySchema, type AgentInput, type AutomationInput, type ReplyInput,
@@ -19,6 +20,8 @@ import {
 import { markTitle, STAGES } from './stages';
 import * as db from './mock/dataset';
 import * as pf from './mock/platform';
+import { seedOnboarding } from './mock/onboarding';
+import { businessFrom, fileEnding, setupTasks, type OnboardingAnswers, type OnboardingFile } from '@fms/shared/onboarding';
 import * as act from './mock/activity';
 import * as eng from './mock/engagement';
 import { seedFlow } from './mock/flow';
@@ -34,12 +37,24 @@ import { createApiRepositories } from './api';
 import { env } from '@/lib/env';
 import * as ws from './mock/workspace';
 import { createMockFlats } from './mock/flats';
+import { createMockWebsiteDetails } from './mock/websiteDetails';
+import { websiteRequestUpdateSchema, type FileKind, type PlatformWebsiteRequest, type ProjectChange, type ProjectFileNote, type ProjectWebsiteInfo, type WebsiteDetails, type WebsiteRequestUpdate } from '@fms/shared/website-details';
+import { createMockAmuwaTeam, createMockBilling } from './mock/billing';
+import { createMockWork } from './mock/work';
+import { createMockBrands, createMockFeatures, createMockRequests } from './mock/control';
+import { alertText } from '@fms/shared/alerts';
+import { createMockMessaging } from './mock/messaging';
+import type { Channel as AccountChannel, ClientMessaging, ConnectionTestInput, EmailConnectInput, TestContactsInput, WhatsappConnectInput } from '@fms/shared/messaging';
+import type { AmuwaRequest, Brand, BrandInput, ClientRequest, Feature, FeatureRule, FeatureRuleInput, RequestInput, RequestReplyInput } from '@fms/shared/control';
+import type { ProjectUpdate, ProjectUpdateInput, TaskStatus, WorkTask, WorkTaskInput } from '@fms/shared/work';
+import type { BillEntry, ChargeInput, ClientAccount, ClientPackage, PaymentInput, PlanInput, RechargeRequest, RechargeRequestInput, RenewInput, TeamMember, TeamMemberInput } from '@fms/shared/billing';
 import { RepositoryError } from './errors';
+import { LOCKED_TEXT } from './locked';
 export { RepositoryError, NotConnectedError } from './errors';
 import type { ImportRow } from './importFile';
-import { mediaFileSchema, resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
+import { mediaLinkSchema, resaleSchema, type ResaleInput, type ResaleStatus } from './schemas';
 import type { FlatBookingInput, FlatPaymentInput, FlatRow } from './schemas';
-import { businessSettingsSchema, inviteSchema, teamSettingsSchema, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
+import { adminInviteSchema, businessSettingsSchema, inviteSchema, teamSettingsSchema, type AdminInviteInput, type BusinessSettingsInput, type InviteInput, type TeamSettingsInput } from './schemas';
 
 const STAGE_ORDER = STAGES.map((s) => s.id);
 const stageLabel = (s: FunnelStage) => STAGES.find((x) => x.id === s)!.label;
@@ -73,11 +88,13 @@ export interface LeadRepository {
   /** Real-data mode only: the business's newest AI calls (up to 50). */
   recentAiCalls?(): Promise<LiveAiCall[]>;
   /** Real data only: what the bell shows. */
-  notifications?(): Promise<Notice[]>;
+  /** The demo has to be told who looks; real data knows. */
+  notifications?(viewer?: { session: Session | null; businessId: ID | null }): Promise<Notice[]>;
   /** Real data only: WhatsApp and e-mail lines across leads, newest first. */
   inbox?(): Promise<InboxLine[]>;
 }
-export interface Notice { id: ID; leadId: ID; customerName: string; kind: string; title: string; at: string }
+/** `link`: about a request or a recharge, not a lead. */
+export interface Notice { id: ID; leadId: ID | null; customerName: string; kind: string; title: string; at: string; link?: string }
 export interface InboxLine { id: ID; leadId: ID; customerName: string; channel: 'whatsapp' | 'email'; title: string; body: string | null; at: string; inbound: boolean }
 export interface LiveAiCall { id: ID; leadId: ID; customerName: string; status: 'simulated' | 'waiting' | 'placing' | 'placed' | 'completed' | 'no_result' | 'failed';
   createdAt: string; outcome: 'interested' | 'call_back' | 'not_interested' | 'unknown' | null; summary: string | null; durationSec: number | null }
@@ -145,10 +162,9 @@ export interface ProjectRepository {
   createResale(input: ResaleInput, businessId: ID): Promise<ProjectDetail>;
   updateResale(id: ID, input: ResaleInput): Promise<ProjectDetail>;
   setResaleStatus(id: ID, status: ResaleStatus): Promise<ProjectDetail>;
-  /** Site photos and videos, newest first. */
-  media(id: ID): Promise<ProjectMedia[]>;
-  addMedia(id: ID, file: File): Promise<void>;
-  removeMedia(id: ID, mediaId: ID): Promise<void>;
+  /** A Google Drive folder with more photos and videos, next to the uploaded files (websiteDetails). An empty link removes it. */
+  media(id: ID): Promise<ProjectMedia>;
+  setMediaLink(id: ID, url: string): Promise<void>;
   /** Real data only: the project's website link; empty removes it. */
   setWebsite?(id: ID, url: string): Promise<void>;
 }
@@ -182,9 +198,93 @@ export interface PlatformRepository {
   stats(): Promise<PlatformStats>;
   users(businessId?: ID): Promise<User[]>;
   audit(): Promise<AuditEvent[]>;
+  /** Invites of one business that have not gone out, and inviting its admin (again). */
+  invites(businessId: ID): Promise<OpenInvite[]>;
+  inviteAdmin(businessId: ID, input: AdminInviteInput): Promise<void>;
+  /** What the businesses ask of the website team: new pages and changes. */
+  websiteRequests(): Promise<PlatformWebsiteRequest[]>;
+  setWebsiteRequest(id: ID, input: WebsiteRequestUpdate): Promise<void>;
   integrations(): Promise<Integration[]>;
   settings(): Promise<PlatformSettings>;
   saveSettings(input: SettingsInput): Promise<PlatformSettings>;
+  /** Adds a person to a client's team, up to that client's user limit. */
+  addUser(businessId: ID, input: InviteInput): Promise<User>;
+}
+
+// ── Billing: what each client owes Amuwa, and Amuwa's own team (rules in @fms/shared/billing) ──
+export interface BillingRepository {
+  /** One line per client with a package: its limits, what is used and what is due. */
+  accounts(): Promise<ClientAccount[]>;
+  /** A client's charges and payments, newest first. */
+  entries(businessId: ID): Promise<BillEntry[]>;
+  savePlan(businessId: ID, input: PlanInput): Promise<void>;
+  /** A recharge is ready to use at once. `requestId`: it answers what the client asked for. */
+  addCharge(businessId: ID, input: ChargeInput, requestId?: ID): Promise<void>;
+  /** What clients asked for, newest first. */
+  requests(): Promise<RechargeRequest[]>;
+  decline(requestId: ID, reason: string): Promise<void>;
+  /** Starts the next period (or the first one): the counts begin again and the fee is billed. It does not restore stopped access. */
+  renew(businessId: ID, input: RenewInput): Promise<void>;
+  addPayment(businessId: ID, input: PaymentInput): Promise<void>;
+  changeDue(entryId: ID, due: string): Promise<void>;
+  /** Takes back a mistake; the entry stays visible with the reason. */
+  cancel(entryId: ID, reason: string): Promise<void>;
+}
+/** Amuwa's own tasks and project updates (rules in @fms/shared/work). Clients never see these. */
+export interface WorkRepository {
+  /** Whom a task can be given to. Not the team page's list: project people read this one too, without addresses. */
+  people(): Promise<TeamMember[]>;
+  tasks(): Promise<WorkTask[]>;
+  /** Adds a task, or changes the one with this id. */
+  saveTask(input: WorkTaskInput, id?: ID): Promise<void>;
+  setStatus(id: ID, status: TaskStatus): Promise<void>;
+  addNote(id: ID, text: string): Promise<void>;
+  /** Newest first. */
+  updates(): Promise<ProjectUpdate[]>;
+  postUpdate(input: ProjectUpdateInput): Promise<void>;
+}
+/** Which client has which feature (rules in @fms/shared/control). */
+export interface FeatureRepository { list(): Promise<FeatureRule[]>; set(feature: Feature, input: FeatureRuleInput): Promise<void> }
+/** What clients ask for. `all` and `reply` are Amuwa's side; the rest is the client's own and never shows a task. */
+export interface RequestRepository {
+  all(): Promise<AmuwaRequest[]>;
+  /** Accepting makes a task. A price waits for the client's yes first. */
+  reply(id: ID, input: RequestReplyInput): Promise<void>;
+  mine(businessId: ID): Promise<ClientRequest[]>;
+  ask(businessId: ID, input: RequestInput): Promise<void>;
+  /** The client's answer to the price. A yes makes the task and puts the price on the bill. */
+  decide(businessId: ID, id: ID, yes: boolean): Promise<void>;
+}
+export interface BrandRepository {
+  get(businessId: ID): Promise<Brand | null>;
+  /** For the sign-in page, before anyone is known. */
+  byLink(link: string): Promise<Brand | null>;
+  save(businessId: ID, input: BrandInput): Promise<void>;
+}
+/** A client's own package: what is left, until when, and asking for more. */
+export interface ClientPackageRepository {
+  /** Null: Amuwa has not started a package for this client. */
+  get(businessId: ID): Promise<ClientPackage | null>;
+  ask(businessId: ID, input: RechargeRequestInput): Promise<void>;
+}
+export interface AmuwaTeamRepository {
+  list(): Promise<TeamMember[]>;
+  add(input: TeamMemberInput): Promise<TeamMember>;
+  update(id: ID, change: Partial<Pick<TeamMember, 'access' | 'clientIds'>> & { status?: 'active' | 'disabled' }): Promise<TeamMember>;
+}
+
+/** The client onboarding form at /client-onboarding (open, save, upload: no sign-in) and the Super Admin's view of every form. */
+export interface OnboardingRepository {
+  open(code: string): Promise<{ result: 'ok'; sent: boolean; answers: OnboardingAnswers } | { result: 'closed' } | { result: 'unknown' }>;
+  /** Without a code this starts a new form. Refused with code CLOSED once approved, NOT_FOUND once removed. */
+  save(input: { code?: string; answers: OnboardingAnswers; send?: boolean }): Promise<{ code: string; sent: boolean }>;
+  upload(code: string, file: File): Promise<OnboardingFile>;
+  list(): Promise<OnboardingForm[]>;
+  /** Links to the files of one form, by file id. */
+  files(id: ID): Promise<Record<string, string>>;
+  /** `leadId`: who sets up this client. They get the client and its set-up tasks. */
+  approve(id: ID, plan: BusinessInput['plan'], leadId?: ID): Promise<{ businessId: ID }>;
+  remove(id: ID): Promise<void>;
 }
 
 // ── Flats: availability, holds and bookings of a builder project ──
@@ -203,6 +303,19 @@ export interface FlatRepository {
   setDocument(bookingId: ID, document: FlatDocument, received: boolean): Promise<void>;
   /** `all`: the building reached this stage, so every live booking of the project gets the date. */
   setDue(instalmentId: ID, dueOn: string, all: boolean): Promise<void>;
+}
+
+// ── What a project's website needs: details, photos and papers. Nothing is published or sent from here ──
+export interface WebsiteDetailsRepository {
+  get(projectId: ID): Promise<ProjectWebsiteInfo>;
+  save(projectId: ID, details: WebsiteDetails): Promise<void>;
+  addFile(projectId: ID, kind: FileKind, file: File): Promise<void>;
+  setFile(fileId: ID, note: ProjectFileNote): Promise<void>;
+  removeFile(fileId: ID): Promise<void>;
+  /** Asks the website team for the page; once per project, when nothing is missing. */
+  send(projectId: ID): Promise<void>;
+  /** Corrects the project. After `send`, the website team gets what changed as a request. */
+  change(projectId: ID, input: ProjectChange): Promise<void>;
 }
 
 // ── Sprint 7: website studio, public site, site visits (simulated) ──
@@ -251,6 +364,12 @@ export interface WorkspaceRepository {
   team(): Promise<TeamOverview>;
   saveTeamSettings(input: TeamSettingsInput): Promise<TeamSettings>;
   invite(input: InviteInput): Promise<User>;
+  cancelInvite(id: ID): Promise<void>;
+  /** Turns a person off (their leads go to `leadsTo`; empty = nobody yet) or on again. Answers how many leads moved. */
+  setMemberActive(id: ID, active: boolean, leadsTo: ID): Promise<{ moved: number }>;
+  customerMessages(): Promise<CustomerMessages>;
+  /** On: real messages to new leads (Super Admin only). Off: nothing goes out. */
+  setRealMessages(on: boolean): Promise<void>;
   health(): Promise<SystemHealth>;
   settings(): Promise<BusinessSettings>;
   saveSettings(input: BusinessSettingsInput): Promise<BusinessSettings>;
@@ -267,12 +386,26 @@ export type CallingProvider = string;
 export interface CallingConnection { phone: string; keyHint: string; apiUrl: string; connectedAt: string }
 export interface CallingConnectionInput { key: string; phone: string; apiUrl: string }
 
+/** A client's WhatsApp and e-mail accounts, for Amuwa. `replyPath`: the address for replies, answered once when it is made. */
+export interface MessagingRepository {
+  get(businessId: ID): Promise<ClientMessaging>;
+  connectWhatsapp(businessId: ID, input: WhatsappConnectInput): Promise<{ replyPath: string | null }>;
+  newReplyAddress(businessId: ID): Promise<{ replyPath: string }>;
+  connectEmail(businessId: ID, input: EmailConnectInput): Promise<void>;
+  disconnect(businessId: ID, channel: AccountChannel): Promise<void>;
+  saveTestContacts(businessId: ID, input: TestContactsInput): Promise<void>;
+  sendTest(businessId: ID, input: ConnectionTestInput): Promise<void>;
+}
+
 export interface Repositories {
-  flats: FlatRepository; reports: ReportRepository; workspace: WorkspaceRepository;
+  flats: FlatRepository; websiteDetails: WebsiteDetailsRepository; reports: ReportRepository; workspace: WorkspaceRepository;
   websites: WebsiteRepository; siteVisits: SiteVisitRepository; publicSite: PublicSiteRepository;
   leads: LeadRepository; projects: ProjectRepository; team: TeamRepository; dashboard: DashboardRepository; sources: SourceRepository;
   inbox: InboxRepository; calls: CallRepository; agent: AgentRepository; automations: AutomationRepository; flow: FlowRepository;
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
+  onboarding: OnboardingRepository;
+  billing: BillingRepository; clientPackage: ClientPackageRepository; amuwaTeam: AmuwaTeamRepository; work: WorkRepository;
+  features: FeatureRepository; requests: RequestRepository; brands: BrandRepository; messaging: MessagingRepository;
 }
 
 
@@ -293,6 +426,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const leads = structuredClone(db.leads);
   const loadedAt = new Date();
   for (const l of leads) l.flow = seedFlow(l, loadedAt);
+  let forms = seedOnboarding();
   const timeline = act.seedTimeline(leads);
   const tasks = structuredClone(act.seedTasks);
   const threads = structuredClone(eng.threads);
@@ -304,12 +438,20 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const titleTaken = (name: string, except?: ID) => projectsDetailed.some((p) => p.id !== except && p.name.toLowerCase() === name.toLowerCase());
   const audit = [...pf.auditEvents];
   let settings = { ...pf.platformSettings };
-  const challenges = new Map<string, User>();
+  // The pending person is named in the challenge itself, so a page that reloads between the password and the code does not lose it.
+  const pending = (challengeId: string) => people.find((u) => `ch-${u.id}` === challengeId);
   const usedRecovery = new Set<string>();
-  const projectMedia: Record<ID, ProjectMedia[]> = {};
+  const mediaLinks: Record<ID, string> = {};
   let seq = 100;
   const log = (actor: string, action: string, target: string, severity: AuditEvent['severity'] = 'info') =>
     audit.unshift({ id: 'ev' + ++seq, at: 'Just now', actor, action, target, severity });
+  const people = structuredClone(pf.users);
+  const ownLog = (action: string, target: string, severity?: AuditEvent['severity']) => log('Platform Owner', action, target, severity);
+  const billing = createMockBilling({ businesses, delay, fail, log: ownLog, usersOf: (b) => (b.id === 'b1' ? members.filter((m) => m.status !== 'disabled').length : b.users) });
+  const amuwaTeam = createMockAmuwaTeam({ businesses, delay, fail, log: ownLog });
+  const work = createMockWork({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake, people: amuwaTeam.repository.list });
+  const messaging = createMockMessaging({ businesses, delay, fail, log: ownLog, live: () => realMessages });
+  const requests = createMockRequests({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake, addTask: work.add, taskStatus: work.statusOf, assigneeOf: work.assigneeOf, addCharge: billing.repository.addCharge });
   const websites = structuredClone(web.websites);
   const visits = web.seedVisits(loadedAt);
   const members = pf.users.filter((u) => u.businessId === 'b1').map((u) => ({ ...u }));
@@ -317,7 +459,16 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   let bizSettings = { ...ws.businessSettings };
   let callingProvider: CallingProvider = '';
   let callingConnection: CallingConnection | null = null;
-  const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true });
+  let realMessages = false; // demo: only the switch moves, nothing is ever sent
+  const invites = new Map<ID, OpenInvite[]>();
+  const websiteDetails = createMockWebsiteDetails(delay, fail, projectsDetailed);
+  const alertsFor = (s?: Session | null): Notice[] => {
+    const access = s?.role === 'super_admin' ? s.access ?? 'full' : null, member = s ? amuwaTeam.member(s.email)?.id : undefined, own = s?.role === 'business_admin' ? s.businessId : null;
+    return [...requests.alerts(access, member, own), ...billing.alerts(access, own)].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10)
+      .map((a) => { const t = alertText(a); return { id: a.id, leadId: null, customerName: t.from, kind: a.what, title: t.text, at: a.at, link: t.link }; });
+  };
+  const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true,
+    ...(u.role === 'super_admin' && (({ access = 'full', clientIds = [] }: Partial<TeamMember> = {}) => ({ access, clientIds: [...clientIds] }))(amuwaTeam.member(u.email))) });
 
   const r: Repositories = {
     reports: {
@@ -331,7 +482,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       team: () => {
         const openLeads: Record<ID, number> = {};
         for (const l of leads) if (l.ownerId && l.stage !== 'booking' && !l.flow?.closedAt) openLeads[l.ownerId] = (openLeads[l.ownerId] ?? 0) + 1;
-        return delay({ members, settings: teamSettings, openLeads });
+        return delay({ members, settings: teamSettings, openLeads, places: billing.limitOf('b1') });
       },
       saveTeamSettings: (raw) => {
         const parsed = teamSettingsSchema.safeParse(raw);
@@ -345,9 +496,29 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         const i = parsed.data;
         if (members.some((m) => m.email.toLowerCase() === i.email.toLowerCase())) return fail('This person is already on the team', 'email');
         const u: User = { id: 'u' + ++seq, name: i.name, email: i.email, role: i.role, businessId: 'b1', status: 'invited', mfaEnabled: false, lastActive: '—' };
+        if (members.filter((m) => m.status !== 'disabled').length >= billing.limitOf('b1')) return fail(`All ${billing.limitOf('b1')} places are in use. Turn someone off first, or ask Amuwa for more`, 'email');
         members.push(u); log('Kavya Rao', 'Invited team member', i.email);
         return delay(u);
       },
+      cancelInvite: (id) => {
+        const at = members.findIndex((m) => m.id === id && m.status.startsWith('invite'));
+        if (at < 0) return fail('This invite has gone out already');
+        members.splice(at, 1);
+        return delay(undefined);
+      },
+      setMemberActive: (id, active, leadsTo) => {
+        const m = members.find((x) => x.id === id), to = members.find((x) => x.id === leadsTo);
+        if (!m) return fail('Person not found');
+        if (active && members.filter((x) => x.status !== 'disabled').length >= billing.limitOf('b1')) return fail(`All ${billing.limitOf('b1')} places are in use. Turn someone off first, or ask Amuwa for more`);
+        // The demo's lead owners are a separate list, matched by name.
+        const owner = (u?: User) => db.executives.find((e) => e.name === u?.name)?.id, mine = active ? [] : leads.filter((l) => l.ownerId && l.ownerId === owner(m));
+        for (const l of mine) l.ownerId = owner(to) ?? null;
+        m.status = active ? 'active' : 'disabled';
+        log('Kavya Rao', active ? 'Turned on team member' : 'Turned off team member', m.name, 'warning');
+        return delay({ moved: mine.length });
+      },
+      customerMessages: async () => { const m = await messaging.get('b1'); return { mode: m.mode, testNumbers: m.testNumbers, whatsapp: m.whatsapp?.phoneNumberId ?? null, email: m.email?.from ?? null }; },
+      setRealMessages: (on) => { realMessages = on; return delay(undefined); },
       health: () => delay(ws.systemHealth),
       settings: () => delay(bizSettings),
       saveSettings: (raw) => {
@@ -548,6 +719,10 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         }
         return delay(changed);
       },
+      // What the bell shows, newest first: requests and recharges, and in the sample client's workspace also new leads, AI calls, visits and what customers wrote.
+      notifications: (v) => delay([...alertsFor(v?.session), ...(v && v.businessId !== 'b1' ? [] : timeline.filter((e) => ['created', 'ai_call', 'site_visit'].includes(e.kind) || (e.kind === 'whatsapp' && e.actor !== 'Automation'))
+        .sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12)
+        .flatMap((e) => { const l = leads.find((x) => x.id === e.leadId); return l ? [{ id: e.id, leadId: l.id, customerName: l.customerName, kind: e.kind, title: e.title, at: e.at }] : []; }))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))),
       timeline: (id) => delay(timeline.filter((e) => e.leadId === id).sort((a, b) => b.at.localeCompare(a.at))),
       addNote: (id, body, actor = 'Kavya Rao') => {
         const parsed = noteSchema.safeParse({ body });
@@ -590,9 +765,9 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (!parsed.success) return fail(parsed.error.issues[0].message, 'body');
         const tpl = parsed.data.templateId ? eng.templates.find((x) => x.id === parsed.data.templateId) : undefined;
         if (parsed.data.templateId && !tpl) return fail('That template no longer exists', 'body');
-        if (tpl && !tpl.approved) return fail(`“${tpl.name}” is waiting for WhatsApp approval and can’t be sent yet.`, 'body');
+        if (tpl && !tpl.approved) return fail(`“${tpl.name}” isn’t ready yet and can’t be sent.`, 'body');
         const windowClosed = t.channel === 'whatsapp' && (!t.windowEndsAt || t.windowEndsAt < new Date().toISOString());
-        if (windowClosed && !tpl) return fail('The 24-hour WhatsApp window has closed. Send an approved template to restart the conversation.', 'body');
+        if (windowClosed && !tpl) return fail('The 24-hour WhatsApp window has closed. Send a template to restart the conversation.', 'body');
         const msg: Message = { id: 'm' + ++seq, threadId: id, at: new Date().toISOString(), direction: 'out', author, body: parsed.data.body || tpl!.body, status: 'simulated', template: tpl?.name };
         messages.push(msg);
         Object.assign(t, { lastAt: msg.at, preview: msg.body, status: 'waiting', unread: 0 });
@@ -660,7 +835,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (!a) return fail('Automation not found');
         if (enabled) {
           const bad = a.steps.find((s) => s.kind === 'whatsapp' && !eng.templates.find((t) => t.id === s.templateId)?.approved);
-          if (bad) return fail('A WhatsApp step uses a template that isn’t approved yet. Pick an approved template first.');
+          if (bad) return fail('A WhatsApp step uses a template that isn’t ready yet. Pick another one first.');
         }
         a.enabled = enabled; log('Kavya Rao', enabled ? 'Turned on automation' : 'Paused automation', a.name); return delay(a);
       },
@@ -677,7 +852,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (projectsDetailed.some((p) => p.name.toLowerCase() === input.name.toLowerCase())) return fail('A project with this name already exists', 'name');
         const units = input.unitTypes.map((u, i) => ({ id: `ut${++seq}-${i}`, configuration: u.configuration, carpetSqft: u.carpetSqft, price: Math.round(u.priceLakh * 1e5), total: u.total, available: u.total }));
         const p: ProjectDetail = {
-          id: 'p' + ++seq, businessId, name: input.name, locality: input.locality, city: input.city,
+          id: 'p' + ++seq, businessId, name: input.name, locality: input.locality, city: input.city, pincode: input.pincode,
           configurations: [...new Set(units.map((u) => u.configuration))], carpetSqft: [Math.min(...units.map((u) => u.carpetSqft)), Math.max(...units.map((u) => u.carpetSqft))],
           startingPrice: Math.min(...units.map((u) => u.price)), possession: input.possession, websiteStatus: 'draft',
           status: input.status, reraId: input.reraId, developerNote: '', amenities: [], towers: [], unitTypes: units,
@@ -710,15 +885,14 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         log('Kavya Rao', status === 'sold_out' ? 'Marked resale property as sold' : status === 'paused' ? 'Put resale property on hold' : 'Put resale property up for sale', p.name);
         return delay(p);
       },
-      media: (id) => delay([...(projectMedia[id] ?? [])]),
-      addMedia: (id, file) => {
-        const parsed = mediaFileSchema.safeParse({ type: file.type, size: file.size });
-        if (!parsed.success) return fail(parsed.error.issues[0].message);
-        (projectMedia[id] ??= []).unshift({ id: 'pm' + ++seq, kind: file.type.startsWith('video/') ? 'video' : 'photo', url: URL.createObjectURL(file) });
-        return delay(undefined);
+      media: (id) => delay({ link: mediaLinks[id] || null }),
+      setMediaLink: (id, url) => {
+        const parsed = mediaLinkSchema.safeParse(url);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, 'url');
+        mediaLinks[id] = parsed.data; return delay(undefined);
       },
-      removeMedia: (id, mediaId) => { projectMedia[id] = (projectMedia[id] ?? []).filter((m) => m.id !== mediaId); return delay(undefined); },
     },
+    websiteDetails,
     flats: createMockFlats({
       leads, projects: projectsDetailed, delay, fail, now: loadedAt, nextId: () => String(++seq),
       moveStage: (id, to) => r.leads.moveStage(id, to),
@@ -731,30 +905,30 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
       signIn: (raw) => {
         const parsed = signInSchema.safeParse(raw);
         if (!parsed.success) return fail(parsed.error.issues[0].message);
-        const u = pf.users.find((x) => x.email.toLowerCase() === parsed.data.email.toLowerCase());
+        const u = people.find((x) => x.email.toLowerCase() === parsed.data.email.toLowerCase());
         if (!u || parsed.data.password !== pf.DEMO_PASSWORD) return fail('That email and password don’t match. Check both and try again.');
-        if (u.status === 'disabled') return fail('This account has been disabled. Contact your administrator.');
+        if (u.status === 'disabled' || (u.role === 'super_admin' && amuwaTeam.member(u.email)?.status === 'disabled')) return fail('This account has been disabled. Contact your administrator.');
         const biz = businesses.find((b) => b.id === u.businessId);
-        if (biz?.status === 'suspended') return fail(`${biz.name} is suspended. Contact the platform owner.`);
+        if (biz?.status === 'suspended') return fail(LOCKED_TEXT);
         if (u.mfaEnabled) {
-          const challengeId = 'ch' + ++seq; challenges.set(challengeId, u);
+          const challengeId = `ch-${u.id}`;
           const [name, domain] = u.email.split('@');
           return delay({ kind: 'mfa_required' as const, challengeId, maskedEmail: `${name[0]}•••@${domain}` });
         }
         log(u.name, 'Signed in', 'Platform'); return delay({ kind: 'signed_in' as const, session: toSession(u) });
       },
       verifyMfa: (challengeId, code) => {
-        const u = challenges.get(challengeId);
+        const u = pending(challengeId);
         if (!u) return fail('This sign-in has expired. Start again.');
         if (code !== pf.DEMO_MFA_CODE) return fail('That code isn’t right. Codes change every 30 seconds.', 'code');
-        challenges.delete(challengeId); log(u.name, 'Signed in (MFA)', 'Platform'); return delay(toSession(u));
+        log(u.name, 'Signed in (MFA)', 'Platform'); return delay(toSession(u));
       },
       useRecoveryCode: (challengeId, raw) => {
-        const u = challenges.get(challengeId); const code = raw.trim().toUpperCase();
+        const u = pending(challengeId); const code = raw.trim().toUpperCase();
         if (!u) return fail('This sign-in has expired. Start again.');
         if (!pf.DEMO_RECOVERY_CODES.includes(code)) return fail('That recovery code isn’t valid.', 'code');
         if (usedRecovery.has(code)) return fail('That recovery code has already been used.', 'code');
-        usedRecovery.add(code); challenges.delete(challengeId); log(u.name, 'Signed in with recovery code', 'Platform', 'warning');
+        usedRecovery.add(code); log(u.name, 'Signed in with recovery code', 'Platform', 'warning');
         return delay({ kind: 'signed_in' as const, session: toSession(u) });
       },
       // Always resolves, whether or not the account exists — avoids revealing which emails are registered.
@@ -780,24 +954,40 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
           status: 'active', createdAt: todayIST(), users: 1, projects: 0, leadsThisMonth: 0, aiMinutesThisMonth: 0,
           health: 'attention', healthNote: 'Owner invited — waiting for first sign-in', languages: i.languages,
         };
-        businesses.unshift(b); log('Platform Owner', 'Created business', b.name);
+        businesses.unshift(b); invites.set(b.id, [{ id: 'iv' + ++seq, name: i.ownerName, email: i.ownerEmail, status: 'waiting', error: '' }]); log('Platform Owner', 'Created business', b.name);
+        people.push({ id: 'u' + ++seq, name: i.ownerName, email: i.ownerEmail, role: 'business_admin', businessId: b.id, status: 'invited', mfaEnabled: false, lastActive: '—' });
         return delay(b);
       },
       setStatus: (id, status, reason) => {
         const b = businesses.find((x) => x.id === id);
         if (!b) return fail('Business not found');
         b.status = status;
+        if (status === 'active') { b.leadsThisMonth += b.leadsWaiting ?? 0; b.leadsWaiting = 0; }
         b.health = status === 'suspended' ? 'blocked' : 'healthy';
-        b.healthNote = status === 'suspended' ? `Suspended by Super Admin${reason ? ': ' + reason : ''}` : undefined;
-        log('Platform Owner', status === 'suspended' ? 'Suspended business' : 'Reactivated business', b.name, status === 'suspended' ? 'critical' : 'info');
+        b.healthNote = status === 'suspended' ? `Stopped by Amuwa${reason ? ': ' + reason : ''}` : undefined;
+        log('Platform Owner', status === 'suspended' ? 'Stopped access' : 'Restored access', b.name, status === 'suspended' ? 'critical' : 'info');
         return delay(b);
       },
     },
 
     platform: {
       stats: () => delay({ ...pf.platformStats, activeBusinesses: businesses.filter((b) => b.status === 'active').length, suspendedBusinesses: businesses.filter((b) => b.status === 'suspended').length }),
-      users: (businessId) => delay(pf.users.filter((u) => !businessId || u.businessId === businessId)),
+      users: (businessId) => delay(people.filter((u) => !businessId || u.businessId === businessId)),
       audit: () => delay(audit),
+      invites: (businessId) => delay(invites.get(businessId) ?? []),
+      inviteAdmin: (businessId, raw) => {
+        const parsed = adminInviteSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        invites.set(businessId, [{ id: 'iv' + ++seq, ...parsed.data, status: 'waiting', error: '' }, ...(invites.get(businessId) ?? [])]);
+        return delay(undefined);
+      },
+      websiteRequests: () => delay(websiteDetails.allRequests((id) => businesses.find((b) => b.id === id)?.name ?? '')),
+      setWebsiteRequest: (id, raw) => {
+        const parsed = websiteRequestUpdateSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message);
+        const wrong = websiteDetails.setRequest(id, parsed.data.status, parsed.data.url);
+        return wrong ? fail(wrong, 'url') : delay(undefined);
+      },
       integrations: () => delay(pf.integrations),
       settings: () => delay(settings),
       saveSettings: (raw) => {
@@ -805,7 +995,59 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (!parsed.success) return fail(parsed.error.issues[0].message);
         settings = parsed.data; log('Platform Owner', 'Updated platform settings', 'Platform'); return delay(settings);
       },
+      addUser: (businessId, raw) => {
+        const parsed = inviteSchema.safeParse(raw);
+        if (!parsed.success) return fail(parsed.error.issues[0].message, String(parsed.error.issues[0].path[0] ?? ''));
+        const b = businesses.find((x) => x.id === businessId);
+        if (!b) return fail('Business not found');
+        const limit = billing.limitOf(b.id), i = parsed.data;
+        if (b.users >= limit) return fail(`${b.name} already has all ${limit} users of its plan. Raise the user limit under Billing first.`);
+        if (people.some((u) => u.email.toLowerCase() === i.email.toLowerCase())) return fail('Someone with this email already has an account', 'email');
+        const u: User = { id: 'u' + ++seq, name: i.name, email: i.email, role: i.role, businessId, status: 'invited', mfaEnabled: false, lastActive: '—' };
+        people.push(u); b.users += 1; ownLog(`Added ${i.name} to the team`, b.name);
+        return delay(u);
+      },
     },
+
+    // Demo: the forms live in this browser tab only, and a chosen file is remembered by its name.
+    onboarding: {
+      open: (code) => {
+        const f = forms.find((x) => x.code === code);
+        return delay(!f ? { result: 'unknown' as const } : f.approved ? { result: 'closed' as const } : { result: 'ok' as const, sent: !!f.sentAt, answers: f.answers });
+      },
+      save: ({ code, answers, send }) => {
+        const now = new Date().toISOString();
+        let f = forms.find((x) => x.code === code);
+        if (code && !f) return Promise.reject(new RepositoryError('We can’t find this form any more', undefined, 'NOT_FOUND'));
+        if (f?.approved) return Promise.reject(new RepositoryError('Your details are already approved.', undefined, 'CLOSED'));
+        if (!f) { f = { id: 'of' + ++seq, code: (++seq).toString(16).padStart(32, '0'), answers, sentAt: null, businessId: null, approved: false, updatedAt: now }; forms.unshift(f); }
+        Object.assign(f, { answers: structuredClone(answers), updatedAt: now, sentAt: send ? now : f.sentAt });
+        return delay({ code: f.code, sent: !!f.sentAt });
+      },
+      upload: (_code, file) => delay({ f: `${String(++seq).padStart(36, '0')}.${fileEnding(file.name)}`, n: file.name.slice(-200) }),
+      list: () => delay(forms),
+      files: () => delay({}),
+      approve: async (id, plan, leadId) => {
+        const f = forms.find((x) => x.id === id);
+        if (!f?.sentAt) return fail('The client has not sent the form yet');
+        const i = businessFrom(f.answers);
+        const b = await r.businesses.create({ name: i.name, city: i.city, legalName: i.legalName, plan, ownerName: i.ownerName, ownerEmail: i.ownerEmail, ownerPhone: String(f.answers.v['biz.omob'] ?? ''), languages: i.languages as BusinessInput['languages'] });
+        f.approved = true; f.businessId = b.id;
+        if (leadId) amuwaTeam.giveClient(leadId, b.id);
+        const assigneeId = leadId && amuwaTeam.canTake(leadId, b.id) ? leadId : null;
+        for (const t of setupTasks(f.answers)) work.add({ title: t.title, details: t.details, businessId: b.id, assigneeId, status: 'todo', priority: t.urgent ? 'high' : 'normal', due: todayIST(new Date(Date.now() + t.day * 864e5)) });
+        return { businessId: b.id };
+      },
+      remove: (id) => { forms = forms.filter((x) => x.id !== id); return delay(undefined); },
+    },
+    billing: billing.repository,
+    clientPackage: billing.mine,
+    amuwaTeam: amuwaTeam.repository,
+    work: work.repository,
+    features: createMockFeatures({ businesses, delay, fail, log: ownLog }),
+    requests: requests.repository,
+    brands: createMockBrands({ businesses, delay, fail, log: ownLog }),
+    messaging,
   };
   return r;
 }

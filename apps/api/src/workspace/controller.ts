@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { businessSettingsSchema, inviteSchema, teamSettingsSchema } from '@fms/shared/schemas';
+import { businessSettingsSchema, inviteSchema, memberActiveSchema, teamSettingsSchema } from '@fms/shared/schemas';
+import { idParam } from '../leads/controller';
 import { parse } from '../leads/service';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
@@ -24,6 +25,13 @@ const callingError = (error: { code: string; message: string }, what: string, fi
   return new Error(`${what} failed: ${error.code}`);
 };
 
+const memberError = (error: { code: string; message: string; hint?: string }) => {
+  if (error.code === '42501') return new ApiError(403, 'FORBIDDEN', error.message);
+  if (error.hint === 'NOT_FOUND') return new ApiError(404, 'NOT_FOUND', error.message);
+  if (error.code === '22023' || error.hint?.startsWith('FIELD:')) return new ApiError(422, 'INVALID', error.message);
+  return new Error(`team change failed: ${error.code}`);
+};
+
 const forbidden = () => new ApiError(403, 'FORBIDDEN', 'Only admins and managers can see team settings');
 
 /** The team page: people with their two-step status and open leads, and how new leads are shared. */
@@ -42,7 +50,7 @@ export const workspaceController = {
     const { data: rows, error } = await db.rpc('business_team');
     if (error) { if (error.code === '42501') throw forbidden(); throw new Error(`team read failed: ${error.code}`); }
     const data = rows as MemberRow[];
-    const { data: b, error: bError } = await db.from('businesses').select('assignment_rule, max_open_leads').eq('id', caller.businessId!).single();
+    const { data: b, error: bError } = await db.from('businesses').select('assignment_rule, max_open_leads, user_limit').eq('id', caller.businessId!).single();
     if (bError) throw new Error(`team settings read failed: ${bError.code}`);
     const { data: invites, error: iError } = await db.from('team_invites').select('id, email, full_name, role, status').eq('business_id', caller.businessId!);
     if (iError) throw new Error(`invites read failed: ${iError.code}`);
@@ -53,10 +61,11 @@ export const workspaceController = {
       members: [
         ...data.map((m) => ({ id: m.id, name: m.name, email: m.email ?? '', role: m.role, businessId: caller.businessId,
           status: m.status !== 'active' ? 'disabled' : invitedIds.has(m.id) ? 'invited' : 'active', mfaEnabled: m.mfa_enabled, lastActive: m.last_sign_in_at })),
-        ...(invites ?? []).filter((i) => i.status === 'queued' || i.status === 'sending').map((i) => ({ id: i.id, name: i.full_name, email: i.email, role: i.role, businessId: caller.businessId,
-          status: 'invited', mfaEnabled: false, lastActive: null })),
+        // Still in the queue, or given up on: the admin sees both and can take them back.
+        ...(invites ?? []).filter((i) => i.status !== 'sent').map((i) => ({ id: i.id, name: i.full_name, email: i.email, role: i.role, businessId: caller.businessId,
+          status: i.status === 'failed' ? 'invite_failed' : 'invite_waiting', mfaEnabled: false, lastActive: null })),
       ],
-      settings: { rule: b.assignment_rule, maxOpenLeads: b.max_open_leads },
+      settings: { rule: b.assignment_rule, maxOpenLeads: b.max_open_leads }, places: b.user_limit,
       openLeads: Object.fromEntries(data.map((m) => [m.id, m.open_leads])),
     });
   },
@@ -71,6 +80,18 @@ export const workspaceController = {
       throw new Error(`invite failed: ${error.code}`);
     }
     return ok(c, { id: data as string, name: i.name.trim(), email: i.email.trim().toLowerCase(), role: i.role, businessId: caller.businessId, status: 'invited', mfaEnabled: false, lastActive: null }, 201);
+  },
+  cancelInvite: async (c: C) => {
+    const { error } = await userDb(c.env, c.get('caller').token).rpc('cancel_invite', { p_invite: idParam(c) });
+    if (error) throw memberError(error);
+    return ok(c, null);
+  },
+  /** Someone leaves (their leads go to `leadsTo`, or wait for an owner) or comes back. */
+  setMemberActive: async (c: C) => {
+    const i = parse(memberActiveSchema, await c.req.json().catch(() => null));
+    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('set_member_active', { p_member: idParam(c), p_active: i.active, p_leads_to: i.leadsTo || null });
+    if (error) throw memberError(error);
+    return ok(c, { moved: data as number });
   },
   saveSettings: async (c: C) => {
     const r = teamSettingsSchema.safeParse(await c.req.json().catch(() => ({})));

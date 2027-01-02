@@ -47,7 +47,7 @@ describe('flats and bookings', () => {
 
   it('a project without flats offers the upload, shows what it read, and saves only the good rows', async () => {
     const save = vi.spyOn(repositories.flats, 'importList').mockResolvedValue({ added: 1, updated: 0 });
-    show('p3');
+    show('p2');
     await userEvent.click(await screen.findByRole('button', { name: 'Upload flat list' }));
     const file = screen.getByLabelText('File');
     await userEvent.upload(file, new File(['Flat no,Price\n101,84 L'], 'flats.csv', { type: 'text/csv' }));
@@ -55,7 +55,7 @@ describe('flats and bookings', () => {
     await userEvent.upload(file, new File(['Flat no,Type,Carpet area,Price\n101,1 BHK,420,45 L\n102,1 RK,300,30 L'], 'flats.csv', { type: 'text/csv' }));
     expect(await screen.findByText(/Row 3: Type must be/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Save 1 flat' }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith('p3', [expect.objectContaining({ unitNo: '101', floor: 1, price: 4_500_000 })]));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('p2', [expect.objectContaining({ unitNo: '101', floor: 1, price: 4_500_000 })]));
     expect(await screen.findByText('Flat list saved')).toBeTruthy();
   });
 

@@ -30,4 +30,6 @@ export function formatWhen(iso: string, now: Date = new Date()): string {
 }
 /** Today's date in IST as YYYY-MM-DD, for due-date comparisons. */
 export const todayIST = (now: Date = new Date()) => dayKey(now);
+/** With the year, for days that may be long ago. */
+export const formatDay = (ymd: string) => new Date(ymd + 'T12:00:00+05:30').toLocaleDateString('en-IN', { timeZone: IST, day: 'numeric', month: 'short', year: 'numeric' });
 export const formatDue = (ymd: string) => new Date(ymd + 'T12:00:00+05:30').toLocaleDateString('en-IN', { timeZone: IST, day: 'numeric', month: 'short' });
