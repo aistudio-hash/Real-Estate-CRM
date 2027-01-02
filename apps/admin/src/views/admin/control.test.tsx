@@ -33,6 +33,7 @@ describe('approving a new client', () => {
     await user.selectOptions(box.getByLabelText(/Who sets up/), 'tm2');
     expect(box.getByText('anita@example.com')).toBeTruthy(); // approving invites the owner: the box has to say so
     expect(box.getByText(/missing, .* promised for later/)).toBeTruthy();
+    expect(box.queryByText(/GST number/)).toBeNull(); // the form has none, so nothing is filled in
     await user.click(box.getByRole('button', { name: 'Create workspace' }));
     await screen.findByRole('link', { name: 'Open the business' });
     const id = (await repositories.onboarding.list()).find((f) => f.id === 'of3')!.businessId!;
@@ -82,6 +83,7 @@ describe('client requests', () => {
     await user.type(screen.getByLabelText('Price with GST (₹)'), '9000');
     await user.click(screen.getByRole('button', { name: 'Send answer' }));
     expect(await screen.findByText(/Choose who does it/)).toBeTruthy();
+    await screen.findByRole('option', { name: 'Isha Deshmukh' });
     await user.selectOptions(screen.getByLabelText('Who does it'), 'Isha Deshmukh');
     await user.click(screen.getByRole('button', { name: 'Send answer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

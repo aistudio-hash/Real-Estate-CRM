@@ -15,7 +15,8 @@ export function FormField({ label, hint, error, children, optional, className }:
   const id = useId();
   const descId = error || hint ? id + '-d' : undefined;
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    // The scroll margin keeps the error under a field on screen when a refused form jumps to that field.
+    <div className={cn('flex flex-col gap-1.5 [&_:is(input,select,textarea)]:scroll-mb-14', className)}>
       <label htmlFor={id} className="text-sm font-semibold text-fg">{label}{optional && <span className="ml-1 font-normal text-fg-muted">(optional)</span>}</label>
       {children({ id, 'aria-describedby': descId, 'aria-invalid': error ? true : undefined })}
       {error ? (
