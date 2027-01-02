@@ -46,13 +46,16 @@ begin
         and coalesce(body ->> 'error', '') in ('', 'false', '{}', '[]') and coalesce(body ->> 'errors', '') in ('', '{}', '[]'), false);
     end if;
     if not ok then
+      -- The automation's own words are never shown: its address is the key, and an error page may name a part of it.
+      said := case when k.wa_mode = 'webhook' and t.channel = 'whatsapp' then '' else coalesce(case when jsonb_typeof(body -> 'error') = 'object' then body #>> '{error,message}' end, body ->> 'message', body ->> 'error', r.content, '') end;
+      -- The key goes first, from the whole text: cut before that, a part of a long one would stay. Then anything else as long as a key.
       key := private.channel_key(k, t.channel);
-      said := coalesce(r.content, '');
       if key is not null then said := replace(said, key, '(the key)'); end if;
-      said := left(btrim(regexp_replace(regexp_replace(coalesce(case when jsonb_typeof(body -> 'error') = 'object' then body #>> '{error,message}' end, body ->> 'message', body ->> 'error', said), '<[^>]*>', ' ', 'g'), '\s+', ' ', 'g')), 200);
-      if key is not null then said := replace(said, key, '(the key)'); end if;
+      said := regexp_replace(said, '[A-Za-z0-9_.|/+=-]{32,}', '(…)', 'g');
+      said := left(btrim(regexp_replace(regexp_replace(said, '<[^>]*>', ' ', 'g'), '\s+', ' ', 'g')), 200);
       why := case
         when r.status_code is null then case t.channel when 'email' then 'The e-mail service did not answer. Try again' else 'No answer from this address. Check the panel address' end
+        when t.channel = 'whatsapp' and k.wa_mode = 'webhook' then 'Our automation answered with an error (' || r.status_code || '). Check it there'
         when r.status_code in (401, 403) then 'The key was refused. Copy it again' || coalesce(': ' || nullif(said, ''), '')
         when t.channel = 'whatsapp' and said ~* 'template' then 'The key works, but the ready-made message is not approved yet or has another name: ' || said
         else 'Refused (' || r.status_code || ')' || coalesce(': ' || nullif(said, ''), '') end;

@@ -12,7 +12,8 @@ interface Tools {
   fail: (message: string, field?: string) => Promise<never>;
   log: (action: string, target: string, severity?: AuditEvent['severity']) => void;
 }
-export function createMockMessaging({ businesses, delay, fail, log }: Tools): MessagingRepository {
+/** `live`: the switch in the sample client's Settings. */
+export function createMockMessaging({ businesses, delay, fail, log, live }: Tools & { live: () => boolean }): MessagingRepository {
   const PANEL = 'https://panel.example.com/v1', none = { whatsapp: null, email: null };
   const kept: Record<ID, ClientMessaging> = {
     b1: { mode: 'simulated', testNumbers: ['+919820012345'], testEmails: ['test@amuwa.example'], panelUrl: PANEL, tests: { ...none },
@@ -23,7 +24,7 @@ export function createMockMessaging({ businesses, delay, fail, log }: Tools): Me
   const nameOf = (id: ID) => businesses.find((b) => b.id === id)?.name ?? '';
   const REAL = 'This is the demo. Never put a real key here', path = () => `/api/v1/hooks/whatsapp/demo/${Math.random().toString(36).slice(2)}`;
   return {
-    get: (id) => (nameOf(id) ? delay(structuredClone(of(id))) : fail('Business not found')),
+    get: (id) => (nameOf(id) ? delay(structuredClone({ ...of(id), mode: id === 'b1' && live() ? 'live' as const : of(id).mode })) : fail('Business not found')),
     connectWhatsapp: (id, { token, ...i }) => {
       if (token !== DEMO_TOKEN) return fail(REAL, 'token');
       const m = of(id), first = !m.whatsapp;

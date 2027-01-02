@@ -450,6 +450,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const billing = createMockBilling({ businesses, delay, fail, log: ownLog, usersOf: (b) => (b.id === 'b1' ? members.filter((m) => m.status !== 'disabled').length : b.users) });
   const amuwaTeam = createMockAmuwaTeam({ businesses, delay, fail, log: ownLog });
   const work = createMockWork({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake, people: amuwaTeam.repository.list });
+  const messaging = createMockMessaging({ businesses, delay, fail, log: ownLog, live: () => realMessages });
   const requests = createMockRequests({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake, addTask: work.add, taskStatus: work.statusOf, assigneeOf: work.assigneeOf, addCharge: billing.repository.addCharge });
   const websites = structuredClone(web.websites);
   const visits = web.seedVisits(loadedAt);
@@ -516,7 +517,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         log('Kavya Rao', active ? 'Turned on team member' : 'Turned off team member', m.name, 'warning');
         return delay({ moved: mine.length });
       },
-      customerMessages: () => delay({ mode: realMessages ? 'live' as const : 'simulated' as const, testNumbers: [], whatsapp: '+91 98200 12345', email: 'Sahyadri Developers <hello@sahyadri.demo>' }),
+      customerMessages: async () => { const m = await messaging.get('b1'); return { mode: m.mode, testNumbers: m.testNumbers, whatsapp: m.whatsapp?.phoneNumberId ?? null, email: m.email?.from ?? null }; },
       setRealMessages: (on) => { realMessages = on; return delay(undefined); },
       health: () => delay(ws.systemHealth),
       settings: () => delay(bizSettings),
@@ -1046,7 +1047,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
     features: createMockFeatures({ businesses, delay, fail, log: ownLog }),
     requests: requests.repository,
     brands: createMockBrands({ businesses, delay, fail, log: ownLog }),
-    messaging: createMockMessaging({ businesses, delay, fail, log: ownLog }),
+    messaging,
   };
   return r;
 }

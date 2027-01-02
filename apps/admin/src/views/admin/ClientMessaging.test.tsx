@@ -47,6 +47,9 @@ describe('a client’s WhatsApp and e-mail', () => {
   it('the demo refuses anything that could be a real key', async () => {
     const r = createMockRepositories({ latency: 0 });
     await expect(r.messaging.connectEmail('b1', { key: 're_realLookingKey123', from: 'a@b.com', replyTo: '' })).rejects.toThrow(/demo/);
+    await r.messaging.disconnect('b1', 'email'); await r.workspace.setRealMessages(true); // the client's Settings and this tab tell the same
+    expect(await r.workspace.customerMessages()).toMatchObject({ mode: 'live', email: null });
+    expect((await r.messaging.get('b1')).mode).toBe('live');
     expect(JSON.stringify(await repositories.messaging.get('b1'))).not.toMatch(/token|re_/);
   });
 });
