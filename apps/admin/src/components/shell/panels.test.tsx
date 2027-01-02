@@ -104,7 +104,7 @@ describe('two panels: Amuwa above, each client below', () => {
     expect(await screen.findByText('Owner email')).toBeTruthy();
     expect(screen.queryByRole('tab', { name: /WhatsApp/ })).toBeNull();
     cleanup(); await as('isha@fms.demo'); show(<BusinessDetailPage />, '/admin/businesses/b1?tab=messages', { id: 'b1' });
-    expect(await screen.findByText('Phone number id')).toBeTruthy();
+    expect(await screen.findByText('Phone number ID')).toBeTruthy();
   });
   it('the bell tells the client what happened, newest first, a new enquiry included', async () => {
     const r = createMockRepositories({ latency: 0 });

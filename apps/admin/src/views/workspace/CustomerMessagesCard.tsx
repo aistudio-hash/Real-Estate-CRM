@@ -29,7 +29,7 @@ export function CustomerMessagesCard() {
       <CardHeader title="Messages to customers" action={<span className="flex items-center gap-2"><SimulatedBadge /><Badge tone={STATE[mode].tone}>{STATE[mode].label}</Badge></span>} description={STATE[mode].says} />
       <CardBody className="flex flex-col gap-4">
         <dl className="grid grid-cols-2 gap-4 text-sm max-sm:grid-cols-1">
-          {([['WhatsApp', whatsapp], ['E-mail', email]] as const).map(([k, v]) => <div key={k}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 break-words font-medium text-fg">{v ? `Connected · ${v}` : 'Not connected'}</dd></div>)}
+          {([['WhatsApp', whatsapp && ''], ['E-mail', email]] as const).map(([k, v]) => <div key={k}><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 break-words font-medium text-fg">{v === null ? 'Not connected' : ['Connected', v].filter(Boolean).join(' · ')}</dd></div>)}
         </dl>
         {!on && superAdmin && <Button className="self-start" disabled={!connected} onClick={() => setAsking('on')}>Turn on real messages</Button>}
         {!on && (!superAdmin || !connected) && <p className="text-sm text-fg-secondary">{connected ? 'Amuwa turns on real messages for you.' : 'Connect WhatsApp or e-mail first. Amuwa does this with you.'}</p>}

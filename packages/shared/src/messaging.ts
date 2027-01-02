@@ -15,15 +15,15 @@ export interface ClientMessaging {
 }
 
 export const whatsappConnectSchema = z.object({
-  token: z.string().trim().min(8, 'Paste the access token from the WhatsApp panel').max(2048, 'That is too long for a token').regex(/^\S+$/, 'A token has no spaces'),
+  token: z.string().trim().min(8, 'Paste the secret key from the WhatsApp panel').max(2048, 'That is too long for a key').regex(/^\S+$/, 'A key has no spaces'),
   apiUrl: z.string().trim().max(300, 'That is too long').regex(/^https:\/\/[^\s<>"]{4,}$/, 'The panel address must start with https://'),
-  phoneNumberId: z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/, 'Paste the phone number id'),
+  phoneNumberId: z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/, 'Paste the phone number ID'),
   language: z.string().trim().regex(/^[a-z]{2}(_[A-Z]{2})?$/, 'Use a language code like en or en_US'),
 });
 const mail = /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/;
 export const emailConnectSchema = z.object({
-  key: z.string().trim().regex(/^re_[A-Za-z0-9_]{8,200}$/, 'Paste the Resend API key (it starts with re_)'),
-  from: z.string().trim().max(200, 'That is too long').regex(/^([^<>@]{1,80} <[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+>|[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+)$/, 'Enter the sender like Aaranya Homes <hello@yourdomain.com>'),
+  key: z.string().trim().regex(/^re_[A-Za-z0-9_]{8,200}$/, 'Paste the secret key from Resend (it starts with re_)'),
+  from: z.string().trim().max(200, 'That is too long').regex(/^([^<>@]{1,80} <[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+>|[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+)$/, 'Enter a name without < > or @, and a full e-mail address'),
   replyTo: z.string().trim().max(200, 'That is too long').refine((v) => !v || mail.test(v), 'Enter a full e-mail address for replies'),
 });
 export const testContactsSchema = z.object({
@@ -35,6 +35,13 @@ export type WhatsappConnectInput = z.infer<typeof whatsappConnectSchema>;
 export type EmailConnectInput = z.infer<typeof emailConnectSchema>;
 export type TestContactsInput = z.infer<typeof testContactsSchema>;
 export type ConnectionTestInput = z.infer<typeof connectionTestSchema>;
+
+/** The sender as two boxes on the screen, and as the one line the e-mail service takes: Aaranya Homes <hello@their-address.com>. */
+export const senderOf = (name: string, address: string) => (name.trim() ? `${name.trim()} <${address.trim()}>` : address.trim());
+export const senderParts = (from: string) => { const m = from.match(/^(.*) <(.*)>$/); return m ? { name: m[1]!, address: m[2]! } : { name: '', address: from }; };
+
+/** The languages of ready-made messages; a code of a client that is not here stays as it is. */
+export const MESSAGE_LANGUAGES: Record<string, string> = { en: 'English', en_US: 'English (US)', en_GB: 'English (UK)', hi: 'Hindi', mr: 'Marathi', gu: 'Gujarati' };
 
 /** What somebody typed in one box, split at commas and new lines. Numbers get +91; a wrong one stays as typed, so the rule above names it. */
 export const listOf = (typed: string) => [...new Set(typed.split(/[,\n]/).map((x) => x.trim()).filter(Boolean))];
