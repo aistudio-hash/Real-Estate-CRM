@@ -117,7 +117,7 @@ describe('two panels: Amuwa above, each client below', () => {
     const id = (await r.requests.all()).find((x) => x.title === 'A new welcome line')!.id;
     expect(Object.keys((await r.requests.all())[0])).not.toContain('times');
     await r.requests.reply(id, { answer: 'price', price: 2_000, reply: '', assigneeId: 'tm2' });
-    await r.billing.decline((await r.billing.requests()).find((x) => x.businessId === 'b1')!.id);
+    await r.billing.decline((await r.billing.requests()).find((x) => x.businessId === 'b1')!.id, 'Not this month');
     expect((await bell('kavya@sahyadri.demo')).sort()).toEqual(['Amuwa: Declined your recharge: WhatsApp messages /plan', 'Amuwa: Needs your yes or no to ₹12,000: A second website in Marathi /requests', 'Amuwa: Needs your yes or no to ₹2,000: A new welcome line /requests']);
     await r.requests.decide('b1', id, true);
     expect(await bell('kavya@sahyadri.demo')).toContain('Amuwa: Gave a price of ₹2,000: A new welcome line /requests');

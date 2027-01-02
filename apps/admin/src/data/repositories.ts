@@ -220,7 +220,7 @@ export interface BillingRepository {
   addCharge(businessId: ID, input: ChargeInput, requestId?: ID): Promise<void>;
   /** What clients asked for, newest first. */
   requests(): Promise<RechargeRequest[]>;
-  decline(requestId: ID): Promise<void>;
+  decline(requestId: ID, reason: string): Promise<void>;
   /** Starts the next period (or the first one): the counts begin again and the fee is billed. It does not restore stopped access. */
   renew(businessId: ID, input: RenewInput): Promise<void>;
   addPayment(businessId: ID, input: PaymentInput): Promise<void>;

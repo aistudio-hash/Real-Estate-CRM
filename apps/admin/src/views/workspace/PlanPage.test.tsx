@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '@/data/queries';
+import { repositories } from '@/data/repositories';
 import { useSession } from '@/store/session';
 import { PlanPage } from './PlanPage';
 
@@ -20,6 +21,9 @@ describe('Plan & usage', () => {
     expect(screen.getByText('Costs ₹5,000')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Send request' }));
     await waitFor(() => expect(screen.getByText('Waiting for Amuwa')).toBeTruthy());
+    await repositories.billing.decline((await repositories.clientPackage.get('b1'))!.requests[0]!.id, 'Settle the old bill first');
+    cleanup(); show();
+    expect(await screen.findByText('Amuwa: Settle the old bill first')).toBeTruthy();
   });
   it('a sales manager sees it but cannot ask', async () => {
     signIn('sales_manager'); show();

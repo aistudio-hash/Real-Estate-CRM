@@ -50,7 +50,8 @@ export function monthEnd(start: string): string {
 }
 export const dayAfter = (day: string) => new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10);
 
-export interface RechargeRequest { id: ID; businessId: ID; pot: Pot; quantity: number; note: string; on: string; status: 'waiting' | 'added' | 'declined' }
+export interface RechargeRequest { id: ID; businessId: ID; pot: Pot; quantity: number; note: string; on: string; status: 'waiting' | 'added' | 'declined'; /** Why it was declined, for the client to read. */ reply: string }
+export const declineSchema = z.object({ reason: z.string().trim().min(5, 'Tell the client why, in 5 to 200 characters').max(200, 'Keep it under 200 characters') });
 export const rechargeRequestSchema = z.object({
   pot: z.enum(['messages', 'calls', 'pages']),
   quantity: z.number({ message: 'Enter how much you need' }).int('Enter a whole number').min(1, 'Enter how much you need').max(1_000_000, 'That is too much'),

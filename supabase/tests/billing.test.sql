@@ -52,7 +52,7 @@ create temp table refused as select * from (values
   ('add_payment', 'select public.add_payment(pg_temp.a(), 1, pg_temp.day(0), ''UPI'', '''', '''')'),
   ('change_bill_due', 'select public.change_bill_due(gen_random_uuid(), pg_temp.day(0))'),
   ('cancel_bill_entry', 'select public.cancel_bill_entry(gen_random_uuid(), ''a reason'')'),
-  ('decline_recharge', 'select public.decline_recharge(gen_random_uuid())')) v(name, call);
+  ('decline_recharge', 'select public.decline_recharge(gen_random_uuid(), ''a reason'')')) v(name, call);
 select throws_ok(call, '42501', null, 'a client''s admin: ' || name) from refused;
 select pg_temp.act_as('a4');
 select throws_ok(call, '42501', null, 'a manager: ' || name) from refused;
@@ -218,9 +218,12 @@ select set_config('test.ask', (select r ->> 'id' from jsonb_array_elements(publi
 select throws_ok($$select public.add_charge(pg_temp.a(), 'page', 5000, pg_temp.day(7), 1, '', current_setting('test.ask')::uuid)$$, '22023', 'This request is already answered', 'a page does not answer a request for messages');
 select lives_ok($$select public.add_charge(pg_temp.a(), 'messages', 800, pg_temp.day(7), 1000, '', current_setting('test.ask')::uuid)$$, 'added');
 select throws_ok($$select public.add_charge(pg_temp.a(), 'messages', 801, pg_temp.day(7), 1000, '', current_setting('test.ask')::uuid)$$, '22023', 'This request is already answered', 'two people cannot answer it twice');
-select lives_ok($$select public.decline_recharge(current_setting('test.calls')::uuid)$$, 'declined');
-select throws_ok($$select public.decline_recharge(current_setting('test.calls')::uuid)$$, '22023', null, 'once');
+select throws_ok($$select public.decline_recharge(current_setting('test.calls')::uuid, '  no ')$$, '22023', 'Tell the client why, in 5 to 200 characters', 'not without a reason');
+select lives_ok($$select public.decline_recharge(current_setting('test.calls')::uuid, ' Settle the old bill first ')$$, 'declined');
+select throws_ok($$select public.decline_recharge(current_setting('test.calls')::uuid, 'Another reason')$$, '22023', 'This request is already answered', 'once');
 select is((select string_agg(r ->> 'status', ',' order by r ->> 'pot') from jsonb_array_elements(public.billing_requests()) r), 'declined,added', 'both are answered');
+select pg_temp.act_as('a3');
+select is((select string_agg(r ->> 'reply', ',' order by r ->> 'pot') from jsonb_array_elements(public.client_package() -> 'requests') r), 'Settle the old bill first,', 'the client reads why');
 reset role;
 select ok((select count(*) from public.audit_events where business_id is null and target = (select name from public.businesses where id = pg_temp.a())) >= 12, 'every change is in Amuwa''s log');
 select throws_ok('delete from public.businesses where id = pg_temp.a()', '23503', null, 'a client with bills cannot be deleted by accident');

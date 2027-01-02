@@ -37,7 +37,7 @@ select is(public.my_alerts() ->> 'amuwa', 'false', 'and keeps the lead news');
 select pg_temp.act_as('01');
 select public.answer_request(pg_temp.req('Priced one'), 'price', 9000, '', pg_temp.id('e2')); select public.answer_request(pg_temp.req('Too dear'), 'price', 90000, '', pg_temp.id('e2'));
 select public.answer_request(pg_temp.req('Free one'), 'accept', null, '', null); select public.answer_request(pg_temp.req('Not possible'), 'decline', null, 'Not in this app', null);
-select public.decline_recharge(pg_temp.top('calls')); select public.add_charge(pg_temp.id('a1'), 'messages', 1000, current_date + 7, 5000, '', pg_temp.top('messages'));
+select public.decline_recharge(pg_temp.top('calls'), 'Not this month'); select public.add_charge(pg_temp.id('a1'), 'messages', 1000, current_date + 7, 5000, '', pg_temp.top('messages'));
 select is(pg_temp.hears('a3'), 'accepted Free one, declined Not possible, price_waiting Priced one 9000, price_waiting Too dear 90000, recharge_added messages, recharge_declined calls', 'the admin hears every answer');
 select is(pg_temp.hears(x), '-', 'nothing for ' || x) from unnest(array['a4', 'a5', 'b3', 'e2']) x;  -- manager, salesperson, another client's admin, projects person
 

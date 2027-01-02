@@ -15,7 +15,7 @@ export function createApiBilling(api: ApiFetch): BillingRepository {
     addPayment: async (id, body) => { await api(client(id, 'payments'), { method: 'POST', body }); },
     changeDue: async (entryId, due) => { await api(`/platform/bills/${entryId}/due`, { method: 'PUT', body: { due } }); },
     cancel: async (entryId, reason) => { await api(`/platform/bills/${entryId}/cancel`, { method: 'POST', body: { reason } }); },
-    decline: async (requestId) => { await api(`/platform/recharge-requests/${requestId}/decline`, { method: 'POST' }); },
+    decline: async (requestId, reason) => { await api(`/platform/recharge-requests/${requestId}/decline`, { method: 'POST', body: { reason } }); },
   };
 }
 export const createApiClientPackage = (api: ApiFetch): ClientPackageRepository => ({

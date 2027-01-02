@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import type { PostgrestError } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { balanceOf, chargeSchema, paymentSchema, planSchema, receivedIn, rechargeRequestSchema, renewSchema, type BillEntry, type ClientAccount, type ClientPackage } from '@fms/shared/billing';
+import { balanceOf, chargeSchema, declineSchema, paymentSchema, planSchema, receivedIn, rechargeRequestSchema, renewSchema, type BillEntry, type ClientAccount, type ClientPackage } from '@fms/shared/billing';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
@@ -58,7 +58,10 @@ export const billingController = {
     const i = await parse(c, z.object({ reason: z.string().max(200, 'Keep it under 200 characters') }));
     return ok(c, await run(c, 'cancel_bill_entry', { p_entry: idParam(c), p_reason: i.reason }));
   },
-  decline: async (c: C) => ok(c, await run(c, 'decline_recharge', { p_request: idParam(c) })),
+  decline: async (c: C) => {
+    const i = await parse(c, declineSchema);
+    return ok(c, await run(c, 'decline_recharge', { p_request: idParam(c), p_reason: i.reason }));
+  },
 
   /** The client's own; Amuwa's people name the client. Null: no package yet. */
   myPackage: async (c: C) => ok(c, await run<ClientPackage | null>(c, 'client_package', { p_business: z.guid().safeParse(c.req.query('businessId')).data ?? null })),

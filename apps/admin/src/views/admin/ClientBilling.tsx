@@ -33,13 +33,12 @@ export function BalancePill({ balance: b }: { balance: Balance }) {
   return <Badge tone="success"><CircleCheck aria-hidden />{b.advance ? 'Paid ahead' : 'Paid'}</Badge>;
 }
 
-type Open = { kind: 'payment' } | { kind: 'charge'; charge: ChargeKind; asked?: RechargeRequest } | { kind: 'plan' } | { kind: 'renew' } | { kind: 'due' | 'cancel'; entry: BillEntry } | null;
+type Open = { kind: 'payment' } | { kind: 'charge'; charge: ChargeKind; asked?: RechargeRequest } | { kind: 'plan' } | { kind: 'renew' } | { kind: 'due' | 'cancel'; entry: BillEntry } | { kind: 'decline'; asked: RechargeRequest } | null;
 
 export function ClientBilling({ business: b, onAccess }: { business: BusinessDetail; onAccess?: () => void }) {
   const accounts = useAccounts();
   const q = useBillEntries(b.id);
   const asked = useRechargeRequests().data?.filter((r) => r.businessId === b.id && r.status === 'waiting') ?? [];
-  const decline = useBillingChange((r, id: string) => r.decline(id));
   const [open, setOpen] = useState<Open>(null);
   const failed = accounts.error ?? q.error;
   if (failed) return <ErrorState body={failed.message} onRetry={() => { void accounts.refetch(); void q.refetch(); }} />;
@@ -69,7 +68,7 @@ export function ClientBilling({ business: b, onAccess }: { business: BusinessDet
       )}
       {asked.map((r) => (
         <Notice key={r.id} tone="warning" title={`The client asks for a recharge: ${requestText(r)}`} body={[`Asked on ${formatDue(r.on)}.`, r.note].filter(Boolean).join(' ')}
-          action={<span className="flex gap-2"><Button size="sm" onClick={() => setOpen({ kind: 'charge', charge: POTS[r.pot].charge, asked: r })}>Add it</Button><Button size="sm" variant="secondary" loading={decline.isPending} onClick={() => decline.mutate(r.id)}>Decline</Button></span>} />
+          action={<span className="flex gap-2"><Button size="sm" onClick={() => setOpen({ kind: 'charge', charge: POTS[r.pot].charge, asked: r })}>Add it</Button><Button size="sm" variant="secondary" onClick={() => setOpen({ kind: 'decline', asked: r })}>Decline</Button></span>} />
       ))}
 
       <Card>
@@ -108,6 +107,7 @@ export function ClientBilling({ business: b, onAccess }: { business: BusinessDet
         {open?.kind === 'charge' && <ChargeDialog businessId={b.id} account={a} initial={open.charge} asked={open.asked} onDone={close} />}
         {open?.kind === 'renew' && <RenewDialog business={b} account={a} onDone={close} />}
         {open?.kind === 'plan' && <PlanDialog business={b} account={a} onDone={close} />}
+        {open?.kind === 'decline' && <DeclineDialog asked={open.asked} onDone={close} />}
         {(open?.kind === 'due' || open?.kind === 'cancel') && <EntryDialog kind={open.kind} entry={open.entry} onDone={close} />}
       </Dialog>
     </div>
@@ -244,6 +244,20 @@ function RenewDialog({ business: b, account: a, onDone }: { business: BusinessDe
         <FormField label="Fee with GST (₹)" error={errors.amount?.message}>{(p) => <Input type="number" inputMode="numeric" {...p} {...register('amount', { valueAsNumber: true })} />}</FormField>
         <FormField label="Pay by" error={errors.due?.message}>{(p) => <Input type="date" {...p} {...register('due')} />}</FormField>
       </form>
+    </DialogContent>
+  );
+}
+
+function DeclineDialog({ asked: r, onDone }: { asked: RechargeRequest; onDone: () => void }) {
+  const [reason, setReason] = useState('');
+  const decline = useBillingChange((repo, why: string) => repo.decline(r.id, why));
+  return (
+    <DialogContent size="sm" title="Decline this recharge?" description={`${requestText(r)}. Nothing is added and there is no bill.`}
+      footer={<><DialogClose asChild><Button variant="secondary">Close</Button></DialogClose>
+        <Button variant="destructive" loading={decline.isPending} disabled={reason.trim().length < 5} onClick={() => decline.mutate(reason, { onSuccess: () => { toast({ tone: 'success', title: 'Declined. The client can read why' }); onDone(); } })}>Decline recharge</Button></>}>
+      <FormField label="Why not" hint="The client reads this on their Plan & usage page. At least 5 characters." error={decline.error?.message}>
+        {(p) => <Input autoComplete="off" maxLength={200} value={reason} onChange={(ev) => setReason(ev.target.value)} {...p} />}
+      </FormField>
     </DialogContent>
   );
 }

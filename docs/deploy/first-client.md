@@ -44,3 +44,7 @@ Files 3 and 4 can be put back with the "Rollback" lines at their top.
 1. Run it after 20261231000600_control.sql, before or after the app that uses it: without it the bell shows leads only, as before.
 2. Requests and recharges answered before it was run have no answer time, so the client is not told about those.
 3. Outside a client's workspace the bell of Amuwa's people no longer lists the leads of all clients. While acting for a client it shows that client's leads.
+
+## A reason for declining a recharge (20270102000200_decline_reason.sql)
+
+1. Run it after 20261231000500_billing.sql and before the app that uses it: without it that app cannot decline a recharge.

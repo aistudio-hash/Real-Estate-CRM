@@ -51,7 +51,7 @@ export function PlanPage() {
           <ul className="mt-3 divide-y divide-subtle border-t border-subtle">
             {p.requests.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3 max-sm:px-4">
-                <span className="min-w-0 flex-1 basis-52"><span className="block text-sm font-semibold text-fg">{requestText(r)}</span><span className="block break-words text-xs text-fg-muted">{[formatDue(r.on), r.note].filter(Boolean).join(' · ')}</span></span>
+                <span className="min-w-0 flex-1 basis-52"><span className="block text-sm font-semibold text-fg">{requestText(r)}</span><span className="block break-words text-xs text-fg-muted">{[formatDue(r.on), r.note].filter(Boolean).join(' · ')}</span>{r.reply && <span className="mt-1 block break-words text-sm text-fg-secondary">Amuwa: {r.reply}</span>}</span>
                 <Badge tone={REQUEST_STATE[r.status].tone}>{REQUEST_STATE[r.status].label}</Badge>
               </li>
             ))}

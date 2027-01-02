@@ -47,8 +47,12 @@ describe('bills and packages', () => {
     const [r] = (await amuwa('GET', '/platform/recharge-requests')).json.data;
     expect(r).toMatchObject({ businessId: IDS.businessA, pot: 'messages', quantity: 500, on: day(0), status: 'waiting' });
     expect((await amuwa('POST', `${client}/bills`, { kind: 'messages', amount: 400, due: day(7), credits: 500, note: '', requestId: r.id })).status).toBe(201);
+    await call('admin.a', 'POST', '/workspace/recharge-requests', { pot: 'pages', quantity: 1, note: '' });
+    const page = (await amuwa('GET', '/platform/recharge-requests')).json.data.find((x: { pot: string }) => x.pot === 'pages');
+    expect((await amuwa('POST', `/platform/recharge-requests/${page.id}/decline`, { reason: 'no' })).json.error).toMatchObject({ code: 'INVALID', field: 'reason' });
+    expect((await amuwa('POST', `/platform/recharge-requests/${page.id}/decline`, { reason: 'Not this month' })).status).toBe(200);
     const mine = (await call('admin.a', 'GET', `/workspace/package?businessId=${IDS.businessB}`)).json.data;
-    expect(mine).toMatchObject({ businessId: IDS.businessA, usage: { messages: { extra: 500 } }, requests: [{ status: 'added' }] });
+    expect(mine).toMatchObject({ businessId: IDS.businessA, usage: { messages: { extra: 500 } }, requests: [{ status: 'declined', reply: 'Not this month' }, { status: 'added', reply: '' }] });
     expect(JSON.stringify(mine)).not.toMatch(/monthlyFee|balance|amount/);
   });
   it('dates move, mistakes are taken back, the package changes', async () => {

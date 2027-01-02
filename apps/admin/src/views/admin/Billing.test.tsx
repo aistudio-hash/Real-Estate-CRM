@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { leftOf } from '@fms/shared/billing';
-import { createMockRepositories } from '@/data/repositories';
+import { createMockRepositories, repositories } from '@/data/repositories';
 import { todayIST } from '@/lib/format';
 import { AmuwaTeamPage } from './AmuwaTeamPage';
 import { BusinessDetailPage } from './BusinessDetailPage';
@@ -135,5 +135,20 @@ describe('screens', () => {
     await userEvent.click(box.getByRole('button', { name: 'Add team member' }));
     const row = (await screen.findByText('Tara Menon')).closest('li')!;
     expect(within(row).getByText('Narmada Estates')).toBeTruthy();
+  });
+});
+
+describe('declining a recharge', () => {
+  it('needs a reason, which the client gets', async () => {
+    nav.id = 'b4'; show(<BusinessDetailPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Decline' }));
+    const box = within(await screen.findByRole('dialog')), press = box.getByRole('button', { name: 'Decline recharge' });
+    await userEvent.type(box.getByLabelText('Why not'), ' no ');
+    expect(press.hasAttribute('disabled')).toBe(true);
+    await userEvent.type(box.getByLabelText('Why not'), 'credit this month');
+    await userEvent.click(press);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Decline' })).toBeNull());
+    expect((await repositories.clientPackage.get('b4'))!.requests[0]).toMatchObject({ status: 'declined', reply: 'no credit this month' });
+    await expect(fresh().billing.decline('req1', 'no')).rejects.toMatchObject({ field: 'reason' });
   });
 });

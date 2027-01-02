@@ -20,7 +20,7 @@ const body: Record<string, unknown> = {
   '/platform/businesses/:id/renewals': { startsOn: '2027-01-01', endsOn: '2027-01-31', amount: 1, due: '2027-01-01' },
   '/platform/businesses/:id/package': { monthlyFee: 1, userLimit: 1, messages: 1, calls: 1, pages: 1, crocodialUsers: 1 },
   '/platform/bills/:id/due': { due: '2027-01-01' },
-  '/platform/bills/:id/cancel': { reason: 'A mistake' },
+  '/platform/bills/:id/cancel': { reason: 'A mistake' }, '/platform/recharge-requests/:id/decline': { reason: 'not allowed' },
   '/platform/businesses': { name: 'Sneaky Co', city: 'Pune', languages: ['English'], ownerName: 'Sneaky One', ownerEmail: 's@demo.local' },
   '/platform/businesses/:id/status': { status: 'suspended', reason: 'not allowed' }, '/platform/businesses/:id/invites': { name: 'Sneaky One', email: 's@demo.local' },
   '/platform/onboarding/:id/approve': { plan: 'Standard' }, '/platform/website-requests/:id': { status: 'working' },
