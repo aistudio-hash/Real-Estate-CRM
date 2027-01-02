@@ -9,7 +9,7 @@ import '@/styles/index.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'FMS — Real Estate Funnel Management',
+  title: 'Real Estate Funnel Management System',
   other: { 'claude:search': 'Real estate funnel management admin app: Super Admin platform overview, business management, users, integrations, audit log and settings; business dashboard, leads, pipeline, inbox, AI calling, automations, projects, websites, site visits, reports and team.' },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, colorScheme: 'light dark' };

@@ -254,7 +254,7 @@ function Composer({ thread, lead, windowOpen }: { thread: Thread; lead?: Lead; w
           <Button size="icon-sm" variant="ghost" aria-label="Remove template" onClick={() => setTpl(null)}><X /></Button>
         </div>
       )}
-      {!windowOpen && !tpl && <p className="mb-2 text-xs font-medium text-warning">More than 24 hours since the customer’s last message. WhatsApp allows only approved templates now.</p>}
+      {!windowOpen && !tpl && <p className="mb-2 text-xs font-medium text-warning">More than 24 hours since the customer’s last message. Only a template can be sent now.</p>}
       <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex items-end gap-2" aria-label="Reply">
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button type="button" variant="secondary" size="icon" aria-label="Insert a template"><FileText /></Button></DropdownMenuTrigger>
@@ -262,7 +262,7 @@ function Composer({ thread, lead, windowOpen }: { thread: Thread; lead?: Lead; w
             <DropdownMenuLabel>Templates</DropdownMenuLabel><DropdownMenuSeparator />
             {usable.map((t) => (
               <DropdownMenuItem key={t.id} disabled={!t.approved} onSelect={() => { setTpl(t); setBody(''); setError(null); }}>
-                <span className="min-w-0 flex-1 truncate">{t.name}</span><span className="text-xs text-fg-muted">{t.approved ? t.language : 'Awaiting approval'}</span>
+                <span className="min-w-0 flex-1 truncate">{t.name}</span><span className="text-xs text-fg-muted">{t.approved ? t.language : 'Not ready yet'}</span>
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
@@ -270,7 +270,7 @@ function Composer({ thread, lead, windowOpen }: { thread: Thread; lead?: Lead; w
         <div className="min-w-0 flex-1">
           <label htmlFor={`reply-${thread.id}`} className="sr-only">Message</label>
           <Textarea id={`reply-${thread.id}`} rows={1} value={body} disabled={locked || !!tpl}
-            placeholder={locked ? 'Pick an approved template to restart the conversation' : tpl ? 'Sending the template above' : 'Write a reply…'}
+            placeholder={locked ? 'Pick a template to restart the conversation' : tpl ? 'Sending the template above' : 'Write a reply…'}
             aria-invalid={error ? true : undefined} aria-describedby={error ? `reply-err-${thread.id}` : undefined}
             onChange={(e) => { setBody(e.target.value); setError(null); }}
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(); }}

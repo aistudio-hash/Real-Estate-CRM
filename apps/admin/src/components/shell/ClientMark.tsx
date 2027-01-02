@@ -4,7 +4,7 @@ import { textOn, type Brand } from '@fms/shared/control';
 import { cn } from '@/lib/cn';
 import { BrandMark } from '@/components/ui/Architecture';
 
-const DEFAULT_TITLE = 'FMS — Real Estate Funnel Management';
+const DEFAULT_TITLE = 'Real Estate Funnel Management System';
 
 export function ClientMark({ brand, className }: { brand?: Pick<Brand, 'name' | 'colour' | 'logo'> | null; className?: string }) {
   const own = brand?.colour || brand?.logo ? brand : null;

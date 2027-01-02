@@ -118,7 +118,7 @@ function Studio({ a }: { a: Automation }) {
 
         <aside className="flex flex-col gap-5 xl:sticky xl:top-[calc(var(--fms-topbar-height)+24px)] xl:self-start">
           {(stepsError?.message || stepsError?.root?.message) && <div role="alert" className="flex gap-2 rounded-md border border-error/30 bg-error-subtle p-3 text-sm text-error"><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{stepsError.message ?? stepsError.root?.message}</div>}
-          {unapproved.length > 0 && <div className="flex gap-2 rounded-md border border-warning/40 bg-warning-subtle p-3 text-sm text-fg"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />A WhatsApp step uses a template that isn’t approved yet. You can save, but it can’t be switched on.</div>}
+          {unapproved.length > 0 && <div className="flex gap-2 rounded-md border border-warning/40 bg-warning-subtle p-3 text-sm text-fg"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />A WhatsApp step uses a template that isn’t ready yet. You can save, but it can’t be switched on.</div>}
           <Card>
             <CardHeader title="What happens" />
             <CardBody>
@@ -194,8 +194,8 @@ function StepCard({ index, count, control, register, errors, active, onMove, onR
           </div>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {step.kind === 'wait' && <FormField label="Wait (hours)" hint="0.25 = 15 minutes · 24 = 1 day" error={errors?.hours?.message}>{(p) => <Input {...p} type="number" step="0.25" min="0.25" {...register(`${n}.hours` as never)} />}</FormField>}
-            {step.kind === 'whatsapp' && <FormField label="Template" error={errors?.templateId?.message} hint={templates.find((t) => t.id === step.templateId)?.approved === false ? 'Awaiting WhatsApp approval' : undefined}>
-              {(p) => <Select {...p} {...register(`${n}.templateId` as never)}>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}{t.approved ? '' : ' (awaiting approval)'}</option>)}</Select>}</FormField>}
+            {step.kind === 'whatsapp' && <FormField label="Template" error={errors?.templateId?.message} hint={templates.find((t) => t.id === step.templateId)?.approved === false ? 'Not ready yet' : undefined}>
+              {(p) => <Select {...p} {...register(`${n}.templateId` as never)}>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}{t.approved ? '' : ' (not ready yet)'}</option>)}</Select>}</FormField>}
             {step.kind === 'ai_call' && <FormField label="What should the call find out?" className="sm:col-span-2" error={errors?.goal?.message}>{(p) => <Input {...p} {...register(`${n}.goal` as never)} />}</FormField>}
             {step.kind === 'assign' && <FormField label="Assign to">{(p) => <Select {...p} {...register(`${n}.ownerId` as never)}><option value="round_robin">Next person (round robin)</option>{team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>}</FormField>}
             {step.kind === 'condition' && <>

@@ -765,9 +765,9 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (!parsed.success) return fail(parsed.error.issues[0].message, 'body');
         const tpl = parsed.data.templateId ? eng.templates.find((x) => x.id === parsed.data.templateId) : undefined;
         if (parsed.data.templateId && !tpl) return fail('That template no longer exists', 'body');
-        if (tpl && !tpl.approved) return fail(`“${tpl.name}” is waiting for WhatsApp approval and can’t be sent yet.`, 'body');
+        if (tpl && !tpl.approved) return fail(`“${tpl.name}” isn’t ready yet and can’t be sent.`, 'body');
         const windowClosed = t.channel === 'whatsapp' && (!t.windowEndsAt || t.windowEndsAt < new Date().toISOString());
-        if (windowClosed && !tpl) return fail('The 24-hour WhatsApp window has closed. Send an approved template to restart the conversation.', 'body');
+        if (windowClosed && !tpl) return fail('The 24-hour WhatsApp window has closed. Send a template to restart the conversation.', 'body');
         const msg: Message = { id: 'm' + ++seq, threadId: id, at: new Date().toISOString(), direction: 'out', author, body: parsed.data.body || tpl!.body, status: 'simulated', template: tpl?.name };
         messages.push(msg);
         Object.assign(t, { lastAt: msg.at, preview: msg.body, status: 'waiting', unread: 0 });
@@ -835,7 +835,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         if (!a) return fail('Automation not found');
         if (enabled) {
           const bad = a.steps.find((s) => s.kind === 'whatsapp' && !eng.templates.find((t) => t.id === s.templateId)?.approved);
-          if (bad) return fail('A WhatsApp step uses a template that isn’t approved yet. Pick an approved template first.');
+          if (bad) return fail('A WhatsApp step uses a template that isn’t ready yet. Pick another one first.');
         }
         a.enabled = enabled; log('Kavya Rao', enabled ? 'Turned on automation' : 'Paused automation', a.name); return delay(a);
       },

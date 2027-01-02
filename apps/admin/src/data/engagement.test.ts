@@ -15,7 +15,7 @@ describe('inbox (simulated)', () => {
   it('after the 24-hour window, only approved templates can be sent', async () => {
     const r = fresh();
     await expect(r.inbox.send('th7', { body: 'Calling you now' })).rejects.toThrow(/24-hour/);
-    await expect(r.inbox.send('th7', { body: '', templateId: 'tp6' })).rejects.toThrow(/approval/);
+    await expect(r.inbox.send('th7', { body: '', templateId: 'tp6' })).rejects.toThrow(/ready/);
     await expect(r.inbox.send('th7', { body: '', templateId: 'tp3' })).resolves.toMatchObject({ template: 'Callback (Hindi)' });
   });
   it('rejects an empty reply and filters by view', async () => {
@@ -49,7 +49,7 @@ describe('automation', () => {
     const r = fresh();
     const a = await r.automations.get('a4');
     await r.automations.save('a4', { name: a!.name, trigger: 'stage_changed', triggerStage: 'negotiation', steps: [{ id: 's1', kind: 'whatsapp', templateId: 'tp6' }] });
-    await expect(r.automations.setEnabled('a4', true)).rejects.toThrow(/approved/);
+    await expect(r.automations.setEnabled('a4', true)).rejects.toThrow(/ready/);
     await r.automations.save('a4', { name: a!.name, trigger: 'stage_changed', triggerStage: 'negotiation', steps: [{ id: 's1', kind: 'whatsapp', templateId: 'tp4' }] });
     await expect(r.automations.setEnabled('a4', true)).resolves.toMatchObject({ enabled: true });
   });
