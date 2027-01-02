@@ -172,6 +172,16 @@ export function useSetFeature() {
 }
 export const useAllRequests = () => useQuery({ queryKey: ['requests', 'all'], queryFn: repo.requests.all });
 export const useMyRequests = (businessId?: ID) => useQuery({ queryKey: ['requests', 'mine', businessId], queryFn: () => repo.requests.mine(businessId!), enabled: !!businessId });
+/** Asked again while a test is on its way, and for two minutes more: WhatsApp reports later that it arrived. */
+export const useMessaging = (businessId: ID) => useQuery({ queryKey: ['messaging', businessId], queryFn: () => repo.messaging.get(businessId), refetchInterval: (q) => {
+  const t = q.state.data?.tests, late = (at: string) => Date.now() - Date.parse(at) > 120_000;
+  return t && (t.email?.status === 'sending' || t.whatsapp?.status === 'sending' || (t.whatsapp?.status === 'accepted' && !late(t.whatsapp.at))) ? 3000 : false;
+} });
+export function useMessagingChange<V, T>(businessId: ID, fn: (r: typeof repo.messaging, v: V) => Promise<T>) {
+  const qc = useQueryClient();
+  // gcTime 0: what was typed here is a key, so it does not stay in memory. The box closes once the new state is on the screen.
+  return useMutation({ gcTime: 0, mutationFn: (v: V) => fn(repo.messaging, v), onSettled: () => { void qc.invalidateQueries({ queryKey: qk.audit }); return qc.invalidateQueries({ queryKey: ['messaging', businessId] }); } });
+}
 export function useRequestChange<V>(fn: (r: typeof repo.requests, v: V) => Promise<void>) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: V) => fn(repo.requests, v), onSettled: () => { for (const key of [['requests'], ['work'], ['billing'], qk.audit]) void qc.invalidateQueries({ queryKey: key }); } });

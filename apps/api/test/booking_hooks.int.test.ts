@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
-import { admin, call, cleanLeads, env, freshMobile, IDS } from './support/local';
+import { admin, amuwaTokens, call, cleanLeads, env, freshMobile, IDS } from './support/local';
 
 // The panel chatbot's calls answer flat JSON (not the usual envelope), so they are posted directly.
 let hook = '';
@@ -9,17 +9,52 @@ const chat = async (path: string, body: unknown, address = hook) => {
   return { status: res.status, json: (await res.json()) as Record<string, any> };
 };
 let sourceId = '';
+const account = { token: 'tok_0123456789', apiUrl: 'https://wa.invalid/v1', phoneNumberId: '123456', language: 'en' };
+let amuwa: (method: string, path: string, body?: unknown) => Promise<{ status: number; json: { data?: any; error?: { field?: string; message: string } } }>;
 
 beforeAll(async () => {
-  const wa = await call('admin.a', 'PUT', '/workspace/messaging/whatsapp', { token: 'tok_0123456789', apiUrl: 'https://wa.invalid/v1', phoneNumberId: '123456' });
-  hook = `/api/v1${wa.json.data.address.replace('/api/v1', '')}`;
+  const { token } = await amuwaTokens();
+  amuwa = async (method, path, body) => {
+    const res = await createApp().request(`/api/v1/platform/businesses/${IDS.businessA}/messaging${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body === undefined ? undefined : JSON.stringify(body) }, env);
+    return { status: res.status, json: (await res.json()) as { data?: any; error?: { field?: string; message: string } } };
+  };
+  await amuwa('DELETE', '/whatsapp');
+  hook = (await amuwa('PUT', '/whatsapp', account)).json.data.replyPath;
   sourceId = (await call('admin.a', 'POST', '/sources', { name: '3D website', projectId: IDS.projectA })).json.data.id;
 });
 afterAll(async () => {
   await admin.from('site_visits').delete().neq('id', '00000000-0000-0000-0000-000000000000');
   await cleanLeads();
   await admin.from('lead_sources').delete().in('name', ['WhatsApp', '3D website']).eq('business_id', IDS.businessA);
-  await call('admin.a', 'DELETE', '/workspace/messaging/whatsapp');
+  for (const channel of ['whatsapp', 'email']) await amuwa('DELETE', `/${channel}`);
+  await amuwa('PUT', '/test-contacts', { numbers: [], emails: [] });
+  const { data } = await admin.auth.admin.mfa.listFactors({ userId: IDS.super });
+  for (const f of data?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ userId: IDS.super, id: f.id });
+});
+
+describe('a client’s accounts, connected by Amuwa', () => {
+  it('a changed key keeps the address for replies, and no key comes back', async () => {
+    expect(hook).toMatch(/^\/api\/v1\/hooks\/whatsapp\/[0-9a-f-]{36}\/[0-9a-f]{64}$/);
+    expect((await amuwa('PUT', '/whatsapp', { ...account, token: 'tok_second_9876' })).json.data).toEqual({ replyPath: null });
+    expect((await amuwa('PUT', '/whatsapp', { ...account, token: '' })).json.error).toMatchObject({ field: 'token' });
+    expect((await amuwa('PUT', '/email', { key: 're_0123456789', from: 'Homes <hello@example.com>', replyTo: '' })).status).toBe(200);
+    const all = (await amuwa('GET', '')).json.data;
+    expect(all).toMatchObject({ whatsapp: { via: 'panel', phoneNumberId: '123456', keyEnd: '9876' }, email: { from: 'Homes <hello@example.com>', keyEnd: '6789' }, tests: { whatsapp: null } });
+    expect(JSON.stringify(all)).not.toMatch(/tok_|re_0/);
+  });
+  it('a test goes to our own contacts only, and says in plain words what went wrong', async () => {
+    expect((await amuwa('PUT', '/test-contacts', { numbers: ['12345'], emails: [] })).json.error).toMatchObject({ field: 'numbers' });
+    expect((await amuwa('PUT', '/test-contacts', { numbers: ['+919830000001'], emails: [] })).status).toBe(200);
+    expect((await amuwa('POST', '/tests', { channel: 'whatsapp', to: '+919830000002' })).json.error).toMatchObject({ field: 'to' });
+    expect((await amuwa('POST', '/tests', { channel: 'whatsapp', to: '+919830000001' })).status).toBe(201);
+    let t = (await amuwa('GET', '')).json.data.tests.whatsapp;
+    for (let i = 0; i < 20 && t.status === 'sending'; i++) { await new Promise((r) => setTimeout(r, 500)); t = (await amuwa('GET', '')).json.data.tests.whatsapp; }
+    expect(t).toMatchObject({ to: '+919830000001', status: 'failed', error: 'No answer from this address. Check the panel address' });
+  });
+  it('the client sees that it is connected, and has no way to change it', async () => {
+    expect((await call('admin.a', 'GET', '/workspace/messaging')).json.data).toMatchObject({ whatsapp: { phoneNumberId: '123456' } });
+    for (const [method, path] of [['PUT', 'whatsapp'], ['PUT', 'email'], ['DELETE', 'whatsapp']]) expect((await call('admin.a', method!, `/workspace/messaging/${path}`, method === 'PUT' ? account : undefined)).status).toBe(404);
+  });
 });
 
 describe('WhatsApp chatbot booking (nothing is sent: Simulated mode)', () => {

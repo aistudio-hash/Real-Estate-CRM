@@ -19,8 +19,10 @@ create function pg_temp.mails(who text, m text) returns int language sql as $$
 
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+reset role;
 select public.connect_whatsapp('tok_0123456789', 'https://wa.invalid/v1/', '123456');
 select public.connect_email('re_0123456789', 'Aaranya Homes <hello@example.com>', 'sales@example.com');
+set local role authenticated;
 reset role;
 
 insert into public.leads (id, business_id, project_id, customer_name, phone_e164, email, source, owner_id)

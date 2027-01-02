@@ -142,7 +142,9 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
 select public.save_calling_provider('bolify');
 select public.connect_calling('key_0123456789', '+919876543210', 'https://bolify.invalid');
 select * from public.set_bolify_agent('agent_1', 'dialer_1');
+reset role;
 select * from public.connect_whatsapp('tok_0123456789', 'https://wa.invalid/v1/', '123456');
+set local role authenticated;
 -- A list imported into the website source is not a flood.
 select is(public.import_leads((select id from web), (select jsonb_agg(jsonb_build_object('name', 'Imported', 'phone', '98110001' || lpad(g::text, 2, '0'))) from generate_series(1, 35) g)) ->> 'created', '35', 'a file with 35 website leads is imported');
 reset role;

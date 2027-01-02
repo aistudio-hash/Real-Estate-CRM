@@ -20,6 +20,7 @@ export const AREAS = {
   features: { name: 'Feature switches', arrives: '' },
   requests: { name: 'Client requests', arrives: '' },
   brands: { name: 'Client branding', arrives: '' },
+  messaging: { name: 'WhatsApp and e-mail accounts', arrives: '' },
   sources: { name: 'Lead sources', arrives: '' },
   inbox: { name: 'Inbox', arrives: 'backend phase 3 (WhatsApp, SMS and e-mail)' },
   followUps: { name: 'Follow-up cycle (tracking only, nothing is sent yet)', arrives: '' },

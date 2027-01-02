@@ -17,6 +17,7 @@ import { visitsController as visits } from './visits/controller';
 import { reportsController as reports } from './reports/controller';
 import { crocodialController as crocodial } from './crocodial/controller';
 import { callingController as calling } from './calling/controller';
+import { messagingController as messaging } from './messaging/controller';
 import { platformOnboardingController as onboarding } from './onboarding/controller';
 import { callReport } from './reports/calls';
 import { performanceReport } from './reports/performance';
@@ -88,10 +89,7 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.get('/api/v1/workspace/sending', calling.sending);
   app.put('/api/v1/workspace/sending', calling.saveSending);
   app.get('/api/v1/workspace/messaging', calling.messaging);
-  app.put('/api/v1/workspace/messaging/whatsapp', calling.connectWhatsapp);
-  app.put('/api/v1/workspace/messaging/email', calling.connectEmail);
   app.put('/api/v1/workspace/messaging/test-emails', calling.saveTestEmails);
-  app.delete('/api/v1/workspace/messaging/:channel', calling.disconnectMessaging);
   app.get('/api/v1/team', lookups.team);
 
   app.get('/api/v1/platform/businesses', platform.businesses);
@@ -131,6 +129,14 @@ export function registerRoutes(app: Hono<AppEnv>) {
   app.post('/api/v1/platform/requests/:id/answer', control.answer);
   app.put('/api/v1/platform/features/:feature', control.setFeature);
   app.put('/api/v1/platform/businesses/:id/brand', control.saveBrand);
+  // A client's WhatsApp and e-mail accounts: Amuwa connects them, a client's people can't.
+  app.get('/api/v1/platform/businesses/:id/messaging', messaging.get);
+  app.put('/api/v1/platform/businesses/:id/messaging/whatsapp', messaging.connectWhatsapp);
+  app.post('/api/v1/platform/businesses/:id/messaging/reply-address', messaging.replyAddress);
+  app.put('/api/v1/platform/businesses/:id/messaging/email', messaging.connectEmail);
+  app.delete('/api/v1/platform/businesses/:id/messaging/:channel', messaging.disconnect);
+  app.put('/api/v1/platform/businesses/:id/messaging/test-contacts', messaging.saveTestContacts);
+  app.post('/api/v1/platform/businesses/:id/messaging/tests', messaging.test);
   app.get('/api/v1/platform/website-requests', platform.websiteRequests);
   app.put('/api/v1/platform/website-requests/:id', platform.setWebsiteRequest);
   app.post('/api/v1/acting', platform.startActing);

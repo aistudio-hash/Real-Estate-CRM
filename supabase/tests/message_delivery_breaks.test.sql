@@ -11,8 +11,10 @@ create temp table hook (id uuid, secret text);
 grant all on hook to authenticated, anon;
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+reset role;
 insert into hook select * from public.connect_whatsapp('tok_0123456789', 'https://wa.invalid/v1', '123456');
 select public.connect_email('re_0123456789', 'Aaranya Homes <hello@example.com>', 'sales@example.com');
+set local role authenticated;
 reset role;
 -- Leads added below count as typed in by hand, so each one really gets its messages.
 update public.businesses set sending_mode = 'test', live_for_typed_leads = true where id = '00000000-0000-0000-0000-0000000000a1';
@@ -249,7 +251,9 @@ select is((select array_agg(distinct split_part(body, ',', 1)) from public.timel
 
 -- ── The company's own automation (webhook mode): any 2xx is accepted, and its address is a secret ──
 set local role authenticated;
+reset role;
 do $$ begin perform public.connect_whatsapp_webhook('https://hooks.invalid/webhook/SECRETPATH'); end $$;
+set local role authenticated;
 reset role;
 select pg_temp.lead(61); select pg_temp.lead(62);
 select is(array[pg_temp.answer(61, 'whatsapp', 200, 'Workflow started'), pg_temp.answer(62, 'whatsapp', 200, '{"error":"x"}')], array['sent', 'sent'], 'the automation''s 2xx is accepted as before');

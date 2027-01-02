@@ -8,6 +8,7 @@ import { createApiTeam } from './lookups';
 import { notConnected } from './notConnected';
 import { createApiBilling, createApiClientPackage } from './billing';
 import { createApiBrands, createApiFeatures, createApiRequests, createApiWork } from './control';
+import { createApiMessaging } from './messaging';
 import { createApiAmuwaTeam, createApiPlatform } from './platform';
 import { createApiProjects, createApiWorkspace } from './projects';
 import { createApiSiteVisits } from './visits';
@@ -48,6 +49,7 @@ export function createApiRepositories(apiUrl: string): Repositories {
     features: createApiFeatures(api),
     requests: createApiRequests(api),
     brands: createApiBrands(api),
+    messaging: createApiMessaging(api),
     reports: createApiReports(api),
     workspace: createApiWorkspace(api),
     websites: notConnected('websites'),

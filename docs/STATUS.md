@@ -137,6 +137,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   - The bell (migration 20270102000100, words: `packages/shared/src/alerts.ts`): full access hears of every request, recharge and yes or no to a price; billing
     of recharges; a projects person when a client's yes gives them the work; the client's admin of every answer. In the app only, no e-mail or phone alert.
   - Feature switches (`/admin/features`): Amuwa only, chosen clients or everyone. They hide pages only; the API and timed jobs do not check them.
+  - WhatsApp and e-mail accounts of a client (the "WhatsApp & e-mail" tab, migration 20270102000300, rules: `packages/shared/src/messaging.ts`): Amuwa connects
+    them and sends a test to its own contacts. Keys go to Vault and never come back; a changed key keeps the address for replies.
   - A client's own logo and colour, shown in the menu, on the browser tab and at its own sign-in link (`/login?client=…`, with a random ending).
 
 ## Partly connected

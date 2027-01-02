@@ -49,7 +49,9 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
 select public.save_calling_provider('bolify');
 select public.connect_calling('key_0123456789', '+919876543210', 'https://bolify.invalid');
 insert into hook select * from public.set_bolify_agent('agent_1', 'dialer_1');
+reset role;
 select public.connect_whatsapp_webhook('https://hooks.invalid/webhook/abc123');
+set local role authenticated;
 select public.set_sending_mode('test', array['+919820000300']);
 reset role;
 

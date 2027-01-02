@@ -32,17 +32,6 @@ const reportBody = z.object({
   property_type: text(80), budget_min_lakh: text(40), budget_max_lakh: text(40), preferred_location: text(80), purchase_purpose: text(80),
   buying_timeline: text(80), home_loan: text(80), site_visit_time: text(80), callback_time: text(80),
 });
-const whatsappBody = z.object({
-  token: z.string().trim().min(8, 'Paste the access token from the WhatsApp platform').max(2048).regex(/^\S+$/, 'The token has no spaces'),
-  apiUrl: z.string().trim().max(300).regex(/^https:\/\/[^\s<>"]{4,}$/, 'The API address must start with https://'),
-  phoneNumberId: z.string().trim().regex(BOLIFY_ID, 'Paste the phone number id'),
-  language: z.string().trim().regex(/^[a-z]{2}(_[A-Z]{2})?$/, 'Use a language code like en or en_US').default('en'),
-});
-const emailBody = z.object({
-  key: z.string().trim().regex(/^re_[A-Za-z0-9_]{8,200}$/, 'Paste the Resend API key (it starts with re_)'),
-  from: z.string().trim().min(3).max(200),
-  replyTo: z.string().trim().max(200).default(''),
-});
 const testEmailsBody = z.object({ emails: z.array(z.string().trim().email('Enter each test e-mail address in full')).max(10, 'At most 10 test e-mail addresses') });
 type MessagingRow = { whatsapp: boolean; wa_api_url: string | null; wa_phone_number_id: string | null; wa_language: string; email: boolean;
   email_from: string | null; email_reply_to: string | null; test_emails: string[] };
@@ -89,29 +78,6 @@ export const callingController = {
     if (error) throw dbError(error, 'messaging connection');
     return ok(c, { whatsapp: data.whatsapp ? { apiUrl: data.wa_api_url, phoneNumberId: data.wa_phone_number_id, language: data.wa_language } : null,
       email: data.email ? { from: data.email_from, replyTo: data.email_reply_to } : null, testEmails: data.test_emails });
-  },
-  connectWhatsapp: async (c: C) => {
-    const r = whatsappBody.safeParse(await c.req.json().catch(() => ({})));
-    if (!r.success) throw new ApiError(422, 'INVALID', r.error.issues[0]!.message, String(r.error.issues[0]!.path[0] ?? ''));
-    const { data, error } = await userDb(c.env, c.get('caller').token).rpc('connect_whatsapp', { p_token: r.data.token, p_api_url: r.data.apiUrl,
-      p_phone_number_id: r.data.phoneNumberId, p_language: r.data.language }).single<{ hook_id: string; secret: string }>();
-    if (error) throw dbError(error, 'connect whatsapp', 'token');
-    // Shown once: this whole address goes in the platform's Channels → Webhook setting.
-    return ok(c, { address: `/api/v1/hooks/whatsapp/${data.hook_id}/${data.secret}` });
-  },
-  connectEmail: async (c: C) => {
-    const r = emailBody.safeParse(await c.req.json().catch(() => ({})));
-    if (!r.success) throw new ApiError(422, 'INVALID', r.error.issues[0]!.message, String(r.error.issues[0]!.path[0] ?? ''));
-    const { error } = await userDb(c.env, c.get('caller').token).rpc('connect_email', { p_key: r.data.key, p_from: r.data.from, p_reply_to: r.data.replyTo });
-    if (error) throw dbError(error, 'connect email', 'key');
-    return ok(c, { connected: true });
-  },
-  disconnectMessaging: async (c: C) => {
-    const channel = c.req.param('channel');
-    if (channel !== 'whatsapp' && channel !== 'email') throw new ApiError(404, 'NOT_FOUND', 'Not found');
-    const { error } = await userDb(c.env, c.get('caller').token).rpc('disconnect_messaging', { p_channel: channel });
-    if (error) throw dbError(error, 'disconnect messaging');
-    return ok(c, { connected: false });
   },
   saveTestEmails: async (c: C) => {
     const r = testEmailsBody.safeParse(await c.req.json().catch(() => ({})));

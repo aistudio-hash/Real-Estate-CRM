@@ -15,6 +15,9 @@ const body: Record<string, unknown> = {
   '/platform/requests/:id/answer': { answer: 'accept', price: null, reply: '', assigneeId: null },
   '/platform/features/:feature': { rollout: 'everyone', clientIds: [] },
   '/platform/businesses/:id/brand': { colour: null, logo: null },
+  '/platform/businesses/:id/messaging/whatsapp': { token: 'tok_0123456789', apiUrl: 'https://wa.invalid/v1', phoneNumberId: '1', language: 'en' },
+  '/platform/businesses/:id/messaging/email': { key: 're_0123456789', from: 'a@example.com', replyTo: '' },
+  '/platform/businesses/:id/messaging/test-contacts': { numbers: [], emails: [] }, '/platform/businesses/:id/messaging/tests': { channel: 'email', to: 'a@example.com' },
   '/platform/businesses/:id/bills': { kind: 'other', amount: 1, due: '2027-01-01', credits: 0, note: 'Nothing' },
   '/platform/businesses/:id/payments': { amount: 1, on: '2026-12-01', method: 'UPI', reference: '', note: '' },
   '/platform/businesses/:id/renewals': { startsOn: '2027-01-01', endsOn: '2027-01-31', amount: 1, due: '2027-01-01' },
@@ -30,7 +33,7 @@ const body: Record<string, unknown> = {
 describe('Amuwa above, the clients below', () => {
   it('finds the control panel’s addresses', () => expect(routes.length).toBeGreaterThan(12));
   it.each(routes)('%s %s is refused to everyone at a client, the admin included', async (method, path) => {
-    const at = path.replace(':id', IDS.businessB).replace(':feature', 'inbox');
+    const at = path.replace(':id', IDS.businessB).replace(':feature', 'inbox').replace(':channel', 'email');
     expect((await call(null, method, at, method === 'GET' ? undefined : body[path] ?? {})).status).toBe(401);
     for (const who of ['exec1.a', 'manager.a', 'admin.a']) expect((await call(who, method, at, method === 'GET' ? undefined : body[path] ?? {})).status, who).toBe(403);
   });

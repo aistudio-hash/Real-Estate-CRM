@@ -43,6 +43,8 @@ import { createMockAmuwaTeam, createMockBilling } from './mock/billing';
 import { createMockWork } from './mock/work';
 import { createMockBrands, createMockFeatures, createMockRequests } from './mock/control';
 import { alertText } from '@fms/shared/alerts';
+import { createMockMessaging } from './mock/messaging';
+import type { Channel as AccountChannel, ClientMessaging, ConnectionTestInput, EmailConnectInput, TestContactsInput, WhatsappConnectInput } from '@fms/shared/messaging';
 import type { AmuwaRequest, Brand, BrandInput, ClientRequest, Feature, FeatureRule, FeatureRuleInput, RequestInput, RequestReplyInput } from '@fms/shared/control';
 import type { ProjectUpdate, ProjectUpdateInput, TaskStatus, WorkTask, WorkTaskInput } from '@fms/shared/work';
 import type { BillEntry, ChargeInput, ClientAccount, ClientPackage, PaymentInput, PlanInput, RechargeRequest, RechargeRequestInput, RenewInput, TeamMember, TeamMemberInput } from '@fms/shared/billing';
@@ -384,6 +386,17 @@ export type CallingProvider = string;
 export interface CallingConnection { phone: string; keyHint: string; apiUrl: string; connectedAt: string }
 export interface CallingConnectionInput { key: string; phone: string; apiUrl: string }
 
+/** A client's WhatsApp and e-mail accounts, for Amuwa. `replyPath`: the address for replies, answered once when it is made. */
+export interface MessagingRepository {
+  get(businessId: ID): Promise<ClientMessaging>;
+  connectWhatsapp(businessId: ID, input: WhatsappConnectInput): Promise<{ replyPath: string | null }>;
+  newReplyAddress(businessId: ID): Promise<{ replyPath: string }>;
+  connectEmail(businessId: ID, input: EmailConnectInput): Promise<void>;
+  disconnect(businessId: ID, channel: AccountChannel): Promise<void>;
+  saveTestContacts(businessId: ID, input: TestContactsInput): Promise<void>;
+  sendTest(businessId: ID, input: ConnectionTestInput): Promise<void>;
+}
+
 export interface Repositories {
   flats: FlatRepository; websiteDetails: WebsiteDetailsRepository; reports: ReportRepository; workspace: WorkspaceRepository;
   websites: WebsiteRepository; siteVisits: SiteVisitRepository; publicSite: PublicSiteRepository;
@@ -392,7 +405,7 @@ export interface Repositories {
   auth: AuthRepository; businesses: BusinessRepository; platform: PlatformRepository;
   onboarding: OnboardingRepository;
   billing: BillingRepository; clientPackage: ClientPackageRepository; amuwaTeam: AmuwaTeamRepository; work: WorkRepository;
-  features: FeatureRepository; requests: RequestRepository; brands: BrandRepository;
+  features: FeatureRepository; requests: RequestRepository; brands: BrandRepository; messaging: MessagingRepository;
 }
 
 
@@ -1033,6 +1046,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
     features: createMockFeatures({ businesses, delay, fail, log: ownLog }),
     requests: requests.repository,
     brands: createMockBrands({ businesses, delay, fail, log: ownLog }),
+    messaging: createMockMessaging({ businesses, delay, fail, log: ownLog }),
   };
   return r;
 }

@@ -48,3 +48,13 @@ Files 3 and 4 can be put back with the "Rollback" lines at their top.
 ## A reason for declining a recharge (20270102000200_decline_reason.sql)
 
 1. Run it after 20261231000500_billing.sql and before the app that uses it: without it that app cannot decline a recharge.
+
+## WhatsApp and e-mail accounts (20270102000300_connect_messages.sql)
+
+1. Run it after 20261231000600_control.sql, before or together with the app that has the "WhatsApp & e-mail" tab on a client's page.
+2. Accounts that are connected already stay connected, and nothing is sent by running it.
+3. From then on only Amuwa connects accounts: full access, and project people for their own clients. A client's admin sees "Connected" and can still turn messages off.
+   The old functions (`connect_whatsapp`, `connect_whatsapp_webhook`, `connect_email`, `disconnect_messaging`) work in the SQL editor only.
+4. For each client: connect, paste the reply address in the panel, add your own test contacts, send a test and wait for "The test arrived". Then turn on real messages.
+5. The test is the client's welcome message (`fms_enquiry_received`), so WhatsApp has to have approved that one first. The names of ready-made messages
+   (`wa_templates`), the site address and the chat switches are still set in the SQL editor.

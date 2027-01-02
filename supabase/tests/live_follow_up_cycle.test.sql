@@ -21,8 +21,10 @@ select throws_ok($$select public.set_flow_demo_speed(true)$$, '42501', null, 'an
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
 select is((select demo_speed from public.flow_settings()), false, 'a manager sees the speed, off by default');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+reset role;
 select public.connect_whatsapp_webhook('https://hooks.invalid/webhook/abc123');
 select public.connect_email('re_0123456789', 'Amuwa Corporation <sales@example.com>', 'sales@example.com');
+set local role authenticated;
 select public.set_flow_demo_speed(true);
 insert into public.leads (business_id, project_id, customer_name, phone_e164, email, source, owner_id) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'Asha Rao', '+919830000011', 'asha@example.com',

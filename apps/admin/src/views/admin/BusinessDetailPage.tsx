@@ -23,10 +23,11 @@ import { InviteDialog } from '@/views/workspace/TeamPage';
 import { ClientBilling, rupees } from './ClientBilling';
 import { ClientFeatures } from './FeaturesPage';
 import { ClientLook } from './ClientLook';
+import { ClientMessaging } from './ClientMessaging';
 import { SetupAnswers } from './OnboardingPage';
 import { ClientWork } from './WorkPage';
 
-const TABS = ['overview', 'users', 'projects', ...(isConnected('billing') ? ['billing'] : []), ...(isConnected('work') ? ['work', 'setup'] : [])];
+const TABS = ['overview', 'users', 'projects', ...(isConnected('billing') ? ['billing'] : []), ...(isConnected('work') ? ['work', 'setup'] : []), ...(isConnected('messaging') ? ['messages'] : [])];
 
 export function BusinessDetailPage() {
   const { id = '' } = useParams();
@@ -72,8 +73,8 @@ export function BusinessDetailPage() {
         <MetricCard icon={<Bot />} tone="ai" label="AI minutes" value={env.data === 'api' ? '—' : formatCount(b.aiMinutesThisMonth)} />
       </section>
 
-      <Tabs value={TABS.find((t) => t === params.get('tab') && (t !== 'billing' || money) && ((t !== 'work' && t !== 'setup') || work) && ((t !== 'users' && t !== 'projects') || access !== 'billing')) ?? 'overview'} onValueChange={(tab) => setParams({ tab })}>
-        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger>{access !== 'billing' && <><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger></>}{money && <TabsTrigger value="billing">Billing</TabsTrigger>}{work && <><TabsTrigger value="work">Tasks & updates</TabsTrigger><TabsTrigger value="setup">Set-up answers</TabsTrigger></>}</TabsList>
+      <Tabs value={TABS.find((t) => t === params.get('tab') && (t !== 'billing' || money) && ((t !== 'work' && t !== 'setup') || work) && (!['users', 'projects', 'messages'].includes(t) || access !== 'billing')) ?? 'overview'} onValueChange={(tab) => setParams({ tab })}>
+        <TabsList aria-label="Business sections"><TabsTrigger value="overview">Overview</TabsTrigger>{access !== 'billing' && <><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="projects">Projects</TabsTrigger></>}{money && <TabsTrigger value="billing">Billing</TabsTrigger>}{work && <><TabsTrigger value="work">Tasks & updates</TabsTrigger><TabsTrigger value="setup">Set-up answers</TabsTrigger></>}{access !== 'billing' && isConnected('messaging') && <TabsTrigger value="messages">WhatsApp &amp; e-mail</TabsTrigger>}</TabsList>
         <TabsContent value="overview" className="mt-4">
           <Card><CardHeader title="Details" /><CardBody>
             <dl className="grid grid-cols-3 gap-x-6 gap-y-4 text-sm max-md:grid-cols-2 max-sm:grid-cols-1">
@@ -89,6 +90,7 @@ export function BusinessDetailPage() {
         </TabsContent>
         {money && <TabsContent value="billing" className="mt-4"><ClientBilling business={b} onAccess={access === 'full' ? askAccess : undefined} /></TabsContent>}
         {work && <TabsContent value="work" className="mt-4"><ClientWork businessId={b.id} /></TabsContent>}
+        {access !== 'billing' && isConnected('messaging') && <TabsContent value="messages" className="mt-4"><ClientMessaging businessId={b.id} name={b.name} /></TabsContent>}
         {work && <TabsContent value="setup" className="mt-4"><SetupAnswers businessId={b.id} /></TabsContent>}
         <TabsContent value="users" className="mt-4">
           {/* Real people get an invite by e-mail; the demo adds them to the list below. */}

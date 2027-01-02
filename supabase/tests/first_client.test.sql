@@ -94,7 +94,9 @@ select throws_like($$select public.set_member_active('00000000-0000-0000-0000-00
 
 -- ── Real messages ──
 select throws_like($$select public.set_sending_mode('live', '{}')$$, 'Connect WhatsApp or e-mail%', 'nothing to turn on before WhatsApp or e-mail is connected');
+reset role;
 select public.connect_email('re_0123456789', 'Aaranya Homes <hello@example.com>', '');
+set local role authenticated;
 select public.stop_acting();
 select pg_temp.act_as(:admin);
 select throws_ok($$select public.set_sending_mode('live', '{}')$$, '22023', 'Only Amuwa can turn on real messages', 'a business cannot turn it on');

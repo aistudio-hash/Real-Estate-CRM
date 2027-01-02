@@ -12,7 +12,9 @@ grant all on hook, ans to anon, authenticated;
 
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');
+reset role;
 insert into hook select * from public.connect_whatsapp('tok_0123456789', 'https://wa.invalid/v1/', '123456');
+set local role authenticated;
 reset role;
 insert into public.unit_types (business_id, project_id, configuration, carpet_sqft, price, total, available) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', '2 BHK', 650, 8500000, 40, 12),

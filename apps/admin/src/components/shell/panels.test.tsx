@@ -99,6 +99,13 @@ describe('two panels: Amuwa above, each client below', () => {
     await as('isha@fms.demo'); show(<BusinessDetailPage />, '/admin/businesses/b2?tab=billing', { id: 'b2' });
     expect(await screen.findByText('Owner email')).toBeTruthy();
   });
+  it('billing people get no tab with the accounts of a client, also not by its address', async () => {
+    await as('leena@fms.demo'); show(<BusinessDetailPage />, '/admin/businesses/b1?tab=messages', { id: 'b1' });
+    expect(await screen.findByText('Owner email')).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /WhatsApp/ })).toBeNull();
+    cleanup(); await as('isha@fms.demo'); show(<BusinessDetailPage />, '/admin/businesses/b1?tab=messages', { id: 'b1' });
+    expect(await screen.findByText('Phone number id')).toBeTruthy();
+  });
   it('the bell tells the client what happened, newest first, a new enquiry included', async () => {
     const r = createMockRepositories({ latency: 0 });
     await r.publicSite.enquire('p2', { name: 'Bell Person', phone: '9876501299', configuration: '2 BHK', wantsVisit: false, consent: true });

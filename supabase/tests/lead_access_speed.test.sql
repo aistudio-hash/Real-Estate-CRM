@@ -1,7 +1,7 @@
 -- With 20,000 leads the lists still open, who sees which lead is exactly as before, and which functions a visitor of the website may call.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(34);
 
 create function pg_temp.act_as(uid uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text, true) $$;
@@ -105,9 +105,11 @@ select is((select string_agg(p.proname, ', ' order by p.proname) from pg_proc p 
   'book_landing_visit, book_visit_link, brand_by_link, capture_landing_lead, capture_lead, landing_slots, move_visit_link, open_client_onboarding, open_visit_link, receive_ai_call_report, receive_whatsapp_event, save_client_onboarding, set_project_website, whatsapp_book, whatsapp_result, whatsapp_slots',
   'a visitor may call these functions and no others (a new function must be closed to "public" and "anon", or be added here on purpose)');
 select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.proname in ('connect_email', 'connect_whatsapp', 'connect_whatsapp_webhook', 'create_lead_source', 'deactivate_lead_source', 'disconnect_messaging', 'lead_source_stats',
-      'messaging_connection', 'record_ai_call_outcome', 'request_ai_call', 'sending_settings', 'set_bolify_agent', 'set_live_for_typed_leads', 'set_sending_mode', 'set_test_emails')), 15,
-  'signed-in people keep the 15 that were closed');
+    and p.proname in ('connect_client_email', 'connect_client_whatsapp', 'create_lead_source', 'deactivate_lead_source', 'disconnect_client_channel', 'lead_source_stats',
+      'messaging_connection', 'record_ai_call_outcome', 'request_ai_call', 'sending_settings', 'set_bolify_agent', 'set_live_for_typed_leads', 'set_sending_mode', 'set_test_emails')), 14,
+  'signed-in people keep the 14 that were closed');
+select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
+    and p.proname in ('connect_email', 'connect_whatsapp', 'connect_whatsapp_webhook', 'disconnect_messaging')), 0, 'a client''s people no longer connect accounts');
 set local role anon;
 select throws_ok('select * from public.messaging_connection()', '42501', 'permission denied for function messaging_connection', 'a visitor is stopped at the door');
 set local role authenticated;
