@@ -134,6 +134,8 @@ The app runs in one of two modes, chosen by `NEXT_PUBLIC_DATA`:
   - Approving an onboarding form makes the set-up tasks (due within 7 days) and can give the client to one person. The answers are on the client's page.
   - Client requests (`/requests` for the client's admin, `/admin/requests` for Amuwa): answer yes, a price or no. A price needs a started package and waits for
     the yes of the client's own admin, then goes on the bill and on the task board. No message is sent.
+  - The bell (migration 20270102000100, words: `packages/shared/src/alerts.ts`): full access hears of every request, recharge and yes or no to a price; billing
+    of recharges; a projects person when a client's yes gives them the work; the client's admin of every answer. In the app only, no e-mail or phone alert.
   - Feature switches (`/admin/features`): Amuwa only, chosen clients or everyone. They hide pages only; the API and timed jobs do not check them.
   - A client's own logo and colour, shown in the menu, on the browser tab and at its own sign-in link (`/login?client=…`, with a random ending).
 

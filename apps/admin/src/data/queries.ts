@@ -227,7 +227,8 @@ export const useLead = (id: ID, refetchInterval: number | false = false) => useQ
  *  when the call ends, everything about the lead is reloaded (its outcome, stage and history line). */
 /** Real data: the business's newest AI calls, checked every 5 s so a call shows up and finishes on screen. */
 export const useRecentAiCalls = () => useQuery({ queryKey: ['leads', 'ai-calls'], queryFn: () => repo.leads.recentAiCalls!(), enabled: !!repo.leads.recentAiCalls, refetchInterval: 5000 });
-export const useNotifications = () => useQuery({ queryKey: ['leads', 'notifications'], queryFn: () => repo.leads.notifications!(), enabled: !!repo.leads.notifications, refetchInterval: 15000, refetchOnWindowFocus: true });
+/** `scope`: who looks, and at which client. Another person on the same computer never gets the last one's list. */
+export const useNotifications = (scope: string) => useQuery({ queryKey: ['leads', 'notifications', scope], queryFn: () => { const s = useSession.getState(); return repo.leads.notifications!({ session: s.session, businessId: s.session?.role === 'super_admin' ? s.activeBusinessId : s.session?.businessId ?? null }); }, enabled: !!repo.leads.notifications, refetchInterval: 15000, refetchOnWindowFocus: true });
 export const useInbox = () => useQuery({ queryKey: ['leads', 'inbox'], queryFn: () => repo.leads.inbox!(), enabled: !!repo.leads.inbox, refetchInterval: 10000 });
 export function useCallLive(id: ID) {
   const qc = useQueryClient();

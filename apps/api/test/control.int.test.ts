@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
-import { admin, amuwaTokens, call, env, IDS } from './support/local';
+import { admin, amuwaTokens, call, env, IDS, leadInput } from './support/local';
 
 const app = createApp(), mark = Date.now().toString(36);
 const as = (token: string) => async (method: string, path: string, body?: unknown) => {
@@ -34,6 +34,24 @@ afterAll(async () => {
 const task = { title: 'Connect WhatsApp', details: '', businessId: IDS.businessA as string | null, assigneeId: null as string | null, status: 'todo', priority: 'high', due: day(2) };
 
 describe('Amuwa’s control over the shared app', () => {
+  it('the bell carries a request to Amuwa and the answer back, also on a busy day of leads', async () => {
+    const bell = async (who: (m: string, p: string) => Promise<{ json: { data?: any } }>) => (await who('GET', '/notifications')).json.data as { title: string; customerName: string; link?: string; leadId: string | null }[];
+    const clientAdmin = (m: string, p: string) => call('admin.a', m, p);
+    await call('admin.a', 'POST', '/workspace/requests', { kind: 'change', title: 'Bell request', details: '' });
+    const asked = await bell(full);
+    expect(asked[0]).toMatchObject({ title: 'New request: Bell request', link: '/admin/requests', leadId: null });
+    expect(asked.every((n) => n.link)).toBe(true); // no client's leads
+    const r = (await full('GET', '/platform/requests')).json.data.find((x: { title: string }) => x.title === 'Bell request');
+    await full('POST', `/platform/requests/${r.id}/answer`, { answer: 'decline', price: null, reply: 'Not possible now', assigneeId: null });
+    const lead = (await call('admin.a', 'POST', '/leads', leadInput({ customerName: 'Busy Day', phone: '9820011881' }))).json.data;
+    const later = Array.from({ length: 25 }, (_, i) => ({ business_id: IDS.businessA, lead_id: lead.id, kind: 'created', actor_name: 'Website', title: `Busy day ${mark}`, at: new Date(Date.now() + i * 1000).toISOString() }));
+    expect((await admin.from('timeline_events').insert(later)).error).toBeNull();
+    const heard = await bell(clientAdmin);
+    expect(heard).toHaveLength(21);
+    expect(heard.find((n) => n.link)).toMatchObject({ customerName: 'Amuwa', title: 'Declined your request: Bell request', link: '/requests' });
+    await admin.from('leads').delete().eq('id', lead.id);
+    await admin.from('client_requests').delete().eq('id', r.id);
+  });
   it('a projects person works on the tasks of their client', async () => {
     const people = (await isha('GET', '/platform/work/people')).json.data;
     expect(people.find((p: { id: string }) => p.id === ishaId)).toEqual({ id: ishaId, name: 'Isha', email: '', access: 'projects', status: 'active', clientIds: [IDS.businessA] });

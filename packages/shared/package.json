@@ -15,7 +15,8 @@
     "./onboarding": "./src/onboarding.ts",
     "./billing": "./src/billing.ts",
     "./work": "./src/work.ts",
-    "./control": "./src/control.ts"
+    "./control": "./src/control.ts",
+    "./alerts": "./src/alerts.ts"
   },
   "scripts": {
     "test": "vitest run",

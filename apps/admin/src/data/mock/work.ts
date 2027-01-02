@@ -80,6 +80,6 @@ export function createMockWork({ businesses, delay, fail, log, canTake, people }
       return delay(undefined);
     },
   };
-  return { repository, statusOf: (id: string) => tasks.find((t) => t.id === id)?.status,
+  return { repository, statusOf: (id: string) => tasks.find((t) => t.id === id)?.status, assigneeOf: (id: string) => tasks.find((t) => t.id === id)?.assigneeId,
     add: (t: Omit<WorkTask, 'id' | 'notes'>) => { const id = `wt${++seq}`; tasks.push({ ...t, id, notes: [] }); return id; } };
 }

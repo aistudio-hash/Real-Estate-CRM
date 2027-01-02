@@ -106,6 +106,25 @@ describe('two panels: Amuwa above, each client below', () => {
     expect(list[0]).toMatchObject({ customerName: 'Bell Person', kind: 'created' });
     expect(list.map((n) => n.at)).toEqual(list.map((n) => n.at).sort().reverse());
   });
+  it('the bell tells Amuwa what clients ask, and the client what Amuwa answered', async () => {
+    const r = createMockRepositories({ latency: 0 });
+    const bell = async (email: string) => { const s = await as(email); return (await r.leads.notifications!({ session: s, businessId: s.businessId })).filter((n) => n.link).map((n) => `${n.customerName}: ${n.title} ${n.link}`); };
+    await r.requests.ask('b1', { kind: 'change', title: 'A new welcome line', details: '' });
+    await r.clientPackage.ask('b1', { pot: 'messages', quantity: 5_000, note: '' });
+    expect((await bell('owner@fms.demo')).slice(0, 2).sort()).toEqual(['Sahyadri Developers: Asks for 5,000 WhatsApp messages /admin/billing', 'Sahyadri Developers: New request: A new welcome line /admin/requests']);
+    expect(await bell('leena@fms.demo')).toEqual(['Sahyadri Developers: Asks for 5,000 WhatsApp messages /admin/billing', 'Deccan Heights Realty: Asks for ₹1,000 of AI calling credit /admin/billing']);
+    expect(await bell('isha@fms.demo')).toEqual([]);
+    const id = (await r.requests.all()).find((x) => x.title === 'A new welcome line')!.id;
+    expect(Object.keys((await r.requests.all())[0])).not.toContain('times');
+    await r.requests.reply(id, { answer: 'price', price: 2_000, reply: '', assigneeId: 'tm2' });
+    await r.billing.decline((await r.billing.requests()).find((x) => x.businessId === 'b1')!.id);
+    expect((await bell('kavya@sahyadri.demo')).sort()).toEqual(['Amuwa: Declined your recharge: WhatsApp messages /plan', 'Amuwa: Needs your yes or no to ₹12,000: A second website in Marathi /requests', 'Amuwa: Needs your yes or no to ₹2,000: A new welcome line /requests']);
+    await r.requests.decide('b1', id, true);
+    expect(await bell('kavya@sahyadri.demo')).toContain('Amuwa: Gave a price of ₹2,000: A new welcome line /requests');
+    expect((await bell('owner@fms.demo'))[0]).toBe('Sahyadri Developers: Said yes to ₹2,000: A new welcome line /admin/requests');
+    expect(await bell('isha@fms.demo')).toEqual(['Sahyadri Developers: Said yes, so this is your task now: A new welcome line /admin/work']);
+    expect(await bell('siddharth@sahyadri.demo')).toEqual([]);
+  });
   it('the overview offers the log only to full access', async () => {
     await as('leena@fms.demo'); show(<AdminOverview />, '/admin');
     expect(await screen.findByText('Late payments')).toBeTruthy();

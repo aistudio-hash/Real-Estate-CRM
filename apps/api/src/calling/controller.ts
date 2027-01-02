@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { alertText, type Alert } from '@fms/shared/alerts';
 import type { AppEnv } from '../app';
 import { userDb } from '../db';
 import { ok } from '../http/envelope';
@@ -182,14 +183,20 @@ export const callingController = {
     return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', status: r.status,
       createdAt: r.created_at, outcome: r.outcome, summary: r.summary, durationSec: r.duration_sec })));
   },
-  /** The bell on real data: new leads, AI call results, site visits and WhatsApp replies, newest first. */
+  /** The bell on real data, newest first: requests and recharges, and for a client's people also new leads, AI call results, visits and WhatsApp replies. */
   notifications: async (c: C) => {
-    const { data, error } = await userDb(c.env, c.get('caller').token).from('timeline_events')
+    const db = userDb(c.env, c.get('caller').token);
+    const [{ data, error }, own] = await Promise.all([db.from('timeline_events')
       .select('id, lead_id, kind, title, at, leads(customer_name)')
-      .or('kind.in.(created,ai_call,site_visit),title.like.Replied*').order('at', { ascending: false }).limit(20);
+      .or('kind.in.(created,ai_call,site_visit),title.like.Replied*').order('at', { ascending: false }).limit(20), db.rpc('my_alerts')]);
     if (error) throw new Error(`notifications read failed: ${error.code}`);
+    if (own.error && own.error.code !== 'PGRST202') throw new Error(`alerts read failed: ${own.error.code}`);  // PGRST202: 20270102000100 has not been run yet
+    const { amuwa, alerts } = (own.data ?? { amuwa: false, alerts: [] }) as { amuwa: boolean; alerts: Alert[] };
     type Row = { id: string; lead_id: string; kind: string; title: string; at: string; leads: { customer_name: string } | null };
-    return ok(c, (data as unknown as Row[]).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', kind: r.kind, title: r.title, at: r.at })));
+    // Each has its own limit: a busy day of leads must not push out an answer from Amuwa.
+    return ok(c, [...alerts.map((a) => { const t = alertText(a); return { id: a.id, leadId: null, customerName: t.from, kind: a.what, title: t.text, at: a.at, link: t.link }; }),
+      ...(amuwa ? [] : (data as unknown as Row[])).map((r) => ({ id: r.id, leadId: r.lead_id, customerName: r.leads?.customer_name ?? '', kind: r.kind, title: r.title, at: r.at }))]
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at)));
   },
   /** The Inbox on real data: the WhatsApp and e-mail lines of every lead the caller may see (sent, and WhatsApp replies). */
   inbox: async (c: C) => {

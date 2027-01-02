@@ -42,6 +42,7 @@ import { websiteRequestUpdateSchema, type FileKind, type PlatformWebsiteRequest,
 import { createMockAmuwaTeam, createMockBilling } from './mock/billing';
 import { createMockWork } from './mock/work';
 import { createMockBrands, createMockFeatures, createMockRequests } from './mock/control';
+import { alertText } from '@fms/shared/alerts';
 import type { AmuwaRequest, Brand, BrandInput, ClientRequest, Feature, FeatureRule, FeatureRuleInput, RequestInput, RequestReplyInput } from '@fms/shared/control';
 import type { ProjectUpdate, ProjectUpdateInput, TaskStatus, WorkTask, WorkTaskInput } from '@fms/shared/work';
 import type { BillEntry, ChargeInput, ClientAccount, ClientPackage, PaymentInput, PlanInput, RechargeRequest, RechargeRequestInput, RenewInput, TeamMember, TeamMemberInput } from '@fms/shared/billing';
@@ -85,11 +86,13 @@ export interface LeadRepository {
   /** Real-data mode only: the business's newest AI calls (up to 50). */
   recentAiCalls?(): Promise<LiveAiCall[]>;
   /** Real data only: what the bell shows. */
-  notifications?(): Promise<Notice[]>;
+  /** The demo has to be told who looks; real data knows. */
+  notifications?(viewer?: { session: Session | null; businessId: ID | null }): Promise<Notice[]>;
   /** Real data only: WhatsApp and e-mail lines across leads, newest first. */
   inbox?(): Promise<InboxLine[]>;
 }
-export interface Notice { id: ID; leadId: ID; customerName: string; kind: string; title: string; at: string }
+/** `link`: about a request or a recharge, not a lead. */
+export interface Notice { id: ID; leadId: ID | null; customerName: string; kind: string; title: string; at: string; link?: string }
 export interface InboxLine { id: ID; leadId: ID; customerName: string; channel: 'whatsapp' | 'email'; title: string; body: string | null; at: string; inbound: boolean }
 export interface LiveAiCall { id: ID; leadId: ID; customerName: string; status: 'simulated' | 'waiting' | 'placing' | 'placed' | 'completed' | 'no_result' | 'failed';
   createdAt: string; outcome: 'interested' | 'call_back' | 'not_interested' | 'unknown' | null; summary: string | null; durationSec: number | null }
@@ -434,6 +437,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   const billing = createMockBilling({ businesses, delay, fail, log: ownLog, usersOf: (b) => (b.id === 'b1' ? members.filter((m) => m.status !== 'disabled').length : b.users) });
   const amuwaTeam = createMockAmuwaTeam({ businesses, delay, fail, log: ownLog });
   const work = createMockWork({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake, people: amuwaTeam.repository.list });
+  const requests = createMockRequests({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake, addTask: work.add, taskStatus: work.statusOf, assigneeOf: work.assigneeOf, addCharge: billing.repository.addCharge });
   const websites = structuredClone(web.websites);
   const visits = web.seedVisits(loadedAt);
   const members = pf.users.filter((u) => u.businessId === 'b1').map((u) => ({ ...u }));
@@ -444,6 +448,11 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
   let realMessages = false; // demo: only the switch moves, nothing is ever sent
   const invites = new Map<ID, OpenInvite[]>();
   const websiteDetails = createMockWebsiteDetails(delay, fail, projectsDetailed);
+  const alertsFor = (s?: Session | null): Notice[] => {
+    const access = s?.role === 'super_admin' ? s.access ?? 'full' : null, member = s ? amuwaTeam.member(s.email)?.id : undefined, own = s?.role === 'business_admin' ? s.businessId : null;
+    return [...requests.alerts(access, member, own), ...billing.alerts(access, own)].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10)
+      .map((a) => { const t = alertText(a); return { id: a.id, leadId: null, customerName: t.from, kind: a.what, title: t.text, at: a.at, link: t.link }; });
+  };
   const toSession = (u: User): Session => ({ userId: u.id, name: u.name, email: u.email, role: u.role, businessId: u.businessId, issuedAt: new Date().toISOString(), simulated: true,
     ...(u.role === 'super_admin' && (({ access = 'full', clientIds = [] }: Partial<TeamMember> = {}) => ({ access, clientIds: [...clientIds] }))(amuwaTeam.member(u.email))) });
 
@@ -696,10 +705,10 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
         }
         return delay(changed);
       },
-      // What the bell shows, newest first: new leads, AI calls, visits and what customers wrote.
-      notifications: () => delay(timeline.filter((e) => ['created', 'ai_call', 'site_visit'].includes(e.kind) || (e.kind === 'whatsapp' && e.actor !== 'Automation'))
+      // What the bell shows, newest first: requests and recharges, and in the sample client's workspace also new leads, AI calls, visits and what customers wrote.
+      notifications: (v) => delay([...alertsFor(v?.session), ...(v && v.businessId !== 'b1' ? [] : timeline.filter((e) => ['created', 'ai_call', 'site_visit'].includes(e.kind) || (e.kind === 'whatsapp' && e.actor !== 'Automation'))
         .sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12)
-        .flatMap((e) => { const l = leads.find((x) => x.id === e.leadId); return l ? [{ id: e.id, leadId: l.id, customerName: l.customerName, kind: e.kind, title: e.title, at: e.at }] : []; })),
+        .flatMap((e) => { const l = leads.find((x) => x.id === e.leadId); return l ? [{ id: e.id, leadId: l.id, customerName: l.customerName, kind: e.kind, title: e.title, at: e.at }] : []; }))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))),
       timeline: (id) => delay(timeline.filter((e) => e.leadId === id).sort((a, b) => b.at.localeCompare(a.at))),
       addNote: (id, body, actor = 'Kavya Rao') => {
         const parsed = noteSchema.safeParse({ body });
@@ -1022,7 +1031,7 @@ export function createMockRepositories({ latency = 120 }: { latency?: number } =
     amuwaTeam: amuwaTeam.repository,
     work: work.repository,
     features: createMockFeatures({ businesses, delay, fail, log: ownLog }),
-    requests: createMockRequests({ businesses, delay, fail, log: ownLog, canTake: amuwaTeam.canTake, addTask: work.add, taskStatus: work.statusOf, addCharge: billing.repository.addCharge }),
+    requests: requests.repository,
     brands: createMockBrands({ businesses, delay, fail, log: ownLog }),
   };
   return r;

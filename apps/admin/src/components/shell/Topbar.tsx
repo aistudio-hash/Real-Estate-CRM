@@ -1,6 +1,5 @@
 import { repositories } from '@/data/repositories';
 import { useNavigate } from '@/lib/router';
-import { env } from '@/lib/env';
 import { Check, ChevronsUpDown, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
 import { LayoutDashboard } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
@@ -12,13 +11,13 @@ import { useUI } from '@/store/ui';
 import { homeFor, roleName, useSession } from '@/store/session';
 import { initials } from '@/lib/format';
 import type { Viewport } from '@/lib/useMediaQuery';
-import { useNoSamples, useWorkspace } from './useWorkspace';
+import { useWorkspace } from './useWorkspace';
 import { NotificationBell } from './NotificationBell';
 
 export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; title: string; onOpenSearch: () => void }) {
   const { sidebarCollapsed, toggleSidebar, navOpen, setNavOpen, theme, setTheme } = useUI();
   const { signOut, enterBusiness } = useSession();
-  const { mode, isSuper, business, businesses, session, mayEnter } = useWorkspace(), noSamples = useNoSamples();
+  const { mode, isSuper, business, businesses, session, mayEnter } = useWorkspace();
   const navigate = useNavigate();
   const desktop = viewport === 'desktop';
   const hamburgerLabel = desktop ? (sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar') : 'Open navigation';
@@ -74,8 +73,7 @@ export function Topbar({ viewport, title, onOpenSearch }: { viewport: Viewport; 
           {theme === 'dark' ? <Sun key="sun" className="!size-5 motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)]" /> : <Moon key="moon" className="!size-5 motion-safe:animate-[fms-pop_var(--fms-duration-panel)_var(--fms-ease-spring)]" />}
         </Button>
       </Tooltip>
-      {/* The demo's sample leads belong to one client; nobody else has anything to be told. */}
-      {(env.data === 'api' || (mode === 'business' && !noSamples)) && <NotificationBell className={`max-[359px]:hidden ${onNavy}`} />}
+      <NotificationBell className={`max-[359px]:hidden ${onNavy}`} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="rounded-full ring-2 ring-[var(--fms-chrome-border)] transition-shadow transition-fms hover:ring-accent" aria-label={`${initials(name)} — ${name}, account menu`} data-testid="account-menu">

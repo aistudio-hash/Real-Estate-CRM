@@ -1,8 +1,9 @@
 /** Demo billing and Amuwa team: fictional clients, people and amounts, kept in memory. Dates follow the calendar, so something is always due. */
 import {
   balanceOf, CHARGE_LABEL, chargeSchema, mayWorkFor, monthEnd, PACKAGE, paymentSchema, planSchema, potOf, POTS, receivedIn, rechargeRequestSchema, renewSchema, teamMemberSchema, unpaid,
-  type BillEntry, type PackageLimits, type Pot, type RechargeRequest, type TeamMember, type Usage,
+  type BillEntry, type PackageLimits, type Pot, type RechargeRequest, type TeamAccess, type TeamMember, type Usage,
 } from '@fms/shared/billing';
+import type { Alert } from '@fms/shared/alerts';
 import type { AuditEvent, BusinessDetail, ID } from '../types';
 import type { AmuwaTeamRepository, BillingRepository, ClientPackageRepository } from '../repositories';
 import { formatDue, formatINR, todayIST } from '@/lib/format';
@@ -54,6 +55,8 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
   const feeFor = (id: ID, month: string, unused = false) => of(id).find((e) => !e.cancelled && fees.get(e.id)?.month === month && !(unused && fees.get(e.id)!.used));
   const limits: Record<ID, PackageLimits> = {}, state: Record<ID, { startsOn: string; endsOn: string; nextStartsOn: string | null; used: Record<Pot, number>; extra: Record<Pot, number>; crocodial: number }> = {};
   const requests: RechargeRequest[] = [{ id: 'req1', businessId: 'b4', pot: 'calls', quantity: 1_000, note: 'For the weekend launch', on: ago(1), status: 'waiting' }];
+  const times: Record<ID, { asked: string; answered?: string }> = { req1: { asked: new Date(Date.now() - 26 * 36e5).toISOString() } };
+  const answered = (r: RechargeRequest, status: 'added' | 'declined') => { r.status = status; times[r.id].answered = new Date().toISOString(); };
   let seq = entries.length;
   const planOf = (id: ID) => (limits[id] ??= { ...PACKAGE });
   // A client added in the demo starts today.
@@ -101,7 +104,7 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
       push({ businessId: id, kind: c.kind, amount: c.amount, on: todayIST(), due: c.due, credits, note: c.note });
       if (c.kind === 'monthly_fee') fees.set(entries.at(-1)!.id, { month: c.due.slice(0, 7), used: false });
       if (pot) stateOf(id).extra[pot] += c.credits;
-      if (asked) asked.status = 'added';
+      if (asked) answered(asked, 'added');
       log(`Added ${CHARGE_LABEL[c.kind].toLowerCase()} of ${rupees(c.amount)}`, b.name);
       return delay(undefined);
     },
@@ -139,7 +142,7 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
     decline: (requestId) => {
       const r = requests.find((x) => x.id === requestId);
       if (r?.status !== 'waiting') return fail('This request is already answered');
-      r.status = 'declined'; log(`Declined a request for ${POTS[r.pot].label.toLowerCase()}`, client(r.businessId)?.name ?? '');
+      answered(r, 'declined'); log(`Declined a request for ${POTS[r.pot].label.toLowerCase()}`, client(r.businessId)?.name ?? '');
       return delay(undefined);
     },
     // The counts start again and recharges stay. Every period gets its own fee: one already added by hand for that month, or a new one.
@@ -173,10 +176,16 @@ export function createMockBilling({ businesses, delay, fail, log, usersOf }: Too
       if (!parsed.success) return invalid(parsed);
       if (requests.some((r) => r.businessId === id && r.pot === parsed.data.pot && r.status === 'waiting')) return fail('You already asked for this. Amuwa will answer that request first');
       requests.push({ ...parsed.data, id: `req${++seq}`, businessId: id, on: todayIST(), status: 'waiting' });
+      times[requests.at(-1)!.id] = { asked: new Date().toISOString() };
       return delay(undefined);
     },
   };
-  return { repository, mine, limitOf: (id: ID) => (client(id) ? planOf(id).userLimit : 0) };
+  const alerts = (access: TeamAccess | null, own: ID | null | undefined): Alert[] => requests.flatMap((r) => {
+    const t = times[r.id], fact = (key: string, at: string, what: Alert['what']): Alert => ({ id: `${r.id}:${key}`, at, what, client: client(r.businessId)?.name ?? '', title: '', price: null, pot: r.pot, quantity: r.quantity });
+    return [...(access === 'full' || access === 'billing' ? [fact('asked', t.asked, 'recharge_asked')] : []),
+      ...(r.businessId === own && t.answered ? [fact('answered', t.answered, r.status === 'added' ? 'recharge_added' : 'recharge_declined')] : [])];
+  });
+  return { repository, mine, alerts, limitOf: (id: ID) => (client(id) ? planOf(id).userLimit : 0) };
 }
 
 export function createMockAmuwaTeam({ businesses, delay, fail, log }: Tools): { repository: AmuwaTeamRepository; member: (email: string) => TeamMember | undefined; canTake: (id: ID, businessId: ID | null) => boolean; giveClient: (id: ID, businessId: ID) => void } {

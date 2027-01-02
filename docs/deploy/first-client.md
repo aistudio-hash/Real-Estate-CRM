@@ -39,3 +39,8 @@ Files 3 and 4 can be put back with the "Rollback" lines at their top.
 4. Each client gets its own sign-in link with a random ending. Copy it from the client's page; a link made up from the name shows our own look.
 5. A price for a request needs a started package and a person for the work; the task is due 7 days after the client says yes. Only the client's own admin can say yes to it, never somebody at Amuwa who acts for the client.
 
+## The bell for requests and recharges (20270102000100_bell_alerts.sql)
+
+1. Run it after 20261231000600_control.sql, before or after the app that uses it: without it the bell shows leads only, as before.
+2. Requests and recharges answered before it was run have no answer time, so the client is not told about those.
+3. Outside a client's workspace the bell of Amuwa's people no longer lists the leads of all clients. While acting for a client it shows that client's leads.
